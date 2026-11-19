@@ -102,6 +102,26 @@ class Document extends Model
         'calculo_impuestos_notariales' => 'Cálculo de Impuestos y Gastos Notariales',
     ];
 
+    /**
+     * Subconjunto de CATEGORIES que tiene sentido subir directamente desde el
+     * perfil del cliente (identidad de la persona), sin que exista todavía
+     * una Operation/Captación — a diferencia de documentos del inmueble
+     * (escritura, predial) o de un trato específico, que sí dependen de uno.
+     * 2026-11-18: antes solo se podía subir identificación/CURP/etc. dentro
+     * de un trato ya creado — un cliente antiguo (ej. "quiero subir sus
+     * documentos desde su perfil, es otro trato") no tenía dónde ponerlos
+     * hasta que existiera una Operation/Captación nueva.
+     */
+    const PERSONAL_CATEGORIES = [
+        'identificacion', 'ine_frente', 'ine_reverso', 'pasaporte', 'curp',
+        'comprobante_domicilio', 'acta_matrimonio', 'acta_nacimiento',
+        'acta_divorcio', 'convenio_divorcio', 'constancia_situacion_fiscal',
+        'estado_cuenta', 'documento_migratorio',
+        'acta_constitutiva', 'poder_representante_legal',
+        'constancia_situacion_fiscal_empresa', 'comprobante_domicilio_fiscal',
+        'other',
+    ];
+
     const STATUSES = [
         'pending' => 'Pendiente',
         'received' => 'Recibido',

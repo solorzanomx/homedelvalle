@@ -489,6 +489,31 @@
             $clientDocsAll = isset($clientDocs) ? $clientDocs : collect();
         @endphp
 
+        {{-- Subir documento de identidad directo al expediente del cliente — no
+             depende de que exista ya un trato (Operation/Captación). Útil para
+             un cliente antiguo al que se le va a armar un trato nuevo y ya
+             trae sus documentos (ver ClientController::storeDocument). --}}
+        <form action="{{ route('clients.documents.store', $client) }}" method="POST" enctype="multipart/form-data" style="display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap;padding:.75rem .85rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:1rem;">
+            @csrf
+            <div style="flex:1;min-width:160px;">
+                <label style="display:block;font-size:.72rem;font-weight:700;color:var(--text-muted);margin-bottom:.25rem;">Categoria</label>
+                <select name="category" required style="width:100%;padding:.4rem .5rem;border:1px solid var(--border);border-radius:6px;font-size:.82rem;">
+                    @foreach(\App\Models\Document::PERSONAL_CATEGORIES as $catKey)
+                    <option value="{{ $catKey }}">{{ $allDocCategories[$catKey] ?? $catKey }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="flex:1;min-width:160px;">
+                <label style="display:block;font-size:.72rem;font-weight:700;color:var(--text-muted);margin-bottom:.25rem;">Etiqueta (opcional)</label>
+                <input type="text" name="label" placeholder="Nombre" style="width:100%;padding:.4rem .5rem;border:1px solid var(--border);border-radius:6px;font-size:.82rem;">
+            </div>
+            <div style="flex:1;min-width:200px;">
+                <label style="display:block;font-size:.72rem;font-weight:700;color:var(--text-muted);margin-bottom:.25rem;">Archivo</label>
+                <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="width:100%;font-size:.8rem;">
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary">Subir</button>
+        </form>
+
         @if($captacionDocs->isEmpty() && $clientDocsAll->isEmpty())
         <div style="text-align:center;padding:3rem;color:var(--text-muted);">
             <div style="font-size:2rem;opacity:.4;margin-bottom:.5rem;">&#128196;</div>

@@ -1054,6 +1054,42 @@ class ClientController extends Controller
             : 'Este cliente no tenía documentos legales aceptados en el portal.');
     }
 
+    /**
+     * Sube un documento de identidad directo al expediente del cliente, sin
+     * necesidad de que exista ya una Operation/Captación — útil para un
+     * cliente antiguo al que se le va a armar un trato nuevo (ej. una
+     * exclusiva de venta) y ya trae sus documentos, o para tenerlos a la
+     * mano antes de que el trato exista. Mismo patrón que
+     * RentalDocumentController::storeForOperation, pero con client_id en vez
+     * de operation_id — así aparece en la pestaña "Documentos" del cliente
+     * (ClientController::show ya los lista ahí, ver $clientDocs).
+     */
+    public function storeDocument(Request $request, Client $client)
+    {
+        $validated = $request->validate([
+            'category' => 'required|in:' . implode(',', \App\Models\Document::PERSONAL_CATEGORIES),
+            'label' => 'nullable|string|max:255',
+            'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
+        ]);
+
+        $file = $request->file('file');
+        $path = \App\Support\SecureFiles::store($file, 'documents/client-' . $client->id);
+
+        \App\Models\Document::create([
+            'client_id' => $client->id,
+            'uploaded_by' => Auth::id(),
+            'category' => $validated['category'],
+            'label' => $validated['label'] ?: (\App\Models\Document::CATEGORIES[$validated['category']] ?? 'Documento'),
+            'file_path' => $path,
+            'file_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType(),
+            'file_size' => $file->getSize(),
+            'status' => 'received',
+        ]);
+
+        return back()->with('success', 'Documento subido correctamente.');
+    }
+
     public function search(Request $request)
     {
         $q = $request->input('q', '');
