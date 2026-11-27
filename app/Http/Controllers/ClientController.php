@@ -603,7 +603,7 @@ class ClientController extends Controller
 
         $allDocCategories = \App\Models\Document::CATEGORIES;
 
-        $users = User::where('is_active', true)->orderBy('name')->select('id', 'name', 'email', 'phone')->get();
+        $users = User::asignables()->select('id', 'name', 'email', 'phone')->get();
 
         return view('clients.show', compact(
             'client', 'emails', 'interactions', 'emailsSent', 'emailsOpened',
@@ -620,7 +620,7 @@ class ClientController extends Controller
         $brokers = Broker::all();
         $channels = MarketingChannel::active()->ordered()->get();
         $campaigns = MarketingCampaign::active()->get();
-        $agents = User::where('is_active', true)->orderBy('name')->get();
+        $agents = User::asignables($client->assigned_user_id)->get();
         $properties = Property::where('status', 'available')->orderBy('address')->get(['id', 'title', 'address', 'colony']);
         // El trato más reciente del cliente — si ya tiene uno, el select de "propiedad de
         // interés" arranca con ese valor en vez de vacío.

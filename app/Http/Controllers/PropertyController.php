@@ -109,7 +109,7 @@ class PropertyController extends Controller
         $valuations = $property->valuations()->with('creator', 'colonia')->latest()->get();
 
         $clients = Client::orderBy('name')->select('id', 'name', 'email')->get();
-        $users = \App\Models\User::where('is_active', true)->orderBy('name')->select('id', 'name', 'email', 'phone')->get();
+        $users = \App\Models\User::asignables()->select('id', 'name', 'email', 'phone')->get();
 
         // Analítica de vistas del sitio público — ver App\Models\PropertyView::record()
         $viewsTotal  = $property->views()->count();

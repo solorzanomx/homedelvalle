@@ -261,7 +261,7 @@ class OperationController extends Controller
 
         // Para el Adéndum de Comisión: usuarios firmantes y fecha del contrato
         // original (firma de la exclusiva de la captación origen, si existe).
-        $users = \App\Models\User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'last_name']);
+        $users = \App\Models\User::asignables()->get(['id', 'name', 'last_name']);
         $contratoOriginalFecha = null;
         if ($operation->type === 'venta' && $operation->source_operation_id) {
             $contratoOriginalFecha = \App\Models\Captacion::where('operation_id', $operation->source_operation_id)

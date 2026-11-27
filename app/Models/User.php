@@ -95,6 +95,25 @@ class User extends Authenticatable
         return collect($this->getCachedRbacData()['permission_slugs']);
     }
 
+    /** Roles del equipo a quien se le puede asignar un cliente, lead, visita o firma. */
+    public const ROLES_ASIGNABLES = ['super_admin', 'admin', 'broker'];
+
+    /**
+     * Solo brokers y administradores activos. Las listas "Asignado a" / "Asesor" usaban
+     * todo usuario activo y mostraban a los clientes con Portal (role=client) — 2026-11-27.
+     * $incluir: id que debe aparecer aunque no califique (el asignado actual), para que
+     * guardar el formulario no lo cambie sin querer.
+     */
+    public function scopeAsignables($query, ?int $incluir = null)
+    {
+        return $query->where(function ($q) use ($incluir) {
+            $q->where('is_active', true)->whereIn('role', self::ROLES_ASIGNABLES);
+            if ($incluir) {
+                $q->orWhere('id', $incluir);
+            }
+        })->orderBy('name');
+    }
+
     public function isSuperAdmin(): bool
     {
         return in_array('super_admin', $this->getCachedRbacData()['role_slugs']);

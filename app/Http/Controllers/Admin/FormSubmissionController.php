@@ -152,7 +152,7 @@ class FormSubmissionController extends Controller
             ->select('id', 'address', 'colony')
             ->limit(200)
             ->get();
-        $users = \App\Models\User::where('is_active', true)->orderBy('name')->select('id', 'name')->get();
+        $users = \App\Models\User::asignables()->select('id', 'name')->get();
 
         return view('admin.form-submissions.show', [
             'submission' => $formSubmission,

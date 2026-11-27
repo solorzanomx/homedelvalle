@@ -464,7 +464,7 @@ class CaptacionAdminController extends Controller
             ];
         }
 
-        $users       = User::orderBy('name')->get();
+        $users       = User::asignables()->get();
         $currentUser = $request->input('user_id');
 
         return view('admin.captaciones.pipeline', compact(
