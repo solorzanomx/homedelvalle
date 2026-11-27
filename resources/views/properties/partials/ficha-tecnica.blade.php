@@ -47,6 +47,9 @@ body {
 .photo-grid { display: flex; gap: 6px; margin: 12px 0 4px; break-inside: avoid; }
 .photo-grid img { flex: 1; width: 100%; height: 150px; object-fit: cover; border-radius: 6px; }
 .photo-grid.one img { height: 200px; }
+.mapa { margin: 12px 0 4px; break-inside: avoid; }
+.mapa img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid #e2e8f0; }
+.mapa-cap { font-size: 8px; color: #64748b; margin-top: 3px; }
 
 .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 4px; break-inside: avoid; }
 .kpi { border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; }
@@ -97,7 +100,12 @@ strong { color: #0f172a; }
 <div class="doc-sub">{{ $d['direccion_publica'] }}{{ $d['colonia'] ? ' · Col. ' . $d['colonia'] : '' }}{{ $d['cp'] ? ' · C.P. ' . $d['cp'] : '' }}</div>
 <div class="doc-folio">Folio {{ $folio }} · {{ $fecha }}{{ $d['ocultar_numero'] ? ' · Ubicación exacta al agendar visita' : '' }}</div>
 
-@if($property->photos->count())
+@if(!empty($mapa))
+<div class="mapa">
+    <img src="{{ $mapa }}" alt="Zona aproximada del predio">
+    <div class="mapa-cap">Zona aproximada del predio{{ $d['colonia'] ? ' · Col. ' . $d['colonia'] : '' }} — la ubicación exacta se comparte al agendar la visita.</div>
+</div>
+@elseif($property->photos->count())
 <div class="photo-grid {{ $property->photos->count() === 1 ? 'one' : '' }}">
     @foreach($property->photos->take(3) as $photo)
         <img src="{{ storage_path('app/public/' . $photo->path) }}" alt="">

@@ -96,8 +96,16 @@ class FichaPredioData
 
         $agente = $agente ?: auth()->user();
 
+        // Coordenadas del predio (SEDUVI) — solo para el mapa de zona; nunca se imprimen
+        $lat = $lng = null;
+        if (!empty($sd['mapa']) && preg_match('/q=(-?\d+\.\d+),(-?\d+\.\d+)/', $sd['mapa'], $mm)) {
+            [$lat, $lng] = [(float) $mm[1], (float) $mm[2]];
+        }
+
         return [
             'ocultar_numero'    => $ocultar,
+            'lat'               => $lat,
+            'lng'               => $lng,
             'titulo_publico'    => $titulo,
             'direccion_publica' => $direccionPublica,
             'colonia'           => $colonia,

@@ -8,6 +8,7 @@ La ficha anterior iba a constructoras con **análisis interno** (ROI, veredicto 
 - **Ficha nueva (PDF)**: resumen con 8 indicadores, normativa, terreno, proyecto sugerido limitado por densidad, ubicación, documentación, condiciones y contacto. Sin ROI, veredicto ni oferta.
 - **"Ocultar número exterior"** (default ON) se respeta en título, dirección, asunto del correo, cuerpo del correo y nombre del archivo.
 - **Envío**: la ficha de SEDUVI es un adjunto opcional. Viene desmarcado y con aviso cuando la ficha va sin número, porque la de SEDUVI muestra la dirección completa y la cuenta catastral.
+- **Mapa de zona aproximada** (`ZonaMapaService`) **en lugar de fotos** cuando la ficha va sin número: mosaicos de OpenStreetMap (sin llave), zoom 17, con un círculo de ~130 m de radio (1–2 manzanas) cuyo centro está desplazado 35–65 m del predio. El desplazamiento es fijo por propiedad. Si el mapa falla, se usan las fotos.
 - **Valuación Constructor** respeta la densidad (`viviendasMax`): "7 deptos de ~121 m²", no "13 de 65 m²".
 - **Norma 11**: las viviendas permitidas se redondean hacia arriba con fracción ≥ 0.5 (ej. 330/50 = 6.6 → **7**, igual que la ficha oficial). Corregido también en `PredioLookupService`.
 
@@ -19,6 +20,7 @@ La ficha anterior iba a constructoras con **análisis interno** (ROI, veredicto 
 | Generar / enviar | `app/Http/Controllers/PropertyTechnicalFichaController.php`, `properties/send-ficha-tecnica.blade.php`, `emails/ficha-tecnica-envio.blade.php` |
 | Perfil técnico + botón SEDUVI | `PropertyDevelopmentProfileController::update()/traerSeduvi()`, `properties/development-profile.blade.php` |
 | Ficha oficial SEDUVI → PDF | `app/Services/SeduviFichaPdfService.php` |
+| Mapa de zona aproximada | `app/Services/ZonaMapaService.php` (caché del mapa en `storage/app/fichas-tecnicas/mapas`) |
 | Columnas nuevas del perfil | migración `2026_11_27_130000_*` (`seduvi_*`, `ocultar_numero`, `entre_calles`, `superficie_escritura`, `esquemas`, `entorno`, `precio_venta_m2`) |
 | Densidad en la calculadora | `ConstructorValuationService::calculate(viviendasMax:)`, `ConstructorValuation::$viviendasMax` |
 | Manual del Broker | `database/seeders/help-articles/ficha-tecnica-constructoras.md` + migración `2026_11_27_130100_*` |
@@ -32,6 +34,8 @@ La ficha anterior iba a constructoras con **análisis interno** (ROI, veredicto 
 - **Construcción máxima = terreno × COS × niveles sin redondear el desplante antes** (igual que SEDUVI; redondeando el desplante primero salía 2 m² menos).
 - **Viviendas = `round(terreno / m² por vivienda)` (Norma 11)**, en `PredioLookupService` y `FichaPredioData`.
 - Si falla el PDF de SEDUVI, los datos del perfil sí se guardan y se avisa. Nunca se bloquea.
+- **Mapa de zona:** el círculo nunca se centra en el predio, el predio siempre queda dentro (desplazamiento ≤ radio/2) y el desplazamiento depende solo del id de la propiedad. Si cambiara entre versiones, comparando dos fichas se triangularía el predio. Las coordenadas nunca se imprimen.
+- **OpenStreetMap:** User-Agent propio, caché de mosaicos en `storage/app/map-tiles` (cada mosaico se baja una vez) y crédito "© OpenStreetMap contributors" en la imagen. Es obligatorio por su licencia.
 
 ## Cómo probarlo
 En local, con los CSV de SEDUVI/catastro importados, crea una propiedad con una dirección real de una calle H 4/20 de Benito Juárez y un precio. En **Perfil técnico**, da **Traer datos de SEDUVI**: deben quedar la zonificación, COS y CUS oficiales y el enlace al PDF de SEDUVI. Pon el frente y genera **Ver ficha PDF**. Revisa:
@@ -41,5 +45,4 @@ En local, con los CSV de SEDUVI/catastro importados, crea una propiedad con una 
 **No pongas direcciones ni precios de clientes reales en este repo: es público (CLAUDE.md §5).** El test usa un predio ficticio.
 
 ## Pendientes
-- Croquis o mapa del predio en la ficha (no hay llave de Google Maps configurada).
 - Precio de venta de obra nueva por tamaño de unidad: los deptos de 120+ m² suelen venderse a un $/m² menor que los de 65 m².

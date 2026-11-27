@@ -133,7 +133,15 @@ class PropertyTechnicalFichaController extends Controller
         $folio = 'FT-' . str_pad((string) $property->id, 5, '0', STR_PAD_LEFT);
         $fecha = now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY');
 
-        $html = view('properties.partials.ficha-tecnica', compact('property', 'd', 'folio', 'fecha'))->render();
+        // Versión sin número: mapa de zona aproximada EN LUGAR de fotos (la fachada puede delatar
+        // la casa). Círculo desplazado del predio — ver ZonaMapaService. Si falla, se usan las fotos.
+        $mapa = null;
+        if ($d['ocultar_numero'] && $d['lat'] && $d['lng']) {
+            $png = app(\App\Services\ZonaMapaService::class)->png($d['lat'], $d['lng'], (int) $property->id);
+            $mapa = $png ? 'data:image/png;base64,' . base64_encode(file_get_contents($png)) : null;
+        }
+
+        $html = view('properties.partials.ficha-tecnica', compact('property', 'd', 'folio', 'fecha', 'mapa'))->render();
 
         $dir = storage_path('app/fichas-tecnicas');
         File::ensureDirectoryExists($dir);

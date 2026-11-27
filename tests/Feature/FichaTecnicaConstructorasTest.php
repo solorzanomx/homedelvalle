@@ -177,4 +177,20 @@ class FichaTecnicaConstructorasTest extends TestCase
         $this->assertStringContainsString('mapaReporte.jsp', $limpio);
         $this->assertStringContainsString('<base href="http://ciudadmx.cdmx.gob.mx:8080/seduvi/fichasReporte/">', $limpio);
     }
+
+    public function test_circulo_de_zona_contiene_el_predio_sin_centrarse_en_el(): void
+    {
+        [$lat, $lng] = [19.40, -99.16]; // punto ficticio en Benito Juárez
+        foreach (range(1, 300) as $semilla) {
+            [$cLat, $cLng] = \App\Services\ZonaMapaService::centroDesplazado($lat, $lng, $semilla);
+            $d = \App\Services\ZonaMapaService::distancia($lat, $lng, $cLat, $cLng);
+            $this->assertGreaterThanOrEqual(30, $d, "semilla {$semilla}: el centro no debe caer sobre el predio");
+            $this->assertLessThanOrEqual(\App\Services\ZonaMapaService::RADIO_M / 2, $d, "semilla {$semilla}: el predio debe quedar dentro del círculo con holgura");
+        }
+        // Misma propiedad → mismo círculo siempre (si cambiara, comparando dos fichas se triangularía el predio)
+        $this->assertSame(
+            \App\Services\ZonaMapaService::centroDesplazado($lat, $lng, 42),
+            \App\Services\ZonaMapaService::centroDesplazado($lat, $lng, 42)
+        );
+    }
 }

@@ -33,6 +33,7 @@ En la propiedad, botón **Perfil técnico**:
 
 Muchos predios dan los m² para más departamentos de los que permite la densidad. Ejemplo: H 4/20 en 330 m² da 1,056 m², pero con "1 vivienda c/50 m²" el máximo es **7 viviendas** (330 ÷ 50 = 6.6 → 7), así que son deptos de ~121 m², no 13 de 65 m². La ficha y la Valuación Constructor ya lo toman en cuenta. Preséntalo así desde el principio: el constructor lo va a revisar de todos modos.
 
-## Fotos
+## Mapa o fotos
 
-Las 3 primeras fotos de la propiedad salen en la ficha. Si la fachada muestra el número de la casa, no la pongas entre las 3 primeras mientras la ficha vaya sin número.
+- **Sin número exterior:** en lugar de fotos sale un **mapa con un círculo de 1–2 manzanas**. El círculo está corrido a propósito unos metros respecto al predio, para que el centro no delate la casa. El predio siempre queda dentro.
+- **Con número visible:** salen las 3 primeras fotos de la propiedad.
