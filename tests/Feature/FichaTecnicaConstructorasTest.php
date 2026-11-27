@@ -150,6 +150,9 @@ class FichaTecnicaConstructorasTest extends TestCase
             $this->assertStringNotContainsString($prohibido, $html, "La ficha no debe mostrar: {$prohibido}");
         }
         $this->assertStringContainsString('7 departamentos', $html);
+        // Servicios vacío no se afirma: "Por confirmar" (2026-11-27)
+        $this->assertStringContainsString('Por confirmar', $html);
+        $this->assertStringNotContainsString('red municipal', $html);
     }
 
     public function test_calculadora_respeta_densidad(): void

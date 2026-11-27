@@ -17,6 +17,15 @@ En la propiedad, botón **Perfil técnico**:
    - **Entre calles**, **superficie según escritura** (si la llenas, manda sobre SEDUVI y catastro), **esquemas** que acepta el dueño (contado, permuta, asociación) y **ubicación y entorno** (metro, avenidas, desarrollos cercanos).
    - **Precio de venta de referencia** de obra nueva: opcional. Si lo dejas vacío se usa el Observatorio de la colonia.
 
+### Restricciones, colindancias, servicios y situación legal
+
+Estos campos **no** salen de SEDUVI ni de catastro: vienen del dueño, de la escritura y de la visita. Cada campo trae en el formulario una guía de dónde sacar el dato. En resumen:
+- **Restricciones:** Constancia de Alineamiento y Número Oficial (restricción al frente o afectación), área de conservación patrimonial en la ficha de SEDUVI, catálogo INBA/INAH (si está catalogada no se puede demoler) y servidumbres en la escritura.
+- **Colindancias:** qué hay a cada lado (casas o edificios y de cuántos niveles), de la visita o de Street View.
+- **Servicios:** boleta de agua, recibo de luz y gas natural. Si lo dejas vacío, la ficha dice "Por confirmar".
+- **Situación legal:** titulares, sociedad conyugal, sucesión pendiente, predial y agua al corriente, juicios.
+- **Libre de gravamen:** "Sí" solo con el certificado del Registro Público en mano.
+
 ## Paso 2 — Revisar y enviar
 
 - **Ficha técnica a constructoras → Ver ficha PDF** para revisarla.

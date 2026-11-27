@@ -182,7 +182,7 @@ strong { color: #0f172a; }
             <tr><td>Fondo</td><td>{{ $d['fondo'] ? ($d['fondo_aprox'] ? '~' : '') . rtrim(rtrim(number_format($d['fondo'], 1), '0'), '.') . ' m' : '—' }}{!! $d['fondo_aprox'] ? ' <span class="src">(superficie ÷ frente)</span>' : '' !!}</td></tr>
             <tr><td>Forma</td><td>{{ $d['forma'] ?? '—' }}</td></tr>
             <tr><td>Construcción existente</td><td>{{ $m2($d['construccion_existente']) }}{{ $d['anio_existente'] ? ' (' . $d['anio_existente'] . ')' : '' }}</td></tr>
-            <tr><td>Servicios</td><td>{{ $d['servicios'] ?: 'Agua, drenaje y luz de la red municipal' }}</td></tr>
+            <tr><td>Servicios</td><td>{{ $d['servicios'] ?: 'Por confirmar' }}</td></tr>
         </table>
     </div>
 </div>

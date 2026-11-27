@@ -146,22 +146,27 @@
                         <option value="1" {{ $libreGravamenValue === '1' ? 'selected' : '' }}>Sí, libre de gravamen</option>
                         <option value="0" {{ $libreGravamenValue === '0' ? 'selected' : '' }}>No / tiene gravamen</option>
                     </select>
+                    <p class="zon-hint">Marca "Sí" solo con el <strong>Certificado de Libertad de Gravamen</strong> del Registro Público de la Propiedad en mano. Mientras tanto déjalo en "Sin verificar": la ficha dirá "por confirmar".</p>
                 </div>
                 <div class="form-group full-width">
                     <label class="form-label">Restricciones (alineamiento, restricción al frente, servidumbres)</label>
-                    <textarea name="restricciones" class="form-textarea" rows="2">{{ old('restricciones', $profile->restricciones ?? '') }}</textarea>
+                    <textarea name="restricciones" class="form-textarea" rows="2" placeholder="Ej. Sin restricciones conocidas; constancia de alineamiento por solicitar.">{{ old('restricciones', $profile->restricciones ?? '') }}</textarea>
+                    <p class="zon-hint"><strong>De dónde sale:</strong> Constancia de Alineamiento y Número Oficial de la alcaldía (pídela al dueño): restricción al frente o afectación por ampliación de calle. Revisa en la ficha de SEDUVI si es área de conservación patrimonial, pregunta si la casa está catalogada por INBA/INAH (si lo está, no se puede demoler) y busca servidumbres de paso o drenaje en la escritura.</p>
                 </div>
                 <div class="form-group full-width">
                     <label class="form-label">Colindancias</label>
-                    <textarea name="colindancias" class="form-textarea" rows="2">{{ old('colindancias', $profile->colindancias ?? '') }}</textarea>
+                    <textarea name="colindancias" class="form-textarea" rows="2" placeholder="Ej. Norte: casa de 2 niveles · Sur: edificio de 5 niveles · Fondo: casa de 1 nivel.">{{ old('colindancias', $profile->colindancias ?? '') }}</textarea>
+                    <p class="zon-hint"><strong>De dónde sale:</strong> lo que hay a cada lado, de la visita o de Street View. Edificios altos al lado encarecen la excavación y limitan la altura al fondo (Norma 7). Las medidas legales vienen en la escritura y sirven para confirmar frente y fondo.</p>
                 </div>
                 <div class="form-group full-width">
                     <label class="form-label">Servicios (agua, drenaje, luz)</label>
-                    <textarea name="servicios" class="form-textarea" rows="2">{{ old('servicios', $profile->servicios ?? '') }}</textarea>
+                    <textarea name="servicios" class="form-textarea" rows="2" placeholder="Ej. Toma de agua con medidor, drenaje municipal, luz CFE monofásica, gas natural.">{{ old('servicios', $profile->servicios ?? '') }}</textarea>
+                    <p class="zon-hint"><strong>De dónde sale:</strong> boleta de agua (si tiene toma y medidor), recibo de luz (monofásico o trifásico) y si hay gas natural. Pídeselas al dueño. Si lo dejas vacío, la ficha dice "Por confirmar".</p>
                 </div>
                 <div class="form-group full-width">
                     <label class="form-label">Situación legal</label>
-                    <textarea name="situacion_legal" class="form-textarea" rows="2" placeholder="Sucesiones pendientes, escritura al corriente, etc.">{{ old('situacion_legal', $profile->situacion_legal ?? '') }}</textarea>
+                    <textarea name="situacion_legal" class="form-textarea" rows="2" placeholder="Ej. Escritura a nombre de un solo propietario, sin sucesión, predial y agua al corriente.">{{ old('situacion_legal', $profile->situacion_legal ?? '') }}</textarea>
+                    <p class="zon-hint"><strong>De dónde sale:</strong> la escritura y el dueño. ¿Quién(es) son los dueños? Si está casado por sociedad conyugal firma también el cónyuge, y si son varios hermanos firman todos. ¿Hay sucesión pendiente (escritura a nombre de alguien que ya falleció)? ¿Predial y agua al corriente? ¿Juicios o embargos?</p>
                 </div>
             </div>
 
