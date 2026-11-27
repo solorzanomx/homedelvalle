@@ -842,20 +842,6 @@ function uploadPhotos(files) {
         return sk;
     });
 
-    var fd = new FormData();
-    fd.append('_token', csrfToken);
-    Array.from(files).forEach(function(f) { fd.append('photos[]', f); });
-
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', photoStoreUrl);
-    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-
-    xhr.upload.onprogress = function(e) {
-        if (e.lengthComputable) {
-            progressBar.style.width = Math.round((e.loaded / e.total) * 92) + '%';
-        }
-    };
-
     function cleanup() {
         skeletons.forEach(function(sk) { sk.remove(); });
         if (progressBar) progressBar.style.width = '100%';
@@ -869,32 +855,106 @@ function uploadPhotos(files) {
         document.getElementById('photoFiles').value = '';
     }
 
-    xhr.onload = function() {
-        console.log('[Upload] status:', xhr.status, 'response:', xhr.responseText.substring(0, 300));
-        cleanup();
-        try {
-            var data = JSON.parse(xhr.responseText);
-            console.log('[Upload] parsed:', data);
-            if (data.photos && data.photos.length) {
-                data.photos.forEach(function(photo) { addPhotoItem(photo); });
-                updatePhotoCount(data.total);
-                renumberPhotos();
-            } else {
-                window.toast(data.error || 'Error al subir fotos', 'error');
-            }
-        } catch(e) {
-            console.error('[Upload] parse error:', e.message);
-            window.toast('Error al subir fotos — revisa la consola', 'error');
+    // 2026-11-26: las fotos de celular (8-15 MB c/u) rebotaban contra el límite de 5 MB
+    // del servidor (y varias juntas contra post_max_size) y el usuario solo veía
+    // "Error al subir fotos" sin motivo. Ahora: se reducen en el navegador a 2400px JPEG
+    // antes de subir, se mandan en tandas de 4 y se muestra el error real del servidor.
+    var fileArr = Array.from(files);
+    var BATCH = 4;
+    var errors = [];
+    var lastTotal = null;
+    var doneBytes = 0;
+
+    Promise.all(fileArr.map(compressPhoto)).then(function(prepared) {
+        var totalBytes = prepared.reduce(function(a, f) { return a + f.size; }, 0) || 1;
+        var batches = [];
+        for (var i = 0; i < prepared.length; i += BATCH) batches.push(prepared.slice(i, i + BATCH));
+
+        function next(idx) {
+            if (idx >= batches.length) return finish();
+            var batch = batches[idx];
+            var batchBytes = batch.reduce(function(a, f) { return a + f.size; }, 0);
+            var fd = new FormData();
+            fd.append('_token', csrfToken);
+            batch.forEach(function(f) { fd.append('photos[]', f, f.name); });
+
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', photoStoreUrl);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            xhr.setRequestHeader('Accept', 'application/json');
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable && progressBar) {
+                    progressBar.style.width = Math.round(((doneBytes + e.loaded * batchBytes / e.total) / totalBytes) * 92) + '%';
+                }
+            };
+            xhr.onload = function() {
+                console.log('[Upload] status:', xhr.status, 'response:', xhr.responseText.substring(0, 300));
+                doneBytes += batchBytes;
+                var data = null;
+                try { data = JSON.parse(xhr.responseText); } catch (e) {}
+                if (xhr.status === 413) {
+                    errors.push('Las fotos pesan demasiado para el servidor (413).');
+                } else if (data && data.photos && data.photos.length) {
+                    data.photos.forEach(function(photo) { addPhotoItem(photo); });
+                    lastTotal = data.total;
+                } else if (data && data.errors) {
+                    errors.push(Object.values(data.errors).flat().join(' '));
+                } else if (data && (data.error || data.message)) {
+                    errors.push(data.error || data.message);
+                } else {
+                    errors.push('Error del servidor (' + xhr.status + ').');
+                }
+                next(idx + 1);
+            };
+            xhr.onerror = function() {
+                console.error('[Upload] XHR network error, status:', xhr.status);
+                doneBytes += batchBytes;
+                errors.push('Error de conexión al subir ' + batch.length + ' foto(s).');
+                next(idx + 1);
+            };
+            xhr.send(fd);
         }
-    };
 
-    xhr.onerror = function() {
-        console.error('[Upload] XHR network error, status:', xhr.status);
-        cleanup();
-        window.toast('Error de conexión al subir fotos', 'error');
-    };
+        function finish() {
+            cleanup();
+            if (lastTotal !== null) { updatePhotoCount(lastTotal); renumberPhotos(); }
+            if (errors.length) {
+                var uniq = errors.filter(function(e, i) { return errors.indexOf(e) === i; });
+                window.toast('No se pudieron subir algunas fotos: ' + uniq.join(' · '), 'error');
+            }
+        }
 
-    xhr.send(fd);
+        next(0);
+    });
+}
+
+// Reduce una foto a máx. 2400px de lado largo en JPEG (calidad 0.86) antes de subirla.
+// Si el navegador no puede leerla (ej. HEIC en Chrome) o ya es chica, se manda tal cual.
+function compressPhoto(file) {
+    return new Promise(function(resolve) {
+        var MAX = 2400;
+        if (!file.type || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 1.5 * 1024 * 1024) {
+            return resolve(file);
+        }
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function() {
+            var w = img.naturalWidth, h = img.naturalHeight;
+            var scale = Math.min(1, MAX / Math.max(w, h));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.round(w * scale);
+            canvas.height = Math.round(h * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            canvas.toBlob(function(blob) {
+                if (!blob) return resolve(file);
+                var name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+                resolve(new File([blob], name, { type: 'image/jpeg' }));
+            }, 'image/jpeg', 0.86);
+        };
+        img.onerror = function() { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+    });
 }
 
 function addPhotoItem(photo) {

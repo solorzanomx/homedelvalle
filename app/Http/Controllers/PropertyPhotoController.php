@@ -11,9 +11,17 @@ class PropertyPhotoController extends Controller
 {
     public function store(Request $request, Property $property)
     {
+        // 2026-11-26: el límite era 5 MB y una foto normal de celular pesa 8-15 MB — rebotaba
+        // con un error genérico. El navegador ya las reduce antes de subir (edit.blade.php,
+        // compressPhoto); este límite es la red de seguridad si esa reducción no corre.
         $request->validate([
             'photos' => 'required|array|max:20',
-            'photos.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'photos.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:15360',
+        ], [
+            'photos.*.image' => 'Uno de los archivos no es una imagen válida (si es HEIC de iPhone, expórtala como JPG).',
+            'photos.*.mimes' => 'Formato no soportado: usa JPG, PNG o WEBP (las fotos HEIC de iPhone hay que exportarlas como JPG).',
+            'photos.*.max'   => 'Una foto pesa más de 15 MB.',
+            'photos.*.uploaded' => 'Una foto no se pudo recibir (probablemente pesa demasiado para el servidor).',
         ]);
 
         $currentCount = $property->photos()->count();
