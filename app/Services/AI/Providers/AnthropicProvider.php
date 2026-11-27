@@ -41,20 +41,42 @@ class AnthropicProvider implements AIProviderContract
             $payload['system'] = $system;
         }
 
-        if (isset($options['temperature'])) {
-            $payload['temperature'] = $options['temperature'];
-        } else {
-            $payload['temperature'] = $this->temperature;
+        // Modelos 5.x (Opus 5.5, Sonnet 5.5…) rechazan temperature/top_p con 400: solo se manda a los 4.x/3.x.
+        if (self::aceptaTemperatura($payload['model'])) {
+            $payload['temperature'] = $options['temperature'] ?? $this->temperature;
         }
 
-        $response = Http::withHeaders([
+        // output_config: esfuerzo de razonamiento y/o salida JSON con esquema (structured outputs)
+        $outputConfig = [];
+        if (!empty($options['effort'])) {
+            $outputConfig['effort'] = $options['effort'];
+        }
+        if (!empty($options['json_schema'])) {
+            $outputConfig['format'] = ['type' => 'json_schema', 'schema' => $options['json_schema']];
+        }
+        if ($outputConfig) {
+            $payload['output_config'] = $outputConfig;
+        }
+
+        $headers = [
             'x-api-key'         => $this->apiKey,
             'anthropic-version' => '2023-06-01',
             'content-type'      => 'application/json',
-        ])->timeout(180)->post('https://api.anthropic.com/v1/messages', $payload);
+        ];
+        // Respaldo del servidor si el modelo declina por sus filtros de seguridad (Opus/Sonnet 5.5)
+        if (preg_match('/^claude-(opus|sonnet)-5-5/', $payload['model'])) {
+            $headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+            $payload['fallbacks'] = 'default';
+        }
+
+        $response = Http::withHeaders($headers)->timeout($options['timeout'] ?? 300)
+            ->post('https://api.anthropic.com/v1/messages', $payload);
 
         if ($response->failed()) {
             throw new RuntimeException('Anthropic API error: ' . $response->body());
+        }
+        if ($response->json('stop_reason') === 'refusal') {
+            throw new RuntimeException('Claude declinó la solicitud (' . ($response->json('stop_details.category') ?? 'sin categoría') . ').');
         }
 
         AiUsageLogger::record(
@@ -65,7 +87,22 @@ class AnthropicProvider implements AIProviderContract
             (int) $response->json('usage.output_tokens', 0),
         );
 
-        return $response->json('content.0.text') ?? '';
+        return self::textoDe($response->json('content') ?? []);
+    }
+
+    /** temperature solo en modelos anteriores a la generación 5 (la 5.x lo rechaza). */
+    public static function aceptaTemperatura(string $model): bool
+    {
+        return (bool) preg_match('/^claude-(3|(opus|sonnet|haiku)-4)/', $model);
+    }
+
+    /**
+     * Une los bloques de texto de la respuesta. Con razonamiento activo (siempre en Opus 5.5) el primer
+     * bloque puede ser "thinking": leer content[0].text devolvía vacío.
+     */
+    public static function textoDe(array $content): string
+    {
+        return implode('', array_map(fn ($b) => $b['text'] ?? '', array_filter($content, fn ($b) => ($b['type'] ?? null) === 'text')));
     }
 
     /**
@@ -95,7 +132,9 @@ class AnthropicProvider implements AIProviderContract
         if ($system) {
             $payload['system'] = $system;
         }
-        $payload['temperature'] = $options['temperature'] ?? 0; // determinístico para extracción de datos
+        if (self::aceptaTemperatura($payload['model'])) {
+            $payload['temperature'] = $options['temperature'] ?? 0; // determinístico para extracción de datos
+        }
 
         $response = Http::withHeaders([
             'x-api-key'         => $this->apiKey,
@@ -115,7 +154,7 @@ class AnthropicProvider implements AIProviderContract
             (int) $response->json('usage.output_tokens', 0),
         );
 
-        return $response->json('content.0.text') ?? '';
+        return self::textoDe($response->json('content') ?? []);
     }
 
     public function supportsWebSearch(): bool

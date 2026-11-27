@@ -276,6 +276,7 @@
     <button class="tab-pill active" onclick="switchTab('general', this)">General</button>
     <button class="tab-pill" onclick="switchTab('features', this)">Caracteristicas</button>
     <button class="tab-pill" onclick="switchTab('media', this)">Media e Integraciones</button>
+    <button class="tab-pill" id="pillEstrategia" onclick="switchTab('estrategia', this)">✦ Estrategia</button>
 </div>
 
 <div class="edit-layout">
@@ -697,6 +698,8 @@
                 </div>
             </div>
         </form>
+
+        @include('properties._estrategia')
     </div>
 
     {{-- RIGHT: Info panel --}}
@@ -725,6 +728,29 @@
             </div>
         </div>
 
+        {{-- Venta y renta a la vez (2026-11-27) --}}
+        @php $hermana = $property->linkedProperty; $otraOp = \App\Services\Property\OtraOperacionService::otraOperacion($property); @endphp
+        <div class="side-card">
+            <div class="side-card-body" style="font-size:.82rem;">
+                @if($property->archived_reason)
+                    <div style="background:#fffbeb; color:#92400e; border-radius:6px; padding:.45rem .6rem; margin-bottom:.5rem;">Archivada automáticamente: {{ $property->archived_reason }}</div>
+                @endif
+                @if($hermana)
+                    <div style="font-weight:600; margin-bottom:.2rem;">También en {{ strtolower($hermana->operation_label) }}</div>
+                    <a href="{{ route('properties.edit', $hermana) }}">${{ number_format((float) $hermana->price, 0) }} · {{ ['available'=>'Disponible','captacion'=>'En captación','reserved'=>'Reservada','sold'=>'Vendida','rented'=>'Rentada','archived'=>'Archivada'][$hermana->status] ?? $hermana->status }} →</a>
+                    <div style="color:var(--text-muted); font-size:.74rem; margin-top:.3rem;">Lo que suceda primero: al venderse o rentarse una, la otra se archiva sola.</div>
+                @else
+                    <form method="POST" action="{{ route('properties.otra-operacion', $property) }}">
+                        @csrf
+                        <div style="font-weight:600; margin-bottom:.35rem;">Publicar también en {{ $otraOp === 'sale' ? 'venta' : 'renta' }}</div>
+                        <input type="number" name="precio" class="form-input" min="1" step="any" required placeholder="{{ $otraOp === 'sale' ? 'Precio de venta' : 'Renta mensual' }}">
+                        <button type="submit" class="btn btn-outline" style="width:100%; margin-top:.4rem; font-size:.8rem;">Duplicar como {{ $otraOp === 'sale' ? 'venta' : 'renta' }}</button>
+                        <div style="color:var(--text-muted); font-size:.72rem; margin-top:.3rem;">Copia fotos y características. Lo que suceda primero cierra la otra.</div>
+                    </form>
+                @endif
+            </div>
+        </div>
+
         {{-- Delete --}}
         <div class="side-card" style="border-color:rgba(239,68,68,0.2);">
             <div class="side-card-body" style="text-align:center;">
@@ -747,6 +773,9 @@
 
 @section('scripts')
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (location.hash === '#estrategia') { var b = document.getElementById('pillEstrategia'); if (b) switchTab('estrategia', b); }
+});
 function switchTab(name, btn) {
     document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.toggle('active', p.dataset.tab === name); });
     document.querySelectorAll('.tab-pill').forEach(function(b) { b.classList.remove('active'); });

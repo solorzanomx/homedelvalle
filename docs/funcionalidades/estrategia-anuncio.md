@@ -1,0 +1,52 @@
+# Estrategia del anuncio (pestaña "✦ Estrategia") + venta y renta a la vez
+
+> 2026-11-27, Fase 1. Lee esto antes de tocar `ListingStrategyService`, `PropertyStrategyController`,
+> `OtraOperacionService`, `PropertyObserver::updated`, `properties/_estrategia.blade.php` o `AnthropicProvider`.
+
+## Qué resuelve
+1. Una oficina en venta que también quieren rentar ("lo que suceda primero"): había que duplicar a mano.
+2. Los anuncios se escribían sin método: sin saber a quién van, sin palabras clave, un mismo texto para todos los canales.
+
+## Qué se construyó
+### Venta y renta a la vez
+- Tarjeta lateral en Editar propiedad: **"Publicar también en renta/venta"** + precio → `OtraOperacionService::duplicar`.
+  Copia características, ubicación, dueño, fotos (archivos copiados) y perfil técnico; NO copia EasyBroker/Inmuebles24
+  ni destacada. La copia nace **En captación**. `properties.linked_property_id` en ambos sentidos.
+- **Lo que suceda primero:** `PropertyObserver::updated` → si una pasa a `sold`/`rented`, la otra se **archiva**
+  (`archived_reason` explica por qué) y se intenta despublicar de EasyBroker.
+### Pestaña Estrategia
+- **Diagnóstico (sin IA):** precio y precio/m² vs Observatorio (`market_price_snapshots` de la colonia, misma operación;
+  semáforo bajo/verde/amarillo/rojo), días en CRM, vistas 30 d, interesados, fotos, **rendimiento bruto** si existe la
+  hermana (renta×12/venta), faltantes por tipo, alerta de **uso de suelo** para oficinas/locales.
+- **Clientes que encajan:** interés (compra / renta_inquilino), presupuesto ±, tipo; botón WhatsApp con mensaje.
+- **IA (Claude Opus 5.5, agente `marketing.listing`):** posicionamiento, 2–3 perfiles con objeciones/respuestas,
+  palabras clave locales, títulos por canal con límite (sitio 60, meta 155, Inmuebles24 60, EasyBroker 80, Marketplace 100),
+  descripción larga/corta, puntos clave, comentario de precio y **por confirmar**. Salida JSON con esquema.
+  Corre **después de responder** (`dispatch(...)->afterResponse()`, ~1 min); la página consulta el estado cada 5 s.
+- **Aplicar al anuncio:** elige título y/o descripción; se guarda lo anterior (`applied_previous`). Versiones en
+  `property_listing_strategies`.
+### Conector de Claude (`AnthropicProvider`)
+- Modelos 5.x rechazan `temperature` → solo se manda a 3.x/4.x (`aceptaTemperatura`).
+- Texto = unión de bloques `text` (`textoDe`): con razonamiento el primer bloque puede ser `thinking`.
+- Opciones nuevas: `json_schema` → `output_config.format`, `effort` → `output_config.effort`, `timeout`.
+- Opus/Sonnet 5.5: respaldo del servidor ante rechazo (`fallbacks: "default"` + beta `server-side-fallback-2026-07-01`);
+  `stop_reason: refusal` lanza error claro.
+- Precios de modelos 5.5 en `config/ai_pricing.php`.
+
+## INVARIANTES — no romper
+- La IA recibe **solo hechos del CRM**; lo que falte va a `por_confirmar`. Nunca el número exterior (prompt usa
+  `FichaPredioData::calleSinNumero`).
+- La llamada a Claude nunca dentro de la petición web (gateway corta ~60 s): siempre `afterResponse`; estado
+  `generating` que pase de 6 min se marca error.
+- La copia en la otra operación nunca hereda `easybroker_id`/`inmuebles24_ad_code` (dos anuncios apuntando al mismo
+  ID externo) y nace en `captacion`.
+- `cerrarHermana` nunca toca una hermana ya vendida/rentada/archivada.
+- No mandar `temperature`/`top_p` a modelos 5.x (400).
+
+## Cómo probarlo
+`php artisan test --filter=EstrategiaAnuncioTest`. Probado con una llamada real (propiedad ficticia): 51 s, ~$0.12 USD,
+títulos dentro de límite, sin datos inventados.
+
+## Pendientes (fases siguientes)
+- Fase 2: guion de video, plan de redes de 2 semanas, revisión de fotos con visión.
+- Fase 3: medir antes/después (vistas/interesados), análisis de competencia (Perplexity).

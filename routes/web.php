@@ -230,6 +230,11 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('properties/{property}/pdf', [PropertyFichaController::class, 'pdf'])->name('properties.pdf');
     Route::post('properties/{property}/send-ficha', [PropertyFichaController::class, 'email'])->name('properties.send-ficha');
     // Perfil técnico para desarrollo (terrenos / casas en venta con potencial)
+    // Estrategia de anuncio + venta y renta a la vez (2026-11-27)
+    Route::post('properties/{property}/estrategia', [\App\Http\Controllers\PropertyStrategyController::class, 'generate'])->name('properties.strategy.generate');
+    Route::get('properties/{property}/estrategia/{strategy}/estado', [\App\Http\Controllers\PropertyStrategyController::class, 'status'])->name('properties.strategy.status');
+    Route::post('properties/{property}/estrategia/{strategy}/aplicar', [\App\Http\Controllers\PropertyStrategyController::class, 'apply'])->name('properties.strategy.apply');
+    Route::post('properties/{property}/otra-operacion', [\App\Http\Controllers\PropertyStrategyController::class, 'otraOperacion'])->name('properties.otra-operacion');
     Route::post('properties/{property}/seduvi', [\App\Http\Controllers\PropertySeduviController::class, 'store'])->name('properties.seduvi');
     Route::post('properties/{property}/seduvi/pdf', [\App\Http\Controllers\PropertySeduviController::class, 'upload'])->name('properties.seduvi.upload');
     Route::get('properties/{property}/development-profile', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'edit'])->name('properties.development-profile.edit');

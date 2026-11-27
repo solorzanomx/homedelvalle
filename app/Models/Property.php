@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 #[ObservedBy(PropertyObserver::class)]
 class Property extends Model
 {
-    protected $fillable = ['title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation'];
+    protected $fillable = ['title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation', 'linked_property_id', 'archived_reason'];
 
     protected $casts = ['escritura_fecha' => 'date'];
 
@@ -55,6 +55,17 @@ class Property extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(Client::class, 'client_id');
+    }
+
+    /** La misma propiedad publicada en la otra operación (venta ↔ renta) — 2026-11-27 */
+    public function linkedProperty(): BelongsTo
+    {
+        return $this->belongsTo(Property::class, 'linked_property_id');
+    }
+
+    public function listingStrategies(): HasMany
+    {
+        return $this->hasMany(PropertyListingStrategy::class)->latest('id');
     }
 
     public function photos(): HasMany

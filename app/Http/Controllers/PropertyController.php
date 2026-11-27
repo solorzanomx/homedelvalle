@@ -351,8 +351,16 @@ class PropertyController extends Controller
         $brokers = Broker::where('status', 'active')->orderBy('name')->get();
         $clients = Client::orderBy('name')->select('id', 'name', 'email')->get();
         $colonias = MarketColonia::with('zone')->published()->orderBy('name')->get()->groupBy('zone.name');
-        $property->load('photos', 'owner');
-        return view('properties.edit', compact('property', 'brokers', 'clients', 'colonias'));
+        $property->load('photos', 'owner', 'linkedProperty');
+
+        // Pestaña "Estrategia" (2026-11-27)
+        $svc = app(\App\Services\Marketing\ListingStrategyService::class);
+        $estrategia = $property->listingStrategies()->first();
+        $versiones = $property->listingStrategies()->count();
+        $diag = $svc->diagnostico($property);
+        $clientesMatch = $svc->clientesQueEncajan($property);
+
+        return view('properties.edit', compact('property', 'brokers', 'clients', 'colonias', 'estrategia', 'versiones', 'diag', 'clientesMatch'));
     }
 
     public function update(Request $request, Property $property)

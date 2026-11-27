@@ -1,0 +1,226 @@
+{{--
+    Pestaña "Estrategia" de la propiedad (2026-11-27). Ver docs/funcionalidades/estrategia-anuncio.md.
+    Va FUERA del <form id="editForm"> (tiene formularios propios). Variables: $estrategia, $diag, $clientesMatch, $versiones.
+--}}
+<div class="tab-panel" data-tab="estrategia" id="estrategia">
+<style>
+.st-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:.6rem; }
+.st-kpi { background:var(--bg); border-radius:var(--radius); padding:.6rem .75rem; }
+.st-kpi .v { font-size:1.05rem; font-weight:700; color:var(--text); }
+.st-kpi .l { font-size:.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.3px; }
+.st-sem { border-radius:var(--radius); padding:.55rem .75rem; font-size:.82rem; margin-top:.6rem; }
+.st-sem.verde { background:#ecfdf5; color:#065f46; } .st-sem.amarillo { background:#fffbeb; color:#92400e; }
+.st-sem.rojo { background:#fef2f2; color:#991b1b; } .st-sem.bajo { background:#eff6ff; color:#1e40af; }
+.st-persona { border:1px solid var(--border); border-radius:var(--radius); padding:.75rem .9rem; margin-bottom:.6rem; }
+.st-persona h4 { margin:0 0 .3rem; font-size:.92rem; }
+.st-persona .n { display:inline-block; width:1.4rem; height:1.4rem; border-radius:50%; background:var(--primary); color:#fff; text-align:center; font-size:.75rem; line-height:1.4rem; margin-right:.35rem; }
+.st-chip { display:inline-block; background:#eef2ff; color:#3730a3; border-radius:20px; padding:.15rem .6rem; font-size:.75rem; margin:0 .25rem .3rem 0; }
+.st-copy { font-size:.7rem; padding:.15rem .5rem; border:1px solid var(--border); border-radius:6px; background:#fff; cursor:pointer; }
+.st-tit { display:flex; gap:.5rem; align-items:flex-start; padding:.45rem 0; border-top:1px solid var(--border); font-size:.85rem; }
+.st-tit .canal { width:150px; flex-shrink:0; font-size:.72rem; color:var(--text-muted); text-transform:uppercase; }
+.st-tit .txt { flex:1; }
+.st-over { color:#b91c1c; font-weight:600; }
+.st-box { white-space:pre-wrap; background:var(--bg); border-radius:var(--radius); padding:.75rem; font-size:.85rem; line-height:1.55; }
+</style>
+
+{{-- ── Encabezado ── --}}
+<div class="card">
+    <div class="card-body" style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <div>
+            <div style="font-weight:700; font-size:1rem;">Estrategia del anuncio</div>
+            <div style="font-size:.8rem; color:var(--text-muted);">Diagnóstico con datos del CRM + público objetivo, palabras clave, títulos por canal y descripción, generados con Claude Opus 5.5.</div>
+        </div>
+        <form method="POST" action="{{ route('properties.strategy.generate', $property) }}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Iniciando…';">
+            @csrf
+            <button type="submit" class="btn btn-primary" {{ $estrategia?->status === 'generating' ? 'disabled' : '' }}>
+                {{ $estrategia ? '↻ Generar nueva versión' : '✦ Generar estrategia' }}
+            </button>
+        </form>
+    </div>
+</div>
+
+{{-- ── A. Diagnóstico (siempre, sin IA) ── --}}
+<div class="card" style="margin-top:1rem;">
+    <div class="card-body">
+        <div class="section-label">Diagnóstico</div>
+        <div class="st-grid">
+            <div class="st-kpi"><div class="l">Precio{{ $diag['operacion'] === 'renta' ? ' / mes' : '' }}</div><div class="v">{{ $diag['precio'] ? '$'.number_format($diag['precio']) : '—' }}</div></div>
+            <div class="st-kpi"><div class="l">Precio por m²</div><div class="v">{{ $diag['precio_m2'] ? '$'.number_format($diag['precio_m2']) : '—' }}</div></div>
+            <div class="st-kpi"><div class="l">Mercado colonia (prom.)</div><div class="v">{{ $diag['mercado'] ? '$'.number_format($diag['mercado']['promedio']) : 'Sin dato' }}</div></div>
+            <div class="st-kpi"><div class="l">Días en el CRM</div><div class="v">{{ $diag['dias_en_mercado'] }}</div></div>
+            <div class="st-kpi"><div class="l">Vistas sitio (30 d)</div><div class="v">{{ $diag['vistas_30d'] }} <span style="font-size:.72rem;color:var(--text-muted);font-weight:400;">/ {{ $diag['vistas_total'] }} total</span></div></div>
+            <div class="st-kpi"><div class="l">Interesados</div><div class="v">{{ $diag['interesados'] }}</div></div>
+            <div class="st-kpi"><div class="l">Fotos</div><div class="v">{{ $diag['fotos'] }}</div></div>
+            @if($diag['rendimiento_bruto'])
+            <div class="st-kpi"><div class="l">Rendimiento bruto</div><div class="v">{{ $diag['rendimiento_bruto'] }}% anual</div></div>
+            @endif
+        </div>
+        @if($diag['semaforo'])
+            <div class="st-sem {{ $diag['semaforo']['nivel'] }}">{{ $diag['semaforo']['texto'] }}
+                <span style="opacity:.75;">Rango de la colonia: ${{ number_format($diag['mercado']['bajo']) }}–${{ number_format($diag['mercado']['alto']) }}/m² ({{ $diag['mercado']['periodo'] }}).</span></div>
+        @elseif(!$diag['mercado'])
+            <div class="st-sem" style="background:var(--bg); color:var(--text-muted);">El Observatorio no tiene precio por m² de este tipo de inmueble en la colonia{{ $property->market_colonia_id ? '' : ' (vincula la "Colonia (catálogo valuación)" en General)' }}: la estrategia no compara contra mercado.</div>
+        @endif
+        @foreach($diag['alertas'] as $a)
+            <div class="st-sem rojo">⚠ {{ $a }}</div>
+        @endforeach
+        @if($diag['faltan'])
+            <div style="margin-top:.75rem; font-size:.82rem;"><strong>Para un anuncio completo falta:</strong> {{ implode(' · ', $diag['faltan']) }}</div>
+        @endif
+    </div>
+</div>
+
+{{-- ── C. Clientes del CRM que encajan ── --}}
+<div class="card" style="margin-top:1rem;">
+    <div class="card-body">
+        <div class="section-label">Clientes del CRM que ya encajan ({{ $clientesMatch->count() }})</div>
+        @if($clientesMatch->isEmpty())
+            <p style="font-size:.82rem; color:var(--text-muted); margin:0;">Ningún cliente con interés de {{ $diag['operacion'] === 'renta' ? 'rentar' : 'comprar' }}, presupuesto y tipo compatibles. Cuando registres uno, aparece aquí.</p>
+        @else
+            @php $urlPublica = route('propiedades.show', ['id' => $property->id]); @endphp
+            <table style="width:100%; font-size:.82rem; border-collapse:collapse;">
+                @foreach($clientesMatch as $c)
+                @php
+                    $tel = preg_replace('/\D/', '', (string) ($c->whatsapp ?: $c->phone));
+                    if (strlen($tel) === 10) $tel = '52' . $tel;
+                    $txt = 'Hola ' . \Illuminate\Support\Str::before((string) $c->name, ' ') . ', tengo una opción que encaja con lo que buscas: ' . $property->title . ' — ' . $urlPublica;
+                @endphp
+                <tr style="border-top:1px solid var(--border);">
+                    <td style="padding:.4rem 0;"><a href="{{ route('clients.show', $c) }}">{{ $c->name }}</a>
+                        @if($c->lead_temperature)<span class="badge {{ ['caliente'=>'badge-red','tibio'=>'badge-yellow','frio'=>'badge-gray'][$c->lead_temperature] ?? 'badge-gray' }}" style="font-size:.65rem;">{{ ucfirst($c->lead_temperature) }}</span>@endif</td>
+                    <td style="color:var(--text-muted);">{{ $c->budget_max ? 'hasta $'.number_format((float) $c->budget_max) : 'sin presupuesto' }}</td>
+                    <td style="text-align:right;">@if($tel)<a class="btn btn-outline" style="font-size:.72rem; padding:.2rem .55rem;" target="_blank" rel="noopener" href="https://wa.me/{{ $tel }}?text={{ rawurlencode($txt) }}">WhatsApp</a>@endif</td>
+                </tr>
+                @endforeach
+            </table>
+            @if($property->status !== 'available')
+                <p class="form-hint" style="margin-top:.4rem;">Ojo: la propiedad no está publicada; la liga del mensaje no abrirá hasta que la publiques.</p>
+            @endif
+        @endif
+    </div>
+</div>
+
+{{-- ── Resultado de la IA ── --}}
+@if($estrategia?->status === 'generating')
+    <div class="card" style="margin-top:1rem;"><div class="card-body" style="text-align:center; padding:2rem;">
+        <div style="font-size:1.4rem;">✦</div>
+        <div style="font-weight:600;">Claude está analizando el inmueble…</div>
+        <div style="font-size:.8rem; color:var(--text-muted);">Tarda alrededor de un minuto. Esta página se actualiza sola.</div>
+    </div></div>
+    <script>
+    (function poll() {
+        setTimeout(function () {
+            fetch(@json(route('properties.strategy.status', [$property, $estrategia])), { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (d) { if (d.status === 'generating') poll(); else { location.hash = 'estrategia'; location.reload(); } })
+                .catch(poll);
+        }, 5000);
+    })();
+    </script>
+@elseif($estrategia?->status === 'error')
+    <div class="card" style="margin-top:1rem; border-color:rgba(239,68,68,.3);"><div class="card-body" style="font-size:.85rem; color:#991b1b;">
+        No se pudo generar la estrategia: {{ $estrategia->error }} — intenta de nuevo.
+    </div></div>
+@endif
+
+@php $r = in_array($estrategia?->status, ['ready', 'applied'], true) ? $estrategia->result : null; @endphp
+@if($r)
+    <div style="font-size:.75rem; color:var(--text-muted); margin:1rem 0 .4rem;">
+        Versión {{ $estrategia->version }} · {{ $estrategia->generated_at?->format('d/m/Y H:i') }} · {{ $estrategia->model }}
+        @if($estrategia->status === 'applied') · <strong style="color:#065f46;">aplicada al anuncio {{ $estrategia->applied_at?->format('d/m/Y H:i') }}</strong>@endif
+        @if($versiones > 1) · {{ $versiones }} versiones generadas @endif
+    </div>
+
+    {{-- Posicionamiento + B. Público objetivo --}}
+    <div class="card">
+        <div class="card-body">
+            <div class="section-label">Posicionamiento</div>
+            <p style="font-size:.9rem; line-height:1.55; margin:0 0 1rem;">{{ $r['posicionamiento'] }}</p>
+            @if(!empty($r['comentario_precio']))
+                <div class="st-sem" style="background:var(--bg); color:var(--text); margin:0 0 1rem;"><strong>Precio:</strong> {{ $r['comentario_precio'] }}</div>
+            @endif
+
+            <div class="section-label">Público objetivo (del más al menos probable)</div>
+            @foreach($r['personas'] as $i => $pe)
+            <div class="st-persona">
+                <h4><span class="n">{{ $i + 1 }}</span>{{ $pe['nombre'] }}</h4>
+                <div style="font-size:.84rem; line-height:1.5;">{{ $pe['perfil'] }}</div>
+                <div style="font-size:.82rem; margin-top:.35rem;"><strong>Por qué este inmueble:</strong> {{ $pe['por_que_este'] }}</div>
+                <div style="font-size:.82rem;"><strong>Presupuesto:</strong> {{ $pe['presupuesto'] }}</div>
+                <div style="font-size:.82rem;"><strong>Mensaje clave:</strong> “{{ $pe['mensaje_clave'] }}”</div>
+                <div style="font-size:.82rem;"><strong>Dónde encontrarlo:</strong> {{ implode(' · ', $pe['canales']) }}</div>
+                @if(!empty($pe['objeciones']))
+                <details style="margin-top:.35rem; font-size:.82rem;"><summary style="cursor:pointer; color:var(--primary);">Objeciones y cómo responderlas ({{ count($pe['objeciones']) }})</summary>
+                    @foreach($pe['objeciones'] as $o)
+                        <div style="margin:.35rem 0 0 .6rem;"><em>“{{ $o['objecion'] }}”</em><br>→ {{ $o['respuesta'] }}</div>
+                    @endforeach
+                </details>
+                @endif
+            </div>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- D. SEO: palabras clave, títulos, descripción + H. Aplicar --}}
+    <form method="POST" action="{{ route('properties.strategy.apply', [$property, $estrategia]) }}" class="card" style="margin-top:1rem;"
+          onsubmit="return confirm('¿Reemplazar el título y/o la descripción actuales del anuncio? Se guarda lo anterior en el historial.');">
+        @csrf
+        <div class="card-body">
+            <div class="section-label">Palabras clave (búsqueda local)</div>
+            <div style="margin-bottom:.9rem;">@foreach($r['palabras_clave'] as $k)<span class="st-chip">{{ $k }}</span>@endforeach</div>
+
+            <div class="section-label">Títulos por canal <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— elige cuál usar como título del anuncio</span></div>
+            @php $canales = ['sitio_seo' => 'Sitio (Google)', 'meta_descripcion' => 'Meta descripción', 'inmuebles24' => 'Inmuebles24', 'easybroker' => 'EasyBroker', 'facebook_marketplace' => 'Facebook Marketplace']; @endphp
+            @foreach($canales as $key => $lbl)
+                @php $t = $r['titulos'][$key] ?? ''; $lim = \App\Services\Marketing\ListingStrategyService::LIMITES[$key]; $len = mb_strlen($t); @endphp
+                <div class="st-tit">
+                    <div class="canal">
+                        @if($key !== 'meta_descripcion')<label style="cursor:pointer;"><input type="radio" name="titulo" value="{{ $key }}" {{ $key === 'sitio_seo' ? 'checked' : '' }}> {{ $lbl }}</label>@else{{ $lbl }}@endif
+                    </div>
+                    <div class="txt">{{ $t }} <span class="{{ $len > $lim ? 'st-over' : '' }}" style="font-size:.7rem; color:var(--text-muted);">{{ $len }}/{{ $lim }}</span></div>
+                    <button type="button" class="st-copy" data-copy="{{ $t }}">Copiar</button>
+                </div>
+            @endforeach
+            <label style="display:block; font-size:.8rem; margin:.4rem 0 1rem; color:var(--text-muted);"><input type="radio" name="titulo" value=""> No cambiar el título</label>
+
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="section-label" style="margin:0;">Descripción del anuncio ({{ mb_strlen($r['descripcion_larga']) }} caracteres)</div>
+                <button type="button" class="st-copy" data-copy="{{ $r['descripcion_larga'] }}">Copiar</button>
+            </div>
+            <div class="st-box" style="margin-top:.4rem;">{{ $r['descripcion_larga'] }}</div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem;">
+                <div class="section-label" style="margin:0;">Versión corta (redes, WhatsApp)</div>
+                <button type="button" class="st-copy" data-copy="{{ $r['descripcion_corta'] }}">Copiar</button>
+            </div>
+            <div class="st-box" style="margin-top:.4rem;">{{ $r['descripcion_corta'] }}</div>
+
+            <div class="section-label" style="margin-top:1rem;">Puntos clave</div>
+            <ul style="font-size:.85rem; margin:.2rem 0 0 1.1rem; padding:0;">@foreach($r['puntos_clave'] as $pk)<li>{{ $pk }}</li>@endforeach</ul>
+            <div style="font-size:.85rem; margin-top:.5rem;"><strong>Llamada a la acción:</strong> {{ $r['llamada_accion'] }}</div>
+
+            @if(!empty($r['por_confirmar']))
+            <div class="st-sem amarillo" style="margin-top:1rem;"><strong>Por confirmar antes de publicar</strong> (la IA no lo afirmó porque no está capturado):<br>{{ implode(' · ', $r['por_confirmar']) }}</div>
+            @endif
+
+            <div style="display:flex; gap:1rem; align-items:center; justify-content:flex-end; margin-top:1rem; padding-top:.8rem; border-top:1px solid var(--border); flex-wrap:wrap;">
+                <label style="font-size:.85rem; cursor:pointer;"><input type="checkbox" name="descripcion" value="1" checked> Usar esta descripción</label>
+                <button type="submit" class="btn btn-primary">Aplicar al anuncio</button>
+            </div>
+            @if($estrategia->applied_previous)
+                <details style="margin-top:.6rem; font-size:.78rem; color:var(--text-muted);"><summary style="cursor:pointer;">Ver lo que había antes de aplicar</summary>
+                    <div style="margin-top:.3rem;"><strong>Título:</strong> {{ $estrategia->applied_previous['title'] ?? '—' }}</div>
+                    <div class="st-box" style="margin-top:.3rem;">{{ $estrategia->applied_previous['description'] ?? '—' }}</div>
+                </details>
+            @endif
+        </div>
+    </form>
+@endif
+
+<script>
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('.st-copy'); if (!b) return;
+    navigator.clipboard.writeText(b.dataset.copy || '').then(function () { var t = b.textContent; b.textContent = '✓ Copiado'; setTimeout(function () { b.textContent = t; }, 1500); });
+});
+</script>
+</div>

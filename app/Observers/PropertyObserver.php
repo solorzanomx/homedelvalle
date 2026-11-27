@@ -22,4 +22,12 @@ class PropertyObserver
             throw new \InvalidArgumentException("Property::operation_type invalido: '{$property->operation_type}'.");
         }
     }
+
+    /** Venta y renta a la vez: lo que suceda primero archiva la otra publicación (2026-11-27). */
+    public function updated(Property $property): void
+    {
+        if ($property->wasChanged('status') && in_array($property->status, ['sold', 'rented'], true) && $property->linked_property_id) {
+            \App\Services\Property\OtraOperacionService::cerrarHermana($property);
+        }
+    }
 }
