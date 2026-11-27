@@ -698,9 +698,19 @@
             <div class="side-card-body">
                 <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.4rem;">
                     <span class="badge badge-blue">{{ $typeLabels[$property->property_type] ?? $property->property_type }}</span>
-                    @if($property->status === 'sold')<span class="badge badge-red">Vendido</span>
-                    @elseif($property->status === 'rented')<span class="badge badge-yellow">Rentado</span>
-                    @else<span class="badge badge-green">Disponible</span>@endif
+                    {{-- 2026-11-27: antes todo lo que no era vendido/rentado decía "Disponible" (una propiedad
+                         En Captación —oculta del sitio— se veía como publicada). --}}
+                    @php
+                        [$stLabel, $stClass] = match ($property->status) {
+                            'sold'      => ['Vendido', 'badge-red'],
+                            'rented'    => ['Rentado', 'badge-yellow'],
+                            'reserved'  => ['Reservada', 'badge-yellow'],
+                            'captacion' => ['En captación (no publicada)', 'badge-gray'],
+                            'archived'  => ['Archivada (fuera del sitio)', 'badge-gray'],
+                            default     => ['Disponible', 'badge-green'],
+                        };
+                    @endphp
+                    <span class="badge {{ $stClass }}">{{ $stLabel }}</span>
                 </div>
                 <div style="font-size:1.1rem; font-weight:700; color:var(--primary);">${{ number_format($property->price, 0) }} {{ $property->currency ?? 'MXN' }}</div>
                 <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.15rem;">{{ implode(', ', array_filter([$property->colony, $property->city])) ?: 'Sin ubicacion' }}</div>
