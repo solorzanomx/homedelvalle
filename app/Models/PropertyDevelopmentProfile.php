@@ -13,6 +13,8 @@ class PropertyDevelopmentProfile extends Model
         'uso_suelo', 'zonificacion_key', 'cos', 'cus', 'niveles_permitidos',
         'restricciones', 'colindancias', 'servicios', 'libre_gravamen', 'situacion_legal',
         'notes',
+        'seduvi_calle', 'seduvi_numero', 'seduvi_data', 'seduvi_document_id', 'ocultar_numero',
+        'entre_calles', 'superficie_escritura', 'esquemas', 'entorno', 'precio_venta_m2',
     ];
 
     protected $casts = [
@@ -22,7 +24,24 @@ class PropertyDevelopmentProfile extends Model
         'cus' => 'decimal:2',
         'niveles_permitidos' => 'integer',
         'libre_gravamen' => 'boolean',
+        'seduvi_data' => 'array',
+        'ocultar_numero' => 'boolean',
+        'esquemas' => 'array',
+        'superficie_escritura' => 'decimal:2',
+        'precio_venta_m2' => 'decimal:2',
     ];
+
+    /** Esquemas de operación que acepta el propietario (se muestran en la ficha a constructoras). */
+    public const ESQUEMAS = [
+        'contado'    => 'Venta de contado',
+        'permuta'    => 'Permuta (pago parcial en departamentos)',
+        'asociacion' => 'Asociación / aportación a fideicomiso',
+    ];
+
+    public function seduviDocument(): BelongsTo
+    {
+        return $this->belongsTo(Document::class, 'seduvi_document_id');
+    }
 
     public const FORMAS = [
         'rectangular'  => 'Rectangular',

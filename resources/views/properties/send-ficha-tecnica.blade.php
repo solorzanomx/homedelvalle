@@ -17,7 +17,7 @@
 <div class="page-header">
     <div>
         <h2>Enviar ficha técnica</h2>
-        <p class="text-muted">{{ $property->title }}</p>
+        <p class="text-muted">{{ $property->title }} — se envía como: <strong>{{ $d['titulo_publico'] }}</strong>{{ $d['ocultar_numero'] ? ' · sin número exterior' : '' }}</p>
     </div>
     <div class="action-btns">
         <a href="{{ route('properties.ficha-tecnica.pdf', $property) }}" target="_blank" class="btn btn-outline">Ver ficha PDF</a>
@@ -59,9 +59,24 @@
                 @endforeach
             </div>
 
+            @php $seduviDoc = $property->developmentProfile?->seduviDocument; @endphp
+            @if($seduviDoc)
+            <div class="form-group">
+                <label style="display:flex;gap:.5rem;align-items:flex-start;font-size:.85rem;">
+                    <input type="hidden" name="adjuntar_seduvi" value="0">
+                    <input type="checkbox" name="adjuntar_seduvi" value="1" {{ $d['ocultar_numero'] ? '' : 'checked' }} style="margin-top:.2rem;">
+                    <span>Adjuntar también la <strong>ficha oficial de SEDUVI</strong> ({{ $seduviDoc->label }})
+                        @if($d['ocultar_numero'])
+                        <span style="display:block;color:#b45309;font-size:.78rem;margin-top:.15rem;">⚠ La ficha de SEDUVI muestra la dirección completa con número y la cuenta catastral. Esta ficha está en modo "sin número exterior": déjala sin marcar en el primer envío.</span>
+                        @endif
+                    </span>
+                </label>
+            </div>
+            @endif
+
             <div class="form-group">
                 <label class="form-label">Mensaje adicional (opcional)</label>
-                <textarea name="message" class="form-textarea" rows="3" placeholder="Ej. Terreno con potencial H4/30, dueño ya validó precio de salida."></textarea>
+                <textarea name="message" class="form-textarea" rows="3" placeholder="Ej. Terreno H 4/20 de 300 m², dueño ya validó precio de salida."></textarea>
             </div>
 
             <div class="form-actions">

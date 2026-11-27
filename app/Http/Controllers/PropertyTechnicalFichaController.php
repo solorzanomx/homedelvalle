@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\DeveloperContact;
 use App\Models\Property;
-use App\Services\ConstructorValuationService;
 use App\Services\EmailService;
+use App\Support\FichaPredioData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
@@ -17,10 +17,12 @@ class PropertyTechnicalFichaController extends Controller
     public function pdf(Property $property)
     {
         $path = $this->generate($property);
+        // Nombre de archivo con el título PÚBLICO (el título interno puede traer el número exterior)
+        $nombre = 'Ficha-Tecnica-' . \Illuminate\Support\Str::slug(FichaPredioData::build($property, Auth::user())['titulo_publico']) . '.pdf';
 
         return response(file_get_contents($path), 200, [
             'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="Ficha-Tecnica-' . \Illuminate\Support\Str::slug($property->title) . '.pdf"',
+            'Content-Disposition' => 'inline; filename="' . $nombre . '"',
         ]);
     }
 
@@ -32,7 +34,10 @@ class PropertyTechnicalFichaController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('properties.send-ficha-tecnica', compact('property', 'contacts'));
+        $property->loadMissing('developmentProfile.seduviDocument');
+        $d = FichaPredioData::build($property, Auth::user());
+
+        return view('properties.send-ficha-tecnica', compact('property', 'contacts', 'd'));
     }
 
     public function send(Request $request, Property $property)
@@ -41,9 +46,22 @@ class PropertyTechnicalFichaController extends Controller
             'contact_ids'   => 'required|array|min:1',
             'contact_ids.*' => 'exists:developer_contacts,id',
             'message'       => 'nullable|string|max:1000',
+            'adjuntar_seduvi' => 'nullable|boolean',
         ]);
 
         $path = $this->generate($property);
+        $d = FichaPredioData::build($property, Auth::user());
+        $adjuntos = [$path];
+
+        // Ficha oficial de SEDUVI: muestra dirección completa y cuenta catastral — solo si se pide
+        // (el formulario la deja desmarcada y avisa mientras la ficha esté "sin número exterior").
+        if ($request->boolean('adjuntar_seduvi')) {
+            $doc = $property->developmentProfile?->seduviDocument;
+            $seduviPath = $doc ? \App\Support\SecureFiles::locate($doc->file_path) : null;
+            if ($seduviPath) {
+                $adjuntos[] = $seduviPath;
+            }
+        }
         $emailService = app(EmailService::class);
         $sentCount = 0;
 
@@ -57,18 +75,19 @@ class PropertyTechnicalFichaController extends Controller
             $body = view('emails.ficha-tecnica-envio', [
                 'contact'  => $contact,
                 'property' => $property,
+                'd'        => $d,
                 'message'  => $validated['message'] ?? null,
             ])->render();
 
             try {
                 $sent = $emailService->send(
                     $contact->email,
-                    'Ficha técnica — ' . $property->title,
+                    'Ficha técnica — ' . $d['titulo_publico'],
                     $body,
                     $contact->name,
                     null,
                     Auth::user(),
-                    [$path]
+                    $adjuntos
                 );
                 if ($sent) {
                     $sentCount++;
@@ -90,30 +109,15 @@ class PropertyTechnicalFichaController extends Controller
     private function generate(Property $property): string
     {
         $property->loadMissing(['photos', 'developmentProfile', 'marketColonia']);
-        $profile = $property->developmentProfile;
 
-        $vrc = null;
-        if ($profile && $profile->cos && $profile->cus && $property->price) {
-            $m2Terreno = (float) ($property->lot_area ?: $property->area ?: 0);
-            if ($m2Terreno > 0) {
-                $vrc = (new ConstructorValuationService())->calculate(
-                    m2Terreno: $m2Terreno,
-                    cos: (float) $profile->cos,
-                    cus: (float) $profile->cus,
-                    pisos: (int) ($profile->niveles_permitidos ?: 1),
-                    precioTerreno: (float) $property->price,
-                    coloniaId: $property->market_colonia_id,
-                );
-                if (!($vrc['available'] ?? false)) {
-                    $vrc = null;
-                }
-            }
-        }
+        // 2026-11-27: la ficha va a CONSTRUCTORAS — sin ROI/veredicto/oferta sugerida (eso es
+        // análisis interno, vive en Valuación Constructor) y sin número exterior por default.
+        $d = FichaPredioData::build($property, Auth::user());
 
         $folio = 'FT-' . str_pad((string) $property->id, 5, '0', STR_PAD_LEFT);
         $fecha = now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY');
 
-        $html = view('properties.partials.ficha-tecnica', compact('property', 'profile', 'vrc', 'folio', 'fecha'))->render();
+        $html = view('properties.partials.ficha-tecnica', compact('property', 'd', 'folio', 'fecha'))->render();
 
         $dir = storage_path('app/fichas-tecnicas');
         File::ensureDirectoryExists($dir);

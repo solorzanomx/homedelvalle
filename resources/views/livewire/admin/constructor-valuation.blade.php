@@ -234,7 +234,12 @@
                 × {{ $pisosCalc }} pisos
                 = <strong>{{ number_format($brutosCalc, 0) }} m² brutos</strong>
                 → con 80% de eficiencia vendible = <strong style="color:#6d28d9;">{{ number_format($vendiblesCalc, 0) }} m² vendibles</strong>
-                ≈ <strong>{{ max(1, (int)floor($vendiblesCalc / (float)max(1,$tamanoDepto))) }} departamentos</strong> de {{ $tamanoDepto }} m²
+                @php $dptCalc = max(1, (int)floor($vendiblesCalc / (float)max(1,$tamanoDepto))); @endphp
+                @if($viviendasMax && $dptCalc > $viviendasMax)
+                ≈ <strong style="color:#b45309;">máximo {{ $viviendasMax }} viviendas por densidad SEDUVI</strong> de ~{{ number_format($vendiblesCalc / $viviendasMax, 0) }} m²
+                @else
+                ≈ <strong>{{ $dptCalc }} departamentos</strong> de {{ $tamanoDepto }} m²
+                @endif
             </div>
             @else
             <div style="font-size:.68rem;opacity:.8;">💡 Ingresa los m² del terreno arriba para ver los cálculos en tiempo real.</div>
@@ -713,7 +718,7 @@
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin-bottom:.55rem;">
         @foreach([
             ['m² vendibles', number_format($r['m2_vendibles'],0), '#6366f1', 'm²v = brutos × '.($eficiencia/100).'%'],
-            ['~Deptos', $r['deptos_estimados'], '#0f172a', 'm²v ÷ '.$tamanoDepto.'m²/dpto'],
+            ['~Deptos', $r['deptos_estimados'] . (($r['limitado_densidad'] ?? false) ? ' (máx.)' : ''), ($r['limitado_densidad'] ?? false) ? '#b45309' : '#0f172a', ($r['limitado_densidad'] ?? false) ? 'Densidad SEDUVI: máx. '.$r['viviendas_max'].' viviendas → ~'.number_format($r['m2_promedio_depto'],0).' m² c/u' : 'm²v ÷ '.$tamanoDepto.'m²/dpto'],
             ['m² brutos', number_format($r['m2_brutos'],0), '#64748b', 'terreno × CUS '.$cus],
             ['Pisos', $pisos, '#64748b', 'según CUS/COS'],
         ] as [$lbl, $val, $clr, $formula])
@@ -1026,7 +1031,11 @@
             <span>"Con <strong>{{ $zonificacionLabel }}</strong> puedes construir
             <strong>{{ number_format($r['m2_brutos'],0) }} m² brutos</strong>,
             de los cuales <strong>{{ number_format($r['m2_vendibles'],0) }} m² son vendibles</strong>
+            @if($r['limitado_densidad'] ?? false)
+            — pero la densidad permite <strong>máximo {{ $r['viviendas_max'] }} viviendas</strong>, así que son departamentos de <strong>~{{ number_format($r['m2_promedio_depto'], 0) }} m²</strong>."</span>
+            @else
             — aproximadamente <strong>{{ $r['deptos_estimados'] }} departamentos</strong> de {{ $tamanoDepto }} m²."</span>
+            @endif
         </div>
         <div style="display:flex;gap:.4rem;align-items:flex-start;">
             <span style="flex-shrink:0;color:#6366f1;font-size:.75rem;">→</span>

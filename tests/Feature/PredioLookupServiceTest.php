@@ -73,7 +73,7 @@ class PredioLookupServiceTest extends TestCase
         $this->assertSame(['729', 'DPTO 101'], PredioLookupService::separarNumero('EJE 5 SUR EUGENIA, 729 Dpto. 101', $p));
 
         $p = PredioLookupService::palabrasCalle('Av. Nicolás San Juan');
-        $this->assertSame(['1005', ''], PredioLookupService::separarNumero('Nicolas San Juan 1005', $p));
+        $this->assertSame(['1234', ''], PredioLookupService::separarNumero('Nicolas San Juan 1234', $p));
     }
 
     public function test_ficha_de_edificio_junta_departamentos_y_calcula_potencial(): void
@@ -109,7 +109,7 @@ class PredioLookupServiceTest extends TestCase
         $this->assertSame(['CALLE MOCTEZUMA', '45', ''], PredioLookupService::parsearDireccion('Calle Moctezuma 45, Narvarte Poniente'));
         $this->assertSame(['EJE 5 SUR EUGENIA', '729', '302'], PredioLookupService::parsearDireccion('Eje 5 Sur Eugenia 729-302'));
         $this->assertSame(['AV 5 DE MAYO', '20', 'DEPTO 4'], PredioLookupService::parsearDireccion('Av. 5 de Mayo 20 Depto 4'));
-        $this->assertSame(['NICOLAS SAN JUAN', '1005', ''], PredioLookupService::parsearDireccion('Nicolás San Juan #1005'));
+        $this->assertSame(['NICOLAS SAN JUAN', '1234', ''], PredioLookupService::parsearDireccion('Nicolás San Juan #1234'));
         $this->assertNull(PredioLookupService::parsearDireccion('Colonia del Valle'));
     }
 

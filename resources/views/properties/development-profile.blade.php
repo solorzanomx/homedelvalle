@@ -35,7 +35,43 @@
             @csrf
             @method('PUT')
 
-            <div class="section-title" style="margin-top:0;">Dimensiones del terreno</div>
+            @php
+                $sdOk = $profile && ($profile->seduvi_data['encontrado'] ?? false);
+                $sf = $sdOk ? $profile->seduvi_data['ficha'] : null;
+            @endphp
+            <div class="section-title" style="margin-top:0;">Datos oficiales (SEDUVI + catastro)</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Calle</label>
+                    <input type="text" name="seduvi_calle" class="form-input" placeholder="Ej. Gabriel Mancera"
+                           value="{{ old('seduvi_calle', $profile->seduvi_calle ?? ($dirParse[0] ?? '')) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Número exterior</label>
+                    <input type="text" name="seduvi_numero" class="form-input" placeholder="Ej. 120"
+                           value="{{ old('seduvi_numero', $profile->seduvi_numero ?? ($dirParse[1] ?? '')) }}">
+                    <p class="zon-hint">Solo para la consulta; la ficha a constructoras puede ir sin él.</p>
+                </div>
+            </div>
+            <button type="submit" name="accion" value="seduvi" class="btn btn-outline" style="margin-bottom:.75rem;"
+                    onclick="this.textContent='Consultando SEDUVI… (puede tardar ~20 s)';">
+                Traer datos de SEDUVI y guardar su ficha en PDF
+            </button>
+            @if($sdOk)
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.65rem .85rem;font-size:.8rem;line-height:1.6;">
+                <strong>{{ $sf['direccion'] }}</strong> · {{ $sf['colonia'] }} — consultado el {{ \Carbon\Carbon::parse($profile->seduvi_data['consultado_at'])->format('d/m/Y') }}<br>
+                {{ $sf['uso'] }} · {{ $sf['niveles'] }} niveles · {{ $sf['area_libre'] }}% libre · terreno {{ number_format((float) $sf['terreno'], 2) }} m² ·
+                construcción máx. {{ number_format((float) $sf['construible'], 0) }} m² · {{ $sf['viviendas'] ?? '—' }} viviendas ({{ $sf['densidad'] }})<br>
+                Catastro: {{ number_format((float) $sf['construccion_total'], 0) }} m² construidos, año {{ $sf['anio'] ?? '—' }}
+                @if($profile->seduviDocument)
+                · <a href="{{ route('documents.download', $profile->seduviDocument->id) }}" target="_blank" style="color:var(--primary);font-weight:600;">Ver ficha oficial SEDUVI (PDF)</a>
+                @elseif($sf['liga_seduvi'])
+                · <a href="{{ $sf['liga_seduvi'] }}" target="_blank" rel="noopener" style="color:var(--primary);">Ficha en el sitio de SEDUVI ↗</a>
+                @endif
+            </div>
+            @endif
+
+            <div class="section-title">Dimensiones del terreno</div>
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label">Frente (m)</label>
@@ -126,6 +162,49 @@
                 <div class="form-group full-width">
                     <label class="form-label">Situación legal</label>
                     <textarea name="situacion_legal" class="form-textarea" rows="2" placeholder="Sucesiones pendientes, escritura al corriente, etc.">{{ old('situacion_legal', $profile->situacion_legal ?? '') }}</textarea>
+                </div>
+            </div>
+
+            <div class="section-title">Presentación a constructoras (ficha técnica)</div>
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label style="display:flex;gap:.5rem;align-items:flex-start;font-size:.85rem;">
+                        <input type="hidden" name="ocultar_numero" value="0">
+                        <input type="checkbox" name="ocultar_numero" value="1" {{ old('ocultar_numero', $profile->ocultar_numero ?? true) ? 'checked' : '' }} style="margin-top:.2rem;">
+                        <span><strong>Ocultar el número exterior</strong> en la ficha y en el correo (recomendado para el primer envío: solo calle, entre calles y colonia).</span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Entre calles</label>
+                    <input type="text" name="entre_calles" class="form-input" placeholder="Ej. Calle A y Calle B"
+                           value="{{ old('entre_calles', $profile->entre_calles ?? '') }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Superficie según escritura (m²)</label>
+                    <input type="number" name="superficie_escritura" class="form-input" step="0.01" min="0"
+                           value="{{ old('superficie_escritura', $profile->superficie_escritura ?? '') }}">
+                    <p class="zon-hint">Si la llenas, manda sobre la de SEDUVI/catastro.</p>
+                </div>
+                <div class="form-group full-width">
+                    <label class="form-label">Esquemas que acepta el propietario</label>
+                    @php $esq = old('esquemas', $profile->esquemas ?? ['contado']); @endphp
+                    <div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:.85rem;">
+                        @foreach(\App\Models\PropertyDevelopmentProfile::ESQUEMAS as $k => $lbl)
+                        <label style="display:flex;gap:.35rem;align-items:center;">
+                            <input type="checkbox" name="esquemas[]" value="{{ $k }}" {{ in_array($k, $esq ?? [], true) ? 'checked' : '' }}> {{ $lbl }}
+                        </label>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="form-group full-width">
+                    <label class="form-label">Ubicación y entorno</label>
+                    <textarea name="entorno" class="form-textarea" rows="3" placeholder="Ej. A 3 cuadras de Metro Etiopía y del Eje 5 Sur; calle residencial de baja circulación; zona con varios desarrollos nuevos.">{{ old('entorno', $profile->entorno ?? '') }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Precio de venta de referencia, obra nueva ($/m²)</label>
+                    <input type="number" name="precio_venta_m2" class="form-input" step="100" min="0"
+                           value="{{ old('precio_venta_m2', $profile->precio_venta_m2 ?? '') }}">
+                    <p class="zon-hint">Opcional. Si lo dejas vacío se usa el Observatorio de la colonia; si tampoco hay, la ficha no muestra ventas estimadas.</p>
                 </div>
             </div>
 

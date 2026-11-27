@@ -135,6 +135,7 @@ class ConstructorValuationService
         float  $tamanoDepto       = self::TAMANO_DEPTO_DEFAULT,
         float  $precioVentaM2     = 0,
         ?int   $coloniaId         = null,
+        ?int   $viviendasMax      = null,   // densidad SEDUVI (ej. 1 viv c/50 m² → 7 en 331 m²)
     ): array {
         if ($m2Terreno < 10 || $cos <= 0 || $cus <= 0) {
             return ['available' => false, 'reason' => 'Datos insuficientes'];
@@ -155,6 +156,13 @@ class ConstructorValuationService
         $m2BrutosTotales = round($m2Terreno * $cus, 1);
         $m2Vendibles     = round($m2BrutosTotales * $eficiencia, 1);
         $deptos          = $m2Vendibles > 0 ? max(1, (int) floor($m2Vendibles / $tamanoDepto)) : 0;
+        // 2026-11-27: la densidad de SEDUVI limita el NÚMERO de viviendas aunque los m² alcancen
+        // para más (H 4/20 en 331 m² = 1,062 m², pero solo 7 viviendas → deptos de ~120 m²).
+        $limitadoDensidad = $viviendasMax !== null && $viviendasMax > 0 && $deptos > $viviendasMax;
+        if ($limitadoDensidad) {
+            $deptos = $viviendasMax;
+        }
+        $m2PromedioDepto = $deptos > 0 ? round($m2Vendibles / $deptos, 1) : 0;
 
         // ── 3. Estructura de costos real (sin terreno) ────────────────────────
         $ventas             = $m2Vendibles * $precioVentaM2;
@@ -234,6 +242,9 @@ class ConstructorValuationService
             'm2_vendibles'        => $m2Vendibles,
             'pisos'               => $pisos,
             'deptos_estimados'    => $deptos,
+            'viviendas_max'       => $viviendasMax,
+            'limitado_densidad'   => $limitadoDensidad,
+            'm2_promedio_depto'   => $m2PromedioDepto,
             'eficiencia'          => $eficiencia,
 
             // Precio de venta

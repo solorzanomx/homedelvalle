@@ -38,6 +38,7 @@ class Document extends Model
         'rental_contract' => 'Contrato de Arrendamiento',
         'poliza_contract' => 'Poliza Juridica',
         'other' => 'Otro',
+        'ficha_seduvi' => 'Ficha de Uso de Suelo SEDUVI (divulgación)',
         'presentation_pdf'    => 'Presentación Inicial PDF',
         'opinion_valor'       => 'Opinión de Valor PDF',
         'propuesta_servicios' => 'Propuesta de Servicios PDF',

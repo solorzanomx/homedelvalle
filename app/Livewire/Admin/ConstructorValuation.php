@@ -24,6 +24,8 @@ class ConstructorValuation extends Component
     public string $cus                = '3.20';
     public string $pisos              = '4';
     public ?array $parsedZone         = null;         // resultado del parser para el hint en vista
+    /** Viviendas permitidas por densidad SEDUVI (del predio consultado); null = sin dato */
+    public ?int   $viviendasMax       = null;
 
     // ─── Precio del terreno (dos modos independientes, sin sync automático) ───
     public string $precioTerreno   = '';   // total MXN  (modo 'total')
@@ -71,6 +73,7 @@ class ConstructorValuation extends Component
                 'area_libre_supuesta' => false, 'densidad' => null, 'm2_por_vivienda' => $ficha['m2_por_vivienda'] ?? null,
             ];
         }
+        $this->viviendasMax = $ficha['viviendas'] ?? null;
         if ($col = PredioLookupService::coloniaDeMercado($ficha['colonia'])) {
             $this->coloniaId = $col->id;
             $this->updatedColoniaId(); // trae precio del Observatorio y recalcula
@@ -101,6 +104,8 @@ class ConstructorValuation extends Component
         $svc    = app(ConstructorValuationService::class);
         $parsed = $svc->parseSedeviCode($value);
 
+        // Clave tecleada a mano: la densidad del predio consultado ya no aplica
+        $this->viviendasMax = null;
         if ($parsed) {
             $this->parsedZone = $parsed;
             $this->cos        = (string) $parsed['cos'];
@@ -211,7 +216,16 @@ class ConstructorValuation extends Component
             tamanoDepto:       $td,
             precioVentaM2:     $pvm2,
             coloniaId:         $this->coloniaId ? (int) $this->coloniaId : null,
+            viviendasMax:      $this->viviendasMaxEfectivo($m2),
         );
+    }
+
+    /** Densidad del predio consultado o, si la clave trae letra de densidad (H 4/20/M), la calculada (Norma 11). */
+    private function viviendasMaxEfectivo(float $m2): ?int
+    {
+        if ($this->viviendasMax) return $this->viviendasMax;
+        $m2pv = $this->parsedZone['m2_por_vivienda'] ?? null;
+        return ($m2pv && $m2 > 0) ? (int) round($m2 / $m2pv, 0, PHP_ROUND_HALF_UP) : null;
     }
 
     // ─── Render ───────────────────────────────────────────────────────────────

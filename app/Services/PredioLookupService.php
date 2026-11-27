@@ -183,7 +183,9 @@ class PredioLookupService
         $desplante = ($terreno && $areaLibre !== null) ? round($terreno * (1 - $areaLibre / 100)) : null;
 
         $m2PorVivienda = ($z && preg_match('/c\/\s*(\d+)\s*m2/i', (string) $z->densidad_d, $m)) ? (int) $m[1] : null;
-        $viviendas = ($terreno && $m2PorVivienda) ? (int) floor($terreno / $m2PorVivienda) : null;
+        // Norma de Ordenación General 11: la fracción de 0.5 o más se redondea hacia arriba
+        // (ej. 330 / 50 = 6.6 → 7, igual que la ficha oficial de SEDUVI).
+        $viviendas = ($terreno && $m2PorVivienda) ? (int) round($terreno / $m2PorVivienda, 0, PHP_ROUND_HALF_UP) : null;
 
         $esCondominio = $unidades->count() > 1;
         $filas = $unidades->map(function ($u) use ($palabras) {
