@@ -106,6 +106,22 @@ class PropertyTechnicalFichaController extends Controller
                 : 'No se pudo enviar la ficha a ningún contacto.');
     }
 
+    /**
+     * Logo "para fondo claro" (SiteSetting::logo_path, el mismo que usan los documentos de marca
+     * vía pdf/_brand_data.php) incrustado en base64: el header de Chrome no carga archivos externos.
+     * Si no hay logo, el nombre en texto.
+     */
+    private function logoHeader(): string
+    {
+        $setting = \App\Models\SiteSetting::first();
+        $path = $setting?->logo_path ? storage_path('app/public/' . $setting->logo_path) : public_path('images/logo-homedelvalle.png');
+        if ($path && is_file($path)) {
+            $mime = mime_content_type($path) ?: 'image/png';
+            return '<img src="data:' . $mime . ';base64,' . base64_encode(file_get_contents($path)) . '" style="height:20px;width:auto;max-width:160px;object-fit:contain;">';
+        }
+        return '<span style="font-weight:700;">Home del Valle</span>';
+    }
+
     private function generate(Property $property): string
     {
         $property->loadMissing(['photos', 'developmentProfile', 'marketColonia']);
@@ -132,7 +148,9 @@ class PropertyTechnicalFichaController extends Controller
             ->format('Letter')
             ->showBackground()
             ->showBrowserHeaderAndFooter()
-            ->headerHtml('<div style="width:100%;font-family:Arial,sans-serif;font-size:8px;padding:0 18mm;display:flex;justify-content:space-between;color:#1e1b4b;"><span style="font-weight:700;">Home del Valle</span><span style="text-transform:uppercase;letter-spacing:1px;color:#64748b;">Ficha Técnica de Predio · Confidencial</span></div>')
+            ->headerHtml('<div style="width:100%;font-family:Arial,sans-serif;font-size:8px;padding:0 18mm;display:flex;justify-content:space-between;align-items:center;color:#1e1b4b;">'
+                . $this->logoHeader()
+                . '<span style="text-transform:uppercase;letter-spacing:1px;color:#64748b;">Ficha Técnica de Predio · Confidencial</span></div>')
             ->footerHtml('<div style="width:100%;font-family:Arial,sans-serif;font-size:8px;padding:0 18mm;display:flex;justify-content:space-between;color:#94a3b8;"><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span></div>')
             ->margins(22, 18, 18, 18)
             ->emulateMedia('screen')
