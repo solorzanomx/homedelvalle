@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CatastroPredio;
 use App\Models\ZonificacionPredio;
+use App\Services\PredioLookupService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -15,47 +16,37 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CatastroBjController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, PredioLookupService $lookup)
     {
-        $tab = $request->get('tab', 'zonificacion');
-
-        $zonificacion = null;
-        $catastro = null;
-
-        if ($tab === 'catastro') {
-            $query = CatastroPredio::query();
-
-            if ($colonia = $request->get('colonia')) {
-                $query->where('colonia', 'like', "%{$colonia}%");
-            }
-            if ($calle = $request->get('calle')) {
-                $query->where('calle', 'like', "%{$calle}%");
-            }
-            if ($supMin = $request->get('sup_terreno_min')) {
-                $query->where('sup_terreno', '>=', (float) $supMin);
-            }
-
-            $catastro = $query->orderByDesc('sup_terreno')->paginate(30)->withQueryString();
-        } else {
-            $query = ZonificacionPredio::query();
-
-            if ($colonia = $request->get('colonia')) {
-                $query->where('colonia', 'like', "%{$colonia}%");
-            }
-            if ($calle = $request->get('calle')) {
-                $query->where('calle', 'like', "%{$calle}%");
-            }
-            if ($niveles = $request->get('niveles')) {
-                $query->where('niveles', $niveles);
-            }
-            if ($supMin = $request->get('superficie_min')) {
-                $query->where('superficie', '>=', (float) $supMin);
-            }
-
-            $zonificacion = $query->orderByDesc('superficie')->paginate(30)->withQueryString();
+        // 1) Búsqueda por dirección → ficha del predio (SEDUVI + catastro juntos).
+        //    2026-11-26: antes eran dos pestañas (zonificación / catastro) y confundía; además
+        //    catastro no se podía buscar por número. Ver docs/funcionalidades/consulta-predios-bj.md
+        $ficha = null;
+        if ($request->filled('dir_calle') || $request->filled('dir_numero')) {
+            $ficha = $lookup->buscar(
+                (string) $request->get('dir_calle'),
+                (string) $request->get('dir_numero'),
+                $request->get('dir_colonia')
+            );
         }
 
-        $colonias = ZonificacionPredio::whereNotNull('colonia')->distinct()->orderBy('colonia')->pluck('colonia');
+        // 2) Lista de terrenos para desarrollar (solo zonificación, con filtros y exportación).
+        $query = ZonificacionPredio::query();
+        if ($colonia = $request->get('colonia')) {
+            $query->where('colonia', 'like', "%{$colonia}%");
+        }
+        if ($calle = $request->get('calle')) {
+            $query->where('calle', 'like', "%{$calle}%");
+        }
+        if ($niveles = $request->get('niveles')) {
+            $query->where('niveles', $niveles);
+        }
+        if ($supMin = $request->get('superficie_min')) {
+            $query->where('superficie', '>=', (float) $supMin);
+        }
+        $zonificacion = $query->orderByDesc('superficie')->paginate(30)->withQueryString();
+        $listaActiva = $request->hasAny(['colonia', 'calle', 'niveles', 'superficie_min', 'page']);
+
         $nivelesDisponibles = ZonificacionPredio::whereNotNull('niveles')->distinct()->orderBy('niveles')->pluck('niveles')
             ->filter(fn ($n) => is_numeric($n))->sortBy(fn ($n) => (int) $n)->values();
 
@@ -64,7 +55,7 @@ class CatastroBjController extends Controller
             'total_catastro'     => CatastroPredio::count(),
         ];
 
-        return view('catastro-bj.index', compact('tab', 'zonificacion', 'catastro', 'colonias', 'nivelesDisponibles', 'stats'));
+        return view('catastro-bj.index', compact('ficha', 'zonificacion', 'listaActiva', 'nivelesDisponibles', 'stats'));
     }
 
     public function export(Request $request): StreamedResponse

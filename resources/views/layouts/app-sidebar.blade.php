@@ -798,7 +798,7 @@
                             <span class="nav-icon"><x-icon name="hard-hat" class="w-4 h-4" /></span> Constructoras
                         </a>
                         <a href="{{ route('catastro-bj.index') }}" class="nav-item {{ request()->routeIs('catastro-bj.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="map" class="w-4 h-4" /></span> Catastro BJ
+                            <span class="nav-icon"><x-icon name="map" class="w-4 h-4" /></span> Consulta de predios
                         </a>
                         @endpermission
                     </div>
