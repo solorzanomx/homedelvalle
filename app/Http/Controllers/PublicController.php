@@ -20,9 +20,11 @@ class PublicController extends Controller
 {
     public function propiedades(Request $request)
     {
-        // Reservadas/vendidas/rentadas siguen visibles con su letrero hasta
-        // que el equipo las archive — ver Property::scopePubliclyVisible().
-        $query = Property::publiclyVisible();
+        // 2026-11-26, pedido explícito de Alejandro: el listado ya NO muestra
+        // vendidas ni rentadas (antes salían con letrero). Las reservadas siguen
+        // con su letrero. La ficha individual (propiedadShow) sigue abierta para
+        // no romper links de portales/Google — ver Property::scopePubliclyVisible().
+        $query = Property::publiclyVisible()->whereNotIn('status', ['sold', 'rented']);
 
         if ($request->filled('operation_type')) {
             $query->where('operation_type', $request->operation_type);
@@ -39,9 +41,9 @@ class PublicController extends Controller
             });
         }
 
-        // Las disponibles siempre primero; los estados cerrados al final del
-        // listado, y dentro de cada grupo aplica el orden elegido.
-        $query->orderByRaw("CASE status WHEN 'available' THEN 0 WHEN 'reserved' THEN 1 WHEN 'sold' THEN 2 ELSE 3 END");
+        // Las disponibles siempre primero, luego las reservadas; dentro de cada
+        // grupo aplica el orden elegido.
+        $query->orderByRaw("CASE status WHEN 'available' THEN 0 WHEN 'reserved' THEN 1 ELSE 2 END");
 
         // Sorting
         $sort = $request->input('sort', 'latest');
