@@ -86,49 +86,12 @@ class PropertyDevelopmentProfileController extends Controller
      */
     private function traerSeduvi(Property $property, PropertyDevelopmentProfile $profile)
     {
-        $volver = redirect()->route('properties.development-profile.edit', $property);
-
-        $sd = app(PredioLookupService::class)->paraValuacion(
-            $profile->seduvi_calle, $profile->seduvi_numero, $property->colony, null, $property->address
+        $r = app(\App\Services\PredioSeduviService::class)->aplicar(
+            $property, $profile->seduvi_calle, $profile->seduvi_numero, request('seduvi_cuenta')
         );
-        if (!$sd || !$sd['encontrado']) {
-            return $volver->with('error', 'No encontramos el predio en SEDUVI/catastro. Revisa la calle y el número exterior.');
-        }
-
-        $f = $sd['ficha'];
-        $cambios = ['seduvi_data' => $sd];
-        if ($f['niveles'] !== null && $f['area_libre'] !== null) {
-            $cos = round(1 - $f['area_libre'] / 100, 2);
-            $clave = \App\Support\FichaPredioData::claveUso((string) $f['uso']) . " {$f['niveles']}/{$f['area_libre']}";
-            $cambios += [
-                'uso_suelo'          => $clave . ' · ' . $f['uso'],
-                'niveles_permitidos' => $f['niveles'],
-                'cos'                => $cos,
-                'cus'                => round($cos * $f['niveles'], 2),
-                'zonificacion_key'   => collect(ConstructorValuationService::ZONIFICACIONES)->search(fn ($z) => ($z['clave'] ?? null) === $clave) ?: null,
-            ];
-        }
-        $profile->update($cambios);
-
-        // Superficie del terreno en la propiedad, solo si estaba vacía
-        if (!$property->lot_area && $f['terreno']) {
-            $property->update(['lot_area' => round($f['terreno'], 2)]);
-        }
-
-        $msg = "Datos de SEDUVI aplicados: {$f['direccion']} · " . ($cambios['uso_suelo'] ?? 'sin zonificación') . ' · ' . number_format((float) $f['terreno'], 0) . ' m².';
-
-        if (!SeduviFichaPdfService::ligaValida($f['liga_seduvi'] ?? null)) {
-            return $volver->with('success', $msg)->with('error', 'SEDUVI no tiene liga de ficha para este predio: no se guardó el PDF.');
-        }
-        try {
-            $doc = app(SeduviFichaPdfService::class)->guardar($property, $f['liga_seduvi']);
-            $profile->update(['seduvi_document_id' => $doc->id]);
-            $msg .= ' Ficha oficial de SEDUVI guardada en PDF.';
-        } catch (\Throwable $e) {
-            report($e);
-            return $volver->with('success', $msg)->with('error', 'No se pudo guardar el PDF de SEDUVI (' . $e->getMessage() . '). Los datos sí se guardaron; intenta de nuevo más tarde.');
-        }
-
-        return $volver->with('success', $msg);
+        $volver = redirect()->route('properties.development-profile.edit', $property);
+        if ($r['ok']) $volver->with('success', $r['msg']);
+        if ($r['error']) $volver->with('error', $r['error']);
+        return $volver;
     }
 }

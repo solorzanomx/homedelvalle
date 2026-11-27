@@ -52,6 +52,12 @@
                            value="{{ old('seduvi_numero', $profile->seduvi_numero ?? ($dirParse[1] ?? '')) }}">
                     <p class="zon-hint">Solo para la consulta; la ficha a constructoras puede ir sin él.</p>
                 </div>
+                <div class="form-group">
+                    <label class="form-label">Cuenta catastral (opcional)</label>
+                    <input type="text" name="seduvi_cuenta" class="form-input" placeholder="Ej. 040-272-25"
+                           value="{{ old('seduvi_cuenta', $profile->seduvi_data['consulta']['cuenta'] ?? '') }}">
+                    <p class="zon-hint">De la boleta predial. Úsala si el predio no sale por dirección (número con letra, subdivisiones).</p>
+                </div>
             </div>
             <button type="submit" name="accion" value="seduvi" class="btn btn-outline" style="margin-bottom:.75rem;"
                     onclick="this.textContent='Consultando SEDUVI… (puede tardar ~20 s)';">
@@ -62,7 +68,7 @@
                 <strong>{{ $sf['direccion'] }}</strong> · {{ $sf['colonia'] }} — consultado el {{ \Carbon\Carbon::parse($profile->seduvi_data['consultado_at'])->format('d/m/Y') }}<br>
                 {{ $sf['uso'] }} · {{ $sf['niveles'] }} niveles · {{ $sf['area_libre'] }}% libre · terreno {{ number_format((float) $sf['terreno'], 2) }} m² ·
                 construcción máx. {{ number_format((float) $sf['construible'], 0) }} m² · {{ $sf['viviendas'] ?? '—' }} viviendas ({{ $sf['densidad'] }})<br>
-                Catastro: {{ number_format((float) $sf['construccion_total'], 0) }} m² construidos, año {{ $sf['anio'] ?? '—' }}
+                @if($sf['construccion_total'] ?? null)Catastro: {{ number_format((float) $sf['construccion_total'], 0) }} m² construidos, año {{ $sf['anio'] ?? '—' }}@else Sin datos de catastro (consulta por cuenta en línea)@endif
                 @if($profile->seduviDocument)
                 · <a href="{{ route('documents.download', $profile->seduviDocument->id) }}" target="_blank" style="color:var(--primary);font-weight:600;">Ver ficha oficial SEDUVI (PDF)</a>
                 @elseif($sf['liga_seduvi'])

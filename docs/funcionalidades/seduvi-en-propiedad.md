@@ -1,0 +1,52 @@
+# SEDUVI y catastro en la propiedad (por dirección o cuenta catastral)
+
+> 2026-11-27. Lee esto antes de tocar `PredioSeduviService`, `PropertySeduviController`, la tarjeta
+> "SEDUVI y catastro" de `properties/show.blade.php` o `ValuationController::seduviDePropiedad`.
+
+## Qué resuelve
+Para valuar una casa en captación y proponer precio hacen falta terreno, construcción, año y uso de suelo
+**oficiales**. Antes eso solo vivía en el Perfil técnico (pensado para constructoras) y solo por calle + número.
+Caso real: un predio con número con letra que **no existe en SEDUVI con ese número** (la manzana salta al
+número vecino): por dirección no hay forma de encontrarlo. La cuenta catastral de la boleta predial sí lo identifica.
+
+## Qué se construyó
+- **Tarjeta "SEDUVI y catastro"** en la ficha de la propiedad (`#seduvi`): resumen (uso, niveles/área libre,
+  terreno, construcción de catastro, año, construcción máxima, viviendas, valor catastral del suelo), botón
+  a la ficha PDF y **Hacer Opinión de Valor**. Formulario: calle + número **o cuenta catastral**; y subir el
+  PDF a mano (`POST properties/{p}/seduvi/pdf`).
+- **`PredioSeduviService`**: `aplicar()` (lo usan la tarjeta y el Perfil técnico), `porCuenta()` (base
+  importada por `zonificacion_predios.cuenta_catastral`; si no está, **lee la ficha en línea de SEDUVI** con
+  `parsearFichaHtml`), `normalizarCuenta()` ("040-272-25-000-3" → "040_272_25"), `ligaPorCuenta()`.
+- Guarda en `property_development_profiles.seduvi_data` (mismo formato que `paraValuacion`) + PDF oficial
+  (`Document` categoría `ficha_seduvi`) y llena `lot_area` / `construction_area` / `year_built` **solo si estaban vacíos**.
+- **Opinión de Valor**: al crearla desde la propiedad usa la ficha guardada (superficies, colonia, dirección);
+  al guardar, si la búsqueda por dirección falla, usa la de la propiedad.
+- **Buscador de predios**: "1448 BIS" es otro número exterior, no un interior del 1448 (antes el 1448 salía
+  con el catastro del 1448-BIS).
+
+## Mapa de archivos
+| Qué | Dónde |
+|---|---|
+| Consulta + guardado | `app/Services/PredioSeduviService.php` |
+| Rutas de la tarjeta | `PropertySeduviController::store/upload`, `routes/web.php` (`properties.seduvi`, `properties.seduvi.upload`) |
+| Tarjeta | `resources/views/properties/show.blade.php` (bloque `#seduvi`) |
+| Perfil técnico (campo cuenta) | `PropertyDevelopmentProfileController::traerSeduvi`, `properties/development-profile.blade.php` |
+| Valuación | `Admin\ValuationController::create`, `consultarSeduvi`, `seduviDePropiedad` |
+| BIS | `PredioLookupService::separarNumero` |
+
+## INVARIANTES — no romper
+- Nunca pisar superficies/año que capturó el broker: solo se llenan vacíos.
+- Solo se descarga la ficha de SEDUVI construida por `ligaPorCuenta` (dominio SEDUVI) — `SeduviFichaPdfService::ligaValida`.
+- `parsearFichaHtml` quita `<script>` y comentarios ANTES de `strip_tags`: el JS de la página trae
+  `hora < 12` y `strip_tags` cortaba ahí todo el texto (bug real al probar en vivo).
+- La ficha en línea NO trae catastro (construcción/año): `construccion_total`/`anio` quedan null y las vistas
+  muestran "—", nunca "0 m²".
+- `BIS` pegado al número exterior; una letra suelta al final ("1005 A") también (ya existía).
+
+## Cómo probarlo
+`php artisan test --filter=SeduviEnPropiedadTest` (cuenta, liga, parseo de la ficha en línea con script, BIS).
+Manual: propiedad → tarjeta SEDUVI y catastro → cuenta catastral → Traer → Hacer Opinión de Valor.
+
+## Pendientes
+- `porCuenta` asume Benito Juárez (`nombreConexion=cBenitoJuarez`).
+- Por cuenta en línea no hay catastro: capturar construcción y año de la escritura/boleta predial.

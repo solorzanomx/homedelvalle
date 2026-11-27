@@ -89,6 +89,20 @@ class ValuationController extends Controller
             }
         }
 
+        // Viene de una propiedad que ya tiene su ficha SEDUVI guardada (tarjeta "SEDUVI y catastro",
+        // por dirección o cuenta catastral — 2026-11-27): usarla, aunque la dirección no se encuentre.
+        if (!$seduviPrefill && $property) {
+            $guardado = self::seduviDePropiedad($property->id);
+            if ($guardado) {
+                $seduviPrefill = $guardado;
+                $f = $guardado['ficha'];
+                $prefill['input_area_total'] = $prefill['input_area_total'] ?: ($property->lot_area ?: ($f['terreno'] ? round($f['terreno'], 1) : null));
+                $prefill['input_area_privada'] = $prefill['input_area_privada'] ?: ($f['construccion_total'] ?? null);
+                $prefill['input_colonia_id'] = $prefill['input_colonia_id'] ?: PredioLookupService::coloniaDeMercado($f['colonia'])?->id;
+                $prefill['input_address'] = $prefill['input_address'] ?? trim(($property->address ?: $f['direccion']) . ', ' . ($property->colony ?: $f['colonia']));
+            }
+        }
+
         // Propiedades disponibles para vincular (selector en el form)
         $properties = Property::with('owner')
             ->orderBy('title')
@@ -456,6 +470,14 @@ class ValuationController extends Controller
      * oficiales del predio" del form) o, si no, la dirección escrita libre. 2026-11-26: pedido de
      * Alejandro — TODA valuación debe incluir lo que digan SEDUVI y catastro.
      */
+    /** SEDUVI/catastro ya guardado en el Perfil técnico de la propiedad, o null. */
+    private static function seduviDePropiedad(int $propertyId): ?array
+    {
+        $sd = \App\Models\PropertyDevelopmentProfile::where('property_id', $propertyId)->value('seduvi_data');
+        $sd = is_string($sd) ? json_decode($sd, true) : $sd;
+        return ($sd['encontrado'] ?? false) ? $sd : null;
+    }
+
     private function consultarSeduvi(array $data): ?array
     {
         $colonia = $data['seduvi_colonia'] ?? null;
@@ -465,13 +487,19 @@ class ValuationController extends Controller
         $colonia = $colonia ?: ($data['input_colonia_raw'] ?? null);
 
         try {
-            return app(PredioLookupService::class)->paraValuacion(
+            $r = app(PredioLookupService::class)->paraValuacion(
                 $data['seduvi_calle'] ?? null,
                 $data['seduvi_numero'] ?? null,
                 $colonia,
                 $data['seduvi_interior'] ?? null,
                 $data['input_address'] ?? null,
             );
+            // Si por dirección no sale (ej. número con letra), usar lo que ya se guardó en la propiedad
+            // (consulta por cuenta catastral) — 2026-11-27
+            if ((!$r || !$r['encontrado']) && !empty($data['property_id'])) {
+                return self::seduviDePropiedad((int) $data['property_id']) ?? $r;
+            }
+            return $r;
         } catch (\Throwable $e) {
             // La consulta es un extra: nunca debe impedir guardar la valuación.
             report($e);

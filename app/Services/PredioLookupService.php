@@ -71,6 +71,12 @@ class PredioLookupService
                     $num .= $resto[0];
                     $resto = [];
                 }
+                // "1448 BIS" es OTRO número exterior (otro predio), no un interior del 1448 — 2026-11-27:
+                // antes el 1448 salía con el catastro del 1448-BIS.
+                if (isset($resto[0]) && $resto[0] === 'BIS') {
+                    $num .= 'BIS';
+                    $resto = array_slice($resto, 1);
+                }
                 return [$num, trim(implode(' ', $resto))];
             }
         }

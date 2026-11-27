@@ -928,6 +928,71 @@
         </div>
         @endif
 
+        {{-- SEDUVI y catastro (2026-11-27) — base para valuar y proponer precio. Ver docs/funcionalidades/seduvi-en-propiedad.md --}}
+        @php
+            $pfS = $property->developmentProfile;
+            $sdS = ($pfS?->seduvi_data['encontrado'] ?? false) ? $pfS->seduvi_data : null;
+            $fS = $sdS['ficha'] ?? null;
+            $uS = $sdS['unidad'] ?? null;
+            $docS = $pfS?->seduviDocument ?? \App\Models\Document::where('property_id', $property->id)->where('category', 'ficha_seduvi')->latest()->first();
+            $dirS = \App\Services\PredioLookupService::parsearDireccion($property->address);
+        @endphp
+        <div class="side-card" id="seduvi">
+            <div class="side-card-header">SEDUVI y catastro</div>
+            <div class="side-card-body" style="font-size:.82rem;">
+                @if($fS)
+                    <div style="font-weight:600;">{{ $fS['direccion'] }} · {{ $fS['colonia'] }}</div>
+                    <div class="detail-grid" style="margin-top:.5rem;">
+                        <div class="detail-item"><div class="detail-label">Uso de suelo</div><div class="detail-value">{{ $fS['uso'] ?? '—' }} {{ $fS['niveles'] !== null ? $fS['niveles'].' niv / '.$fS['area_libre'].'% libre' : '' }}</div></div>
+                        <div class="detail-item"><div class="detail-label">Terreno</div><div class="detail-value">{{ $fS['terreno'] ? number_format((float) $fS['terreno'], 2).' m²' : '—' }}</div></div>
+                        @if($uS && ($fS['es_condominio'] ?? false))
+                        <div class="detail-item"><div class="detail-label">Construcción (su cuenta)</div><div class="detail-value">{{ $uS['construccion'] ? number_format((float) $uS['construccion'], 0).' m²' : '—' }}</div></div>
+                        <div class="detail-item"><div class="detail-label">Indiviso terreno</div><div class="detail-value">{{ $uS['terreno'] ? number_format((float) $uS['terreno'], 0).' m²' : '—' }}</div></div>
+                        @elseif($fS['construccion_total'] ?? null)
+                        <div class="detail-item"><div class="detail-label">Construcción (catastro)</div><div class="detail-value">{{ number_format((float) $fS['construccion_total'], 0) }} m²</div></div>
+                        @endif
+                        @if($fS['anio'] ?? null)<div class="detail-item"><div class="detail-label">Año (catastro)</div><div class="detail-value">{{ $uS['anio'] ?? $fS['anio'] }}</div></div>@endif
+                        <div class="detail-item"><div class="detail-label">Construcción máx.</div><div class="detail-value">{{ $fS['construible'] ? number_format((float) $fS['construible'], 0).' m²' : '—' }}</div></div>
+                        <div class="detail-item"><div class="detail-label">Viviendas permitidas</div><div class="detail-value">{{ $fS['viviendas'] ?? '—' }}</div></div>
+                        @if($fS['valor_unitario_suelo'] ?? null)<div class="detail-item"><div class="detail-label">Valor catastral suelo</div><div class="detail-value">${{ number_format((float) $fS['valor_unitario_suelo'], 0) }}/m²</div></div>@endif
+                        @if($fS['cuentas'] > 1)<div class="detail-item"><div class="detail-label">Cuentas en el predio</div><div class="detail-value">{{ $fS['cuentas'] }} (condominio)</div></div>@endif
+                    </div>
+                    <div style="color:var(--text-muted); font-size:.72rem; margin-top:.4rem;">
+                        Consultado {{ \Carbon\Carbon::parse($sdS['consultado_at'])->format('d/m/Y') }}{{ !empty($sdS['consulta']['cuenta']) ? ' · cuenta '.$sdS['consulta']['cuenta'] : '' }}{{ ($sdS['fuente'] ?? null) === 'seduvi_en_linea' ? ' · ficha en línea (sin datos de catastro)' : '' }}
+                    </div>
+                @else
+                    <p style="color:var(--text-muted); margin:0 0 .5rem;">Sin datos oficiales todavía. Tráelos para tener terreno, construcción y uso de suelo reales antes de valuar.</p>
+                @endif
+
+                <div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.6rem;">
+                    @if($docS)
+                        <a href="{{ route('documents.download', $docS->id) }}" target="_blank" class="btn btn-outline" style="font-size:.75rem; padding:.3rem .6rem;">📄 Ficha SEDUVI (PDF)</a>
+                    @endif
+                    <a href="{{ route('admin.valuations.create', ['property' => $property->id]) }}" class="btn btn-primary" style="font-size:.75rem; padding:.3rem .6rem;">Hacer Opinión de Valor</a>
+                </div>
+
+                <details style="margin-top:.6rem;" {{ $fS ? '' : 'open' }}>
+                    <summary style="cursor:pointer; font-weight:600; font-size:.78rem;">{{ $fS ? 'Volver a consultar' : 'Traer ficha de SEDUVI' }}</summary>
+                    <form method="POST" action="{{ route('properties.seduvi', $property) }}" style="margin-top:.5rem;" onsubmit="this.querySelector('button').textContent='Consultando SEDUVI… (~20 s)'; this.querySelector('button').disabled=true;">
+                        @csrf
+                        <div style="display:grid; grid-template-columns:2fr 1fr; gap:.4rem;">
+                            <input type="text" name="seduvi_calle" class="form-input" placeholder="Calle" value="{{ $pfS->seduvi_calle ?? ($dirS[0] ?? '') }}">
+                            <input type="text" name="seduvi_numero" class="form-input" placeholder="Núm." value="{{ $pfS->seduvi_numero ?? ($dirS[1] ?? '') }}">
+                        </div>
+                        <input type="text" name="seduvi_cuenta" class="form-input" style="margin-top:.4rem;" placeholder="o cuenta catastral (boleta predial), ej. 040-272-25" value="{{ $sdS['consulta']['cuenta'] ?? '' }}">
+                        <p class="form-hint" style="margin:.3rem 0;">Si el número lleva letra (ej. 1450 A) o no aparece, usa la <strong>cuenta catastral</strong> de la boleta predial: es la clave exacta del predio.</p>
+                        <button type="submit" class="btn btn-outline" style="font-size:.75rem; width:100%;">Traer datos y guardar la ficha en PDF</button>
+                    </form>
+                    <form method="POST" action="{{ route('properties.seduvi.upload', $property) }}" enctype="multipart/form-data" style="margin-top:.6rem; border-top:1px dashed var(--border); padding-top:.5rem;">
+                        @csrf
+                        <label class="form-label" style="font-size:.75rem;">¿Ya tienes la ficha o el certificado en PDF?</label>
+                        <input type="file" name="ficha_pdf" accept="application/pdf" class="form-input" style="font-size:.75rem;" required>
+                        <button type="submit" class="btn btn-outline" style="font-size:.75rem; width:100%; margin-top:.3rem;">Subir PDF</button>
+                    </form>
+                </details>
+            </div>
+        </div>
+
         {{-- Ubicacion --}}
         <div class="side-card">
             <div class="side-card-header">Ubicacion</div>

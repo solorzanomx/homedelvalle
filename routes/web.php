@@ -230,6 +230,8 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('properties/{property}/pdf', [PropertyFichaController::class, 'pdf'])->name('properties.pdf');
     Route::post('properties/{property}/send-ficha', [PropertyFichaController::class, 'email'])->name('properties.send-ficha');
     // Perfil técnico para desarrollo (terrenos / casas en venta con potencial)
+    Route::post('properties/{property}/seduvi', [\App\Http\Controllers\PropertySeduviController::class, 'store'])->name('properties.seduvi');
+    Route::post('properties/{property}/seduvi/pdf', [\App\Http\Controllers\PropertySeduviController::class, 'upload'])->name('properties.seduvi.upload');
     Route::get('properties/{property}/development-profile', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'edit'])->name('properties.development-profile.edit');
     Route::put('properties/{property}/development-profile', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'update'])->name('properties.development-profile.update');
     Route::get('properties/{property}/ficha-tecnica.pdf', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'pdf'])->name('properties.ficha-tecnica.pdf');

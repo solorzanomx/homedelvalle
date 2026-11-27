@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\PredioSeduviService;
+use App\Services\SeduviFichaPdfService;
+use Tests\TestCase;
+
+/**
+ * SEDUVI en la propiedad por cuenta catastral (2026-11-27). Protege:
+ *  - la cuenta de la boleta predial (con guiones y dígito verificador) se normaliza a región_manzana_lote;
+ *  - la liga construida por cuenta es del dominio de SEDUVI (se puede guardar en PDF);
+ *  - la ficha en línea (HTML ISO-8859-1) se lee: dirección, terreno, uso, niveles, área libre, densidad,
+ *    construcción máxima y viviendas.
+ */
+class SeduviEnPropiedadTest extends TestCase
+{
+    public function test_normaliza_cuenta_de_la_boleta_predial(): void
+    {
+        $this->assertSame('040_272_25', PredioSeduviService::normalizarCuenta('040-272-25-000-3'));
+        $this->assertSame('040_272_25', PredioSeduviService::normalizarCuenta('040_272_25'));
+        $this->assertSame('040_272_25', PredioSeduviService::normalizarCuenta(' 04027225 '));
+        $this->assertNull(PredioSeduviService::normalizarCuenta('040-27'));
+        $this->assertNull(PredioSeduviService::normalizarCuenta(null));
+    }
+
+    public function test_liga_por_cuenta_es_de_seduvi(): void
+    {
+        $liga = PredioSeduviService::ligaPorCuenta('040_272_25');
+        $this->assertTrue(SeduviFichaPdfService::ligaValida($liga));
+        $this->assertStringContainsString('cuentaCatastral=040_272_25', $liga);
+    }
+
+    public function test_lee_la_ficha_en_linea_de_seduvi(): void
+    {
+        // Estructura real de la ficha (datos ficticios), en ISO-8859-1 como la sirve SEDUVI
+        $html = mb_convert_encoding(
+            "<html><head><script>var m=''; if(hora < 12){ m='AM'; }</script></head><body><!-- <td class='zon'>viejo</td> --><fieldset><legend>Informaci&oacute;n General</legend>Cuenta Catastral 999_111_01 "
+            . "Calle y N&uacute;mero: CALLE FALSA 1234 Colonia: COLONIA EJEMPLO C&oacute;digo Postal: 03100 Superficie del Predio: 330 m2</fieldset>"
+            . "<fieldset><legend>Zonificaci&oacute;n</legend><table><tr>"
+            . "<td class='zon' style='width:194px;'>Habitacional<br/><a href='javascript:x()'>Ver Tabla de Uso</a></td>"
+            . "<td class='zon'>3</td><td class='zon'>-*-</td><td class='zon'>20</td><td class='zon'>60</td>"
+            . "<td class='zon'>B(Una vivienda cada 100.0 m2 de terreno)</td><td class='zon'>792</td><td class='zon'>3</td>"
+            . "</tr></table></fieldset></body></html>",
+            'ISO-8859-1', 'UTF-8'
+        );
+
+        $f = PredioSeduviService::parsearFichaHtml($html);
+
+        $this->assertSame('CALLE FALSA 1234', $f['direccion']);
+        $this->assertSame('COLONIA EJEMPLO', $f['colonia']);
+        $this->assertSame('03100', $f['cp']);
+        $this->assertEquals(330, $f['terreno']);
+        $this->assertSame('Habitacional', $f['uso']);
+        $this->assertSame(3, $f['niveles']);
+        $this->assertSame(20, $f['area_libre']);
+        $this->assertSame(60, $f['minimo_viv']);
+        $this->assertSame(100, $f['m2_por_vivienda']);
+        $this->assertEquals(792, $f['construible']);
+        $this->assertSame(3, $f['viviendas']);
+        $this->assertNull($f['construccion_total']); // la ficha de SEDUVI no trae catastro
+    }
+
+    public function test_bis_es_otro_numero_exterior_no_un_interior(): void
+    {
+        $pal = \App\Services\PredioLookupService::palabrasCalle('Calle Falsa');
+        $this->assertSame(['1234BIS', ''], \App\Services\PredioLookupService::separarNumero('CALLE FALSA 1234 BIS', $pal));
+        $this->assertSame(['1234BIS', 'DEPTO 2'], \App\Services\PredioLookupService::separarNumero('CALLE FALSA 1234 BIS DEPTO 2', $pal));
+        $this->assertSame(['1234', 'DEPTO 2'], \App\Services\PredioLookupService::separarNumero('CALLE FALSA 1234 DEPTO 2', $pal));
+    }
+
+    public function test_html_que_no_es_ficha_devuelve_null(): void
+    {
+        $this->assertNull(PredioSeduviService::parsearFichaHtml('<html>Error 500</html>'));
+    }
+}
