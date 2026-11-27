@@ -250,7 +250,7 @@
 
 @section('content')
 @php
-    $types = ['House'=>['Casa','&#127968;'],'Apartment'=>['Depto','&#127959;'],'Land'=>['Terreno','&#127966;'],'Office'=>['Oficina','&#128188;'],'Commercial'=>['Comercial','&#127978;'],'Warehouse'=>['Bodega','&#127981;'],'Building'=>['Edificio','&#127970;']];
+    $types = ['House'=>['Casa','&#127968;'],'CondoHouse'=>['Casa en condominio','&#127960;'],'Apartment'=>['Depto','&#127959;'],'Land'=>['Terreno','&#127966;'],'Office'=>['Oficina','&#128188;'],'Commercial'=>['Comercial','&#127978;'],'Warehouse'=>['Bodega','&#127981;'],'Building'=>['Edificio','&#127970;']];
     $typeLabels = array_map(fn($v) => $v[0], $types);
 @endphp
 

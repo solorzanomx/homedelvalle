@@ -55,6 +55,7 @@
                     <select name="property_type" class="flex-1 rounded-xl border-0 bg-white/95 px-4 py-3.5 text-gray-900 text-sm font-medium focus:ring-2 focus:ring-brand-400 transition-all duration-200">
                         <option value="">Tipo de propiedad</option>
                         <option value="House" {{ request('property_type') == 'House' ? 'selected' : '' }}>Casa</option>
+                        <option value="CondoHouse" {{ request('property_type') == 'CondoHouse' ? 'selected' : '' }}>Casa en condominio</option>
                         <option value="Apartment" {{ request('property_type') == 'Apartment' ? 'selected' : '' }}>Departamento</option>
                         <option value="Land" {{ request('property_type') == 'Land' ? 'selected' : '' }}>Terreno</option>
                         <option value="Office" {{ request('property_type') == 'Office' ? 'selected' : '' }}>Oficina</option>

@@ -175,6 +175,7 @@ class CaptacionIntakeService
     {
         $type = match($data['property_type'] ?? '') {
             'House'      => 'Casa',
+            'CondoHouse' => 'Casa en condominio',
             'Apartment'  => 'Departamento',
             'Land'       => 'Terreno',
             'Office'     => 'Oficina',

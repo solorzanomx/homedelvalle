@@ -165,7 +165,7 @@
                         <div class="form-group">
                             <label class="form-label">Tipo de inmueble <span class="required">*</span></label>
                             <select name="input_type" class="form-select" x-model="propType">
-                                @foreach(['apartment'=>'Departamento','house'=>'Casa','land'=>'Terreno','office'=>'Oficina'] as $val => $lbl)
+                                @foreach(['apartment'=>'Departamento','house'=>'Casa','condo_house'=>'Casa en condominio','land'=>'Terreno','office'=>'Oficina'] as $val => $lbl)
                                 <option value="{{ $val }}"
                                     {{ old('input_type', $valuation->input_type ?? $pType ?? 'apartment') === $val ? 'selected' : '' }}>
                                     {{ $lbl }}
@@ -513,7 +513,7 @@
                             </select>
                         </div>
 
-                        <div class="form-group" x-show="propType === 'apartment'" x-transition>
+                        <div class="form-group" x-show="propType === 'apartment' || propType === 'condo_house'" x-transition>
                             <label class="form-label">Cuota de mantenimiento (MXN/mes)</label>
                             <input type="number" name="input_maintenance_fee" class="form-input"
                                    min="0" max="99999" step="100"
@@ -666,8 +666,10 @@ function usarSeduvi(i) {
     var anio = f.anio;
     if (f.es_condominio) {
         var u = f.unidades[document.getElementById('seduviUnidad' + i).value];
-        if (tipo && tipo.value !== 'office') { tipo.value = 'apartment'; tipo.dispatchEvent(new Event('change')); }
-        setVal('input_m2_total', u.construccion);
+        // "CASA UNO / CASA 2" en un condominio = casa en condominio: m² totales = su indiviso de terreno
+        var esCasa = /\bCASA\b/i.test(u.interior || u.direccion || '');
+        if (tipo && tipo.value !== 'office') { tipo.value = esCasa ? 'condo_house' : 'apartment'; tipo.dispatchEvent(new Event('change')); }
+        setVal('input_m2_total', esCasa && u.terreno ? u.terreno : u.construccion);
         setVal('input_m2_const', u.construccion);
         anio = u.anio || anio;
         document.getElementById('seduviInterior').value = u.interior.replace(/^(DEPTO|DPTO|DEPARTAMENTO)\s+/, '');

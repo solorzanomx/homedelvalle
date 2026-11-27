@@ -57,6 +57,7 @@ class ValuationController extends Controller
                 'input_type'          => match($property->property_type) {
                     'Apartment' => 'apartment',
                     'House'     => 'house',
+                    'CondoHouse' => 'condo_house',
                     'Land'      => 'land',
                     'Office'    => 'office',
                     default     => null,
@@ -76,12 +77,14 @@ class ValuationController extends Controller
                 $f = $seduviPrefill['ficha'];
                 $u = $seduviPrefill['unidad'];
                 $esDepto = $u && $f['es_condominio'];
-                $tipo = $request->input('tipo') ?: ($esDepto ? 'apartment' : 'house');
+                // "CASA UNO", "CASA 2"… dentro de un condominio = casa en condominio (no depto): su terreno es el indiviso
+                $esCasaCondo = $esDepto && preg_match('/\bCASA\b/i', (string) ($u['interior'] ?? $u['direccion'] ?? ''));
+                $tipo = $request->input('tipo') ?: ($esCasaCondo ? 'condo_house' : ($esDepto ? 'apartment' : 'house'));
                 $anio = $u['anio'] ?? $f['anio'];
                 $prefill = array_filter([
                     'input_colonia_id'   => PredioLookupService::coloniaDeMercado($f['colonia'])?->id,
                     'input_type'         => $tipo,
-                    'input_area_total'   => $esDepto ? $u['construccion'] : ($f['terreno'] ? round($f['terreno'], 1) : null),
+                    'input_area_total'   => $esCasaCondo ? ($u['terreno'] ?: $u['construccion']) : ($esDepto ? $u['construccion'] : ($f['terreno'] ? round($f['terreno'], 1) : null)),
                     'input_area_privada' => $esDepto ? $u['construccion'] : ($f['construccion_total'] ? round($f['construccion_total'], 1) : null),
                     'input_age'          => $anio ? max(0, (int) date('Y') - (int) $anio) : null,
                     'input_address'      => trim($f['direccion'] . ($esDepto ? ' ' . $u['interior'] : '') . ', ' . $f['colonia']),
@@ -96,8 +99,13 @@ class ValuationController extends Controller
             if ($guardado) {
                 $seduviPrefill = $guardado;
                 $f = $guardado['ficha'];
-                $prefill['input_area_total'] = $prefill['input_area_total'] ?: ($property->lot_area ?: ($f['terreno'] ? round($f['terreno'], 1) : null));
-                $prefill['input_area_privada'] = $prefill['input_area_privada'] ?: ($f['construccion_total'] ?? null);
+                $uG = $guardado['unidad'] ?? null;
+                $terrenoG = ($uG && ($f['es_condominio'] ?? false)) ? ($uG['terreno'] ?? null) : $f['terreno'];
+                $prefill['input_area_total'] = $prefill['input_area_total'] ?: ($property->lot_area ?: ($terrenoG ? round($terrenoG, 1) : null));
+                $prefill['input_area_privada'] = $prefill['input_area_privada'] ?: (($uG && ($f['es_condominio'] ?? false)) ? ($uG['construccion'] ?? null) : ($f['construccion_total'] ?? null));
+                if (!$prefill['input_type'] && $uG && ($f['es_condominio'] ?? false)) {
+                    $prefill['input_type'] = preg_match('/\bCASA\b/i', (string) ($uG['interior'] ?? '')) ? 'condo_house' : 'apartment';
+                }
                 $prefill['input_colonia_id'] = $prefill['input_colonia_id'] ?: PredioLookupService::coloniaDeMercado($f['colonia'])?->id;
                 $prefill['input_address'] = $prefill['input_address'] ?? trim(($property->address ?: $f['direccion']) . ', ' . ($property->colony ?: $f['colonia']));
             }
@@ -119,7 +127,7 @@ class ValuationController extends Controller
             'input_colonia_id'     => 'nullable|exists:market_colonias,id',
             'input_colonia_raw'    => 'nullable|string|max:150',
             'input_address'        => 'nullable|string|max:250',
-            'input_type'           => 'required|in:apartment,house,land,office',
+            'input_type'           => 'required|in:apartment,house,condo_house,land,office',
             'input_m2_total'       => 'required|numeric|min:10|max:5000',
             'input_m2_const'       => 'nullable|numeric|min:10|max:5000',
             'input_age_years'      => 'required|integer|min:0|max:150',
@@ -245,7 +253,7 @@ class ValuationController extends Controller
             'input_colonia_id'     => 'nullable|exists:market_colonias,id',
             'input_colonia_raw'    => 'nullable|string|max:150',
             'input_address'        => 'nullable|string|max:250',
-            'input_type'           => 'required|in:apartment,house,land,office',
+            'input_type'           => 'required|in:apartment,house,condo_house,land,office',
             'input_m2_total'       => 'required|numeric|min:10|max:5000',
             'input_m2_const'       => 'nullable|numeric|min:10|max:5000',
             'input_age_years'      => 'required|integer|min:0|max:150',

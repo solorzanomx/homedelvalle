@@ -25,13 +25,14 @@ class PropertySeduviController extends Controller
             'seduvi_calle'  => 'nullable|string|max:150',
             'seduvi_numero' => 'nullable|string|max:20',
             'seduvi_cuenta' => 'nullable|string|max:40',
+            'seduvi_interior' => 'nullable|string|max:40',
         ]);
         if (empty($v['seduvi_cuenta']) && (empty($v['seduvi_calle']) || empty($v['seduvi_numero']))) {
             return back()->with('error', 'Pon calle y número, o la cuenta catastral de la boleta predial.');
         }
 
         $r = app(PredioSeduviService::class)->aplicar(
-            $property, $v['seduvi_calle'] ?? null, $v['seduvi_numero'] ?? null, $v['seduvi_cuenta'] ?? null
+            $property, $v['seduvi_calle'] ?? null, $v['seduvi_numero'] ?? null, $v['seduvi_cuenta'] ?? null, $v['seduvi_interior'] ?? null
         );
 
         $back = redirect()->to(route('properties.show', $property) . '#seduvi');

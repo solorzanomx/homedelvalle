@@ -29,6 +29,7 @@ class CaptacionStageCockpit extends Component
     public const URGENCIA_OPTIONS = ['Inmediata', '1-3 meses', '3-6 meses', 'Sin prisa'];
     public const TIPO_OPTIONS = [
         'House' => 'Casa',
+        'CondoHouse' => 'Casa en condominio',
         'Apartment' => 'Departamento',
         'Land' => 'Terreno',
         'Office' => 'Oficina',

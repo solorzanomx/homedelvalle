@@ -2,7 +2,7 @@
 
 @section('meta')
 @php
-    $typeLabels  = ['House'=>'Casa','Apartment'=>'Departamento','Land'=>'Terreno','Office'=>'Oficina','Commercial'=>'Local comercial','Warehouse'=>'Bodega'];
+    $typeLabels  = ['House'=>'Casa','CondoHouse'=>'Casa en condominio','Apartment'=>'Departamento','Land'=>'Terreno','Office'=>'Oficina','Commercial'=>'Local comercial','Warehouse'=>'Bodega'];
     $opLabels    = ['sale'=>'en venta','rental'=>'en renta','temporary_rental'=>'en renta temporal'];
 
     // Título SEO: capitalizar + generar fallback si es slug crudo
@@ -93,7 +93,7 @@
 @php
     $template = $siteSettings?->property_detail_template ?? 'sidebar';
     $opLabels = ['sale'=>'Venta','rental'=>'Renta','temporary_rental'=>'Renta Temporal'];
-    $typeLabels = ['House'=>'Casa','Apartment'=>'Depto','Land'=>'Terreno','Office'=>'Oficina','Commercial'=>'Comercial','Warehouse'=>'Bodega'];
+    $typeLabels = ['House'=>'Casa','CondoHouse'=>'Casa en condominio','Apartment'=>'Depto','Land'=>'Terreno','Office'=>'Oficina','Commercial'=>'Comercial','Warehouse'=>'Bodega'];
 
     $specs = collect([
         $property->bedrooms ? ['icon' => 'bed', 'value' => $property->bedrooms, 'label' => 'Recámaras'] : null,

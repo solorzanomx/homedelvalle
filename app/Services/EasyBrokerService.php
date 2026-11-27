@@ -38,6 +38,7 @@ class EasyBrokerService
     /** Interno (inglés, BD local) → catálogo EasyBroker (español, exacto). */
     private const PROPERTY_TYPE_MAP = [
         'House'      => 'Casa',
+        'CondoHouse' => 'Casa en condominio',
         'Apartment'  => 'Departamento',
         'Land'       => 'Terreno',
         'Office'     => 'Oficina',

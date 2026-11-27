@@ -169,7 +169,7 @@ class PredioSeduviService
     /**
      * Consulta y guarda todo en la propiedad. Devuelve ['ok' => bool, 'msg' => string, 'error' => ?string].
      */
-    public function aplicar(Property $property, ?string $calle, ?string $numero, ?string $cuenta = null): array
+    public function aplicar(Property $property, ?string $calle, ?string $numero, ?string $cuenta = null, ?string $interior = null): array
     {
         $profile = PropertyDevelopmentProfile::firstOrCreate(['property_id' => $property->id]);
         $cuentaN = self::normalizarCuenta($cuenta);
@@ -181,7 +181,7 @@ class PredioSeduviService
         try {
             $sd = $cuentaN
                 ? $this->porCuenta($cuentaN)
-                : app(PredioLookupService::class)->paraValuacion($calle, $numero, $property->colony, null, $property->address);
+                : app(PredioLookupService::class)->paraValuacion($calle, $numero, $property->colony, $interior ?: (PredioLookupService::parsearDireccion($property->address)[2] ?? null) ?: null, $property->address);
         } catch (\Throwable $e) {
             report($e);
             return ['ok' => false, 'msg' => '', 'error' => $e->getMessage()];
@@ -213,8 +213,13 @@ class PredioSeduviService
         // Datos físicos en la propiedad, solo si estaban vacíos (nunca pisar lo que capturó el broker)
         $u = $sd['unidad'] ?? null;
         $esDepto = $u && ($f['es_condominio'] ?? false);
+        // En condominio, el terreno de ESTA unidad es su indiviso, no el lote completo
+        $terrenoProp = $esDepto ? ($u['terreno'] ?? null) : $f['terreno'];
+        $esCasaCondo = $esDepto && preg_match('/\bCASA\b/i', (string) ($u['interior'] ?? $u['direccion'] ?? ''));
         $prop = array_filter([
-            'lot_area'          => !$property->lot_area && $f['terreno'] ? round($f['terreno'], 2) : null,
+            'lot_area'          => !$property->lot_area && $terrenoProp ? round($terrenoProp, 2) : null,
+            // "CASA UNO" dentro de un condominio → Casa en condominio (solo si estaba como Casa o sin tipo)
+            'property_type'     => $esCasaCondo && in_array($property->property_type, [null, '', 'House'], true) ? 'CondoHouse' : null,
             'construction_area' => !$property->construction_area ? (($esDepto ? $u['construccion'] : $f['construccion_total']) ?: null) : null,
             'year_built'        => !$property->year_built ? (($u['anio'] ?? null) ?: ($f['anio'] ?: null)) : null,
         ], fn ($v) => $v !== null);
@@ -224,6 +229,13 @@ class PredioSeduviService
 
         $msg = "SEDUVI: {$f['direccion']} · " . ($cambios['uso_suelo'] ?? 'sin zonificación') . ' · terreno ' . number_format((float) $f['terreno'], 0) . ' m²'
             . (($f['construccion_total'] ?? null) ? ' · construcción catastro ' . number_format((float) $f['construccion_total'], 0) . ' m²' : '') . '.';
+
+        if (!empty($prop['property_type'])) {
+            $msg .= ' Es una casa en régimen de condominio: el tipo quedó como "Casa en condominio" (captura su cuota de mantenimiento).';
+        }
+        if (($f['es_condominio'] ?? false) && !$u) {
+            $msg .= " El predio tiene {$f['cuentas']} cuentas (condominio): escribe el interior (ej. \"Casa uno\") para usar los m² de esta unidad.";
+        }
 
         $liga = $f['liga_seduvi'] ?? null;
         if (!SeduviFichaPdfService::ligaValida($liga)) {

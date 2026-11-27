@@ -37,7 +37,7 @@
                     <div class="form-group">
                         <label class="form-label">Tipo de Propiedad por Defecto</label>
                         <select name="default_property_type" class="form-input">
-                            @foreach(['House' => 'Casa', 'Apartment' => 'Departamento', 'Land' => 'Terreno', 'Office' => 'Oficina', 'Commercial' => 'Comercial', 'Warehouse' => 'Bodega', 'Building' => 'Edificio'] as $val => $label)
+                            @foreach(['House' => 'Casa', 'CondoHouse' => 'Casa en condominio', 'Apartment' => 'Departamento', 'Land' => 'Terreno', 'Office' => 'Oficina', 'Commercial' => 'Comercial', 'Warehouse' => 'Bodega', 'Building' => 'Edificio'] as $val => $label)
                                 <option value="{{ $val }}" {{ old('default_property_type', $ebSettings->default_property_type ?? 'House') === $val ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>

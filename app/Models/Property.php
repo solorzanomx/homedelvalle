@@ -20,6 +20,8 @@ class Property extends Model
 
     const PROPERTY_TYPES = [
         'House' => 'Casa',
+        // Casa dentro de un régimen de condominio (cuota de mantenimiento, indiviso) — 2026-11-27
+        'CondoHouse' => 'Casa en condominio',
         'Apartment' => 'Departamento',
         'Land' => 'Terreno',
         'Office' => 'Oficina',
@@ -233,6 +235,7 @@ class Property extends Model
     {
         return match ($this->property_type) {
             'House' => 'Casa',
+            'CondoHouse' => 'Casa en condominio',
             'Apartment' => 'Departamento',
             'Land' => 'Terreno',
             'Office' => 'Oficina',

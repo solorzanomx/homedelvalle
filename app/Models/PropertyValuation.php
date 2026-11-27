@@ -121,6 +121,7 @@ class PropertyValuation extends Model
         return match($this->input_type) {
             'apartment' => 'Departamento',
             'house'     => 'Casa',
+            'condo_house' => 'Casa en condominio',
             'land'      => 'Terreno',
             'office'    => 'Oficina',
             default     => $this->input_type,

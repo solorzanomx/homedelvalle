@@ -223,7 +223,7 @@
 
 @section('content')
 @php
-    $types = ['House'=>'Casa','Apartment'=>'Depto','Land'=>'Terreno','Office'=>'Oficina','Commercial'=>'Comercial','Warehouse'=>'Bodega','Building'=>'Edificio'];
+    $types = ['House'=>'Casa','CondoHouse'=>'Casa en condominio','Apartment'=>'Depto','Land'=>'Terreno','Office'=>'Oficina','Commercial'=>'Comercial','Warehouse'=>'Bodega','Building'=>'Edificio'];
     $opLabels = ['sale'=>'Venta','rental'=>'Renta','temporary_rental'=>'Renta Temporal'];
     $photos = $property->photos->sortBy(fn($p) => $p->is_primary ? 0 : 1)->values();
     $primary = $property->primaryPhoto();
@@ -993,9 +993,10 @@
                     <summary style="cursor:pointer; font-weight:600; font-size:.78rem;">{{ $fS ? 'Volver a consultar' : 'Traer ficha de SEDUVI' }}</summary>
                     <form method="POST" action="{{ route('properties.seduvi', $property) }}" style="margin-top:.5rem;" onsubmit="this.querySelector('button').textContent='Consultando SEDUVI… (~20 s)'; this.querySelector('button').disabled=true;">
                         @csrf
-                        <div style="display:grid; grid-template-columns:2fr 1fr; gap:.4rem;">
+                        <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:.4rem;">
                             <input type="text" name="seduvi_calle" class="form-input" placeholder="Calle" value="{{ $pfS->seduvi_calle ?? ($dirS[0] ?? '') }}">
                             <input type="text" name="seduvi_numero" class="form-input" placeholder="Núm." value="{{ $pfS->seduvi_numero ?? ($dirS[1] ?? '') }}">
+                            <input type="text" name="seduvi_interior" class="form-input" placeholder="Int." title="Interior: Casa uno, Depto 2… (si es condominio)" value="{{ $sdS['consulta']['interior'] ?? ($dirS[2] ?? '') }}">
                         </div>
                         <input type="text" name="seduvi_cuenta" class="form-input" style="margin-top:.4rem;" placeholder="o cuenta catastral (boleta predial), ej. 040-272-25" value="{{ $sdS['consulta']['cuenta'] ?? '' }}">
                         <p class="form-hint" style="margin:.3rem 0;">Si el número lleva letra (ej. 1450 A) o no aparece, usa la <strong>cuenta catastral</strong> de la boleta predial: es la clave exacta del predio.</p>

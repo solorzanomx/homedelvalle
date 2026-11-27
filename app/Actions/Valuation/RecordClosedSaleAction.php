@@ -62,7 +62,8 @@ class RecordClosedSaleAction
 
         MarketComparable::create([
             'market_colonia_id' => $valuation->input_colonia_id,
-            'property_type'     => $valuation->input_type,
+            // market_comparables.property_type es ENUM sin condo_house: una casa en condominio cuenta como casa
+            'property_type'     => $valuation->input_type === 'condo_house' ? 'house' : $valuation->input_type,
             'm2_total'          => $valuation->input_m2_total,
             'm2_construction'   => $valuation->input_m2_const,
             'bedrooms'          => $valuation->input_bedrooms,

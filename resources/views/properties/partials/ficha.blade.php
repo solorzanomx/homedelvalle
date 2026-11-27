@@ -12,7 +12,7 @@ $contactAddr   = $siteSetting?->address           ?? 'Ciudad de México';
 $siteUrl       = 'www.homedelvalle.mx';
 
 $typeLabels = [
-    'House' => 'Casa', 'Apartment' => 'Departamento', 'Land' => 'Terreno',
+    'House' => 'Casa', 'CondoHouse' => 'Casa en condominio', 'Apartment' => 'Departamento', 'Land' => 'Terreno',
     'Office' => 'Oficina', 'Commercial' => 'Comercial',
     'Warehouse' => 'Bodega', 'Building' => 'Edificio',
 ];

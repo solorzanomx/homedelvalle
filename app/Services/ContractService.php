@@ -69,7 +69,7 @@ class ContractService
             '{{propiedad_titulo}}' => $rental->property->title ?? '',
             '{{propiedad_direccion}}' => $rental->property->address ?? '',
             '{{propiedad_uso}}' => match ($rental->property->property_type ?? null) {
-                'House', 'Apartment' => 'Habitacional',
+                'House', 'CondoHouse', 'Apartment' => 'Habitacional',
                 'Office' => 'Oficina',
                 'Commercial' => 'Comercial',
                 'Warehouse' => 'Bodega/Almacén',

@@ -288,6 +288,7 @@ class CreateCaptacionFromCall extends Component
         return view('livewire.admin.create-captacion-from-call', [
             'propertyTypes' => [
                 'House'      => 'Casa',
+                'CondoHouse' => 'Casa en condominio',
                 'Apartment'  => 'Departamento',
                 'Land'       => 'Terreno',
                 'Office'     => 'Oficina',
@@ -341,6 +342,7 @@ class CreateCaptacionFromCall extends Component
         // Mapeo de tipos del formulario → QuickQuoteService
         $typeMap = [
             'House'      => 'house',
+            'CondoHouse' => 'condo_house',
             'Apartment'  => 'apartment',
             'Office'     => 'office',
             'Land'       => 'land',

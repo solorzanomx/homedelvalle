@@ -521,6 +521,7 @@
                 $qType = match($qProperty?->property_type ?? '') {
                     'Apartment' => 'apartment',
                     'House'     => 'house',
+                    'CondoHouse' => 'condo_house',
                     'Office'    => 'office',
                     default     => 'apartment',
                 };

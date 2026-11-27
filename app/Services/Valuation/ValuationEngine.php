@@ -155,7 +155,8 @@ class ValuationEngine
             return null;
         }
 
-        $type        = $v->input_type;
+        // Casa en condominio se compara contra el mercado de casas (no hay snapshots propios) — 2026-11-27
+        $type        = $v->input_type === 'condo_house' ? 'house' : $v->input_type;
         $ageCategory = $ageCategoryOverride ?? $v->age_category; // accessor del model
 
         $colonia = MarketColonia::find($v->input_colonia_id);
@@ -718,8 +719,8 @@ class ValuationEngine
 
     protected function factorMaintenanceFee(PropertyValuation $v): ?array
     {
-        // Solo aplica a departamentos con cuota de mantenimiento alta
-        if ($v->input_type !== 'apartment') return null;
+        // Aplica a departamentos y casas en condominio (ambos pagan cuota) — casa en condominio desde 2026-11-27
+        if (!in_array($v->input_type, ['apartment', 'condo_house'], true)) return null;
         $fee = (int) ($v->input_maintenance_fee ?? 0);
         if ($fee <= 0) return null;
 

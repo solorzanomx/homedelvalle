@@ -30,7 +30,8 @@ class PublicController extends Controller
             $query->where('operation_type', $request->operation_type);
         }
         if ($request->filled('property_type')) {
-            $query->where('property_type', $request->property_type);
+            // Quien busca "Casa" también ve casas en condominio (2026-11-27)
+            $query->whereIn('property_type', $request->property_type === 'House' ? ['House', 'CondoHouse'] : [$request->property_type]);
         }
         if ($request->filled('search')) {
             $search = $request->search;

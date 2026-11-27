@@ -395,6 +395,7 @@
                 <div class="type-selector">
                     @foreach([
                         'House' => ['Casa', '&#127968;'],
+                        'CondoHouse' => ['Casa en condominio', '&#127960;'],
                         'Apartment' => ['Departamento', '&#127959;'],
                         'Land' => ['Terreno', '&#127966;'],
                         'Office' => ['Oficina', '&#128188;'],

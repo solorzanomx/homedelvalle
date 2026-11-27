@@ -311,7 +311,7 @@ class PresentationGeneratorService
 
         $operationType = str_starts_with($intent, 'renta_') ? 'rent' : 'sale';
         $propertyType  = match(strtolower($property?->property_type ?? '')) {
-            'house' => 'house',
+            'house', 'condohouse' => 'house',
             'office', 'commercial', 'warehouse' => 'office',
             default => 'apartment',
         };
