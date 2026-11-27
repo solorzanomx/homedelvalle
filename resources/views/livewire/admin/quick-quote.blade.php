@@ -1,6 +1,10 @@
 {{-- Quick Quote — Calculadora de 4 escenarios de valor --}}
 <div>
 
+@if(!$widgetMode)
+    @include('livewire.admin._predio-lookup', ['predioAplicado' => 'Colonia, tipo, m² y antigüedad llenados abajo. Revísalos y calcula.'])
+@endif
+
 {{-- ── FORMULARIO (modo calculadora o widget sin datos) ───────── --}}
 @if(!$widgetMode || !$result)
 <div class="card" style="margin-bottom:1.5rem;">

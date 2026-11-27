@@ -58,6 +58,18 @@ class CatastroBjController extends Controller
         return view('catastro-bj.index', compact('ficha', 'zonificacion', 'listaActiva', 'nivelesDisponibles', 'stats'));
     }
 
+    /** JSON para el bloque "Datos oficiales del predio" de la Opinión de Valor. */
+    public function lookup(Request $request, PredioLookupService $lookup): \Illuminate\Http\JsonResponse
+    {
+        $request->validate([
+            'calle'   => 'required|string|max:150',
+            'numero'  => 'required|string|max:20',
+            'colonia' => 'nullable|string|max:150',
+        ]);
+
+        return response()->json($lookup->buscar($request->calle, $request->numero, $request->colonia));
+    }
+
     public function export(Request $request): StreamedResponse
     {
         $query = ZonificacionPredio::query();

@@ -26,6 +26,18 @@ En el menú **Consulta de predios** escribes una dirección de Benito Juárez y 
 - **Tabla de departamentos**: cada interior con sus m² de construcción, indiviso de terreno y año. Usa el filtro ("302", "PH", "LOCAL") para encontrar el que vas a valuar.
 - **Valor catastral del suelo**: es fiscal, **no** comercial. No lo uses como precio.
 
+## Valuar con estos datos
+
+En la ficha del predio hay tres botones: **Opinión de Valor**, **Valor Rápido** y **Valuación Constructor**. En la tabla de departamentos, cada depto tiene su botón **Valuar →**. Abren la herramienta con la superficie, la antigüedad, la colonia y la dirección ya llenas.
+
+**Toda Opinión de Valor incluye SEDUVI y catastro**, aunque no entres desde la ficha:
+- En el formulario está el bloque **Datos oficiales del predio**: calle, número y depto. Con **Buscar en SEDUVI y catastro** ves los datos, y con **Usar estos datos en la valuación** se llenan los m² y la antigüedad.
+- Si dejas ese bloque vacío, al guardar se buscan solos con la **dirección del inmueble** (ej. "Eugenia 729 Depto 302, Del Valle").
+- La valuación muestra la sección **Uso de suelo y catastro**. Te avisa si los m² que capturaste no coinciden con los de catastro.
+- El **PDF** agrega una página 4 con la zonificación y el registro catastral. Si no hubo datos, el PDF queda en 3 páginas.
+
+En **Valor Rápido** y **Valuación Constructor** también hay un bloque para escribir la dirección. En Constructor se llenan el terreno, la clave de zonificación y el COS/CUS reales (por ejemplo, H 4/20 → 80% de desplante y CUS 3.2).
+
 ## Usos típicos
 
 - **Valuar un depto:** busca el edificio, filtra el depto y toma sus m² de catastro como referencia. Compáralos con los de escrituras.

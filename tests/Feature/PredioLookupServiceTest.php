@@ -103,4 +103,40 @@ class PredioLookupServiceTest extends TestCase
         $this->assertSame(4, $f['viviendas']);       // 200 / 50
         $this->assertEquals(90, $f['mediana_depto']);
     }
+
+    public function test_lee_direccion_escrita_libre(): void
+    {
+        $this->assertSame(['CALLE MOCTEZUMA', '45', ''], PredioLookupService::parsearDireccion('Calle Moctezuma 45, Narvarte Poniente'));
+        $this->assertSame(['EJE 5 SUR EUGENIA', '729', '302'], PredioLookupService::parsearDireccion('Eje 5 Sur Eugenia 729-302'));
+        $this->assertSame(['AV 5 DE MAYO', '20', 'DEPTO 4'], PredioLookupService::parsearDireccion('Av. 5 de Mayo 20 Depto 4'));
+        $this->assertSame(['NICOLAS SAN JUAN', '1005', ''], PredioLookupService::parsearDireccion('Nicolás San Juan #1005'));
+        $this->assertNull(PredioLookupService::parsearDireccion('Colonia del Valle'));
+    }
+
+    public function test_encuentra_el_depto_por_interior(): void
+    {
+        $unidades = [
+            ['interior' => 'EDIF B DEPTO 302'], ['interior' => 'DEPTO 302'], ['interior' => 'DEPTO 301'], ['interior' => 'PH 1'],
+        ];
+        $this->assertSame('DEPTO 302', PredioLookupService::buscarUnidad($unidades, '302')['interior']);
+        $this->assertSame('DEPTO 302', PredioLookupService::buscarUnidad($unidades, 'Depto 302')['interior']);
+        $this->assertSame('PH 1', PredioLookupService::buscarUnidad($unidades, 'ph 1')['interior']);
+        $this->assertNull(PredioLookupService::buscarUnidad($unidades, '999'));
+    }
+
+    public function test_snapshot_para_valuacion_desde_direccion_libre(): void
+    {
+        CatastroPredio::create(['fid' => 700, 'fid_2' => 1, 'calle_numero' => 'Calle Falsa 50 Depto 2', 'colonia' => 'NARVARTE', 'sup_terreno' => 30, 'sup_construccion' => 70, 'anio_construccion' => 1990]);
+        CatastroPredio::create(['fid' => 700, 'fid_2' => 2, 'calle_numero' => 'Calle Falsa 50 Depto 1', 'colonia' => 'NARVARTE', 'sup_terreno' => 30, 'sup_construccion' => 65, 'anio_construccion' => 1990]);
+
+        $sd = app(PredioLookupService::class)->paraValuacion(null, null, null, null, 'Calle Falsa 50 Depto 2, Narvarte');
+
+        $this->assertTrue($sd['encontrado']);
+        $this->assertSame('DEPTO 2', $sd['unidad']['interior']);
+        $this->assertEquals(70, $sd['unidad']['construccion']);
+        $this->assertArrayNotHasKey('unidades', $sd['ficha']); // el snapshot no guarda los cientos de cuentas del edificio
+
+        $this->assertNull(app(PredioLookupService::class)->paraValuacion(null, null, null, null, 'Sin número'));
+        $this->assertFalse(app(PredioLookupService::class)->paraValuacion('Calle Falsa', '9999')['encontrado']);
+    }
 }

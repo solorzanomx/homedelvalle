@@ -359,6 +359,9 @@
             </div>
         </div>
 
+        {{-- Uso de suelo y catastro (SEDUVI + catastro 2021) --}}
+        @include('admin.valuations._seduvi')
+
         {{-- ══ AJUSTE DE PRECIO Y AUTORIZACIÓN ══ --}}
         @if($valuation->diagnosis !== 'insufficient_data')
         <div class="card" style="border-color:{{ $valuation->price_override_authorized ? '#86efac' : '#e2e8f0' }};">

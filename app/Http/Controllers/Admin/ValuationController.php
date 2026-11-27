@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Valuation\RecordClosedSaleAction;
 use App\Http\Controllers\Controller;
 use App\Models\MarketColonia;
+use App\Services\PredioLookupService;
 use App\Models\MarketComparable;
 use App\Models\MarketZone;
 use App\Models\Property;
@@ -64,13 +65,37 @@ class ValuationController extends Controller
             ];
         }
 
+        // Viene de "Consulta de predios" (botón Opinión de Valor / Valuar depto): prellenar con
+        // lo que dicen SEDUVI + catastro.
+        $seduviPrefill = null;
+        if ($request->filled('seduvi_calle') && $request->filled('seduvi_numero')) {
+            $seduviPrefill = app(PredioLookupService::class)->paraValuacion(
+                $request->seduvi_calle, $request->seduvi_numero, $request->seduvi_colonia, $request->seduvi_interior
+            );
+            if ($seduviPrefill && $seduviPrefill['encontrado']) {
+                $f = $seduviPrefill['ficha'];
+                $u = $seduviPrefill['unidad'];
+                $esDepto = $u && $f['es_condominio'];
+                $tipo = $request->input('tipo') ?: ($esDepto ? 'apartment' : 'house');
+                $anio = $u['anio'] ?? $f['anio'];
+                $prefill = array_filter([
+                    'input_colonia_id'   => PredioLookupService::coloniaDeMercado($f['colonia'])?->id,
+                    'input_type'         => $tipo,
+                    'input_area_total'   => $esDepto ? $u['construccion'] : ($f['terreno'] ? round($f['terreno'], 1) : null),
+                    'input_area_privada' => $esDepto ? $u['construccion'] : ($f['construccion_total'] ? round($f['construccion_total'], 1) : null),
+                    'input_age'          => $anio ? max(0, (int) date('Y') - (int) $anio) : null,
+                    'input_address'      => trim($f['direccion'] . ($esDepto ? ' ' . $u['interior'] : '') . ', ' . $f['colonia']),
+                ], fn ($v) => $v !== null) + $prefill;
+            }
+        }
+
         // Propiedades disponibles para vincular (selector en el form)
         $properties = Property::with('owner')
             ->orderBy('title')
             ->select('id', 'title', 'client_id', 'address', 'colony')
             ->get();
 
-        return view('admin.valuations.form', compact('property', 'colonias', 'prefill', 'properties'));
+        return view('admin.valuations.form', compact('property', 'colonias', 'prefill', 'properties', 'seduviPrefill'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -116,7 +141,13 @@ class ValuationController extends Controller
             'input_orientation'    => 'nullable|in:norte,noreste,este,sureste,sur,suroeste,oeste,noroeste',
             'input_seismic_status' => 'nullable|in:none,damaged_repaired,damaged_reinforced,unknown',
             'input_notes'          => 'nullable|string|max:1000',
+            'seduvi_calle'         => 'nullable|string|max:150',
+            'seduvi_numero'        => 'nullable|string|max:20',
+            'seduvi_colonia'       => 'nullable|string|max:150',
+            'seduvi_interior'      => 'nullable|string|max:60',
         ]);
+        $data['seduvi_data'] = $this->consultarSeduvi($data);
+        unset($data['seduvi_calle'], $data['seduvi_numero'], $data['seduvi_colonia'], $data['seduvi_interior']);
 
         $data['created_by']           = auth()->id();
         $data['input_has_elevator']   = $request->boolean('input_has_elevator');
@@ -236,7 +267,13 @@ class ValuationController extends Controller
             'input_orientation'    => 'nullable|in:norte,noreste,este,sureste,sur,suroeste,oeste,noroeste',
             'input_seismic_status' => 'nullable|in:none,damaged_repaired,damaged_reinforced,unknown',
             'input_notes'          => 'nullable|string|max:1000',
+            'seduvi_calle'         => 'nullable|string|max:150',
+            'seduvi_numero'        => 'nullable|string|max:20',
+            'seduvi_colonia'       => 'nullable|string|max:150',
+            'seduvi_interior'      => 'nullable|string|max:60',
         ]);
+        $data['seduvi_data'] = $this->consultarSeduvi($data);
+        unset($data['seduvi_calle'], $data['seduvi_numero'], $data['seduvi_colonia'], $data['seduvi_interior']);
 
         $data['input_has_elevator']    = $request->boolean('input_has_elevator');
         $data['input_has_rooftop']     = $request->boolean('input_has_rooftop');
@@ -414,6 +451,34 @@ class ValuationController extends Controller
     }
 
     /** Analytics dashboard — accuracy tracking by zone */
+    /**
+     * Consulta SEDUVI + catastro para la valuación: calle/número explícitos (bloque "Datos
+     * oficiales del predio" del form) o, si no, la dirección escrita libre. 2026-11-26: pedido de
+     * Alejandro — TODA valuación debe incluir lo que digan SEDUVI y catastro.
+     */
+    private function consultarSeduvi(array $data): ?array
+    {
+        $colonia = $data['seduvi_colonia'] ?? null;
+        if (!$colonia && !empty($data['input_colonia_id'])) {
+            $colonia = MarketColonia::find($data['input_colonia_id'])?->name;
+        }
+        $colonia = $colonia ?: ($data['input_colonia_raw'] ?? null);
+
+        try {
+            return app(PredioLookupService::class)->paraValuacion(
+                $data['seduvi_calle'] ?? null,
+                $data['seduvi_numero'] ?? null,
+                $colonia,
+                $data['seduvi_interior'] ?? null,
+                $data['input_address'] ?? null,
+            );
+        } catch (\Throwable $e) {
+            // La consulta es un extra: nunca debe impedir guardar la valuación.
+            report($e);
+            return null;
+        }
+    }
+
     public function analytics(): View
     {
         $closedValuations = PropertyValuation::with('colonia.zone')

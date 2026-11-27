@@ -4,10 +4,14 @@ namespace App\Livewire\Admin;
 
 use App\Models\MarketColonia;
 use App\Services\ConstructorValuationService;
+use App\Livewire\Concerns\BuscaPredio;
+use App\Services\PredioLookupService;
 use Livewire\Component;
 
 class ConstructorValuation extends Component
 {
+    use BuscaPredio;
+
     // ─── Datos del terreno ────────────────────────────────────────────────────
     public ?int   $coloniaId = null;
     public string $m2Terreno = '';
@@ -41,6 +45,57 @@ class ConstructorValuation extends Component
 
     // ─── Resultado ────────────────────────────────────────────────────────────
     public ?array $result = null;
+
+    public function mount(): void
+    {
+        // Viene de "Consulta de predios" (?dir_calle=&dir_numero=): llenar con SEDUVI
+        $this->predioDesdeQuery();
+    }
+
+    /**
+     * Llena terreno y zonificación con lo que dice SEDUVI. COS/CUS se ponen DIRECTO desde el área
+     * libre real (H 4/20 → COS 0.80, CUS 3.20): parseSedeviCode() no lee el área libre de la
+     * clave y deja un COS genérico.
+     */
+    protected function aplicarPredio(array $ficha, ?array $unidad): void
+    {
+        if ($ficha['terreno']) {
+            $this->m2Terreno = (string) round((float) $ficha['terreno'], 1);
+        }
+        if ($ficha['niveles'] !== null && $ficha['area_libre'] !== null) {
+            $uso = self::claveUso((string) ($ficha['uso'] ?? ''));
+            $this->zonificacionLabel = "{$uso} {$ficha['niveles']}/{$ficha['area_libre']}";
+            $cos = round(1 - $ficha['area_libre'] / 100, 2);
+            $this->cos   = (string) $cos;
+            $this->cus   = (string) round($cos * $ficha['niveles'], 2);
+            $this->pisos = (string) $ficha['niveles'];
+            $this->parsedZone = [
+                'uso' => $uso, 'pisos' => $ficha['niveles'], 'cos' => $cos,
+                'cus' => round($cos * $ficha['niveles'], 2), 'lote_min' => $ficha['m2_por_vivienda'] ?? 30,
+            ];
+        }
+        if ($col = PredioLookupService::coloniaDeMercado($ficha['colonia'])) {
+            $this->coloniaId = $col->id;
+            $this->updatedColoniaId(); // trae precio del Observatorio y recalcula
+        } else {
+            $this->recalculate();
+        }
+    }
+
+    /** "Habitacional Mixto" → HM, "Habitacional con Comercio" → HC, etc. */
+    private static function claveUso(string $uso): string
+    {
+        $u = PredioLookupService::normalizar($uso);
+        return match (true) {
+            str_contains($u, 'MIXTO')        => 'HM',
+            str_contains($u, 'COMERCIO')     => 'HC',
+            str_contains($u, 'OFICINAS')     => 'HO',
+            str_contains($u, 'CENTRO DE BARRIO') => 'CB',
+            str_contains($u, 'EQUIPAMIENTO') => 'E',
+            str_contains($u, 'HABITACIONAL') => 'H',
+            default                          => 'H',
+        };
+    }
 
     // ─── Parser automático de clave SEDUVI ───────────────────────────────────
 

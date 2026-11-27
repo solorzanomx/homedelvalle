@@ -24,7 +24,9 @@ use Illuminate\Support\Str;
 class PredioLookupService
 {
     /** Prefijos que la gente escribe o no ("Av.", "Calle"...) — no se usan para buscar. */
-    private const PREFIJOS = ['AV', 'AVENIDA', 'CALLE', 'CL', 'C', 'CALZ', 'CALZADA', 'CZDA', 'PRIV', 'PRIVADA', 'CDA', 'CERRADA', 'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL'];
+    private const PREFIJOS = ['AV', 'AVENIDA', 'CALLE', 'CL', 'C', 'CALZ', 'CALZADA', 'CZDA', 'PRIV', 'PRIVADA', 'CDA', 'CERRADA', 'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL',
+        // "Eje 5 Sur Eugenia" se registra a veces solo como "EUGENIA": los ejes y puntos cardinales no ayudan a buscar
+        'EJE', 'SUR', 'NORTE', 'ORIENTE', 'PONIENTE', 'OTE', 'PTE', 'NO', 'NUM', 'NUMERO'];
 
     private const MAX_CANDIDATOS = 6000;
     public const MAX_UNIDADES = 600;
@@ -40,7 +42,7 @@ class PredioLookupService
     public static function palabrasCalle(string $calle): array
     {
         $words = array_values(array_filter(explode(' ', self::normalizar($calle)), fn ($w) => $w !== ''));
-        $sig = array_values(array_filter($words, fn ($w) => !in_array($w, self::PREFIJOS, true)));
+        $sig = array_values(array_filter($words, fn ($w) => !in_array($w, self::PREFIJOS, true) && !ctype_digit($w)));
         return $sig ?: $words;
     }
 
@@ -235,5 +237,115 @@ class PredioLookupService
             'unidades'         => $filas->all(),
             'unidades_truncadas' => $unidades->count() >= self::MAX_UNIDADES,
         ];
+    }
+
+    /**
+     * Separa una dirección escrita libre ("Calle Moctezuma 45 Depto 3, Narvarte Poniente",
+     * "Eje 5 Sur Eugenia 729-302") en [calle, número, interior]. null si no hay número.
+     * El número es el primero que sigue a una palabra de calle y que no es parte del nombre
+     * ("Eje 5 Sur", "5 de Mayo").
+     */
+    public static function parsearDireccion(?string $direccion): ?array
+    {
+        if (!$direccion) return null;
+        foreach (preg_split('/[,;]/', $direccion) as $segmento) {
+            $seg = preg_replace('/(\d+)\s*-\s*(\w+)/', '$1 $2', $segmento); // "729-302" → "729 302"
+            $seg = preg_replace('/(?<=\s|^)(#|No\.?|Num\.?|Número)\s*(?=\d)/iu', '', $seg);
+            $tokens = array_values(array_filter(explode(' ', self::normalizar($seg)), fn ($t) => $t !== ''));
+            for ($i = 1; $i < count($tokens); $i++) {
+                if (!preg_match('/^\d+[A-Z]?$/', $tokens[$i])) continue;
+                $sig = $tokens[$i + 1] ?? null;
+                if (in_array($sig, ['SUR', 'NORTE', 'ORIENTE', 'PONIENTE', 'DE'], true)) continue; // parte del nombre
+                $calle = implode(' ', array_slice($tokens, 0, $i));
+                if (!preg_match('/[A-Z]{3,}/', $calle)) continue;
+                return [$calle, $tokens[$i], implode(' ', array_slice($tokens, $i + 1))];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resumen de SEDUVI + catastro para guardar dentro de una valuación (snapshot: aunque el
+     * catastro se reimporte, la valuación conserva lo que se consultó ese día).
+     * Prioridad: calle/número explícitos; si no, se intenta leer la dirección libre.
+     * Devuelve null si no hay con qué buscar; ['encontrado' => false, ...] si se buscó y no hubo.
+     */
+    public function paraValuacion(?string $calle, ?string $numero, ?string $colonia = null, ?string $interior = null, ?string $direccionLibre = null): ?array
+    {
+        if ((!$calle || !$numero) && $direccionLibre) {
+            $p = self::parsearDireccion($direccionLibre);
+            if ($p) {
+                [$calle, $numero, $intLibre] = $p;
+                $interior = $interior ?: ($intLibre ?: null);
+            }
+        }
+        if (!$calle || !$numero) return null;
+
+        $r = $this->buscar($calle, $numero, $colonia);
+        if (!$r['fichas'] && $colonia) {
+            // La colonia del CRM puede venir escrita distinto ("Del Valle" vs "DEL VALLE CENTRO"): reintentar sin ella
+            $r = $this->buscar($calle, $numero, null);
+        }
+        $consulta = ['calle' => $calle, 'numero' => $numero, 'colonia' => $colonia, 'interior' => $interior];
+        if (!$r['fichas']) {
+            return ['encontrado' => false, 'consulta' => $consulta, 'consultado_at' => now()->toDateTimeString()];
+        }
+
+        // Si hay varios predios con esa dirección, preferir el de la colonia indicada
+        $f = $r['fichas'][0];
+        if ($colonia && count($r['fichas']) > 1) {
+            $cn = self::normalizar($colonia);
+            foreach ($r['fichas'] as $cand) {
+                $cc = self::normalizar($cand['colonia']);
+                if ($cc && ($cc === $cn || str_contains($cc, $cn) || str_contains($cn, $cc))) { $f = $cand; break; }
+            }
+        }
+        $unidad = null;
+        if ($interior && $f['unidades']) {
+            $unidad = self::buscarUnidad($f['unidades'], $interior);
+        } elseif (count($f['unidades']) === 1) {
+            $unidad = $f['unidades'][0];
+        }
+
+        $resumen = $f;
+        unset($resumen['unidades']);
+
+        return [
+            'encontrado'    => true,
+            'consulta'      => $consulta,
+            'consultado_at' => now()->toDateTimeString(),
+            'ficha'         => $resumen,
+            'unidad'        => $unidad,
+            'otras_fichas'  => count($r['fichas']) - 1,
+        ];
+    }
+
+    /** "DEL VALLE CENTRO" (catastro) → MarketColonia "Del Valle Centro" del catálogo de mercado. */
+    public static function coloniaDeMercado(?string $nombre): ?\App\Models\MarketColonia
+    {
+        if (!$nombre) return null;
+        $n = self::normalizar($nombre);
+        $colonias = \App\Models\MarketColonia::published()->get();
+        return $colonias->first(fn ($c) => self::normalizar($c->name) === $n)
+            ?? $colonias->filter(fn ($c) => str_contains($n, self::normalizar($c->name)) || str_contains(self::normalizar($c->name), $n))
+                ->sortByDesc(fn ($c) => strlen($c->name))->first();
+    }
+
+    /** Encuentra el depto por su interior: "302" encuentra "DEPTO 302" / "DPTO E 302"; "PH" encuentra "PH 1". */
+    public static function buscarUnidad(array $unidades, string $interior): ?array
+    {
+        $q = self::normalizar($interior);
+        $q = trim(preg_replace('/\b(DEPTO|DPTO|DEPARTAMENTO|DEP|INT|INTERIOR|NUM|NO)\b/', '', $q));
+        if ($q === '') return null;
+        $qTokens = explode(' ', preg_replace('/\s+/', ' ', $q));
+        $mejor = null;
+        foreach ($unidades as $u) {
+            $t = explode(' ', self::normalizar($u['interior']));
+            if (array_diff($qTokens, $t) === []) {
+                // Preferir la coincidencia más corta ("302" → "DEPTO 302" antes que "EDIF B DEPTO 302")
+                if (!$mejor || strlen($u['interior']) < strlen($mejor['interior'])) $mejor = $u;
+            }
+        }
+        return $mejor;
     }
 }

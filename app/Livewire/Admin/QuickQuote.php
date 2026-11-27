@@ -5,10 +5,14 @@ namespace App\Livewire\Admin;
 use App\Models\MarketColonia;
 use App\Models\MarketZone;
 use App\Services\QuickQuoteService;
+use App\Livewire\Concerns\BuscaPredio;
+use App\Services\PredioLookupService;
 use Livewire\Component;
 
 class QuickQuote extends Component
 {
+    use BuscaPredio;
+
     // ─── Inputs ───────────────────────────────────────────────────────
     public ?int    $coloniaId       = null;
     public string  $propertyType    = 'apartment';
@@ -56,10 +60,42 @@ class QuickQuote extends Component
             };
         }
 
+        // Viene de "Consulta de predios" (?dir_calle=&dir_numero=): llenar con SEDUVI + catastro
+        if (!$widgetMode) {
+            $this->predioDesdeQuery();
+        }
+
         // Si viene pre-llenado, calcular automáticamente
         if ($widgetMode && $coloniaId && $m2Construction) {
             $this->calculate();
         }
+    }
+
+    protected function aplicarPredio(array $ficha, ?array $unidad): void
+    {
+        if ($ficha['es_condominio'] && $unidad) {
+            $this->propertyType   = $this->propertyType === 'office' ? 'office' : 'apartment';
+            $this->m2Construction = $unidad['construccion'] ? round((float) $unidad['construccion'], 1) : $this->m2Construction;
+            $this->m2Land         = 0;
+            $anio = $unidad['anio'] ?? $ficha['anio'];
+        } else {
+            if ($this->propertyType === 'apartment' && !$ficha['es_condominio']) $this->propertyType = 'house';
+            $this->m2Construction = $ficha['construccion_total'] ? round((float) $ficha['construccion_total'], 1) : $this->m2Construction;
+            $this->m2Land         = $ficha['terreno'] ? round((float) $ficha['terreno'], 1) : $this->m2Land;
+            $anio = $ficha['anio'];
+        }
+        if ($anio) {
+            $this->exactAge    = max(0, now()->year - (int) $anio);
+            $this->ageCategory = match (true) {
+                $this->exactAge <= 5  => 'new',
+                $this->exactAge <= 20 => 'mid',
+                default               => 'old',
+            };
+        }
+        if ($col = PredioLookupService::coloniaDeMercado($ficha['colonia'])) {
+            $this->coloniaId = $col->id;
+        }
+        $this->result = null;
     }
 
     public function calculate(): void

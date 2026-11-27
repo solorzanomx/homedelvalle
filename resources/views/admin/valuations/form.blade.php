@@ -14,6 +14,8 @@
     $pAreaTotal   = $prefill['input_area_total'] ?? null;
     $pAreaPrivada = $prefill['input_area_privada'] ?? null;
     $pAge         = $prefill['input_age'] ?? null;
+    // Datos SEDUVI/catastro: de la consulta guardada (editar) o del prellenado (viene de Consulta de predios)
+    $seduviConsulta = ($editing ? ($valuation->seduvi_data['consulta'] ?? null) : null) ?? ($seduviPrefill['consulta'] ?? null) ?? [];
 @endphp
 
 <style>
@@ -85,6 +87,41 @@
         {{-- ══ COLUMNA PRINCIPAL ══ --}}
         <div style="display:flex;flex-direction:column;gap:1.5rem;">
 
+            {{-- Datos oficiales del predio (SEDUVI + catastro) --}}
+            <div class="card" id="seduviCard">
+                <div class="card-header"><h3 class="card-title">Datos oficiales del predio (SEDUVI + catastro)</h3></div>
+                <div class="card-body">
+                    <p class="form-hint" style="margin:0 0 .75rem;">Se guardan con la valuación y salen en el PDF. Si lo dejas vacío, se buscan con la dirección del inmueble.</p>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Calle</label>
+                            <input type="text" name="seduvi_calle" id="seduviCalle" class="form-input" placeholder="Ej. Eugenia"
+                                   value="{{ old('seduvi_calle', $seduviConsulta['calle'] ?? '') }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Número exterior</label>
+                            <input type="text" name="seduvi_numero" id="seduviNumero" class="form-input" placeholder="Ej. 729"
+                                   value="{{ old('seduvi_numero', $seduviConsulta['numero'] ?? '') }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Depto / interior <span style="color:var(--text-muted);font-weight:400;">(si es depto)</span></label>
+                            <input type="text" name="seduvi_interior" id="seduviInterior" class="form-input" placeholder="Ej. 302"
+                                   value="{{ old('seduvi_interior', $seduviConsulta['interior'] ?? '') }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Colonia <span style="color:var(--text-muted);font-weight:400;">(opcional)</span></label>
+                            <input type="text" name="seduvi_colonia" id="seduviColonia" class="form-input" placeholder="Solo si la calle es muy larga"
+                                   value="{{ old('seduvi_colonia', $seduviConsulta['colonia'] ?? '') }}">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline" style="margin-top:.5rem;" onclick="buscarSeduvi()">Buscar en SEDUVI y catastro</button>
+                    <div id="seduviResultado" style="margin-top:.85rem;"></div>
+                    @if(!$editing && $seduviPrefill && ($seduviPrefill['encontrado'] ?? false))
+                    <div style="margin-top:.6rem;font-size:.8rem;color:#047857;">✓ Superficie, antigüedad, colonia y dirección se llenaron con los datos de catastro. Revísalos antes de calcular.</div>
+                    @endif
+                </div>
+            </div>
+
             {{-- Ubicación y tipo --}}
             <div class="card">
                 <div class="card-header"><h3 class="card-title">Ubicación y tipo</h3></div>
@@ -121,7 +158,7 @@
                             <label class="form-label">Dirección del inmueble</label>
                             <input type="text" name="input_address" class="form-input"
                                    placeholder="Ej. Calle Moctezuma 45, Narvarte Poniente"
-                                   value="{{ old('input_address', $valuation->input_address ?? $property?->address ?? '') }}">
+                                   value="{{ old('input_address', $valuation->input_address ?? $prefill['input_address'] ?? $property?->address ?? '') }}">
                             <div class="form-hint">Se usará para centrar el mapa en el PDF — incluye calle y número</div>
                         </div>
 
@@ -575,6 +612,86 @@
 
 @section('scripts')
 <script>
+var seduviLookupUrl = '{{ route('catastro-bj.lookup') }}';
+
+function seduviFmt(n, dec) { return n === null || n === undefined ? '—' : Number(n).toLocaleString('es-MX', { maximumFractionDigits: dec || 0 }); }
+function seduviEsc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+
+function buscarSeduvi() {
+    var calle = document.getElementById('seduviCalle').value.trim();
+    var numero = document.getElementById('seduviNumero').value.trim();
+    var colonia = document.getElementById('seduviColonia').value.trim();
+    var out = document.getElementById('seduviResultado');
+    if (!calle || !numero) { out.innerHTML = '<div style="font-size:.82rem;color:#b45309;">Escribe la calle y el número.</div>'; return; }
+    out.innerHTML = '<div style="font-size:.82rem;color:var(--text-muted);">Buscando…</div>';
+    var url = seduviLookupUrl + '?' + new URLSearchParams({ calle: calle, numero: numero, colonia: colonia });
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { pintarSeduvi(data); })
+        .catch(function () { out.innerHTML = '<div style="font-size:.82rem;color:#b91c1c;">No se pudo consultar. Intenta de nuevo.</div>'; });
+}
+
+function pintarSeduvi(data) {
+    var out = document.getElementById('seduviResultado');
+    if (!data.fichas || !data.fichas.length) {
+        out.innerHTML = '<div style="font-size:.82rem;color:#b45309;">' + seduviEsc(data.aviso || 'Sin resultados.') + '</div>';
+        return;
+    }
+    window._seduviFichas = data.fichas;
+    var interior = document.getElementById('seduviInterior').value.trim().toUpperCase();
+    var html = '';
+    data.fichas.forEach(function (f, i) {
+        var zona = f.niveles !== null ? 'H ' + f.niveles + '/' + (f.area_libre !== null ? f.area_libre : '—') + ' · ' + seduviEsc(f.uso || '') : 'Sin dato de SEDUVI';
+        html += '<div style="border:1px solid var(--border);border-radius:10px;padding:.75rem .9rem;margin-bottom:.6rem;font-size:.82rem;">'
+             + '<div style="font-weight:700;">' + seduviEsc(f.direccion) + ' <span style="font-weight:400;color:var(--text-muted);">· ' + seduviEsc(f.colonia || '') + '</span></div>'
+             + '<div style="margin-top:.3rem;color:#334155;">' + zona + ' · Terreno ' + seduviFmt(f.terreno) + ' m² · Construcción máx. ' + seduviFmt(f.construible) + ' m²</div>'
+             + '<div style="color:#334155;">Catastro: ' + f.cuentas + ' cuenta(s) · ' + seduviFmt(f.construccion_total) + ' m² construidos · año ' + (f.anio || '—') + '</div>';
+        if (f.es_condominio) {
+            html += '<div style="margin-top:.5rem;"><select id="seduviUnidad' + i + '" class="form-select" style="font-size:.8rem;">';
+            f.unidades.forEach(function (u, k) {
+                var sel = interior && (' ' + u.interior + ' ').indexOf(' ' + interior + ' ') !== -1 ? ' selected' : '';
+                html += '<option value="' + k + '"' + sel + '>' + seduviEsc(u.interior) + ' — ' + seduviFmt(u.construccion, 2) + ' m² (' + (u.anio || '—') + ')</option>';
+            });
+            html += '</select></div>';
+        }
+        html += '<button type="button" class="btn btn-primary" style="margin-top:.55rem;font-size:.8rem;padding:.4rem .8rem;" onclick="usarSeduvi(' + i + ')">Usar estos datos en la valuación</button></div>';
+    });
+    out.innerHTML = html;
+}
+
+function usarSeduvi(i) {
+    var f = window._seduviFichas[i];
+    var tipo = document.querySelector('[name="input_type"]');
+    var setVal = function (name, v) { var el = document.querySelector('[name="' + name + '"]'); if (el && v !== null && v !== undefined && v !== '') el.value = v; };
+    var anio = f.anio;
+    if (f.es_condominio) {
+        var u = f.unidades[document.getElementById('seduviUnidad' + i).value];
+        if (tipo && tipo.value !== 'office') { tipo.value = 'apartment'; tipo.dispatchEvent(new Event('change')); }
+        setVal('input_m2_total', u.construccion);
+        setVal('input_m2_const', u.construccion);
+        anio = u.anio || anio;
+        document.getElementById('seduviInterior').value = u.interior.replace(/^(DEPTO|DPTO|DEPARTAMENTO)\s+/, '');
+        setVal('input_address', f.direccion + ' ' + u.interior + ', ' + (f.colonia || ''));
+    } else {
+        if (tipo && tipo.value === 'apartment') { tipo.value = 'house'; tipo.dispatchEvent(new Event('change')); }
+        setVal('input_m2_total', f.terreno ? Math.round(f.terreno * 10) / 10 : null);
+        setVal('input_m2_const', f.construccion_total ? Math.round(f.construccion_total * 10) / 10 : null);
+        setVal('input_address', f.direccion + ', ' + (f.colonia || ''));
+    }
+    if (anio) setVal('input_age_years', Math.max(0, new Date().getFullYear() - anio));
+    // Colonia del catálogo de mercado
+    var sel = document.querySelector('[name="input_colonia_id"]');
+    if (sel && !sel.value && f.colonia) {
+        var target = seduviNorm(f.colonia);
+        for (var k = 0; k < sel.options.length; k++) {
+            if (sel.options[k].value && seduviNorm(sel.options[k].text) === target) { sel.value = sel.options[k].value; break; }
+        }
+    }
+    document.getElementById('seduviResultado').insertAdjacentHTML('beforeend', '<div style="font-size:.8rem;color:#047857;">✓ Datos aplicados. Revisa superficie y antigüedad abajo.</div>');
+}
+
+function seduviNorm(s) { return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+
 function syncColoniaRaw(select) {
     // Si se selecciona una colonia del dropdown, limpiar el campo libre
     if (select.value) {

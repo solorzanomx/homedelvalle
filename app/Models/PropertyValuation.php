@@ -24,7 +24,7 @@ class PropertyValuation extends Model
         'input_street_type', 'input_views', 'input_legal_status',
         'input_maintenance_fee', 'input_renovation_year', 'input_base_price_override',
         'input_unit_position', 'input_orientation', 'input_seismic_status',
-        'input_notes',
+        'input_notes', 'seduvi_data',
         'base_price_m2', 'adjusted_price_m2',
         'total_value_low', 'total_value_mid', 'total_value_high', 'suggested_list_price',
         'price_override', 'price_override_notes', 'price_override_by', 'price_override_at', 'price_override_authorized',
@@ -37,6 +37,7 @@ class PropertyValuation extends Model
     ];
 
     protected $casts = [
+        'seduvi_data'                  => 'array',
         'input_has_elevator'           => 'boolean',
         'input_has_rooftop'            => 'boolean',
         'input_has_balcony'            => 'boolean',

@@ -31,6 +31,8 @@ td.num, th.num { text-align:right; white-space:nowrap; }
 .ficha-dir { font-size:1.15rem; font-weight:800; margin:0; }
 .ficha-col { font-size:.82rem; color:var(--text-muted); margin-top:.15rem; }
 .ficha-links { display:flex; gap:.5rem; flex-wrap:wrap; }
+.ficha-links a.val-link { background:var(--primary); color:#fff; border-color:var(--primary); }
+.unit-val { font-size:.75rem; font-weight:600; color:var(--primary); text-decoration:none; white-space:nowrap; }
 .ficha-links a { font-size:.78rem; font-weight:600; color:var(--primary); text-decoration:none; border:1px solid var(--border); border-radius:8px; padding:.35rem .7rem; }
 .ficha-section { padding:1rem 1.2rem; border-bottom:1px solid var(--border); }
 .ficha-section:last-child { border-bottom:none; }
@@ -98,7 +100,13 @@ details.lista > summary span { font-weight:400; font-size:.8rem; color:var(--tex
                 <p class="ficha-dir">{{ $f['direccion'] }}</p>
                 <div class="ficha-col">{{ $f['colonia'] }}{{ $f['cp'] ? ' · C.P. ' . $f['cp'] : '' }} · Benito Juárez</div>
             </div>
+            @php
+                $qCalle = request('dir_calle'); $qNum = request('dir_numero'); $qCol = $f['colonia'];
+            @endphp
             <div class="ficha-links">
+                <a href="{{ route('admin.valuations.create', ['seduvi_calle' => $qCalle, 'seduvi_numero' => $qNum, 'seduvi_colonia' => $qCol]) }}" class="val-link">Opinión de Valor</a>
+                <a href="{{ route('admin.quick-quote', ['dir_calle' => $qCalle, 'dir_numero' => $qNum, 'dir_colonia' => $qCol]) }}" class="val-link">Valor Rápido</a>
+                <a href="{{ route('admin.constructor-valuation', ['dir_calle' => $qCalle, 'dir_numero' => $qNum, 'dir_colonia' => $qCol]) }}" class="val-link">Valuación Constructor</a>
                 @if($f['liga_seduvi'])
                 <a href="{{ $f['liga_seduvi'] }}" target="_blank" rel="noopener">Ficha oficial SEDUVI ↗</a>
                 @endif
@@ -198,7 +206,7 @@ details.lista > summary span { font-weight:400; font-size:.8rem; color:var(--tex
                 <input type="search" class="unit-filter" placeholder="Filtrar depto (ej. 302, PH, local)…" oninput="filtrarUnidades(this, 'units-{{ $i }}')">
                 <div class="units-wrap">
                     <table id="units-{{ $i }}">
-                        <thead><tr><th>Interior</th><th class="num">Construcción m²</th><th class="num">Indiviso terreno m²</th><th class="num">Año</th><th class="num">Valor suelo catastral</th></tr></thead>
+                        <thead><tr><th>Interior</th><th class="num">Construcción m²</th><th class="num">Indiviso terreno m²</th><th class="num">Año</th><th class="num">Valor suelo catastral</th><th></th></tr></thead>
                         <tbody>
                         @foreach($f['unidades'] as $u)
                             <tr data-q="{{ strtoupper($u['interior'] . ' ' . $u['direccion']) }}">
@@ -207,6 +215,11 @@ details.lista > summary span { font-weight:400; font-size:.8rem; color:var(--tex
                                 <td class="num">{{ $u['terreno'] !== null ? number_format($u['terreno'], 2) : '—' }}</td>
                                 <td class="num">{{ $u['anio'] ?: '—' }}</td>
                                 <td class="num">{{ $u['valor_suelo'] !== null ? '$' . number_format($u['valor_suelo'], 0) : '—' }}</td>
+                                <td class="num">
+                                    @if($u['interior'] !== '—')
+                                    <a class="unit-val" href="{{ route('admin.valuations.create', ['seduvi_calle' => $qCalle, 'seduvi_numero' => $qNum, 'seduvi_colonia' => $qCol, 'seduvi_interior' => $u['interior']]) }}">Valuar →</a>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                         </tbody>

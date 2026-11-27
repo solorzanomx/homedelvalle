@@ -88,6 +88,12 @@
      ════════════════════════════════════════ --}}
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:.9rem;">
 
+@include('livewire.admin._predio-lookup', [
+    'predioHint' => 'Escribe la dirección y se llenan el terreno, la zonificación (niveles y área libre) y la colonia.',
+    'predioConInterior' => false,
+    'predioAplicado' => 'Terreno, zonificación, COS/CUS y colonia aplicados. Captura el precio del terreno.',
+])
+
 {{-- ─────────────────────────────────────────────────────────────────────
      SECCIÓN 1 — Datos del terreno
      ───────────────────────────────────────────────────────────────────── --}}

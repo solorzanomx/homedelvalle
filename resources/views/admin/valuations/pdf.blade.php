@@ -413,6 +413,13 @@ html, body {
 </head>
 <body>
 
+@php
+    // Página 4 "Uso de suelo y catastro" solo si la valuación encontró datos de SEDUVI/catastro.
+    $sdPdf = $valuation->seduvi_data;
+    $conSeduvi = is_array($sdPdf) && ($sdPdf['encontrado'] ?? false);
+    $totalPaginas = $conSeduvi ? 4 : 3;
+@endphp
+
 {{-- ═══════════════════════════════════════════════════════════════════════════
      PÁGINA 1 — Portada
      ═══════════════════════════════════════════════════════════════════════════ --}}
@@ -551,7 +558,7 @@ html, body {
     <div class="doc-ft">
         <span>{{ $siteUrl }}</span>
         <span><strong>{{ $siteName }}</strong> · Opinión de Valor</span>
-        <span>{{ $folio }} · Página 1 de 3 · Confidencial</span>
+        <span>{{ $folio }} · Página 1 de {{ $totalPaginas }} · Confidencial</span>
     </div>
 
 </div>{{-- /page-1 --}}
@@ -723,7 +730,7 @@ html, body {
 
     <div class="doc-ft">
         <span><strong>{{ $siteName }}</strong> — {{ $siteUrl }}</span>
-        <span>{{ $folio }} · Página 2 de 3 · Confidencial</span>
+        <span>{{ $folio }} · Página 2 de {{ $totalPaginas }} · Confidencial</span>
     </div>
 
 </div>{{-- /page-2 --}}
@@ -732,7 +739,7 @@ html, body {
 {{-- ═══════════════════════════════════════════════════════════════════════════
      PÁGINA 3 — Análisis de mercado
      ═══════════════════════════════════════════════════════════════════════════ --}}
-<div class="page">
+<div class="page {{ $conSeduvi ? 'page-break' : '' }}">
 
     <div class="doc-hd">
         <div class="doc-hd-logo">
@@ -857,7 +864,7 @@ html, body {
     <div class="p3-footer">
         <div class="doc-ft" style="border-top:1px solid #E2E8F0;">
             <span><strong>{{ $siteName }}</strong> — {{ $siteUrl }}</span>
-            <span>{{ $folio }} · Página 3 de 3 · Confidencial</span>
+            <span>{{ $folio }} · Página 3 de {{ $totalPaginas }} · Confidencial</span>
         </div>
         <div class="doc-ft-legal">
             Esta Opinión de Valor es elaborada por {{ $siteName }} con base en datos de oferta publicada en portales inmobiliarios y ajustes estadísticos descritos en este documento.
@@ -868,6 +875,99 @@ html, body {
     </div>
 
 </div>{{-- /page-3 --}}
+
+@if($conSeduvi)
+@php
+    $sf = $sdPdf['ficha'];
+    $su = $sdPdf['unidad'] ?? null;
+    $fmtM2 = fn ($v, $d = 0) => $v !== null && $v !== '' ? number_format((float) $v, $d) . ' m²' : '—';
+@endphp
+{{-- ═══════════════════════════════════════════════════════════════════════════
+     PÁGINA 4 — Uso de suelo y catastro (SEDUVI + catastro 2021)
+     ═══════════════════════════════════════════════════════════════════════════ --}}
+<div class="page">
+
+    <div class="doc-hd">
+        <div class="doc-hd-logo">
+            @if($logoSrcLight)
+                <img src="{{ $logoSrcLight }}" alt="{{ $siteName }}">
+            @elseif($logoSrc)
+                <img src="{{ $logoSrc }}" alt="{{ $siteName }}">
+            @else
+                <div class="doc-hd-logo-txt">Home del Valle</div>
+            @endif
+        </div>
+        <div class="doc-hd-right">
+            <div class="doc-hd-tag">Uso de Suelo y Catastro · Confidencial</div>
+            <div class="doc-hd-folio">{{ $folio }}</div>
+        </div>
+    </div>
+
+    <div class="p2-inner">
+
+        <div class="sec-lbl">Datos oficiales del predio</div>
+        <p style="font-size:12px;font-weight:700;color:var(--hdv-navy);margin:0 0 2px;">{{ $sf['direccion'] }}</p>
+        <p style="font-size:9.5px;color:#64748B;margin:0 0 12px;">{{ $sf['colonia'] }}{{ $sf['cp'] ? ' · C.P. ' . $sf['cp'] : '' }} · Benito Juárez, Ciudad de México</p>
+
+        <div class="sec-lbl" style="margin-top:4px;">Uso de suelo · SEDUVI</div>
+        <table class="chars-grid">
+            <tr>
+                <td><span class="char-label">Zonificación</span><span class="char-value">{{ $sf['niveles'] !== null ? 'H ' . $sf['niveles'] . '/' . ($sf['area_libre'] ?? '—') : '—' }}</span></td>
+                <td><span class="char-label">Uso de suelo</span><span class="char-value">{{ $sf['uso'] ?: '—' }}</span></td>
+                <td><span class="char-label">Niveles permitidos</span><span class="char-value">{{ $sf['niveles'] ?? '—' }}</span></td>
+                <td><span class="char-label">Área libre mínima</span><span class="char-value">{{ $sf['area_libre'] !== null ? $sf['area_libre'] . '%' : '—' }}</span></td>
+            </tr>
+            <tr>
+                <td><span class="char-label">Superficie de terreno</span><span class="char-value">{{ $fmtM2($sf['terreno']) }}</span></td>
+                <td><span class="char-label">Desplante permitido</span><span class="char-value">{{ $fmtM2($sf['desplante']) }}</span></td>
+                <td><span class="char-label">Construcción máxima (est.)</span><span class="char-value">{{ $fmtM2($sf['construible']) }}</span></td>
+                <td><span class="char-label">Viviendas máximas</span><span class="char-value">{{ $sf['viviendas'] ?? '—' }}</span></td>
+            </tr>
+        </table>
+        @if($sf['densidad'] && strtoupper($sf['densidad']) !== 'NA')
+        <p style="font-size:9px;color:#64748B;margin:-4px 0 14px;">Densidad: {{ $sf['densidad'] }}{{ $sf['minimo_viv'] ? ' · Superficie mínima de vivienda: ' . $sf['minimo_viv'] . ' m²' : '' }}</p>
+        @endif
+
+        <div class="sec-lbl" style="margin-top:10px;">Registro catastral · 2021</div>
+        <table class="chars-grid">
+            <tr>
+                <td><span class="char-label">Cuentas prediales</span><span class="char-value">{{ $sf['cuentas'] }}{{ $sf['es_condominio'] ? ' (condominio)' : '' }}</span></td>
+                <td><span class="char-label">Construcción registrada</span><span class="char-value">{{ $fmtM2($sf['construccion_total']) }}</span></td>
+                <td><span class="char-label">Año de construcción</span><span class="char-value">{{ $sf['anio'] ?? '—' }}</span></td>
+                <td><span class="char-label">Valor unitario de suelo</span><span class="char-value">{{ $sf['valor_unitario_suelo'] ? '$' . number_format($sf['valor_unitario_suelo'], 0) . '/m²' : '—' }}</span></td>
+            </tr>
+            @if($sf['es_condominio'])
+            <tr>
+                <td><span class="char-label">Unidad valuada</span><span class="char-value">{{ $su['interior'] ?? '—' }}</span></td>
+                <td><span class="char-label">Construcción de la unidad</span><span class="char-value">{{ $su ? $fmtM2($su['construccion'], 2) : '—' }}</span></td>
+                <td><span class="char-label">Indiviso de terreno</span><span class="char-value">{{ $su ? $fmtM2($su['terreno'], 2) : '—' }}</span></td>
+                <td><span class="char-label">Unidad típica del edificio</span><span class="char-value">{{ $fmtM2($sf['mediana_depto']) }}</span></td>
+            </tr>
+            @endif
+        </table>
+
+        <div style="border:1px solid #E2E8F0;border-radius:4px;padding:10px 14px;margin-top:6px;font-size:9.5px;color:#475569;line-height:1.6;">
+            <strong style="color:var(--hdv-navy);">Cómo leer estos datos.</strong>
+            La zonificación «H {{ $sf['niveles'] ?? 'n' }}/{{ $sf['area_libre'] ?? 'a' }}» indica uso {{ strtolower($sf['uso'] ?? 'habitacional') }}, hasta {{ $sf['niveles'] ?? 'n' }} niveles y {{ $sf['area_libre'] ?? 'a' }}% del terreno libre de construcción.
+            La construcción máxima es una estimación (terreno × (1 − área libre) × niveles) y no considera normas de ordenación particulares, áreas de actuación ni restricciones específicas del predio.
+            Los datos catastrales corresponden al padrón 2021 y pueden no reflejar ampliaciones o modificaciones posteriores; el valor unitario de suelo es de carácter fiscal y no representa valor comercial.
+        </div>
+
+    </div>{{-- /p2-inner --}}
+
+    <div class="p3-footer">
+        <div class="doc-ft" style="border-top:1px solid #E2E8F0;">
+            <span><strong>{{ $siteName }}</strong> — {{ $siteUrl }}</span>
+            <span>{{ $folio }} · Página 4 de 4 · Confidencial</span>
+        </div>
+        <div class="doc-ft-legal">
+            Fuentes: Secretaría de Desarrollo Urbano y Vivienda (SEDUVI, registro de uso de suelo por predio) y Catastro de la Ciudad de México (Secretaría de Administración y Finanzas), publicados en el Sistema de Información Geográfica de la CDMX (sig.cdmx.gob.mx).
+            Información de carácter público e indicativo; para efectos legales consulte el Certificado Único de Zonificación de Uso del Suelo correspondiente.
+        </div>
+    </div>
+
+</div>{{-- /page-4 --}}
+@endif
 
 </body>
 </html>
