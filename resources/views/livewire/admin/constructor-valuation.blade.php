@@ -249,26 +249,32 @@
             <span style="font-weight:400;color:#94a3b8;font-size:.72rem;">· auto-calcula COS, CUS y niveles</span>
         </label>
         <input wire:model.live.debounce.600ms="zonificacionLabel" type="text"
-               placeholder="ej. HM 6/30  ·  H4/Z/20  ·  HC4/30  ·  CB5/30"
+               placeholder="ej. H 4/20  ·  H 3/20/MB  ·  HC 6/25  ·  CB 4/20"
                class="cv-input"
                style="font-family:monospace;font-size:.95rem;font-weight:700;letter-spacing:.5px;
                       {{ $parsedZone ? 'border-color:#059669;' : '' }}">
 
         @if($parsedZone)
         <div style="margin-top:.3rem;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:.4rem .75rem;">
-            <div style="display:flex;gap:.6rem;flex-wrap:wrap;font-size:.72rem;color:#166534;margin-bottom:{{ ($parsedZone['area_libre']??null) ? '.2rem' : '0' }};">
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap;font-size:.72rem;color:#166534;margin-bottom:.2rem;">
                 <strong>Uso {{ $parsedZone['uso'] }}</strong>
-                <span>{{ $parsedZone['pisos'] }} pisos</span>
+                <span>{{ $parsedZone['pisos'] }} niveles</span>
+                <span>Área libre {{ $parsedZone['area_libre'] ?? '—' }}%</span>
                 <span>COS <strong>{{ $parsedZone['cos'] }}</strong></span>
                 <span>CUS <strong>{{ $parsedZone['cus'] }}</strong></span>
-                @if($parsedZone['zona_var']??null)<span>Zona {{ $parsedZone['zona_var'] }}</span>@endif
-                @if($parsedZone['lote_min']??null)<span>Lote mín. {{ $parsedZone['lote_min'] }} m²</span>@endif
+                @if($parsedZone['densidad'] ?? null)
+                <span>Densidad {{ $parsedZone['densidad'] }}{{ ($parsedZone['m2_por_vivienda'] ?? null) ? ' (1 viv. c/' . $parsedZone['m2_por_vivienda'] . ' m²)' : '' }}</span>
+                @elseif($parsedZone['m2_por_vivienda'] ?? null)
+                <span>1 viv. c/{{ $parsedZone['m2_por_vivienda'] }} m²</span>
+                @endif
             </div>
-            @if($parsedZone['area_libre']??null)
+            @if($parsedZone['area_libre'] !== null)
             <div style="font-size:.65rem;color:#166534;opacity:.8;">
-                /{{ $parsedZone['zona_var'] }}/{{ $parsedZone['area_libre'] }} significa {{ $parsedZone['area_libre'] }}% del terreno debe quedar libre →
-                el {{ 100-$parsedZone['area_libre'] }}% restante puede construirse → COS = {{ $parsedZone['cos'] }}
+                /{{ $parsedZone['area_libre'] }} = {{ $parsedZone['area_libre'] }}% del terreno queda libre → se construye el {{ 100 - $parsedZone['area_libre'] }}% por planta (COS {{ $parsedZone['cos'] }}) × {{ $parsedZone['pisos'] }} niveles = CUS {{ $parsedZone['cus'] }}
             </div>
+            @endif
+            @if($parsedZone['area_libre_supuesta'] ?? false)
+            <div style="font-size:.65rem;color:#b45309;margin-top:.15rem;">⚠ La clave no trae área libre: se asumió 20% (la más común en BJ). Escríbela completa, ej. "H 4/20".</div>
             @endif
         </div>
         @elseif($zonificacionLabel)
@@ -282,18 +288,12 @@
     <div style="margin-bottom:.75rem;">
         <div style="font-size:.68rem;color:#94a3b8;margin-bottom:.35rem;font-weight:600;">Presets comunes en Benito Juárez:</div>
         <div style="display:flex;flex-wrap:wrap;gap:.3rem;">
-            @foreach([
-                'H3_30'=>['H 3/30','3p COS.60'],'H4_30'=>['H 4/30','4p COS.60'],
-                'HM4_30'=>['HM 4/30','4p mix'],'HM5_30'=>['HM 5/30','5p mix'],
-                'HM6_30'=>['HM 6/30','6p mix ★'],'HM8_30'=>['HM 8/30','8p mix'],
-                'HC4_30'=>['HC 4/30','4p+comerc'],'CB5_30'=>['CB 5/30','CB 100%'],
-                'N10'=>['Norma 10','lote<200'],
-            ] as $key => [$short, $desc])
-            @php $act = $zonificacionLabel===$short; $pr = $presets[$key]??null; @endphp
+            @foreach(collect($presets)->reject(fn ($p) => ($p['legacy'] ?? false) || $p['clave'] === null) as $key => $pr)
+            @php $act = $zonificacionLabel === $pr['clave']; @endphp
             <button wire:click="applyPreset('{{ $key }}')" class="cv-preset {{ $act?'on':'' }}"
-                    title="COS {{ $pr['cos']??'' }} · CUS {{ $pr['cus']??'' }} — {{ $desc }}">
-                {{ $short }}
-                <span style="font-size:.58rem;opacity:{{ $act?1:.6 }};"> {{ $desc }}</span>
+                    title="{{ $pr['label'] }} — COS {{ $pr['cos'] }} · CUS {{ $pr['cus'] }}">
+                {{ $pr['clave'] }}
+                <span style="font-size:.58rem;opacity:{{ $act?1:.6 }};"> CUS {{ $pr['cus'] }}</span>
             </button>
             @endforeach
         </div>

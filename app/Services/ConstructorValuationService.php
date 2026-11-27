@@ -74,18 +74,53 @@ class ConstructorValuationService
 
     // ─── Catálogo de zonificaciones PDDU Benito Juárez / CDMX ────────────────
 
+    /*
+     * Clave SEDUVI = USO NIVELES/ÁREA LIBRE[/DENSIDAD]  — ej. "H 4/20/M":
+     * Habitacional, 4 niveles, 20% del terreno libre → COS 0.80, CUS 0.80 × 4 = 3.20.
+     * 2026-11-27: antes el número tras la diagonal se leía como "lote mínimo" y el COS se
+     * inventaba por uso (0.60) — "H 4/20" daba CUS 2.40 en vez de 3.20, y los presets usaban
+     * claves que casi no existen en BJ (HM 6/30). Las claves reales más comunes en Benito Juárez
+     * (zonificacion_predios): H 3/20 (~49%), H 4/20 (~41%), luego H 3/30, CB, HC.
+     *
+     * 'legacy' => true: llaves viejas que pueden estar guardadas en property_development_profiles
+     * (zonificacion_key) — se conservan con valores corregidos pero no salen en los atajos.
+     */
     const ZONIFICACIONES = [
-        'H3_30'  => ['label' => 'H 3/30 · Habitacional 3 pisos',       'cos' => 0.60, 'cus' => 1.80, 'pisos' => 3,  'lote_min' => 30],
-        'H4_30'  => ['label' => 'H 4/30 · Habitacional 4 pisos',       'cos' => 0.60, 'cus' => 2.40, 'pisos' => 4,  'lote_min' => 30],
-        'HM4_30' => ['label' => 'HM 4/30 · Hab. Mixto 4 pisos',        'cos' => 0.60, 'cus' => 2.40, 'pisos' => 4,  'lote_min' => 30],
-        'HM5_30' => ['label' => 'HM 5/30 · Hab. Mixto 5 pisos',        'cos' => 0.60, 'cus' => 3.00, 'pisos' => 5,  'lote_min' => 30],
-        'HM6_30' => ['label' => 'HM 6/30 · Hab. Mixto 6 pisos',        'cos' => 0.60, 'cus' => 3.60, 'pisos' => 6,  'lote_min' => 30],
-        'HM8_30' => ['label' => 'HM 8/30 · Hab. Mixto 8 pisos',        'cos' => 0.60, 'cus' => 4.80, 'pisos' => 8,  'lote_min' => 30],
-        'HC4_30' => ['label' => 'HC 4/30 · Hab. + Comercio 4 pisos',   'cos' => 0.80, 'cus' => 3.20, 'pisos' => 4,  'lote_min' => 30],
-        'CB5_30' => ['label' => 'CB 5/30 · Centro de Barrio 5 pisos',  'cos' => 1.00, 'cus' => 5.00, 'pisos' => 5,  'lote_min' => 30],
-        'N10'    => ['label' => 'Norma 10 · Lote pequeño < 200 m²',     'cos' => 0.80, 'cus' => 3.20, 'pisos' => 4,  'lote_min' => 30],
-        'custom' => ['label' => '✏ Personalizado',                      'cos' => null,  'cus' => null,  'pisos' => null, 'lote_min' => null],
+        'H3_20'  => ['clave' => 'H 3/20',  'label' => 'H 3/20 · Habitacional, 3 niveles, 20% libre',            'cos' => 0.80, 'cus' => 2.40, 'pisos' => 3, 'area_libre' => 20],
+        'H4_20'  => ['clave' => 'H 4/20',  'label' => 'H 4/20 · Habitacional, 4 niveles, 20% libre',            'cos' => 0.80, 'cus' => 3.20, 'pisos' => 4, 'area_libre' => 20],
+        'H3_30'  => ['clave' => 'H 3/30',  'label' => 'H 3/30 · Habitacional, 3 niveles, 30% libre',            'cos' => 0.70, 'cus' => 2.10, 'pisos' => 3, 'area_libre' => 30],
+        'H4_35'  => ['clave' => 'H 4/35',  'label' => 'H 4/35 · Habitacional, 4 niveles, 35% libre',            'cos' => 0.65, 'cus' => 2.60, 'pisos' => 4, 'area_libre' => 35],
+        'HC3_20' => ['clave' => 'HC 3/20', 'label' => 'HC 3/20 · Hab. con Comercio, 3 niveles, 20% libre',      'cos' => 0.80, 'cus' => 2.40, 'pisos' => 3, 'area_libre' => 20],
+        'HC6_20' => ['clave' => 'HC 6/20', 'label' => 'HC 6/20 · Hab. con Comercio, 6 niveles, 20% libre',      'cos' => 0.80, 'cus' => 4.80, 'pisos' => 6, 'area_libre' => 20],
+        'HC6_25' => ['clave' => 'HC 6/25', 'label' => 'HC 6/25 · Hab. con Comercio, 6 niveles, 25% libre',      'cos' => 0.75, 'cus' => 4.50, 'pisos' => 6, 'area_libre' => 25],
+        'CB3_20' => ['clave' => 'CB 3/20', 'label' => 'CB 3/20 · Centro de Barrio, 3 niveles, 20% libre',       'cos' => 0.80, 'cus' => 2.40, 'pisos' => 3, 'area_libre' => 20],
+        'CB4_20' => ['clave' => 'CB 4/20', 'label' => 'CB 4/20 · Centro de Barrio, 4 niveles, 20% libre',       'cos' => 0.80, 'cus' => 3.20, 'pisos' => 4, 'area_libre' => 20],
+        // Legacy (valores corregidos: /30 = 30% libre → COS 0.70)
+        'H4_30'  => ['clave' => 'H 4/30',  'label' => 'H 4/30 · Habitacional, 4 niveles, 30% libre',            'cos' => 0.70, 'cus' => 2.80, 'pisos' => 4, 'area_libre' => 30, 'legacy' => true],
+        'HM4_30' => ['clave' => 'HM 4/30', 'label' => 'HM 4/30 · Hab. Mixto, 4 niveles, 30% libre',             'cos' => 0.70, 'cus' => 2.80, 'pisos' => 4, 'area_libre' => 30, 'legacy' => true],
+        'HM5_30' => ['clave' => 'HM 5/30', 'label' => 'HM 5/30 · Hab. Mixto, 5 niveles, 30% libre',             'cos' => 0.70, 'cus' => 3.50, 'pisos' => 5, 'area_libre' => 30, 'legacy' => true],
+        'HM6_30' => ['clave' => 'HM 6/30', 'label' => 'HM 6/30 · Hab. Mixto, 6 niveles, 30% libre',             'cos' => 0.70, 'cus' => 4.20, 'pisos' => 6, 'area_libre' => 30, 'legacy' => true],
+        'HM8_30' => ['clave' => 'HM 8/30', 'label' => 'HM 8/30 · Hab. Mixto, 8 niveles, 30% libre',             'cos' => 0.70, 'cus' => 5.60, 'pisos' => 8, 'area_libre' => 30, 'legacy' => true],
+        'HC4_30' => ['clave' => 'HC 4/30', 'label' => 'HC 4/30 · Hab. con Comercio, 4 niveles, 30% libre',      'cos' => 0.70, 'cus' => 2.80, 'pisos' => 4, 'area_libre' => 30, 'legacy' => true],
+        'CB5_30' => ['clave' => 'CB 5/30', 'label' => 'CB 5/30 · Centro de Barrio, 5 niveles, 30% libre',       'cos' => 0.70, 'cus' => 3.50, 'pisos' => 5, 'area_libre' => 30, 'legacy' => true],
+        'N10'    => ['clave' => 'H Norma 10', 'label' => 'Norma 10 · Lote pequeño < 200 m²',                    'cos' => 0.80, 'cus' => 3.20, 'pisos' => 4, 'area_libre' => 20],
+        'custom' => ['clave' => null,      'label' => '✏ Personalizado',                                       'cos' => null, 'cus' => null, 'pisos' => null, 'area_libre' => null],
     ];
+
+    /** Valores que tenían los presets ANTES del 2026-11-27 (para detectar perfiles autollenados con el error). */
+    const ZONIFICACIONES_VALORES_ERRONEOS = [
+        'H3_30'  => ['cos' => 0.60, 'cus' => 1.80],
+        'H4_30'  => ['cos' => 0.60, 'cus' => 2.40],
+        'HM4_30' => ['cos' => 0.60, 'cus' => 2.40],
+        'HM5_30' => ['cos' => 0.60, 'cus' => 3.00],
+        'HM6_30' => ['cos' => 0.60, 'cus' => 3.60],
+        'HM8_30' => ['cos' => 0.60, 'cus' => 4.80],
+        'HC4_30' => ['cos' => 0.80, 'cus' => 3.20],
+        'CB5_30' => ['cos' => 1.00, 'cus' => 5.00],
+    ];
+
+    /** Letra de densidad de la clave → m² de terreno por vivienda (Programa Delegacional). */
+    const DENSIDADES = ['MB' => 200, 'B' => 100, 'M' => 50, 'A' => 33];
 
     // ─── Cálculo principal ────────────────────────────────────────────────────
 
@@ -297,56 +332,54 @@ class ConstructorValuationService
     // ─── Parser de clave SEDUVI ───────────────────────────────────────────────
 
     /**
-     * Parsea una clave de zonificación PDDU / SEDUVI CDMX.
+     * Parsea una clave de zonificación SEDUVI / Programa Delegacional CDMX:
      *
-     * Formato con variante de zona:  [USO][PISOS] / [ZONA] / [AREA_LIBRE_%]
-     *   H4/Z/20 → 20% libre → COS = 0.80 → CUS = 3.20
+     *   USO NIVELES/ÁREA_LIBRE[/DENSIDAD]
+     *   "H 4/20"     → Habitacional, 4 niveles, 20% libre → COS 0.80 → CUS 3.20
+     *   "HC 6/25/Z"  → Hab. con Comercio, 6 niveles, 25% libre, densidad Z → COS 0.75 → CUS 4.50
+     *   "H 3/20/MB"  → 3 niveles, 20% libre, 1 vivienda c/200 m²
+     *   "H4/Z/20"    → también se acepta con la densidad antes del área libre
      *
-     * Formato sin variante:  [USO][PISOS] / [LOTE_MIN_m²]
-     *   HM 6/30 → lote mín 30m² → COS = 0.60 → CUS = 3.60
-     *
-     * COS por uso: H/HM/HA=0.60 · HC=0.80 · CB/CE/CS=1.00
+     * El número después de la diagonal es SIEMPRE el % de área libre (no "lote mínimo").
+     * Si la clave no trae área libre ("H 4"), se asume 20% — la más común en Benito Juárez —
+     * y se marca 'area_libre_supuesta' para avisarlo en pantalla.
      */
     public function parseSedeviCode(string $rawCode): ?array
     {
         $code = strtoupper(trim(preg_replace('/\s+/', ' ', $rawCode)));
         if ($code === '') return null;
 
-        if (! preg_match('/^([A-Z]+)[\s\-]?(\d+)(.*)/i', $code, $m)) return null;
+        if (! preg_match('/^([A-Z]+)[\s\-]?(\d+)(.*)$/', $code, $m)) return null;
 
         $uso   = $m[1];
         $pisos = (int) $m[2];
-        $rest  = $m[3];
-
         if ($pisos < 1 || $pisos > 40) return null;
 
-        $areaLibrePct = null;
-        $loteMin      = null;
-        $zonaVar      = null;
-
-        if (preg_match('/[\/\-\s]([A-Z]+)[\/\-\s]?(\d+)\s*$/', $rest, $zv)) {
-            $zonaVar      = $zv[1];
-            $areaLibrePct = (int) $zv[2];
-        } elseif (preg_match('/[\/\-\s](\d+)\s*$/', $rest, $lm)) {
-            $loteMin = (int) $lm[1];
+        $areaLibre = null;
+        $densidad  = null;
+        foreach (preg_split('/[\/\s\-]+/', trim($m[3]), -1, PREG_SPLIT_NO_EMPTY) as $tok) {
+            if ($areaLibre === null && ctype_digit($tok)) {
+                $v = (int) $tok;
+                if ($v > 90) return null; // no es un % de área libre válido
+                $areaLibre = $v;
+            } elseif ($densidad === null && preg_match('/^[A-Z]{1,2}$/', $tok)) {
+                $densidad = $tok;
+            }
         }
 
-        $cos = ($areaLibrePct !== null && $areaLibrePct > 0 && $areaLibrePct <= 80)
-            ? round(1.0 - ($areaLibrePct / 100), 2)
-            : match(true) {
-                $uso === 'HC'                                    => 0.80,
-                in_array($uso, ['CB','CE','CS','CI','CN'])       => 1.00,
-                default                                          => 0.60,
-            };
+        $supuesta = $areaLibre === null;
+        $al  = $supuesta ? 20 : $areaLibre;
+        $cos = round(1 - $al / 100, 2);
 
         return [
-            'uso'        => $uso,
-            'pisos'      => $pisos,
-            'cos'        => $cos,
-            'cus'        => round($cos * $pisos, 2),
-            'lote_min'   => $loteMin,
-            'area_libre' => $areaLibrePct,
-            'zona_var'   => $zonaVar,
+            'uso'                 => $uso,
+            'pisos'               => $pisos,
+            'area_libre'          => $al,
+            'area_libre_supuesta' => $supuesta,
+            'cos'                 => $cos,
+            'cus'                 => round($cos * $pisos, 2),
+            'densidad'            => $densidad,
+            'm2_por_vivienda'     => $densidad ? (self::DENSIDADES[$densidad] ?? null) : null,
         ];
     }
 

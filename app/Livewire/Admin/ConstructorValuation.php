@@ -19,10 +19,10 @@ class ConstructorValuation extends Component
     public string $fondo     = '';
 
     // ─── Zonificación ─────────────────────────────────────────────────────────
-    public string $zonificacionLabel  = 'HM 6/30';   // texto libre — clave PDDU
-    public string $cos                = '0.60';
-    public string $cus                = '3.60';
-    public string $pisos              = '6';
+    public string $zonificacionLabel  = 'H 4/20';    // texto libre — clave SEDUVI (la 2a más común en BJ)
+    public string $cos                = '0.80';
+    public string $cus                = '3.20';
+    public string $pisos              = '4';
     public ?array $parsedZone         = null;         // resultado del parser para el hint en vista
 
     // ─── Precio del terreno (dos modos independientes, sin sync automático) ───
@@ -52,11 +52,7 @@ class ConstructorValuation extends Component
         $this->predioDesdeQuery();
     }
 
-    /**
-     * Llena terreno y zonificación con lo que dice SEDUVI. COS/CUS se ponen DIRECTO desde el área
-     * libre real (H 4/20 → COS 0.80, CUS 3.20): parseSedeviCode() no lee el área libre de la
-     * clave y deja un COS genérico.
-     */
+    /** Llena terreno y zonificación con lo que dice SEDUVI (H 4/20 → COS 0.80, CUS 3.20). */
     protected function aplicarPredio(array $ficha, ?array $unidad): void
     {
         if ($ficha['terreno']) {
@@ -71,7 +67,8 @@ class ConstructorValuation extends Component
             $this->pisos = (string) $ficha['niveles'];
             $this->parsedZone = [
                 'uso' => $uso, 'pisos' => $ficha['niveles'], 'cos' => $cos,
-                'cus' => round($cos * $ficha['niveles'], 2), 'lote_min' => $ficha['m2_por_vivienda'] ?? 30,
+                'cus' => round($cos * $ficha['niveles'], 2), 'area_libre' => $ficha['area_libre'],
+                'area_libre_supuesta' => false, 'densidad' => null, 'm2_por_vivienda' => $ficha['m2_por_vivienda'] ?? null,
             ];
         }
         if ($col = PredioLookupService::coloniaDeMercado($ficha['colonia'])) {
@@ -123,29 +120,15 @@ class ConstructorValuation extends Component
         $presets = app(ConstructorValuationService::class)->getZonificaciones();
         $p = $presets[$key] ?? null;
         if ($p && $p['cos'] !== null) {
-            $label = match($key) {
-                'H3_30'  => 'H 3/30',
-                'H4_30'  => 'H 4/30',
-                'HM4_30' => 'HM 4/30',
-                'HM5_30' => 'HM 5/30',
-                'HM6_30' => 'HM 6/30',
-                'HM8_30' => 'HM 8/30',
-                'HC4_30' => 'HC 4/30',
-                'CB5_30' => 'CB 5/30',
-                'N10'    => 'H Norma 10',
-                default  => $this->zonificacionLabel,
-            };
-            $this->zonificacionLabel = $label;
+            $this->zonificacionLabel = $p['clave'] ?? $this->zonificacionLabel;
             $this->cos               = (string) $p['cos'];
             $this->cus               = (string) $p['cus'];
             $this->pisos             = (string) $p['pisos'];
-            $this->parsedZone        = [
-                'uso'      => strtoupper(preg_replace('/[\s\d\/].*/', '', $label)),
-                'pisos'    => $p['pisos'],
-                'cos'      => $p['cos'],
-                'cus'      => $p['cus'],
-                'lote_min' => $p['lote_min'] ?? 30,
-            ];
+            $this->parsedZone        = app(ConstructorValuationService::class)->parseSedeviCode((string) $p['clave'])
+                ?? ['uso' => 'H', 'pisos' => $p['pisos'], 'cos' => $p['cos'], 'cus' => $p['cus'], 'area_libre' => $p['area_libre'], 'area_libre_supuesta' => false, 'densidad' => null, 'm2_por_vivienda' => null];
+            // Norma 10 no es una clave SEDUVI: respetar los valores del preset
+            $this->parsedZone['cos'] = $p['cos'];
+            $this->parsedZone['cus'] = $p['cus'];
         }
         $this->recalculate();
     }

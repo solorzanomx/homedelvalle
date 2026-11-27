@@ -26,6 +26,7 @@ Pedido de Alejandro: **toda valuación incluye todo lo que se encuentre en SEDUV
 - **Valor Rápido** y **Valuación Constructor** (Livewire): trait `App\Livewire\Concerns\BuscaPredio` + parcial `livewire/admin/_predio-lookup.blade.php`. Leen `?dir_calle=&dir_numero=&dir_interior=` al montar.
 - La ficha de predio (`catastro-bj`) tiene los botones Opinión de Valor / Valor Rápido / Valuación Constructor, y "Valuar →" por depto.
 - Valuaciones viejas: `php artisan valuations:backfill-seduvi --dry-run` y luego sin `--dry-run`.
+- Perfiles de desarrollo autollenados con los presets erróneos: `php artisan development-profiles:fix-cos --dry-run`. Solo toca los que conservan exactamente el COS/CUS del preset viejo.
 
 ## Mapa de archivos
 | Qué | Dónde |
@@ -50,7 +51,8 @@ Pedido de Alejandro: **toda valuación incluye todo lo que se encuentre en SEDUV
 - **La consulta SEDUVI nunca impide guardar una valuación** (`consultarSeduvi` atrapa errores). Es un dato extra.
 - **El snapshot NO guarda la lista de unidades** (pueden ser cientos): solo la ficha resumida + la unidad valuada.
 - **PDF de Opinión de Valor: sin `seduvi_data.encontrado` = 3 páginas exactas.** Con datos = 4. Verificar con `pdfinfo` si se toca.
-- **Constructor:** COS/CUS se ponen directo desde el área libre de SEDUVI (`1 − área_libre/100`), NO con `parseSedeviCode()`, que ignora el área libre de la clave ("H 4/20" le da COS 0.60).
+- **Clave SEDUVI = USO NIVELES/ÁREA LIBRE[/DENSIDAD]** (ej. "H 4/20/M"). El número tras la diagonal es SIEMPRE el % de área libre: COS = 1 − área libre, CUS = COS × niveles. Corregido el 2026-11-27 en `ConstructorValuationService::parseSedeviCode()` y `ZONIFICACIONES`; antes se leía como "lote mínimo" y el COS se inventaba (0.60). Test: `tests/Feature/SeduviCodeParserTest.php`.
+- Las llaves viejas de `ZONIFICACIONES` (HM6_30, etc.) **no se borran**: pueden estar en `property_development_profiles.zonificacion_key`. Van marcadas `legacy` y no salen en los atajos.
 - La vista siempre aclara que el potencial es estimado y el valor catastral es fiscal, no comercial.
 
 ## Cómo probarlo
@@ -58,5 +60,4 @@ Local: `php artisan app:import-seduvi-data --zonificacion=~/Desktop/benito_juare
 
 ## Pendientes
 - Corregir el importador para que guarde `numero` e `interior` bien (hoy no afecta: la búsqueda no los usa).
-- `parseSedeviCode()` del Constructor ignora el área libre al teclear la clave a mano ("H 4/20" → COS 0.60): corregirlo.
 - Shapefile de SIGCDMX (polígonos) para dibujar el predio en un mapa.

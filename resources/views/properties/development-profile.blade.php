@@ -65,13 +65,16 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label">Uso de suelo (código)</label>
-                    <input type="text" name="uso_suelo" class="form-input" value="{{ old('uso_suelo', $profile->uso_suelo ?? '') }}" placeholder="Ej. H4/20/Z">
+                    <input type="text" name="uso_suelo" class="form-input" value="{{ old('uso_suelo', $profile->uso_suelo ?? '') }}" placeholder="Ej. H 4/20/M">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Zonificación de referencia</label>
                     <select name="zonificacion_key" class="form-select" id="zonificacionSelect" onchange="fillFromZonificacion()">
                         <option value="">-- Sin catálogo / manual --</option>
                         @foreach($zonificaciones as $key => $z)
+                            @if(($z['legacy'] ?? false) && old('zonificacion_key', $profile->zonificacion_key ?? '') !== $key)
+                                @continue
+                            @endif
                             <option value="{{ $key }}"
                                 data-cos="{{ $z['cos'] }}" data-cus="{{ $z['cus'] }}" data-pisos="{{ $z['pisos'] }}"
                                 {{ old('zonificacion_key', $profile->zonificacion_key ?? '') === $key ? 'selected' : '' }}>
