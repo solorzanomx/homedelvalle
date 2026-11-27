@@ -938,6 +938,14 @@
                     @if($property->city)<div class="detail-item"><div class="detail-label">Ciudad</div><div class="detail-value">{{ $property->city }}</div></div>@endif
                     @if($property->zipcode)<div class="detail-item"><div class="detail-label">C.P.</div><div class="detail-value">{{ $property->zipcode }}</div></div>@endif
                 </div>
+                @if($property->latitude && $property->longitude)
+                <div style="margin-top:.75rem; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;">
+                    <iframe src="{{ \App\Services\GoogleMapsLinkService::embed((float) $property->latitude, (float) $property->longitude) }}" style="width:100%; height:220px; border:0; display:block;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+                @endif
+                @if($property->google_maps_url)
+                <a href="{{ $property->google_maps_url }}" target="_blank" rel="noopener" style="display:inline-block; margin-top:.5rem; font-size:.8rem;">Abrir en Google Maps ↗</a>
+                @endif
             </div>
         </div>
 

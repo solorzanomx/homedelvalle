@@ -298,6 +298,12 @@ class PropertyController extends Controller
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'photos' => 'nullable|array|max:20',
             'photos.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'google_maps_url' => ['nullable', 'string', 'max:1000', function ($a, $v, $fail) {
+                if ($v && !\App\Services\GoogleMapsLinkService::esLigaValida($v)) $fail('La liga debe ser de Google Maps (maps.app.goo.gl/… o google.com/maps/…).');
+            }],
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'owner_relation' => ['nullable', Rule::in(array_keys(Property::OWNER_RELATIONS))],
             'youtube_url' => 'nullable|url|max:500',
             'inmuebles24_ad_code' => 'nullable|string|max:50|unique:properties,inmuebles24_ad_code',
             'easybroker_id' => 'nullable|string|max:50|unique:properties,easybroker_id',
@@ -308,6 +314,7 @@ class PropertyController extends Controller
         }
 
         $validated['status'] = $validated['status'] ?? 'captacion';
+        $this->aplicarMapa($validated);
 
         unset($validated['photos']);
         $property = Property::create($validated);
@@ -384,6 +391,12 @@ class PropertyController extends Controller
             'client_id' => 'nullable|exists:clients,id',
             'market_colonia_id' => 'nullable|exists:market_colonias,id',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'google_maps_url' => ['nullable', 'string', 'max:1000', function ($a, $v, $fail) {
+                if ($v && !\App\Services\GoogleMapsLinkService::esLigaValida($v)) $fail('La liga debe ser de Google Maps (maps.app.goo.gl/… o google.com/maps/…).');
+            }],
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'owner_relation' => ['nullable', Rule::in(array_keys(Property::OWNER_RELATIONS))],
             'youtube_url' => 'nullable|url|max:500',
             'inmuebles24_ad_code' => 'nullable|string|max:50|unique:properties,inmuebles24_ad_code,' . $property->id,
             'easybroker_id' => 'nullable|string|max:50|unique:properties,easybroker_id,' . $property->id,
@@ -407,6 +420,7 @@ class PropertyController extends Controller
             $validated['broker_id'] = null;
         }
 
+        $this->aplicarMapa($validated, $property);
         $property->update($validated);
 
         if ($request->ajax()) {
@@ -420,6 +434,58 @@ class PropertyController extends Controller
     {
         $property->delete();
         return redirect()->route('properties.index')->with('success', 'Propiedad eliminada exitosamente');
+    }
+
+    /**
+     * Liga de Google Maps → coordenadas (2026-11-27). Si el navegador ya resolvió la liga (botón
+     * "Autollenar"), llegan lat/lng; si no, se resuelve aquí. Borrar la liga borra las coordenadas.
+     */
+    private function aplicarMapa(array &$validated, ?Property $property = null): void
+    {
+        if (!array_key_exists('google_maps_url', $validated)) {
+            return;
+        }
+        $url = trim((string) $validated['google_maps_url']);
+        if ($url === '') {
+            $validated['google_maps_url'] = $validated['latitude'] = $validated['longitude'] = null;
+            return;
+        }
+        $cambio = !$property || $property->google_maps_url !== $url;
+        if (empty($validated['latitude']) || empty($validated['longitude'])) {
+            if (!$cambio && $property?->latitude) {
+                $validated['latitude'] = $property->latitude;
+                $validated['longitude'] = $property->longitude;
+                return;
+            }
+            $datos = app(\App\Services\GoogleMapsLinkService::class)->resolver($url);
+            $validated['latitude'] = $datos['lat'] ?? null;
+            $validated['longitude'] = $datos['lng'] ?? null;
+        }
+    }
+
+    /** POST JSON: resuelve una liga de Google Maps para autollenar la ubicación en el formulario. */
+    public function mapsLookup(Request $request)
+    {
+        $request->validate(['url' => 'required|string|max:1000']);
+        if (!\App\Services\GoogleMapsLinkService::esLigaValida($request->input('url'))) {
+            return response()->json(['ok' => false, 'error' => 'Esa liga no es de Google Maps. Copia la del botón "Compartir" (maps.app.goo.gl/…) o la de la barra del navegador.'], 422);
+        }
+        $d = app(\App\Services\GoogleMapsLinkService::class)->resolver($request->input('url'));
+        if (!$d) {
+            return response()->json(['ok' => false, 'error' => 'No pude leer la ubicación de esa liga. Abre el lugar en Google Maps, toca "Compartir" y copia la liga.'], 422);
+        }
+        $d['market_colonia_id'] = $d['colony'] ? self::coloniaCatalogo($d['colony']) : null;
+        $d['embed'] = $d['lat'] !== null ? \App\Services\GoogleMapsLinkService::embed($d['lat'], $d['lng']) : null;
+
+        return response()->json(['ok' => true] + $d);
+    }
+
+    /** "Narvarte Poniente" → id del catálogo de colonias de valuación (sin acentos ni mayúsculas). */
+    public static function coloniaCatalogo(string $colonia): ?int
+    {
+        $n = fn ($s) => \Illuminate\Support\Str::of($s)->ascii()->lower()->replaceMatches('/[^a-z0-9 ]/', '')->squish()->toString();
+        $buscada = $n($colonia);
+        return MarketColonia::all(['id', 'name'])->first(fn ($c) => $n($c->name) === $buscada)?->id;
     }
 
     public function fetchStreetView(Property $property, FetchStreetViewPhotoAction $action)

@@ -71,7 +71,9 @@ class ClientController extends Controller
         $channels = MarketingChannel::active()->ordered()->get();
         $campaigns = MarketingCampaign::active()->get();
         $properties = Property::where('status', 'available')->orderBy('address')->get(['id', 'title', 'address', 'colony']);
-        return view('clients.create', compact('brokers', 'channels', 'campaigns', 'properties'));
+        $propertiesSinDueno = Property::whereNull('client_id')->where('status', '!=', 'archived')
+            ->orderBy('address')->get(['id', 'title', 'address', 'colony']);
+        return view('clients.create', compact('brokers', 'channels', 'campaigns', 'properties', 'propertiesSinDueno'));
     }
 
     public function store(Request $request)
@@ -142,6 +144,10 @@ class ClientController extends Controller
         $propertyOfInterestId = $validated['property_of_interest_id'] ?? null;
         unset($validated['property_of_interest_id']);
 
+        // 2026-11-27 — Su inmueble (propietario o representante): ligar una propiedad existente o
+        // darla de alta en captación. No son columnas de clients. Ver docs/funcionalidades/cliente-propietario-y-mapa.md
+        $inmueble = $this->validarInmueblePropio($request);
+
         $validated['assigned_user_id'] = Auth::id();
         $validated['lead_source'] = 'manual';
 
@@ -151,7 +157,11 @@ class ClientController extends Controller
             $validated['photo'] = $request->file('photo')->store('clients', 'public');
         }
 
-        $newClient = Client::create($validated);
+        $newClient = \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $inmueble) {
+            $c = Client::create($validated);
+            $this->ligarInmueblePropio($c, $inmueble, $validated['interest_types'] ?? []);
+            return $c;
+        });
 
         if ($propertyOfInterestId) {
             \App\Models\Deal::firstOrCreate(
@@ -165,6 +175,88 @@ class ClientController extends Controller
         \App\Models\LeadEvent::record($newClient->id, 'new_client_created', ['source' => 'manual']);
 
         return redirect()->route('clients.index')->with('success', 'Cliente creado exitosamente');
+    }
+
+    /** Valida la sección "Su inmueble" del alta de cliente. Devuelve null si no se eligió nada. */
+    private function validarInmueblePropio(Request $request): ?array
+    {
+        $v = $request->validate([
+            'owner_relation'       => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Property::OWNER_RELATIONS))],
+            'owner_property_mode'  => 'nullable|in:existing,new',
+            'owner_property_id'    => 'required_if:owner_property_mode,existing|nullable|exists:properties,id',
+            'np_address'           => 'required_if:owner_property_mode,new|nullable|string|max:500',
+            'np_colony'            => 'nullable|string|max:100',
+            'np_zipcode'           => 'nullable|string|max:10',
+            'np_city'              => 'nullable|string|max:100',
+            'np_market_colonia_id' => 'nullable|exists:market_colonias,id',
+            'np_property_type'     => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Property::PROPERTY_TYPES))],
+            'np_operation_type'    => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Property::OPERATION_TYPES))],
+            'np_price'             => 'nullable|numeric|min:0',
+            'np_google_maps_url'   => ['nullable', 'string', 'max:1000', function ($a, $val, $fail) {
+                if ($val && !\App\Services\GoogleMapsLinkService::esLigaValida($val)) $fail('La liga debe ser de Google Maps.');
+            }],
+            'np_latitude'          => 'nullable|numeric|between:-90,90',
+            'np_longitude'         => 'nullable|numeric|between:-180,180',
+        ], [
+            'owner_property_id.required_if' => 'Elige la propiedad del cliente (o marca "Después").',
+            'np_address.required_if'        => 'Escribe la dirección del inmueble (o pega la liga de Google Maps y usa Autollenar).',
+        ]);
+        if (empty($v['owner_property_mode'])) {
+            return null;
+        }
+        if ($v['owner_property_mode'] === 'existing') {
+            $p = Property::find($v['owner_property_id']);
+            if ($p->client_id) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'owner_property_id' => 'Esa propiedad ya tiene dueño asignado (' . ($p->owner?->name ?? 'otro cliente') . '). Cámbialo desde la propiedad si es un error.',
+                ]);
+            }
+        }
+        return $v;
+    }
+
+    private function ligarInmueblePropio(Client $client, ?array $v, array $interes): ?Property
+    {
+        if (!$v) {
+            return null;
+        }
+        $relacion = $v['owner_relation'] ?? 'propietario';
+
+        if ($v['owner_property_mode'] === 'existing') {
+            $p = Property::findOrFail($v['owner_property_id']);
+            $p->update(['client_id' => $client->id, 'owner_relation' => $relacion]);
+            return $p;
+        }
+
+        $operacion = $v['np_operation_type']
+            ?? ((in_array('renta_propietario', $interes, true) && !in_array('venta', $interes, true)) ? 'rental' : 'sale');
+        $tipo = $v['np_property_type'] ?? 'House';
+        $colonia = $v['np_colony'] ?? null;
+        $lat = $v['np_latitude'] ?? null;
+        $lng = $v['np_longitude'] ?? null;
+        if (!empty($v['np_google_maps_url']) && (!$lat || !$lng)) {
+            $d = app(\App\Services\GoogleMapsLinkService::class)->resolver($v['np_google_maps_url']);
+            [$lat, $lng] = [$d['lat'] ?? null, $d['lng'] ?? null];
+        }
+
+        return Property::create([
+            'title'             => (Property::PROPERTY_TYPES[$tipo] ?? 'Inmueble') . ($colonia ? ' en ' . $colonia : ''),
+            'address'           => $v['np_address'],
+            'colony'            => $colonia,
+            'zipcode'           => $v['np_zipcode'] ?? null,
+            'city'              => $v['np_city'] ?? 'CDMX',
+            'market_colonia_id' => $v['np_market_colonia_id']
+                ?? ($colonia ? \App\Http\Controllers\PropertyController::coloniaCatalogo($colonia) : null),
+            'property_type'     => $tipo,
+            'operation_type'    => $operacion,
+            'price'             => $v['np_price'] ?? 0,
+            'status'            => 'captacion',
+            'client_id'         => $client->id,
+            'owner_relation'    => $relacion,
+            'google_maps_url'   => $v['np_google_maps_url'] ?? null,
+            'latitude'          => $lat,
+            'longitude'         => $lng,
+        ]);
     }
 
     public function show(string $id)

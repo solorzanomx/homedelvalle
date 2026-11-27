@@ -369,7 +369,7 @@
         <div class="tab-panel" id="tab-properties">
             @if($ownedProperties->count() || $dealProperties->count())
                 @if($ownedProperties->count())
-                <div class="prop-section-label">&#127968; Propietario ({{ $ownedProperties->count() }})</div>
+                <div class="prop-section-label">&#127968; {{ $ownedProperties->every(fn ($p) => $p->owner_relation === 'representante') ? 'Representante del propietario' : 'Propietario' }} ({{ $ownedProperties->count() }})</div>
                 @foreach($ownedProperties as $prop)
                 <a href="{{ route('properties.show', $prop) }}" class="prop-card-mini" style="text-decoration:none; color:inherit;">
                     <div class="prop-thumb">
@@ -380,7 +380,7 @@
                         @endif
                     </div>
                     <div class="prop-mini-info">
-                        <div class="prop-mini-title">{{ $prop->title }}</div>
+                        <div class="prop-mini-title">{{ $prop->title }}@if($prop->owner_relation === 'representante') <span class="badge badge-gray" style="font-size:.65rem;">Representante</span>@endif</div>
                         <div class="prop-mini-sub">
                             {{ $prop->property_type_label }} &middot; {{ $prop->operation_label }}
                             @if($prop->colony || $prop->city) &middot; {{ implode(', ', array_filter([$prop->colony, $prop->city])) }}@endif

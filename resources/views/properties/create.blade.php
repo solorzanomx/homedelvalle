@@ -485,7 +485,14 @@
                         <input type="text" class="form-input" id="ownerSearchInput" placeholder="Buscar cliente por nombre, email o telefono..." autocomplete="off" oninput="searchOwner(this.value)">
                         <div class="owner-search-results" id="ownerResults"></div>
                     </div>
-                    <p class="form-hint">Cliente dueno de la propiedad (opcional)</p>
+                    <p class="form-hint">Cliente dueño de la propiedad o quien la representa (opcional)</p>
+                    <div style="margin-top:.6rem; display:flex; gap:1rem; flex-wrap:wrap; font-size:.85rem;">
+                        @foreach(\App\Models\Property::OWNER_RELATIONS as $k => $lbl)
+                            <label style="display:flex; align-items:center; gap:.35rem; cursor:pointer;">
+                                <input type="radio" name="owner_relation" value="{{ $k }}" {{ old('owner_relation', 'propietario') === $k ? 'checked' : '' }}> {{ $lbl }}
+                            </label>
+                        @endforeach
+                    </div>
                 </div>
 
                 <div class="section-label" style="margin-top:1.25rem;">Descripcion del anuncio</div>
@@ -498,6 +505,7 @@
                     <label class="form-label">Direccion</label>
                     <input type="text" name="address" class="form-input" value="{{ old('address') }}" placeholder="Calle, numero, interior...">
                 </div>
+                @include('properties._maps-link', ['mlPrefix' => '', 'mlUrl' => old('google_maps_url'), 'mlLat' => old('latitude'), 'mlLng' => old('longitude')])
                 <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label">Ciudad</label>
