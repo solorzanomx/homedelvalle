@@ -17,6 +17,16 @@ class PropertyStrategyController extends Controller
     /** Genera una versión nueva. La llamada a Claude corre DESPUÉS de responder (tarda ~1 min). */
     public function generate(Request $request, Property $property, ListingStrategyService $svc)
     {
+        // Observaciones del broker: se guardan en la propiedad y Claude las toma con prioridad
+        // sobre los datos capturados (ej. "se compró y remodeló al 100%, no es nueva").
+        $v = $request->validate(['strategy_notes' => 'nullable|string|max:2000']);
+        if ($request->has('strategy_notes')) {
+            $property->update(['strategy_notes' => trim((string) ($v['strategy_notes'] ?? '')) ?: null]);
+        }
+        if ($request->input('accion') === 'guardar') {
+            return $this->volver($property)->with('success', 'Observaciones guardadas. Se usarán en la próxima estrategia que generes.');
+        }
+
         $enCurso = PropertyListingStrategy::where('property_id', $property->id)
             ->where('status', 'generating')->where('created_at', '>=', now()->subMinutes(6))->exists();
         if ($enCurso) {

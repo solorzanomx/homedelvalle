@@ -30,13 +30,20 @@
             <div style="font-weight:700; font-size:1rem;">Estrategia del anuncio</div>
             <div style="font-size:.8rem; color:var(--text-muted);">Diagnóstico con datos del CRM + público objetivo, palabras clave, títulos por canal y descripción, generados con Claude Opus 5.5.</div>
         </div>
-        <form method="POST" action="{{ route('properties.strategy.generate', $property) }}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Iniciando…';">
-            @csrf
-            <button type="submit" class="btn btn-primary" {{ $estrategia?->status === 'generating' ? 'disabled' : '' }}>
+    </div>
+    <form method="POST" action="{{ route('properties.strategy.generate', $property) }}" class="card-body" style="border-top:1px solid var(--border); padding-top:.9rem;"
+          onsubmit="const b=event.submitter; if(b && b.value==='generar'){ b.disabled=true; b.textContent='Iniciando…'; const h=document.createElement('input'); h.type='hidden'; h.name='accion'; h.value='generar'; this.appendChild(h); }">
+        @csrf
+        <label class="form-label" for="strategy_notes">Observaciones del broker <span style="font-weight:400; color:var(--text-muted);">— lo que sabes del inmueble y no está en los datos. Claude lo toma por encima de todo lo demás.</span></label>
+        <textarea id="strategy_notes" name="strategy_notes" class="form-textarea" rows="3" maxlength="2000"
+                  placeholder="Ej.: Casa de los años 50, se compró y se remodeló al 100% en 2025 (instalaciones, cocina, baños, acabados). No es nueva: anunciar como remodelada. El público ideal es…">{{ old('strategy_notes', $property->strategy_notes) }}</textarea>
+        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:.6rem; flex-wrap:wrap;">
+            <button type="submit" name="accion" value="guardar" class="btn btn-outline">Solo guardar observaciones</button>
+            <button type="submit" name="accion" value="generar" class="btn btn-primary" {{ $estrategia?->status === 'generating' ? 'disabled' : '' }}>
                 {{ $estrategia ? '↻ Generar nueva versión' : '✦ Generar estrategia' }}
             </button>
-        </form>
-    </div>
+        </div>
+    </form>
 </div>
 
 {{-- ── A. Diagnóstico (siempre, sin IA) ── --}}
@@ -129,7 +136,13 @@
         Versión {{ $estrategia->version }} · {{ $estrategia->generated_at?->format('d/m/Y H:i') }} · {{ $estrategia->model }}
         @if($estrategia->status === 'applied') · <strong style="color:#065f46;">aplicada al anuncio {{ $estrategia->applied_at?->format('d/m/Y H:i') }}</strong>@endif
         @if($versiones > 1) · {{ $versiones }} versiones generadas @endif
+        · {{ $estrategia->broker_notes ? 'con tus observaciones' : 'sin observaciones' }}
     </div>
+    @if(trim((string) $estrategia->broker_notes) !== trim((string) $property->strategy_notes))
+        <div style="font-size:.8rem; color:#92400e; background:#fef3c7; border-radius:var(--radius); padding:.5rem .75rem; margin-bottom:.6rem;">
+            Cambiaste las observaciones después de generar esta versión. Genera una nueva para que Claude las tome en cuenta.
+        </div>
+    @endif
 
     {{-- Posicionamiento + B. Público objetivo --}}
     <div class="card">

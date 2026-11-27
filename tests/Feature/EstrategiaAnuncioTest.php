@@ -123,13 +123,32 @@ class EstrategiaAnuncioTest extends TestCase
         $this->assertStringNotContainsString('1234', $prompt);
     }
 
+    public function test_observaciones_del_broker_mandan_en_el_prompt(): void
+    {
+        $this->esquema();
+        $p = Property::forceCreate([
+            'title' => 'Casa', 'address' => 'Calle Falsa 99', 'colony' => 'Roma Norte', 'price' => 9000000,
+            'status' => 'captacion', 'property_type' => 'House', 'operation_type' => 'sale', 'year_built' => 2025,
+            'strategy_notes' => 'Casa de 1950 remodelada al 100%. No es nueva.',
+        ]);
+        $svc = app(ListingStrategyService::class);
+        $prompt = (new \ReflectionMethod($svc, 'prompt'))->invoke($svc, $p->fresh(), $svc->diagnostico($p), $p->strategy_notes);
+        $this->assertStringStartsWith('OBSERVACIONES DEL BROKER', $prompt);
+        $this->assertStringContainsString('remodelada al 100%', $prompt);
+        $sys = (new \ReflectionMethod($svc, 'system'))->invoke($svc);
+        $this->assertStringContainsString('nunca "nuevo"', $sys);
+
+        $sinNotas = (new \ReflectionMethod($svc, 'prompt'))->invoke($svc, $p->fresh(), $svc->diagnostico($p), null);
+        $this->assertStringNotContainsString('OBSERVACIONES', $sinNotas);
+    }
+
     private function esquema(): void
     {
         Schema::create('properties', function (Blueprint $t) {
             $t->id();
             foreach (['title', 'address', 'colony', 'city', 'zipcode', 'status', 'property_type', 'operation_type', 'currency',
                       'description', 'photo', 'furnished', 'easybroker_id', 'easybroker_status', 'easybroker_public_url',
-                      'inmuebles24_ad_code', 'archived_reason', 'owner_relation', 'google_maps_url', 'amenities'] as $c) {
+                      'inmuebles24_ad_code', 'archived_reason', 'strategy_notes', 'owner_relation', 'google_maps_url', 'amenities'] as $c) {
                 $t->text($c)->nullable();
             }
             foreach (['price', 'area', 'construction_area', 'lot_area', 'maintenance_fee', 'latitude', 'longitude'] as $c) {

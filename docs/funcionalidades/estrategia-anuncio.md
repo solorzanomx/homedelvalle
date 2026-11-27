@@ -42,6 +42,7 @@
   ID externo) y nace en `captacion`.
 - `cerrarHermana` nunca toca una hermana ya vendida/rentada/archivada.
 - No mandar `temperature`/`top_p` a modelos 5.x (400).
+- **Observaciones del broker** (`properties.strategy_notes`, snapshot en `property_listing_strategies.broker_notes`, 2026-11-27): van al inicio del prompt y mandan sobre los datos del CRM. El system prompt prohíbe "nuevo/a estrenar" salvo que las observaciones lo digan (caso real: casa en la Roma comprada y remodelada al 100% que salía como nueva). `generate` con `accion=guardar` solo guarda.
 
 ## Cómo probarlo
 `php artisan test --filter=EstrategiaAnuncioTest`. Probado con una llamada real (propiedad ficticia): 51 s, ~$0.12 USD,

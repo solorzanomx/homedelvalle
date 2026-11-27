@@ -10,7 +10,7 @@ class PropertyListingStrategy extends Model
 {
     protected $fillable = [
         'property_id', 'version', 'status', 'diagnosis', 'result', 'error', 'model',
-        'generated_by', 'generated_at', 'applied_at', 'applied_by', 'applied_previous',
+        'generated_by', 'generated_at', 'applied_at', 'applied_by', 'applied_previous', 'broker_notes',
     ];
 
     protected $casts = [

@@ -179,6 +179,7 @@ class ListingStrategyService
             'version'      => (int) PropertyListingStrategy::where('property_id', $p->id)->max('version') + 1,
             'status'       => 'generating',
             'diagnosis'    => $this->diagnostico($p),
+            'broker_notes' => trim((string) $p->strategy_notes) ?: null,
             'generated_by' => $userId,
         ]);
     }
@@ -187,7 +188,7 @@ class ListingStrategyService
     {
         $p = $s->property()->with(['photos', 'developmentProfile', 'linkedProperty', 'marketColonia'])->first();
         try {
-            $raw = $this->ai->agent('marketing.listing', $this->prompt($p, $s->diagnosis ?? []), $this->system(), [
+            $raw = $this->ai->agent('marketing.listing', $this->prompt($p, $s->diagnosis ?? [], $s->broker_notes), $this->system(), [
                 'json_schema' => self::esquema(),
                 'effort'      => 'medium',
                 'timeout'     => 280,
@@ -262,11 +263,13 @@ Reglas no negociables:
 - SEO: palabras clave reales de búsqueda local en México (ej. "oficinas en venta Del Valle", "oficina en renta Benito Juárez"), integradas de forma natural en el título del sitio, la meta descripción y el primer párrafo.
 - Respeta los límites de caracteres de cada título (cuentan espacios). Título del sitio ≤ 60, meta descripción ≤ 155, Inmuebles24 ≤ 60, EasyBroker ≤ 80, Facebook Marketplace ≤ 100.
 - Descripción larga: 900–1,400 caracteres, párrafos cortos: gancho con lo que más le importa al público #1 → espacios y características → ubicación y entorno (solo lo que sea de conocimiento general de la colonia) → condiciones (precio, mantenimiento si viene) → llamada a la acción para agendar visita con Home del Valle.
+- Las OBSERVACIONES DEL BROKER son de quien conoce el inmueble en persona: mandan sobre los datos del CRM y sobre la descripción actual. Si contradicen un dato (ej. año de construcción), sigue las observaciones y no menciones el dato contradicho.
+- No llames "nuevo", "a estrenar" ni "de reciente construcción" a un inmueble salvo que las observaciones lo digan. Uno con años que se remodeló es "remodelado" (di qué se renovó si lo sabes), nunca "nuevo".
 - Si te dan rendimiento bruto o comparación con el mercado, úsalos con cuidado y solo como dato de referencia, sin prometer rentas.
 SYS;
     }
 
-    private function prompt(Property $p, array $d): string
+    private function prompt(Property $p, array $d, ?string $notas = null): string
     {
         $fmt = fn ($v) => $v !== null && $v !== '' ? $v : 'no capturado';
         $amen = collect((array) ($p->amenities ?? []))->filter()->implode(', ');
@@ -303,8 +306,13 @@ SYS;
         $lineas = collect($hechos)->map(fn ($v, $k) => "- {$k}: {$v}")->implode("\n");
         $desc = trim(strip_tags((string) $p->description));
 
+        $notas = trim((string) $notas);
+        $obs = $notas !== ''
+            ? "OBSERVACIONES DEL BROKER (prioridad sobre todo lo demás):\n\"\"\"{$notas}\"\"\"\n\n"
+            : '';
+
         return <<<TXT
-HECHOS DEL INMUEBLE (del CRM):
+{$obs}HECHOS DEL INMUEBLE (del CRM):
 {$lineas}
 
 MERCADO: {$mercado}

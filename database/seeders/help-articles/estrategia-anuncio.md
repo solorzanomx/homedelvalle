@@ -16,6 +16,7 @@ En **Editar propiedad → ✦ Estrategia**:
 
 - **Diagnóstico:** precio por m² contra el Observatorio de la colonia (verde, amarillo o rojo), días en el CRM, vistas del sitio, interesados, fotos, y qué le falta al anuncio. Si la propiedad está en venta y en renta, el **rendimiento bruto** (renta × 12 ÷ precio de venta). En oficinas y locales, avisa si el **uso de suelo** no está consultado o es habitacional.
 - **Clientes que encajan:** clientes del CRM que buscan comprar o rentar algo así, con su presupuesto y botón de WhatsApp.
+- **Observaciones del broker:** escribe lo que sabes del inmueble y no está en los datos (ej. "casa de los años 50 remodelada al 100% en 2025, no es nueva"). Claude las toma por encima de todo lo demás. Se guardan en la propiedad y se usan en cada nueva versión; si las cambias después de generar, te avisa que generes otra. Nunca llama "nuevo" a un inmueble remodelado.
 - **✦ Generar estrategia** (tarda ~1 minuto; la página se actualiza sola). Claude analiza el inmueble y entrega:
   - a quién va dirigido (2 o 3 perfiles), con sus objeciones y cómo responderlas;
   - palabras clave de búsqueda local;
