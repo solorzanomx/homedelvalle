@@ -21,6 +21,9 @@ número vecino): por dirección no hay forma de encontrarlo. La cuenta catastral
   (`Document` categoría `ficha_seduvi`) y llena `lot_area` / `construction_area` / `year_built` **solo si estaban vacíos**.
 - **Opinión de Valor**: al crearla desde la propiedad usa la ficha guardada (superficies, colonia, dirección);
   al guardar, si la búsqueda por dirección falla, usa la de la propiedad.
+- **Por ubicación** (sin número ni boleta): liga de Google Maps (o lat/lng guardadas) → `PredioSeduviService::cercanos()`
+  lista los 6 lotes de SEDUVI más cercanos (por centroide, ±130 m) con su cuenta; "Usar este" consulta por cuenta.
+  Caso real: el lote estaba en la base de SEDUVI con `no_externo = "0"` → nunca salía por número.
 - **Buscador de predios**: "1448 BIS" es otro número exterior, no un interior del 1448 (antes el 1448 salía
   con el catastro del 1448-BIS).
 
@@ -41,6 +44,7 @@ número vecino): por dirección no hay forma de encontrarlo. La cuenta catastral
   `hora < 12` y `strip_tags` cortaba ahí todo el texto (bug real al probar en vivo).
 - La ficha en línea NO trae catastro (construcción/año): `construccion_total`/`anio` quedan null y las vistas
   muestran "—", nunca "0 m²".
+- Hay lotes con `no_externo` "0"/vacío en `zonificacion_predios`: solo se encuentran por ubicación o cuenta.
 - `BIS` pegado al número exterior; una letra suelta al final ("1005 A") también (ya existía).
 
 ## Cómo probarlo

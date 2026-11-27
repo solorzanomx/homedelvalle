@@ -38,6 +38,36 @@ class PredioSeduviService
             . http_build_query(['nombreConexion' => 'cBenitoJuarez', 'cuentaCatastral' => $cuenta, 'idDenuncia' => '', 'ocultar' => 1]);
     }
 
+    /**
+     * Predios de SEDUVI más cercanos a un punto (para cuando el número no existe en SEDUVI, ej. "1450 A"
+     * registrado como "1448-BIS"). Distancia al centroide del lote, en metros. — 2026-11-27
+     *
+     * @return array<int, array{cuenta: string, direccion: string, colonia: ?string, terreno: ?float, uso: ?string, distancia: int}>
+     */
+    public function cercanos(float $lat, float $lng, int $max = 6): array
+    {
+        $d = 0.0012; // ~130 m
+        return ZonificacionPredio::query()
+            ->whereBetween('latitud', [$lat - $d, $lat + $d])
+            ->whereBetween('longitud', [$lng - $d, $lng + $d])
+            ->whereNotNull('cuenta_catastral')
+            ->get(['cuenta_catastral', 'calle', 'no_externo', 'colonia', 'superficie', 'uso_descri', 'niveles', 'area_libre', 'latitud', 'longitud'])
+            ->map(fn ($z) => [
+                'cuenta'    => $z->cuenta_catastral,
+                // Hay lotes con no_externo "0"/vacío en la base de SEDUVI (ej. un BIS): no salen buscando por número
+                'direccion' => trim($z->calle . ' ' . ((string) $z->no_externo !== '' && (string) $z->no_externo !== '0' ? $z->no_externo : '(sin número en SEDUVI)')),
+                'colonia'   => $z->colonia,
+                'terreno'   => $z->superficie !== null ? (float) $z->superficie : null,
+                'uso'       => trim($z->uso_descri . ($z->niveles ? " {$z->niveles}/{$z->area_libre}" : '')),
+                'distancia' => (int) round(ZonaMapaService::distancia($lat, $lng, (float) $z->latitud, (float) $z->longitud)),
+            ])
+            ->unique('cuenta')
+            ->sortBy('distancia')
+            ->take($max)
+            ->values()
+            ->all();
+    }
+
     /** Consulta por cuenta catastral: base importada primero; si no está, la ficha en línea. */
     public function porCuenta(string $cuentaCruda): ?array
     {

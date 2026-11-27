@@ -17,6 +17,10 @@ class PropertySeduviController extends Controller
 {
     public function store(Request $request, Property $property)
     {
+        if ($request->input('modo') === 'ubicacion') {
+            return $this->porUbicacion($request, $property);
+        }
+
         $v = $request->validate([
             'seduvi_calle'  => 'nullable|string|max:150',
             'seduvi_numero' => 'nullable|string|max:20',
@@ -34,6 +38,42 @@ class PropertySeduviController extends Controller
         if ($r['ok']) $back->with('success', $r['msg']);
         if ($r['error']) $back->with('error', $r['error']);
         return $back;
+    }
+
+    /**
+     * Predios más cercanos a la ubicación (liga de Google Maps pegada, o las coordenadas ya guardadas en la
+     * propiedad). Se muestran en la tarjeta para elegir uno y consultarlo por su cuenta catastral.
+     */
+    private function porUbicacion(Request $request, Property $property)
+    {
+        $back = redirect()->to(route('properties.show', $property) . '#seduvi');
+        $lat = $property->latitude ? (float) $property->latitude : null;
+        $lng = $property->longitude ? (float) $property->longitude : null;
+
+        $url = trim((string) $request->input('maps_url'));
+        if ($url !== '') {
+            if (!\App\Services\GoogleMapsLinkService::esLigaValida($url)) {
+                return $back->with('error', 'Esa liga no es de Google Maps.');
+            }
+            $d = app(\App\Services\GoogleMapsLinkService::class)->resolver($url);
+            if (!$d || $d['lat'] === null) {
+                return $back->with('error', 'No pude sacar la ubicación de esa liga. En Google Maps toca el inmueble → Compartir → Copiar vínculo.');
+            }
+            [$lat, $lng] = [$d['lat'], $d['lng']];
+            // Guardar la ubicación en la propiedad si no tenía
+            if (!$property->latitude) {
+                $property->update(['google_maps_url' => $url, 'latitude' => $lat, 'longitude' => $lng]);
+            }
+        }
+        if ($lat === null) {
+            return $back->with('error', 'Pega la liga de Google Maps del inmueble para buscar los predios de alrededor.');
+        }
+
+        $cercanos = app(PredioSeduviService::class)->cercanos($lat, $lng);
+        if (!$cercanos) {
+            return $back->with('error', 'No hay predios de SEDUVI registrados cerca de ese punto.');
+        }
+        return $back->with('seduvi_cercanos', $cercanos);
     }
 
     /** Subir a mano la ficha/certificado de SEDUVI en PDF (cuando no se puede traer en línea). */

@@ -8,7 +8,8 @@ En la ficha de la propiedad, tarjeta **SEDUVI y catastro**:
 
 1. Revisa **calle** y **número** (se toman de la dirección) y da **Traer datos y guardar la ficha en PDF**. Tarda unos 20 segundos.
 2. Si no lo encuentra —pasa con números con letra (ej. "1450 A"), predios subdivididos o direcciones que SEDUVI tiene con otro número—, pídele al dueño la **boleta predial** y escribe la **cuenta catastral** (ej. 040-272-25). Es la clave exacta del predio.
-3. Si ya tienes la ficha o el certificado de uso de suelo en PDF, súbelo con **Subir PDF**.
+3. ¿No aparece y no tienes la boleta? En **Búscalo por ubicación** pega la liga de Google Maps del inmueble (o usa la que ya tenga la propiedad) y da **Ver predios de SEDUVI en ese punto**. Salen los lotes más cercanos con su distancia; elige el que corresponde con **Usar este**. Algunos lotes están en SEDUVI **sin número** (o con otro, como "BIS"): por eso no salen buscando por dirección. Confírmalo después con el dueño.
+4. Si ya tienes la ficha o el certificado de uso de suelo en PDF, súbelo con **Subir PDF**.
 
 El sistema guarda la ficha oficial en los documentos de la propiedad y llena terreno, construcción y año **solo si estaban vacíos**.
 

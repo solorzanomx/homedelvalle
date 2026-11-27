@@ -69,6 +69,34 @@ class SeduviEnPropiedadTest extends TestCase
         $this->assertSame(['1234', 'DEPTO 2'], \App\Services\PredioLookupService::separarNumero('CALLE FALSA 1234 DEPTO 2', $pal));
     }
 
+    public function test_predios_cercanos_por_ubicacion_incluye_lotes_sin_numero(): void
+    {
+        \Illuminate\Support\Facades\Schema::create('zonificacion_predios', function (\Illuminate\Database\Schema\Blueprint $t) {
+            $t->id();
+            $t->string('calle')->nullable(); $t->string('no_externo')->nullable(); $t->string('colonia')->nullable();
+            $t->decimal('superficie', 10, 2)->nullable(); $t->string('uso_descri')->nullable();
+            $t->string('niveles')->nullable(); $t->string('area_libre')->nullable();
+            $t->string('cuenta_catastral')->nullable(); $t->double('latitud')->nullable(); $t->double('longitud')->nullable();
+            $t->timestamps();
+        });
+        $z = fn ($num, $cuenta, $lat) => \App\Models\ZonificacionPredio::forceCreate([
+            'calle' => 'CALLE FALSA', 'no_externo' => $num, 'colonia' => 'EJEMPLO', 'superficie' => 300,
+            'uso_descri' => 'Habitacional', 'niveles' => '3', 'area_libre' => '20', 'cuenta_catastral' => $cuenta,
+            'latitud' => $lat, 'longitud' => -99.16,
+        ]);
+        $z('100', '999_001_01', 19.40020);
+        $z('0', '999_001_02', 19.40000);   // lote sin número en SEDUVI, justo en el punto
+        $z('104', '999_001_03', 19.39980);
+        $z('900', '999_009_09', 19.41000); // lejos (>1 km): no sale
+
+        $r = app(PredioSeduviService::class)->cercanos(19.40001, -99.16);
+
+        $this->assertCount(3, $r);
+        $this->assertSame('999_001_02', $r[0]['cuenta']);
+        $this->assertStringContainsString('sin número', $r[0]['direccion']);
+        $this->assertLessThan(5, $r[0]['distancia']);
+    }
+
     public function test_html_que_no_es_ficha_devuelve_null(): void
     {
         $this->assertNull(PredioSeduviService::parsearFichaHtml('<html>Error 500</html>'));

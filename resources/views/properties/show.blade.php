@@ -971,6 +971,24 @@
                     <a href="{{ route('admin.valuations.create', ['property' => $property->id]) }}" class="btn btn-primary" style="font-size:.75rem; padding:.3rem .6rem;">Hacer Opinión de Valor</a>
                 </div>
 
+                @if(session('seduvi_cercanos'))
+                <div style="margin-top:.6rem; border:1px solid #bfdbfe; background:#eff6ff; border-radius:8px; padding:.5rem .6rem;">
+                    <div style="font-weight:600; font-size:.78rem; margin-bottom:.3rem;">Predios de SEDUVI más cercanos — elige el que corresponde:</div>
+                    @foreach(session('seduvi_cercanos') as $c)
+                    <form method="POST" action="{{ route('properties.seduvi', $property) }}" style="display:flex; align-items:center; gap:.4rem; padding:.3rem 0; border-top:1px solid #dbeafe;" onsubmit="this.querySelector('button').textContent='Consultando…'; this.querySelector('button').disabled=true;">
+                        @csrf
+                        <input type="hidden" name="seduvi_cuenta" value="{{ $c['cuenta'] }}">
+                        <div style="flex:1; font-size:.75rem; line-height:1.35;">
+                            <strong>{{ $c['direccion'] }}</strong> · a {{ $c['distancia'] }} m<br>
+                            <span style="color:var(--text-muted);">{{ $c['terreno'] ? number_format($c['terreno'], 0).' m²' : '—' }} · {{ $c['uso'] }} · cuenta {{ $c['cuenta'] }}</span>
+                        </div>
+                        <button type="submit" class="btn btn-outline" style="font-size:.7rem; padding:.2rem .5rem;">Usar este</button>
+                    </form>
+                    @endforeach
+                    <div style="font-size:.7rem; color:var(--text-muted); margin-top:.3rem;">La distancia es al centro de cada lote. Confírmalo con el dueño (boleta predial o escritura).</div>
+                </div>
+                @endif
+
                 <details style="margin-top:.6rem;" {{ $fS ? '' : 'open' }}>
                     <summary style="cursor:pointer; font-weight:600; font-size:.78rem;">{{ $fS ? 'Volver a consultar' : 'Traer ficha de SEDUVI' }}</summary>
                     <form method="POST" action="{{ route('properties.seduvi', $property) }}" style="margin-top:.5rem;" onsubmit="this.querySelector('button').textContent='Consultando SEDUVI… (~20 s)'; this.querySelector('button').disabled=true;">
@@ -982,6 +1000,13 @@
                         <input type="text" name="seduvi_cuenta" class="form-input" style="margin-top:.4rem;" placeholder="o cuenta catastral (boleta predial), ej. 040-272-25" value="{{ $sdS['consulta']['cuenta'] ?? '' }}">
                         <p class="form-hint" style="margin:.3rem 0;">Si el número lleva letra (ej. 1450 A) o no aparece, usa la <strong>cuenta catastral</strong> de la boleta predial: es la clave exacta del predio.</p>
                         <button type="submit" class="btn btn-outline" style="font-size:.75rem; width:100%;">Traer datos y guardar la ficha en PDF</button>
+                    </form>
+                    <form method="POST" action="{{ route('properties.seduvi', $property) }}" style="margin-top:.6rem; border-top:1px dashed var(--border); padding-top:.5rem;">
+                        @csrf
+                        <input type="hidden" name="modo" value="ubicacion">
+                        <label class="form-label" style="font-size:.75rem;">¿No aparece y no tienes la boleta? Búscalo por ubicación</label>
+                        <input type="url" name="maps_url" class="form-input" style="font-size:.75rem;" placeholder="{{ $property->latitude ? 'Se usa la ubicación guardada (o pega otra liga)' : 'Liga de Google Maps del inmueble' }}">
+                        <button type="submit" class="btn btn-outline" style="font-size:.75rem; width:100%; margin-top:.3rem;">Ver predios de SEDUVI en ese punto</button>
                     </form>
                     <form method="POST" action="{{ route('properties.seduvi.upload', $property) }}" enctype="multipart/form-data" style="margin-top:.6rem; border-top:1px dashed var(--border); padding-top:.5rem;">
                         @csrf
