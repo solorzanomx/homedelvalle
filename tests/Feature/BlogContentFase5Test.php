@@ -81,4 +81,30 @@ class BlogContentFase5Test extends TestCase
             }
         }
     }
+
+    /** Ronda CTR 2026-11-28: sección de juicio intestamentario + FAQ + metas; idempotente y con down() limpio. */
+    public function test_ronda_ctr_noviembre_inserta_seccion_una_vez_y_revierte(): void
+    {
+        $ancla = '<h2>Tres decisiones que abaratan (o encarecen) todo</h2>';
+        $post = $this->makePost([
+            'slug' => 'cuanto-cuesta-sucesion-cdmx-2026',
+            'body' => '<p>intro</p>' . $ancla . '<p>resto</p>',
+            'faq_schema' => [['q' => 'Previa', 'a' => 'x']],
+        ]);
+        $m = require database_path('migrations/2026_11_28_110000_blog_ctr_y_juicio_intestamentario.php');
+
+        $m->up();
+        $m->up();   // re-correr no duplica
+        $p = $post->fresh();
+        $this->assertSame(1, substr_count($p->body, 'id="costo-juicio-intestamentario"'));
+        $this->assertTrue(strpos($p->body, 'costo-juicio-intestamentario') < strpos($p->body, $ancla));
+        $this->assertStringContainsString('$495,000', $p->body);
+        $this->assertCount(2, $p->faq_schema);
+        $this->assertStringContainsString('juicio intestamentario', $p->meta_description);
+
+        $m->down();
+        $p = $post->fresh();
+        $this->assertSame('<p>intro</p>' . $ancla . '<p>resto</p>', $p->body);
+        $this->assertCount(1, $p->faq_schema);
+    }
 }

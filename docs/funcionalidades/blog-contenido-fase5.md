@@ -92,3 +92,17 @@ byte antes de escribir las migraciones.
 1. Los mismos 8 parámetros de la calculadora (Fase 4) — al confirmarlos, el aviso "⚠ no confirmado"
    desaparece también del bloque "respuesta corta" de estos 2 posts, sin tocar código.
 2. Fase 6 (fusiones) todavía no toca estos posts.
+
+## Ronda de CTR 2026-11-28 (migración `2026_11_28_110000_blog_ctr_y_juicio_intestamentario`)
+GSC 3 meses: 78.5k impresiones / 1,910 clics. La ronda del 30-sep reescribió metas SIN ver las consultas
+de cada página y el CTR no se movió; esta vez cada title/meta responde la consulta real de esa página
+(filtro de página en GSC): hermano-no-quiere-vender ("¿se puede vender sin la firma de un heredero?"),
+usufructo ("cancelación por fallecimiento", "¿se hereda?"), sin-escrituras, uso-de-suelo-h4.
+`cuanto-cuesta-sucesion-cdmx-2026` gana la sección `#costo-juicio-intestamentario` (antes del H2 "Tres
+decisiones…") + 1 pregunta en `faq_schema`.
+- **INVARIANTE:** las cifras de esa sección son las de `SuccessionCalculatorConfig` (sin testamento,
+  validadas por Alejandro con su notario). Si cambian en `/admin/succession-calculator`, actualizar la
+  sección y el ejemplo ($8 M, 3 herederos = $495k–$911k), o quedarán contradiciendo a la calculadora.
+- `precio-metro-cuadrado-…` no se tocó: sus consultas son casi todas anónimas en GSC.
+- Medir en 4 semanas (GSC, filtro por página) contra: hermano 1.1%, usufructo 0.5%, sin-escrituras 0.6%,
+  H4 1.5%, y consultas "intestamentario" de sucesión (2,939 imp, pos 4.2, 72 clics).
