@@ -8,6 +8,10 @@ Una renta pasa por estos pasos, en el menú **Rentar**:
 4. **Trámite con inquilino**: apartado, investigación, póliza, contrato y entrega. Es lo que el inquilino ve en su Portal.
 5. **Rentadas**: con el contrato firmado, pagos, renovaciones y salidas.
 
+## Captar en renta desde la ficha del propietario
+
+En la ficha de un cliente propietario, el botón **Captar en renta** abre la captación de renta con sus datos ya cargados (renta residencial; puedes cambiarla a comercial). Al terminar aparece en **Rentar → Captar**.
+
 ## Cómo iniciar el trato
 
 Desde cualquiera de estos dos lugares:

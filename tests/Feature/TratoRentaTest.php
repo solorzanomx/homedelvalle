@@ -23,6 +23,11 @@ class TratoRentaTest extends TestCase
         $lead = file_get_contents(app_path('Http/Controllers/Admin/FormSubmissionController.php'));
         $this->assertStringContainsString("boolean('iniciar_trato')", $lead);
 
+        // Ficha del cliente: "Captar en renta" (no "Nueva renta", que creaba un trato sin inquilino)
+        $ficha = file_get_contents(resource_path('views/clients/show.blade.php'));
+        $this->assertStringContainsString("'tipo' => 'renta'", $ficha);
+        $this->assertStringNotContainsString("route('rentals.create', ['owner'", $ficha);
+
         $this->assertSame('investigacion', \App\Services\TratoRentaService::ETAPA_CON_INQUILINO);
         $this->assertContains('investigacion', \App\Models\Operation::RENTA_STAGES);
         $this->assertArrayHasKey('investigacion', \App\Models\RentalProcess::STAGES);

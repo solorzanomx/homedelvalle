@@ -233,7 +233,9 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             <a href="{{ route('clients.email.compose', $client) }}" class="btn btn-outline">&#9993; Email</a>
         @endif
         <a href="{{ route('clients.edit', $client) }}" class="btn btn-outline">&#9998; Editar</a>
-        <a href="{{ route('rentals.create', ['owner' => $client->id]) }}" class="btn btn-outline">&#127968; Nueva renta</a>
+        {{-- Antes "Nueva renta" creaba un trato sin inquilino en Captación; el trato nace cuando el inquilino
+             quiere apartar (docs/funcionalidades/trato-de-renta.md). Para un propietario: captar en renta. --}}
+        <a href="{{ route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'tipo' => 'renta']) }}" class="btn btn-outline" title="Captación de renta con este propietario: termina al firmar la exclusiva">&#127968; Captar en renta</a>
         <button type="button" class="btn btn-outline" onclick="document.getElementById('quick-task-form').style.display = (document.getElementById('quick-task-form').style.display === 'none' ? 'block' : 'none');">&#128203; Tarea</button>
     </div>
 

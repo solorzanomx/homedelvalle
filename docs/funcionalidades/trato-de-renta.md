@@ -28,5 +28,5 @@
 - `spawnRentalProcess` busca trato existente antes de crear.
 - El avance de la operación usa `changeStage` (deja log y dispara automatizaciones de etapa; con modo prueba no sale correo).
 
-## Pendiente
-- El botón "Nueva renta" de la ficha del cliente (propietario) sigue creando un trato sin inquilino en Captación: decidir si se quita o se cambia por "Captar en renta".
+## Ficha del cliente: "Captar en renta" (2026-11-29)
+El botón "Nueva renta" (creaba un trato sin inquilino en Captación) se cambió por **"Captar en renta"**: abre el alta de captación (`admin.captaciones.create-from-call?client_id=…&tipo=renta`) con intent `renta_residencial` (comisión 1 mes) → `OperationObserver` pone `target_type=renta` → la captación cae en Rentar → Captar.

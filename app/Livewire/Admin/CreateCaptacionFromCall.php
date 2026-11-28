@@ -29,6 +29,10 @@ class CreateCaptacionFromCall extends Component
     public ?int $client_id = null;
     #[Url]
     public ?int $form_submission_id = null;
+    // ?tipo=renta: "Captar en renta" desde la ficha del cliente (2026-11-29) → intent de renta,
+    // así OperationObserver pone target_type=renta y la captación cae en Rentar → Captar.
+    #[Url]
+    public ?string $tipo = null;
     public bool $usingExistingClient = false;
     public string $clientSearch = '';
 
@@ -98,6 +102,10 @@ class CreateCaptacionFromCall extends Component
     public function mount(): void
     {
         $this->marketing_plan = self::MARKETING_DEFAULTS['general'];
+        if ($this->tipo === 'renta') {
+            $this->intent = 'renta_residencial';
+            $this->updatedIntent($this->intent);
+        }
 
         if ($this->client_id) {
             $client = Client::find($this->client_id);
