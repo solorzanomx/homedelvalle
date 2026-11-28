@@ -227,8 +227,11 @@ class LeadResumen
     public static function ultimoContacto(FormSubmission $s, Collection $interacciones, Collection $mensajes): ?array
     {
         $c = collect()
-            ->concat($interacciones->map(fn ($i) => ['fecha' => $i->created_at,
-                'canal' => LeadSeguimiento::etiquetaResultado($i->outcome) ?? ($i->type === 'visit' ? 'Visita agendada' : ucfirst((string) $i->type))]))
+            // Una nota interna (note sin outcome) no es contactar al lead; un cierre tampoco.
+            ->concat($interacciones->reject(fn ($i) => $i->type === 'note' && in_array($i->outcome, [null, 'cerrado'], true))
+                ->map(fn ($i) => ['fecha' => $i->created_at,
+                'canal' => LeadSeguimiento::etiquetaResultado($i->outcome)
+                    ?? match ($i->type) { 'visit' => 'Visita agendada', 'call' => 'Llamada', 'whatsapp' => 'WhatsApp', 'meeting' => 'Reunión', default => 'Contacto' }]))
             ->concat($mensajes->whereNotNull('user_id')->whereNotIn('status', ['failed', 'skipped', 'queued'])
                 ->map(fn ($m) => ['fecha' => $m->created_at, 'canal' => $m->channel === 'whatsapp' ? 'WhatsApp' : 'Correo']));
         if ($s->contacted_at) {

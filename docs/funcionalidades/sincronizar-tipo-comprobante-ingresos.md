@@ -12,7 +12,7 @@ sincronizaban entre sí. Un inquilino podía subir y que le aprobaran sus 3 comp
 documentos" quedaba en ✓ — sin haber tocado nunca el `<select>`, porque nada se lo pedía de forma obligatoria ni
 visible.
 
-**Consecuencia real (Yarlin Nava, trato #8)**: subió sus 3 estados de cuenta, se los aprobaron, pero
+**Consecuencia real (una clienta, trato #8)**: subió sus 3 estados de cuenta, se los aprobaron, pero
 `income_proof_type` seguía `NULL`. Ese único campo cuenta tanto en `ExpedienteFields::INCOME_TENANT` (el % de la
 sección "Ingresos" del wizard) como en `Client::legal_completeness` (el % que lee `TenantRoadmap::informacion()`
 para decidir si el paso "Tus datos" está completo). Con ese campo vacío, "Tus datos" se quedaba atorado en 96% —

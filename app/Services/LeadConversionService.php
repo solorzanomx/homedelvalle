@@ -78,7 +78,11 @@ class LeadConversionService
             'phone'            => $lead->phone,
             'whatsapp'         => $lead->phone,
             'client_type'      => Client::deriveClientType($lead->interest_types ?? []) ?? $lead->client_type,
-            'lead_temperature' => $lead->lead_temperature ?? 'warm',
+            // El lead usa hot/warm/cold y Clientes caliente/tibio/frio: antes se copiaba 'warm' tal cual y la
+            // ficha del cliente no mostraba temperatura (2026-11-29).
+            'lead_temperature' => \App\Support\LeadSeguimiento::temperaturaCliente($lead->lead_temperature) ?? 'tibio',
+            // El responsable del lead pasa al cliente (Fase 4 de leads)
+            'assigned_user_id' => $lead->assigned_to ?? auth()->id(),
             'budget_min'       => $lead->budget_min,
             'budget_max'       => $lead->budget_max,
             'property_type'    => $lead->property_type,

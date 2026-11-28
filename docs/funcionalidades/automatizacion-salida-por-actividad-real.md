@@ -5,7 +5,7 @@
 
 ## El bug real
 
-A **Yarlin Nava** le llegó un correo "¿Seguimos en contacto?" el 6 de octubre mientras Alejandro
+A **una clienta** le llegó un correo "¿Seguimos en contacto?" el 6 de octubre mientras Alejandro
 estaba en plena negociación activa de su renta (apartado pagado, documentos en revisión, trato
 avanzando) — justo lo opuesto de lo que el correo decía ("no hemos logrado contactarte").
 

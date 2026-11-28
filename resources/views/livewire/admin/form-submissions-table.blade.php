@@ -57,6 +57,12 @@
             <option value="">Cualquier origen</option>
             @foreach(\App\Support\LeadResumen::ORIGENES as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
         </select>
+        <select wire:model.live="responsable" class="form-select" style="width:auto">
+            <option value="">Cualquier responsable</option>
+            <option value="mios">Mis leads</option>
+            <option value="ninguno">Sin asignar</option>
+            @foreach($equipo as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach
+        </select>
         <select wire:model.live="type" class="form-select" style="width:auto">
             <option value="">Todos los tipos</option>
             <option value="vendedor">Vendedor / valuación</option>
@@ -78,7 +84,7 @@
             <option value="won">Ganado</option>
             <option value="lost">Perdido</option>
         </select>
-        @if($search || $type || $status || $origen || $bandeja)
+        @if($search || $type || $status || $origen || $bandeja || $responsable)
         <button wire:click="limpiar" class="btn btn-outline">Limpiar</button>
         @endif
 
@@ -184,6 +190,7 @@
                                 <span class="badge {{ $statusColors[$sub->status] ?? '' }}">{{ $statusLabels[$sub->status] ?? $sub->status }}</span>
                                 @if($sub->status === 'lost' && $sub->lost_reason)<div class="lb-sub">{{ \App\Support\LeadSeguimiento::MOTIVOS_PERDIDO[$sub->lost_reason] ?? \App\Support\LeadSeguimiento::etiquetaResultado($sub->lost_reason) ?? '' }}</div>@endif
                             @endif
+                            <div class="lb-sub" title="Responsable">{{ $sub->assignedUser?->name ?? 'Sin asignar' }}</div>
                         </td>
                         <td>
                             <div style="display:flex;gap:0.4rem;align-items:center">
@@ -220,7 +227,7 @@
                     No hay seguimientos para hoy. 👌
                 @elseif($bandeja === 'por_contactar')
                     Todos los leads nuevos ya tienen al menos un intento.
-                @elseif($search || $type || $status || $origen || $bandeja)
+                @elseif($search || $type || $status || $origen || $bandeja || $responsable)
                     No hay leads con esos filtros.
                 @else
                     Aún no hay envíos. Los leads aparecerán aquí automáticamente.

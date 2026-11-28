@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * Caso real que lo motivó (2026-10-01, Yarlin): un contacto llegó por DOS formularios distintos
+ * Caso real que lo motivó (2026-10-01, Ficticio): un contacto llegó por DOS formularios distintos
  * para el mismo depa (alta manual + el correo real de Inmuebles24). Se convirtió uno; el otro —
  * y la visita YA CONFIRMADA con feedback real que colgaba de él — quedaron huérfanos, invisibles
  * en la ficha del cliente nuevo, y nadie sabía qué inmueble le interesaba sin ir a buscarlo a mano.
@@ -35,6 +35,7 @@ class LeadConversionServiceTest extends TestCase
             $t->string('whatsapp')->nullable();
             $t->string('client_type')->nullable();
             $t->string('lead_temperature')->nullable();
+            $t->unsignedBigInteger('assigned_user_id')->nullable();
             $t->decimal('budget_min', 12, 2)->nullable();
             $t->decimal('budget_max', 12, 2)->nullable();
             $t->string('property_type')->nullable();
@@ -104,8 +105,8 @@ class LeadConversionServiceTest extends TestCase
         // withoutEvents: crear un FormSubmission normalmente dispara FormSubmitted (acuses por
         // correo) — aquí solo nos interesa la conversión, no esa cadena completa de listeners.
         $oldLead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
-            'form_type' => 'inmuebles24', 'full_name' => 'Yarlin Nava Garcia',
-            'email' => 'yarlin@test.local', 'phone' => '5567037095',
+            'form_type' => 'inmuebles24', 'full_name' => 'Lead Ficticio Garcia',
+            'email' => 'ficticio@test.local', 'phone' => '5500000001',
             'payload' => ['alta_manual' => true],
         ]));
         $visit = Interaction::create([
@@ -114,8 +115,8 @@ class LeadConversionServiceTest extends TestCase
         ]);
 
         $realLead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
-            'form_type' => 'inmuebles24', 'full_name' => 'Yarlin Nava',
-            'email' => 'yarlin@test.local', 'phone' => '5567037095',
+            'form_type' => 'inmuebles24', 'full_name' => 'Lead Ficticio',
+            'email' => 'ficticio@test.local', 'phone' => '5500000001',
             'interest_types' => ['renta_inquilino'],
             'payload' => ['propiedad_local_id' => 29, 'propiedad_local' => 'Depa de prueba'],
         ]));

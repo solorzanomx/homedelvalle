@@ -2,91 +2,124 @@
 @section('title', 'Nuevo Lead')
 
 @section('content')
+@php
+    // Alta manual (Fase 4, docs/funcionalidades/leads-seguimiento.md): qué quiere y cómo llegó por separado,
+    // correo opcional (teléfono o correo), responsable, y la nota inicial va al Historial.
+    $C = \App\Http\Controllers\Admin\FormSubmissionController::class;
+    $canalOld = old('como_llego', 'llamada');
+@endphp
 <div class="page-header">
     <div>
         <h1 style="font-size:1.4rem;font-weight:700;margin:0">Nuevo Lead</h1>
         <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">
-            Alta manual — para leads que llegan por un canal sin integración automática (correo, llamada, etc.)
+            Para leads que llegan por llamada, WhatsApp, un portal sin integración, un referido o la calle.
         </p>
     </div>
     <a href="{{ route('admin.form-submissions.index') }}" class="btn btn-outline">← Volver</a>
 </div>
 
-<form method="POST" action="{{ route('admin.form-submissions.store') }}">
+@if($errors->any())
+<div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:1rem;max-width:860px">
+    @foreach($errors->all() as $e)<p style="color:var(--danger);font-size:0.82rem;margin:0.15rem 0">{{ $e }}</p>@endforeach
+</div>
+@endif
+
+<form method="POST" action="{{ route('admin.form-submissions.store') }}" style="max-width:860px">
     @csrf
 
     <div class="card">
-        <div class="card-header"><h3>Lo esencial</h3></div>
+        <div class="card-header"><h3>Quién es y qué quiere</h3></div>
         <div class="card-body">
             <div class="form-grid">
                 <div class="form-group">
-                    <label class="form-label">Origen del lead <span class="required">*</span></label>
-                    <select name="form_type" class="form-select" required>
-                        <option value="inmuebles24" selected>Inmuebles24 (correo, sin API)</option>
-                        <option value="easybroker">EasyBroker</option>
-                        <option value="vendedor">Vendedor / Valuación</option>
-                        <option value="vendedor_predio">Predio → Desarrolladora</option>
-                        <option value="comprador">Comprador / Búsqueda</option>
-                        <option value="b2b">Desarrollador / Inversionista</option>
-                        <option value="contacto">Contacto general</option>
-                    </select>
-                    @error('form_type') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Etiqueta (opcional)</label>
-                    <input type="text" name="lead_tag" class="form-input" value="{{ old('lead_tag') }}" placeholder="Ej. LEAD_INMUEBLES24, LEAD_BROKER">
-                    <p class="form-hint">Déjalo vacío si no aplica. Usa LEAD_BROKER si sospechas que es una agencia — así queda visible antes de convertir.</p>
-                </div>
-                <div class="form-group">
                     <label class="form-label">Nombre <span class="required">*</span></label>
                     <input type="text" name="full_name" class="form-input" value="{{ old('full_name') }}" required>
-                    @error('full_name') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Email <span class="required">*</span></label>
-                    <input type="email" name="email" class="form-input" value="{{ old('email') }}" required>
-                    @error('email') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Teléfono</label>
-                    <input type="text" name="phone" class="form-input" value="{{ old('phone') }}" placeholder="10 dígitos">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Tipo de interés</label>
-                    <select name="client_type" class="form-select">
-                        <option value="">Sin definir</option>
-                        <option value="buyer">Comprador</option>
-                        <option value="renter">Inquilino</option>
-                        <option value="owner">Propietario</option>
-                        <option value="investor">Inversionista</option>
+                    <label class="form-label">Qué quiere <span class="required">*</span></label>
+                    <select name="form_type" class="form-select" required>
+                        @foreach($C::ALTA_QUIERE as $v => [$l])
+                        <option value="{{ $v }}" {{ old('form_type', 'comprador') === $v ? 'selected' : '' }}>{{ $l }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Temperatura</label>
-                    <select name="lead_temperature" class="form-select">
-                        <option value="hot" selected>Caliente</option>
-                        <option value="warm">Tibio</option>
-                        <option value="cold">Frío</option>
+                    <label class="form-label">Teléfono / WhatsApp</label>
+                    <input type="tel" name="phone" class="form-input" value="{{ old('phone') }}" placeholder="10 dígitos">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Correo <span class="form-hint" style="display:inline">(opcional)</span></label>
+                    <input type="email" name="email" class="form-input" value="{{ old('email') }}">
+                    <p class="form-hint">Basta con el teléfono o el correo.</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Colonia o zona</label>
+                    <input type="text" name="colonia" class="form-input" value="{{ old('colonia') }}" placeholder="Ej. Narvarte Poniente">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cómo llegó <span class="required">*</span></label>
+                    <select name="como_llego" class="form-select" required onchange="document.getElementById('bloqueAviso').style.display = ['inmuebles24','easybroker'].includes(this.value) ? 'block' : 'none'">
+                        @foreach($C::ALTA_CANAL as $v => $l)
+                        <option value="{{ $v }}" {{ $canalOld === $v ? 'selected' : '' }}>{{ $l }}</option>
+                        @endforeach
                     </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Presupuesto mínimo</label>
-                    <input type="number" name="budget_min" class="form-input" value="{{ old('budget_min') }}" step="1">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Presupuesto máximo</label>
-                    <input type="number" name="budget_max" class="form-input" value="{{ old('budget_max') }}" step="1">
                 </div>
                 <div class="form-group full-width">
-                    <label class="form-label">Tipo de propiedad</label>
-                    <input type="text" name="property_type" class="form-input" value="{{ old('property_type') }}" placeholder="Ej. Departamento en Venta">
+                    <label class="form-label">Lo que dijo / pidió</label>
+                    <textarea name="mensaje" class="form-textarea" rows="2" placeholder="Ej. Busca 2 recámaras con estacionamiento, se muda en enero">{{ old('mensaje') }}</textarea>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card" style="margin-top:1.5rem;">
-        <div class="card-header"><h3>Aviso que consultó <span style="font-weight:400;font-size:0.8rem;color:var(--text-muted)">(opcional — portales sin API, ej. Inmuebles24)</span></h3></div>
+    <div class="card" style="margin-top:1.25rem;">
+        <div class="card-header"><h3>Seguimiento</h3></div>
+        <div class="card-body">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Responsable</label>
+                    <select name="assigned_to" class="form-select">
+                        <option value="">Sin asignar</option>
+                        @foreach(\App\Models\User::asignables()->orderBy('name')->get(['id', 'name']) as $u)
+                        <option value="{{ $u->id }}" {{ (int) old('assigned_to', auth()->id()) === $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Temperatura</label>
+                    <select name="lead_temperature" class="form-select">
+                        @foreach(\App\Support\LeadSeguimiento::TEMPERATURAS as $v => $l)
+                        <option value="{{ $v }}" {{ old('lead_temperature', 'warm') === $v ? 'selected' : '' }}>{{ $l }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Presupuesto mínimo</label>
+                    <input type="number" name="budget_min" class="form-input" value="{{ old('budget_min') }}" step="1" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Presupuesto máximo</label>
+                    <input type="number" name="budget_max" class="form-input" value="{{ old('budget_max') }}" step="1" min="0">
+                </div>
+                <div class="form-group full-width">
+                    <label class="form-label">Nota inicial</label>
+                    <textarea name="notes" class="form-textarea" rows="3" placeholder="Contexto, observaciones, inconsistencias detectadas...">{{ old('notes') }}</textarea>
+                    <p class="form-hint">Queda en el Historial del lead con fecha y tu nombre.</p>
+                </div>
+                <div class="form-group full-width">
+                    <label style="display:flex;align-items:center;gap:.5rem;font-size:.86rem;cursor:pointer">
+                        <input type="checkbox" name="es_broker" value="1" {{ old('es_broker') ? 'checked' : '' }}>
+                        Parece asesor o inmobiliaria (no un cliente final)
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Solo si llegó por un portal sin API --}}
+    <div id="bloqueAviso" style="display:{{ in_array($canalOld, ['inmuebles24', 'easybroker'], true) ? 'block' : 'none' }}">
+    <div class="card" style="margin-top:1.25rem;">
+        <div class="card-header"><h3>Aviso que consultó</h3></div>
         <div class="card-body">
             <div class="form-grid">
                 <div class="form-group full-width">
@@ -94,12 +127,12 @@
                     <input type="text" name="titulo_aviso" class="form-input" value="{{ old('titulo_aviso') }}">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Tipo de operación</label>
+                    <label class="form-label">Operación</label>
                     <input type="text" name="tipo_operacion" class="form-input" value="{{ old('tipo_operacion') }}" placeholder="Venta / Renta">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Tipo de propiedad del aviso</label>
-                    <input type="text" name="tipo_propiedad" class="form-input" value="{{ old('tipo_propiedad') }}" placeholder="Departamento / Casa...">
+                    <label class="form-label">Tipo de inmueble del aviso</label>
+                    <input type="text" name="tipo_propiedad" class="form-input" value="{{ old('tipo_propiedad') }}" placeholder="Departamento / Casa">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Precio del aviso</label>
@@ -117,45 +150,30 @@
                     <label class="form-label">Código de anunciante</label>
                     <input type="text" name="codigo_anunciante" class="form-input" value="{{ old('codigo_anunciante') }}">
                 </div>
-                <div class="form-group full-width">
+                <div class="form-group">
                     <label class="form-label">REF del correo</label>
                     <input type="text" name="ref" class="form-input" value="{{ old('ref') }}">
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card" style="margin-top:1.5rem;">
-        <div class="card-header"><h3>Lo que busca <span style="font-weight:400;font-size:0.8rem;color:var(--text-muted)">(opcional)</span></h3></div>
-        <div class="card-body">
-            <div class="form-grid">
-                <div class="form-group full-width">
+                <div class="form-group">
                     <label class="form-label">Tipo que busca</label>
                     <input type="text" name="busca_tipo" class="form-input" value="{{ old('busca_tipo') }}" placeholder="Ej. Departamento en Venta">
                 </div>
-                <div class="form-group full-width">
-                    <label class="form-label">Presupuesto que busca (texto libre)</label>
+                <div class="form-group">
+                    <label class="form-label">Presupuesto que busca (texto)</label>
                     <input type="text" name="busca_presupuesto" class="form-input" value="{{ old('busca_presupuesto') }}" placeholder="MXN 4.89M - MXN 5.19M">
                 </div>
-                <div class="form-group full-width">
+                <div class="form-group">
                     <label class="form-label">Zonas de interés</label>
-                    <input type="text" name="busca_zonas" class="form-input" value="{{ old('busca_zonas') }}" placeholder="Separadas por coma: Narvarte Poniente, Del Valle Centro">
+                    <input type="text" name="busca_zonas" class="form-input" value="{{ old('busca_zonas') }}" placeholder="Separadas por coma">
                 </div>
             </div>
         </div>
     </div>
-
-    <div class="card" style="margin-top:1.5rem;">
-        <div class="card-header"><h3>Notas</h3></div>
-        <div class="card-body">
-            <textarea name="notes" class="form-textarea" rows="5" placeholder="Contexto, observaciones, inconsistencias detectadas...">{{ old('notes') }}</textarea>
-            @error('notes') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-        </div>
     </div>
 
-    <div class="form-actions" style="margin-top:1.5rem;">
+    <div class="form-actions" style="margin-top:1.25rem;">
         <a href="{{ route('admin.form-submissions.index') }}" class="btn btn-outline">Cancelar</a>
-        <button type="submit" class="btn btn-primary">Crear Lead</button>
+        <button type="submit" class="btn btn-primary">Crear lead</button>
     </div>
 </form>
 @endsection

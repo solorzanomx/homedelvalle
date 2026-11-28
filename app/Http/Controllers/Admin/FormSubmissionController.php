@@ -70,16 +70,20 @@ class FormSubmissionController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'form_type'        => 'required|string|max:50',
+            // Qué quiere (form_type) y cómo llegó — antes iban mezclados en "Origen del lead" (Fase 4)
+            'form_type'        => 'required|in:' . implode(',', array_keys(self::ALTA_QUIERE)),
+            'como_llego'       => 'required|in:' . implode(',', array_keys(self::ALTA_CANAL)),
             'full_name'        => 'required|string|max:255',
-            'email'            => 'required|email|max:255',
-            'phone'            => 'nullable|string|max:50',
-            'lead_tag'         => 'nullable|string|max:100',
-            'client_type'      => 'nullable|string|in:buyer,renter,owner,investor',
+            // Correo opcional: la mayoría de los leads por llamada solo dejan teléfono. Uno de los dos.
+            'email'            => 'nullable|email|max:255|required_without:phone',
+            'phone'            => 'nullable|string|max:50|required_without:email',
+            'es_broker'        => 'nullable|boolean',
+            'assigned_to'      => 'nullable|exists:users,id',
             'lead_temperature' => 'nullable|string|in:hot,warm,cold',
             'budget_min'       => 'nullable|numeric|min:0',
             'budget_max'       => 'nullable|numeric|min:0',
-            'property_type'    => 'nullable|string|max:255',
+            'colonia'          => 'nullable|string|max:120',
+            'mensaje'          => 'nullable|string|max:2000',
             'notes'            => 'nullable|string|max:2000',
             // Datos del aviso consultado (portales sin API, ej. Inmuebles24)
             'ref'               => 'nullable|string|max:100',
@@ -94,9 +98,22 @@ class FormSubmissionController extends Controller
             'busca_tipo'        => 'nullable|string|max:255',
             'busca_presupuesto' => 'nullable|string|max:100',
             'busca_zonas'       => 'nullable|string|max:500',
+        ], [
+            'email.required_without' => 'Pon al menos el teléfono o el correo.',
+            'phone.required_without' => 'Pon al menos el teléfono o el correo.',
         ]);
 
+        $quiere = $validated['form_type'];
+        $canal = $validated['como_llego'];
+        // Si llegó por un portal, el form_type es el portal (la ficha muestra "Aviso que consultó")
+        $formType = in_array($canal, ['inmuebles24', 'easybroker'], true) ? $canal : $quiere;
+        [$interests, $clientType] = self::ALTA_QUIERE[$quiere][1];
+
         $payload = array_filter([
+            'origen'            => in_array($canal, ['inmuebles24', 'easybroker'], true) ? null : self::ALTA_CANAL[$canal],
+            'colonia'           => $validated['colonia'] ?? null,
+            'mensaje'           => $validated['mensaje'] ?? null,
+            'quiere'            => $formType !== $quiere ? self::ALTA_QUIERE[$quiere][0] : null,
             'ref'               => $validated['ref'] ?? null,
             'codigo_aviso'      => $validated['codigo_aviso'] ?? null,
             'codigo_anunciante' => $validated['codigo_anunciante'] ?? null,
@@ -117,25 +134,52 @@ class FormSubmissionController extends Controller
         // capturarlo, no tiene sentido disparar el acuse automatico por
         // correo (mismo criterio ya usado para EasyBroker/Inmuebles24).
         $submission = FormSubmission::withoutEvents(fn () => FormSubmission::create([
-            'form_type'        => $validated['form_type'],
-            'source_page'      => $validated['form_type'] . ':manual',
+            'form_type'        => $formType,
+            'source_page'      => $formType . ':manual',
             'full_name'        => $validated['full_name'],
-            'email'            => $validated['email'],
-            'phone'            => $validated['phone'] ?: 'sin teléfono',
-            'lead_tag'         => $validated['lead_tag'] ?: null,
-            'client_type'      => $validated['client_type'] ?? null,
+            'email'            => $validated['email'] ?? null,
+            'phone'            => ($validated['phone'] ?? null) ?: 'sin teléfono',
+            'lead_tag'         => $request->boolean('es_broker') ? 'LEAD_BROKER' : null,
+            'client_type'      => $clientType,
+            'interest_types'   => $interests ?: null,
             'lead_temperature' => $validated['lead_temperature'] ?? 'warm',
             'budget_min'       => $validated['budget_min'] ?? null,
             'budget_max'       => $validated['budget_max'] ?? null,
-            'property_type'    => $validated['property_type'] ?? null,
             'status'           => 'new',
-            'notes'            => $validated['notes'] ?? null,
+            'assigned_to'      => $validated['assigned_to'] ?? $request->user()?->id,
             'payload'          => $payload,
         ]));
+
+        if (! empty($validated['notes'])) {
+            \App\Support\LeadSeguimiento::nota($submission, $validated['notes'], $request->user());
+        }
 
         return redirect()->route('admin.form-submissions.show', $submission)
             ->with('success', 'Lead creado manualmente.');
     }
+
+    /** Alta manual: qué quiere → [etiqueta, [interest_types, client_type]] */
+    public const ALTA_QUIERE = [
+        'vendedor'          => ['Vender su inmueble', [['venta'], 'owner']],
+        'vendedor_predio'   => ['Vender su predio (constructora)', [['venta'], 'owner']],
+        'propietario_renta' => ['Rentar su inmueble', [['renta_propietario'], 'owner']],
+        'comprador'         => ['Comprar', [['compra'], 'buyer']],
+        'arrendatario'      => ['Busca rentar', [['renta_inquilino'], 'renter']],
+        'b2b'               => ['Constructora / inversionista', [[], 'investor']],
+        'contacto'          => ['Otro / no está claro', [[], null]],
+    ];
+
+    /** Alta manual: cómo llegó (va a payload.origen, salvo portales, que son el form_type). */
+    public const ALTA_CANAL = [
+        'llamada'     => 'Llamada telefónica',
+        'whatsapp'    => 'WhatsApp directo',
+        'inmuebles24' => 'Inmuebles24 (correo)',
+        'easybroker'  => 'EasyBroker',
+        'referido'    => 'Referido / recomendación',
+        'redes'       => 'Redes sociales',
+        'letrero'     => 'Letrero / calle',
+        'otro'        => 'Otro',
+    ];
 
     public function show(FormSubmission $formSubmission)
     {
@@ -218,6 +262,34 @@ class FormSubmissionController extends Controller
         }
 
         return back()->with('success', $msg);
+    }
+
+    /** Responsable y temperatura del lead (Fase 4). El responsable pasa al cliente al convertir. */
+    public function asignar(Request $request, FormSubmission $formSubmission)
+    {
+        $data = $request->validate([
+            'assigned_to' => 'nullable|exists:users,id',
+            'lead_temperature' => 'nullable|in:hot,warm,cold',
+        ]);
+        $cambios = [];
+        if ($request->has('assigned_to')) {
+            $cambios['assigned_to'] = $data['assigned_to'] ?? null;   // vacío = sin asignar
+        }
+        if ($request->filled('lead_temperature')) {
+            $cambios['lead_temperature'] = $data['lead_temperature'];
+        }
+        $formSubmission->update($cambios);
+
+        return back()->with('success', 'Lead actualizado');
+    }
+
+    /** Nota con fecha y autor: va al Historial y al texto que lee la IA (LeadSeguimiento::nota). */
+    public function nota(Request $request, FormSubmission $formSubmission)
+    {
+        $data = $request->validate(['nota' => 'required|string|max:2000']);
+        \App\Support\LeadSeguimiento::nota($formSubmission, $data['nota'], $request->user());
+
+        return back()->with('success', 'Nota agregada');
     }
 
     /** Cambiar a mano la fecha del próximo seguimiento (o quitarla). */

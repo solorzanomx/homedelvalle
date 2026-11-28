@@ -352,7 +352,7 @@ class AutomationEngine
         // Salida automática por actividad real (2026-10-06): antes de ejecutar CUALQUIER paso, si
         // la automatización lo pide (exit_on_engagement) y el cliente ya muestra actividad real
         // (trato activo o una interacción reciente), se cancela la inscripción en vez de seguir la
-        // cadena ciega por tiempo. Caso real: a Yarlin Nava le llegó "¿Seguimos en contacto?" en
+        // cadena ciega por tiempo. Caso real: a una clienta le llegó "¿Seguimos en contacto?" en
         // plena negociación activa de su renta — la automatización nunca revisaba esto.
         if ($enrollment->automation->exit_on_engagement && $this->hasRealEngagement($enrollment->client)) {
             AutomationStepLog::create([

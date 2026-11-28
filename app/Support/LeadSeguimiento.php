@@ -126,6 +126,39 @@ class LeadSeguimiento
             : ["{$n} intentos sin respuesta y no dejó correo. Si al día 14 no contestó, ciérralo como \"No responde\".", 'cerrar'];
     }
 
+    /** Temperatura: el lead usa hot/warm/cold y el cliente caliente/tibio/frío. Una sola tabla. */
+    public const TEMPERATURAS = ['hot' => 'Caliente', 'warm' => 'Tibio', 'cold' => 'Frío'];
+    public const TEMPERATURA_A_CLIENTE = ['hot' => 'caliente', 'warm' => 'tibio', 'cold' => 'frio'];
+
+    public static function temperaturaCliente(?string $t): ?string
+    {
+        if (in_array($t, ['caliente', 'tibio', 'frio'], true)) {
+            return $t;
+        }
+
+        return self::TEMPERATURA_A_CLIENTE[$t] ?? null;
+    }
+
+    /**
+     * Nota con fecha: queda en el Historial (Interaction tipo note, sin outcome) y se agrega al texto
+     * `notes`, que es lo que lee la IA al sugerir la respuesta (AILeadClassifierService).
+     */
+    public static function nota(FormSubmission $lead, string $texto, ?User $user = null): Interaction
+    {
+        $texto = trim($texto);
+        $i = Interaction::create([
+            'form_submission_id' => $lead->id,
+            'client_id' => $lead->client_id,
+            'user_id' => $user?->id ?? auth()->id(),
+            'type' => 'note',
+            'description' => $texto,
+        ]);
+        $linea = now()->format('d/m') . ': ' . $texto;
+        $lead->update(['notes' => trim(trim((string) $lead->notes) . "\n" . $linea)]);
+
+        return $i;
+    }
+
     public static function etiquetaResultado(?string $outcome): ?string
     {
         if ($outcome === 'cerrado') {

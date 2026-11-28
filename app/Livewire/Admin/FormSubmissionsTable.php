@@ -29,6 +29,8 @@ class FormSubmissionsTable extends Component
     // Bandeja de trabajo y origen (Fase 3, docs/funcionalidades/leads-seguimiento.md)
     public string $bandeja  = '';
     public string $origen   = '';
+    // Responsable: '' todos · 'mios' · 'ninguno' · id de usuario (Fase 4)
+    public string $responsable = '';
     public array  $selected = [];
     public bool   $selectAll = false;
 
@@ -38,6 +40,7 @@ class FormSubmissionsTable extends Component
         'status' => ['except' => ''],
         'bandeja' => ['except' => ''],
         'origen' => ['except' => ''],
+        'responsable' => ['except' => ''],
     ];
 
     public function updatingSearch(): void  { $this->resetPage(); }
@@ -45,10 +48,21 @@ class FormSubmissionsTable extends Component
     public function updatingStatus(): void  { $this->resetPage(); }
     public function updatingBandeja(): void { $this->resetPage(); $this->selected = []; $this->selectAll = false; }
     public function updatingOrigen(): void  { $this->resetPage(); }
+    public function updatingResponsable(): void { $this->resetPage(); }
+
+    private function filtrarResponsable($q)
+    {
+        return match (true) {
+            $this->responsable === 'mios' => $q->where('assigned_to', auth()->id()),
+            $this->responsable === 'ninguno' => $q->whereNull('assigned_to'),
+            ctype_digit($this->responsable) => $q->where('assigned_to', (int) $this->responsable),
+            default => $q,
+        };
+    }
 
     public function limpiar(): void
     {
-        $this->reset(['search', 'type', 'status', 'bandeja', 'origen']);
+        $this->reset(['search', 'type', 'status', 'bandeja', 'origen', 'responsable']);
         $this->resetPage();
     }
 
@@ -131,7 +145,8 @@ class FormSubmissionsTable extends Component
     private function getQuery()
     {
         return FormSubmission::query()
-            ->with('landingPost:id,title,slug')
+            ->with(['landingPost:id,title,slug', 'assignedUser:id,name'])
+            ->when($this->responsable, fn($q) => $this->filtrarResponsable($q))
             ->when($this->search, fn($q) => $q->where(fn($q2) =>
                 $q2->where('full_name', 'like', "%{$this->search}%")
                    ->orWhere('email',    'like', "%{$this->search}%")
@@ -165,7 +180,8 @@ class FormSubmissionsTable extends Component
                 $q2->where('full_name', 'like', "%{$this->search}%")->orWhere('email', 'like', "%{$this->search}%")->orWhere('phone', 'like', "%{$this->search}%")))
             ->when($this->type === 'brokers', fn($q) => $q->where('lead_tag', 'LEAD_BROKER'))
             ->when($this->type && $this->type !== 'brokers', fn($q) => $q->where('form_type', $this->type))
-            ->when($this->origen, fn($q) => \App\Support\LeadResumen::aplicarOrigen($q, $this->origen));
+            ->when($this->origen, fn($q) => \App\Support\LeadResumen::aplicarOrigen($q, $this->origen))
+            ->when($this->responsable, fn($q) => $this->filtrarResponsable($q));
         $counts = ['' => $base()->count()];
         foreach (array_keys(\App\Support\LeadResumen::BANDEJAS) as $b) {
             $counts[$b] = \App\Support\LeadResumen::aplicarBandeja($base(), $b)->count();
@@ -190,6 +206,7 @@ class FormSubmissionsTable extends Component
             'counts'      => $counts,
             'filas'       => $filas,
             'dups'        => $dups,
+            'equipo'      => \App\Models\User::asignables()->select('id', 'name')->orderBy('name')->get(),
         ]);
     }
 }

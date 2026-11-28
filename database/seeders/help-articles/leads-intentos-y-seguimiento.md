@@ -48,6 +48,22 @@ Al tercer intento sin respuesta el CRM te lo marca. Si al día 14 sigue sin cont
 - **Lo que pidió** muestra el formulario en español (colonia, tipo, cuándo, mensaje…). Lo técnico (IP, UTM, datos internos) está en **Detalles técnicos**.
 - **Historial** junta todo: cuándo llegó, cada intento con su nota, visitas y correos. Se filtra por Contacto, Visitas o Automáticos.
 
+## Responsable, temperatura y notas
+
+- En **Estado del lead** eliges el **Responsable** y la **Temperatura** (Caliente, Tibio, Frío: las mismas palabras que en Clientes). Al convertir el lead en cliente, el responsable y la temperatura pasan a la ficha del cliente.
+- En la lista filtras por **Mis leads**, **Sin asignar** o por persona; cada fila dice quién lo tiene.
+- **Notas**: escribe y pulsa **Agregar nota**. Queda en el Historial con fecha y tu nombre, y la IA la toma en cuenta al sugerir la respuesta. Una nota no cuenta como contacto: para eso están los botones de intento.
+
+## Dar de alta un lead a mano
+
+**Leads web → + Nuevo Lead** (llamadas, WhatsApp directo, portales sin integración, referidos, letreros):
+- **Qué quiere** y **Cómo llegó**, por separado.
+- **Basta con el teléfono o el correo**: ya no se exige correo.
+- Colonia, lo que dijo, responsable (tú por default) y temperatura.
+- Si parece asesor o inmobiliaria, marca la casilla.
+- Si llegó por Inmuebles24 o EasyBroker, aparecen los datos del aviso.
+- La nota inicial queda en el Historial.
+
 ## Cerrar un lead
 
 En **Estado del lead**, al elegir **Perdido** te pide el motivo: no responde, no le interesa, número equivocado, ya lo resolvió con alguien más, fuera de zona u otro.

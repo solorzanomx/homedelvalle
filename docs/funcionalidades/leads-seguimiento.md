@@ -1,4 +1,4 @@
-# Leads: "qué quiere y qué sigue" + seguimiento de intentos (Fases 1, 2 y 3)
+# Leads: "qué quiere y qué sigue" + seguimiento de intentos (Fases 1 a 4)
 
 **Qué resuelve (2026-11-28):** los leads (sobre todo los del blog) dejan solo teléfono, no contestan el WhatsApp y se quedaban ahí. El CRM solo marcaba "contactado" la primera vez que se abría WhatsApp: no había registro de cuántas veces se intentó, ni fecha de próximo seguimiento, ni motivo al darlo por perdido. La ficha mostraba el formulario en crudo (`propiedad local id`, `ai resumen`, IP, UTM) y mensajes/visitas/notas en tarjetas sueltas.
 
@@ -23,6 +23,14 @@
 | **Eliminar** ya no está en cada fila: queda en la ficha (con confirmación que sugiere cerrar como Perdido) y en la selección múltiple | `show.blade.php`, tabla |
 | Nombres legibles de todos los tipos (`arrendatario` → Busca rentar, etc.) | `FormSubmission::getFormTypeLabel` |
 
+### Fase 4: responsable, temperatura, notas y alta manual (2026-11-29)
+| Qué | Dónde |
+|---|---|
+| **Responsable** (`assigned_to`, ya existía sin UI): se elige en la ficha (Estado del lead), filtro en la lista (Mis leads / Sin asignar / persona), nombre en cada fila, y **pasa al cliente** al convertir (`assigned_user_id`) | `FormSubmissionController::asignar`, `FormSubmissionsTable::filtrarResponsable`, `LeadConversionService` |
+| **Temperatura** editable en la ficha con las palabras de Clientes (Caliente/Tibio/Frío). **Bug previo:** al convertir se copiaba `warm` y Clientes (caliente/tibio/frio) no la mostraba → `LeadSeguimiento::temperaturaCliente` + migración que corrige los clientes ya convertidos | `LeadSeguimiento::TEMPERATURAS`, `2026_11_29_120000_normalizar_temperatura_clientes.php` |
+| **Notas con historial**: "Agregar nota" → `Interaction` tipo note (fecha y autor) en el Historial + se agrega con fecha al texto `notes` que lee la IA. El texto completo sigue editable (plegado) | `LeadSeguimiento::nota`, ruta `form-submissions.nota`, tarjeta Notas |
+| **Alta manual** rehecha: *Qué quiere* y *Cómo llegó* por separado (si llegó por portal, el form_type es el portal y se muestra el aviso), **correo opcional** (teléfono o correo), colonia y mensaje, responsable (yo por default), casilla "parece asesor" (en vez de escribir LEAD_BROKER), la nota inicial va al Historial; interest_types/client_type salen de "qué quiere" | `FormSubmissionController::store`, `ALTA_QUIERE`, `ALTA_CANAL`, `create.blade.php` |
+
 ## INVARIANTES
 - **Cadencia = procedimiento oficial del Manual** (`seguimiento-de-leads`): toques día 0 → 3 → 7, y el día 14 se decide (`PLAZOS` = +3, +4, +7). Al 3.er intento sin respuesta se sugiere correo (si dejó uno real) o cerrar "No responde"; al 4.º ya no se programa. Si cambias uno, cambia el otro (2026-11-29; antes era 1 → 3 → 7). **"Contestó" reinicia el contador** y programa +2 días.
 - **Los intentos son `Interaction` con `form_submission_id`** (no tabla aparte): `LeadConversionService` los reasigna al cliente al convertir y aparecen en su ficha como contacto. `user_id` = quien lo registró (o el usuario con sesión).
@@ -31,11 +39,12 @@
 - **"Lo que pidió" nunca muestra técnicos** (ip, user_agent, utm, `ai_*`, `eb_*`, `*_id`, `broker_verification*`): van en "Detalles técnicos". Correos `@example.com`/`sin-correo` cuentan como "no dejó".
 - **Bandejas = mismos criterios que LeadSeguimiento.** "Abierto" = no lost/won y sin cliente. Si cambias cuándo se programa un seguimiento, revisa `aplicarBandeja`.
 - **La lista no consulta por fila** (polling cada 10 s): todo lo de la fila sale en lote; `landingPost` va con `with()`.
+- **Una nota interna NO es "último contacto"** (note sin outcome / cierre se excluyen): si contara, un lead olvidado se vería "contactado hoy".
+- **Temperatura: lead hot/warm/cold ↔ cliente caliente/tibio/frio.** Todo paso de lead a cliente usa `temperaturaCliente()`.
 - Duplicados por correo exacto o **últimos 10 dígitos** del teléfono (formatos distintos +52/espacios).
 
 ## Cómo probar
 `php artisan test --filter="LeadSeguimientoTest|LeadContactAndReservationTest"`. Visual: abrir un lead, "Responder por WhatsApp" → Historial muestra el intento y "Próximo: Seguimiento · mañana"; "Llamé, no contestó" ×3 → sugerencia; "Contestó" → contador a 0.
 
 ## Pendientes (plan acordado con Alejandro)
-- **Fase 4:** "Asignado a" en el lead (campo `assigned_to` ya existe), temperatura unificada con Clientes (Tibio), notas con historial, revisar el alta manual.
 - Secuencia de correos para leads que no contestan (la sugerencia hoy solo apunta al botón de correo de la respuesta IA).

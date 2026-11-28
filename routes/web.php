@@ -488,6 +488,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::patch('/form-submissions/{formSubmission}/notes', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateNotes'])->name('form-submissions.notes');
     Route::post('/form-submissions/{formSubmission}/intento', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'registrarIntento'])->name('form-submissions.intento');
     Route::patch('/form-submissions/{formSubmission}/seguimiento', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'seguimiento'])->name('form-submissions.seguimiento');
+    Route::patch('/form-submissions/{formSubmission}/asignar', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'asignar'])->name('form-submissions.asignar');
+    Route::post('/form-submissions/{formSubmission}/nota', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'nota'])->name('form-submissions.nota');
     Route::post('/form-submissions/{formSubmission}/convert-client', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'convertToClient'])->name('form-submissions.convert-client');
     Route::post('/form-submissions/{formSubmission}/send-tenant-checklist', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'sendTenantChecklist'])->name('form-submissions.send-tenant-checklist');
     Route::post('/form-submissions/{formSubmission}/schedule-visit', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'scheduleVisit'])->name('form-submissions.schedule-visit');

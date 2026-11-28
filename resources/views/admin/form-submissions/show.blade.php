@@ -47,6 +47,7 @@
             {{ $submission->getFormTypeLabel() }} · {{ $submission->created_at->translatedFormat('d M Y · H:i') }}
             <span class="badge">{{ $estadoHdr }}@if($submission->status === 'lost' && $submission->lost_reason) · {{ \App\Support\LeadSeguimiento::MOTIVOS_PERDIDO[$submission->lost_reason] ?? \App\Support\LeadSeguimiento::etiquetaResultado($submission->lost_reason) ?? $submission->lost_reason }}@endif</span>
             @if($tempHdr)<span class="badge" style="background:{{ $tempHdr[2] }};color:{{ $tempHdr[1] }}">{{ $tempHdr[0] }}</span>@endif
+            <span style="font-size:.8rem">· {{ $submission->assignedUser?->name ? 'Responsable: ' . $submission->assignedUser->name : 'Sin responsable' }}</span>
         </p>
     </div>
     <a href="{{ route('admin.form-submissions.index') }}" class="btn btn-outline">← Volver</a>
@@ -328,15 +329,24 @@
             </div>
         </div>
 
-        {{-- Notes --}}
+        {{-- Notas con fecha y autor: van al Historial y al texto que lee la IA (LeadSeguimiento::nota) --}}
         <div class="card">
-            <div class="card-header"><h3>Notas internas</h3></div>
+            <div class="card-header"><h3>Notas</h3></div>
             <div class="card-body">
-                <form method="POST" action="{{ route('admin.form-submissions.notes', $submission) }}">
-                    @csrf @method('PATCH')
-                    <textarea name="notes" class="form-textarea" rows="4" placeholder="Escribe tus notas de seguimiento...">{{ $submission->notes }}</textarea>
-                    <button type="submit" class="btn btn-primary" style="margin-top:0.75rem">Guardar notas</button>
+                <form method="POST" action="{{ route('admin.form-submissions.nota', $submission) }}">
+                    @csrf
+                    <textarea name="nota" class="form-textarea" rows="3" required maxlength="2000" placeholder="Qué platicaron, qué pidió, qué sigue…"></textarea>
+                    <button type="submit" class="btn btn-primary" style="margin-top:0.6rem">Agregar nota</button>
+                    <span style="font-size:.74rem;color:var(--text-muted);margin-left:.5rem">Queda en el Historial con fecha y tu nombre. La IA la toma en cuenta al sugerir la respuesta.</span>
                 </form>
+                <details style="margin-top:1rem;border-top:1px solid var(--border);padding-top:.6rem">
+                    <summary style="font-size:.78rem;color:var(--text-muted);cursor:pointer">Texto completo que lee la IA (editar)</summary>
+                    <form method="POST" action="{{ route('admin.form-submissions.notes', $submission) }}" style="margin-top:.6rem">
+                        @csrf @method('PATCH')
+                        <textarea name="notes" class="form-textarea" rows="5">{{ $submission->notes }}</textarea>
+                        <button type="submit" class="btn btn-outline btn-sm" style="margin-top:0.5rem">Guardar texto</button>
+                    </form>
+                </details>
             </div>
         </div>
     </div>
@@ -595,6 +605,27 @@
         <div class="card">
             <div class="card-header"><h3>Estado del lead</h3></div>
             <div class="card-body">
+                {{-- Responsable y temperatura (Fase 4): el responsable pasa al cliente al convertir --}}
+                <form method="POST" action="{{ route('admin.form-submissions.asignar', $submission) }}" style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.75rem">
+                    @csrf @method('PATCH')
+                    <div class="form-group" style="margin:0">
+                        <label class="form-label">Responsable</label>
+                        <select name="assigned_to" class="form-select" onchange="this.form.submit()">
+                            <option value="">Sin asignar</option>
+                            @foreach($users as $u)
+                            <option value="{{ $u->id }}" {{ (int) $submission->assigned_to === $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0">
+                        <label class="form-label">Temperatura</label>
+                        <select name="lead_temperature" class="form-select" onchange="this.form.submit()">
+                            @foreach(\App\Support\LeadSeguimiento::TEMPERATURAS as $v => $l)
+                            <option value="{{ $v }}" {{ $submission->lead_temperature === $v ? 'selected' : '' }}>{{ $l }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </form>
                 <form method="POST" action="{{ route('admin.form-submissions.status', $submission) }}">
                     @csrf @method('PATCH')
                     <div class="form-group">

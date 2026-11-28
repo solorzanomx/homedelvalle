@@ -31,7 +31,7 @@ class LeadSeguimientoTest extends TestCase
             $t->decimal('budget_min', 14, 2)->nullable(); $t->decimal('budget_max', 14, 2)->nullable();
             $t->unsignedBigInteger('landing_post_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
             $t->string('utm_source')->nullable(); $t->string('utm_medium')->nullable(); $t->string('utm_campaign')->nullable();
-            $t->string('referrer')->nullable(); $t->string('ip')->nullable();
+            $t->string('referrer')->nullable(); $t->string('ip')->nullable(); $t->text('notes')->nullable(); $t->unsignedBigInteger('assigned_to')->nullable();
             $t->dateTime('contacted_at')->nullable(); $t->dateTime('seen_at')->nullable(); $t->timestamps();
         });
         Schema::create('interactions', function (Blueprint $t) {
@@ -165,5 +165,29 @@ class LeadSeguimientoTest extends TestCase
         $d = LeadResumen::duplicadosDe(FormSubmission::whereIn('id', [$nuevo->id, $sinResp->id])->get());
         $this->assertSame(1, $d[$nuevo->id]);    // mismo número con otro formato
         $this->assertSame(0, $d[$sinResp->id]);
+    }
+
+    public function test_notas_temperatura_y_contacto(): void
+    {
+        $u = new User(); $u->id = 7;
+        $l = $this->lead();
+        LeadSeguimiento::nota($l, 'Llamó en la mañana', $u);
+        LeadSeguimiento::nota($l->fresh(), 'Quiere visitar el sábado', $u);
+        $l->refresh();
+        $this->assertSame(2, substr_count($l->notes, "\n") + 1);                // las dos van al texto de la IA
+        $this->assertStringContainsString('Quiere visitar el sábado', $l->notes);
+
+        // Una nota interna no cuenta como "último contacto"
+        $int = \App\Models\Interaction::where('form_submission_id', $l->id)->get();
+        $this->assertNull(LeadResumen::ultimoContacto($l, $int, collect()));
+        LeadSeguimiento::registrar($l, 'llamada_sin_respuesta', null, $u);
+        $int = \App\Models\Interaction::where('form_submission_id', $l->id)->get();
+        $this->assertSame('Llamé, no contestó', LeadResumen::ultimoContacto($l->fresh(), $int, collect())['canal']);
+
+        // Temperatura del lead → la del cliente al convertir (antes se copiaba "warm" y Clientes no la mostraba)
+        $this->assertSame('caliente', LeadSeguimiento::temperaturaCliente('hot'));
+        $this->assertSame('tibio', LeadSeguimiento::temperaturaCliente('warm'));
+        $this->assertSame('frio', LeadSeguimiento::temperaturaCliente('frio'));
+        $this->assertNull(LeadSeguimiento::temperaturaCliente(null));
     }
 }

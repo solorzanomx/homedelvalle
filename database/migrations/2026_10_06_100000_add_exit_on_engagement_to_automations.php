@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Salida automática por actividad real (2026-10-06): una automatización de "sin respuesta" seguía
  * su cadena ciega por tiempo aunque el cliente ya tuviera actividad real (trato activo, interacción
- * reciente) — caso real: a Yarlin Nava le llegó "¿Seguimos en contacto?" en plena negociación activa
+ * reciente) — caso real: a una clienta le llegó "¿Seguimos en contacto?" en plena negociación activa
  * de su renta. Opt-in explícito por automatización (default false): solo las que de verdad son
  * "chasing a alguien que no contesta" deben cancelarse solas al detectar actividad.
  */
