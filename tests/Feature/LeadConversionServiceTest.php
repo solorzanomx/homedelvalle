@@ -27,6 +27,13 @@ class LeadConversionServiceTest extends TestCase
     {
         parent::setUp();
 
+        // Al convertir a un inquilino nace su búsqueda (LeadConversionService::asegurarBusquedaInquilino, 2026-11-29)
+        Schema::create('operations', function (Blueprint $t) {
+            $t->id(); $t->string('type'); $t->string('stage')->nullable(); $t->string('phase')->nullable(); $t->string('status')->default('active');
+            $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('user_id')->nullable();
+            $t->unsignedBigInteger('form_submission_id')->nullable(); $t->decimal('monthly_rent', 12, 2)->nullable();
+            $t->text('notes')->nullable(); $t->timestamps();
+        });
         Schema::create('clients', function (Blueprint $t) {
             $t->id();
             $t->string('name')->nullable();
@@ -141,6 +148,10 @@ class LeadConversionServiceTest extends TestCase
         $this->assertDatabaseHas('deals', [
             'client_id' => $result['client']->id, 'property_id' => 29, 'stage' => 'lead',
         ]);
+        // Quien busca rentar: al convertirlo nace su búsqueda en Rentar → Inquilinos, una sola vez
+        $this->assertSame(1, \App\Models\Operation::where('client_id', $result['client']->id)->where('type', 'inquilino')->count());
+        app(LeadConversionService::class)->convert($realLead->fresh());
+        $this->assertSame(1, \App\Models\Operation::where('client_id', $result['client']->id)->where('type', 'inquilino')->count());
     }
 
     public function test_converting_an_already_converted_lead_does_not_duplicate_or_re_run_automation(): void

@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Events\FormSubmitted;
-use App\Listeners\CreateOperationFromLead;
 use App\Listeners\HandleResendWebhook;
 use App\Listeners\NotifyAdminsNewLead;
 use App\Listeners\RecordSentMessage;
@@ -25,7 +24,10 @@ class EventServiceProvider extends ServiceProvider
             SendAcuseMail::class,
             SendLeadInternoMail::class,
             NotifyAdminsNewLead::class,
-            CreateOperationFromLead::class,
+            // CreateOperationFromLead YA NO se registra (2026-11-29, decisión de Alejandro): los leads de
+            // renta esperan a calificarse como cualquier lead. La búsqueda del inquilino se crea al
+            // convertir (LeadConversionService::asegurarBusquedaInquilino) y el propietario va al alta
+            // de captación de renta (FormSubmissionController::convertToClient).
         ],
         MessageSent::class => [
             RecordSentMessage::class,

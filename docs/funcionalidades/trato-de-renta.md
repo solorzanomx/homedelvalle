@@ -12,6 +12,11 @@
 5. Al **cerrar** la operación, `spawnRentalProcess()` reutiliza ese trato (`tratoExistente()`); solo si no hay trato crea uno en "activo" (comportamiento anterior).
 6. **Rentar → 5. Rentadas**: pagos, renovaciones y salidas.
 
+## Los leads de renta esperan a calificarse (2026-11-29)
+`CreateOperationFromLead` (al llegar un lead arrendatario/propietario_renta creaba Client + Operation al instante, y con un lead sin correo lo colgaba al primer cliente sin correo) **ya no está registrado**. Ahora, como cualquier lead:
+- **Arrendatario** → al convertir, `LeadConversionService::asegurarBusquedaInquilino()` crea su búsqueda en Rentar → 3. Inquilinos (etapa Contacto), sin duplicar.
+- **Propietario de renta** → al convertir va al alta de captación con `tipo=renta` (ficha y lista de leads).
+
 ## Mapa de archivos
 | Archivo | Qué hace |
 |---|---|

@@ -10,7 +10,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Cuando llega un lead de renta crea Client + Operation en el kanban.
+ * DESACTIVADO (2026-11-29): ya no está registrado en EventServiceProvider. Los leads de renta se
+ * quedan como lead hasta calificarlos (misma regla que todos). Ver docs/funcionalidades/trato-de-renta.md.
+ * Se conserva por si hay que reactivarlo; la búsqueda del inquilino ahora nace en
+ * LeadConversionService::asegurarBusquedaInquilino().
+ *
+ * (Histórico) Cuando llega un lead de renta crea Client + Operation en el kanban.
  *
  * arrendatario      → Operation(type='inquilino', stage='lead')  → Pipeline de Inquilinos
  * propietario_renta → Operation(type='captacion',  stage='lead')  → Captación de Renta

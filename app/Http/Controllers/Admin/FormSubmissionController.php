@@ -317,11 +317,16 @@ class FormSubmissionController extends Controller
         // el cliente ya cargado — evita re-teclear y duplicar. Otros tipos
         // (comprador, b2b, contacto) solo se convierten a Client, sin
         // captación. Ver docs/07-FLUJO-CAPTACION-Y-MEJORAS.md.
-        $goesToCaptacion = in_array($formSubmission->form_type, ['vendedor', 'vendedor_predio']);
+        $goesToCaptacion = in_array($formSubmission->form_type, ['vendedor', 'vendedor_predio', 'propietario_renta']);
+        // Propietario de renta → la misma alta de captación, ya en renta (2026-11-29)
+        $captacionParams = fn (int $clientId) => array_filter([
+            'client_id' => $clientId, 'form_submission_id' => $formSubmission->id,
+            'tipo' => $formSubmission->form_type === 'propietario_renta' ? 'renta' : null,
+        ]);
 
         if ($formSubmission->client_id && $goesToCaptacion) {
             return redirect()
-                ->route('admin.captaciones.create-from-call', ['client_id' => $formSubmission->client_id, 'form_submission_id' => $formSubmission->id])
+                ->route('admin.captaciones.create-from-call', $captacionParams($formSubmission->client_id))
                 ->with('success', 'Este lead ya tiene un cliente asociado.');
         }
 
@@ -349,7 +354,7 @@ class FormSubmissionController extends Controller
 
         if ($goesToCaptacion) {
             return redirect()
-                ->route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'form_submission_id' => $formSubmission->id])
+                ->route('admin.captaciones.create-from-call', $captacionParams($client->id))
                 ->with('success', $successMsg);
         }
 

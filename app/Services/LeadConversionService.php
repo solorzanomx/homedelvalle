@@ -49,6 +49,8 @@ class LeadConversionService
             );
         }
 
+        $this->asegurarBusquedaInquilino($lead, $client);
+
         return [
             'client'                   => $client,
             'was_existing'             => $wasExisting,
@@ -159,5 +161,37 @@ class LeadConversionService
         }
 
         return null;
+    }
+
+    /**
+     * Lead de quien busca rentar → al convertirlo nace su búsqueda en Rentar → 3. Inquilinos
+     * (Operation type=inquilino). Antes se creaba al instante, al llegar el lead (CreateOperationFromLead,
+     * desactivado 2026-11-29). No duplica si ya tiene una activa.
+     */
+    public function asegurarBusquedaInquilino(FormSubmission $lead, Client $client): ?\App\Models\Operation
+    {
+        $esInquilino = $lead->form_type === 'arrendatario'
+            || in_array('renta_inquilino', $lead->interest_types ?? [], true)
+            || $lead->client_type === 'renter';
+        if (! $esInquilino) {
+            return null;
+        }
+        $activa = \App\Models\Operation::where('client_id', $client->id)->where('type', 'inquilino')->where('status', 'active')->first();
+        if ($activa) {
+            return $activa;
+        }
+        $renta = ['hasta_15k' => 15000, '15k_25k' => 20000, '25k_40k' => 32000, '40k_70k' => 55000, '70k_plus' => 80000];
+        $p = $lead->payload ?? [];
+
+        return \App\Models\Operation::create([
+            'type' => 'inquilino',
+            'stage' => 'contacto',   // convertir = ya hubo contacto (la visita es el bautizo)
+            'status' => 'active',
+            'client_id' => $client->id,
+            'user_id' => $lead->assigned_to ?? auth()->id() ?? $client->assigned_user_id,
+            'form_submission_id' => $lead->id,
+            'monthly_rent' => $renta[$p['renta_mensual'] ?? ''] ?? null,
+            'notes' => 'Búsqueda creada al convertir el lead #' . $lead->id . (! empty($p['zonas']) && is_array($p['zonas']) ? ' · Zonas: ' . implode(', ', $p['zonas']) : ''),
+        ]);
     }
 }

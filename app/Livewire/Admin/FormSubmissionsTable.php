@@ -128,6 +128,13 @@ class FormSubmissionsTable extends Component
                 . $result['reparented_interactions'] . ' interacción(es) previas.';
         }
 
+        // Propietario de renta → alta de captación de renta con el cliente ya cargado (2026-11-29)
+        if ($submission->form_type === 'propietario_renta') {
+            session()->flash('success', $msg);
+            $this->redirect(route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'form_submission_id' => $submission->id, 'tipo' => 'renta']), navigate: false);
+            return;
+        }
+
         // Inquilino con propiedad de interés detectada — directo al trato de renta prellenado.
         if ($result['property_id'] && in_array('renta_inquilino', $client->interest_types ?? [], true)) {
             session()->flash('success', $msg . ' Ya puedes crear el trato de renta del inmueble que le interesó.');
