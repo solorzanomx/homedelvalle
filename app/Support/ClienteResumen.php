@@ -232,6 +232,85 @@ class ClienteResumen
         return $opciones->sortBy(fn ($o) => $o['fecha'] ? Carbon::parse($o['fecha'])->timestamp : PHP_INT_MAX)->first();
     }
 
+    /** Estado de un inmueble del cliente (pestaña Propiedades). [etiqueta, color] */
+    public const ESTADO_INMUEBLE = [
+        'captacion' => ['En captación', '#7c3aed'], 'available' => ['Publicada', '#16a34a'],
+        'reserved' => ['Reservada', '#d97706'], 'sold' => ['Vendida', '#dc2626'], 'rented' => ['Rentada', '#7c3aed'],
+        'inactive' => ['Inactiva', '#64748b'], 'archived' => ['Archivada', '#64748b'], 'draft' => ['Borrador', '#92400e'],
+    ];
+
+    /** Etapas de Deal (mismas de DealController) en español. */
+    public const ETAPA_INTERES = [
+        'lead' => 'Interesado', 'contact' => 'En contacto', 'visit' => 'Visitó', 'negotiation' => 'Negociando',
+        'offer' => 'Ofertó', 'closing' => 'Cerrando', 'won' => 'Ganado', 'lost' => 'Perdido',
+    ];
+
+    public static function estadoInmueble(?string $status): array
+    {
+        return self::ESTADO_INMUEBLE[$status] ?? [ucfirst((string) $status) ?: '—', '#64748b'];
+    }
+
+    /**
+     * Qué documentos tiene y cuáles le faltan, según lo que es el cliente. Solo lo que se le pide AL
+     * CLIENTE (identidad, estado civil, empresa) y, si vende/renta su inmueble, los básicos del inmueble.
+     * El expediente completo del inquilino vive en su renta (TenantDocumentRows), no aquí.
+     * Cada fila: [label, estado: ok|revision|rechazado|falta].
+     */
+    public static function documentos(Client $client, Collection $docs, Collection $ownedProperties): array
+    {
+        $intereses = $client->interest_types ?? [];
+        $esDueno = $ownedProperties->isNotEmpty() || array_intersect($intereses, ['venta', 'renta_propietario']);
+        $esInquilino = in_array('renta_inquilino', $intereses, true);
+        if (! $esDueno && ! $esInquilino && ! in_array('compra', $intereses, true)) {
+            return [];
+        }
+
+        $req = [
+            'Identificación oficial' => ['identificacion', 'identificacion_oficial', 'ine_frente', 'pasaporte'],
+            'CURP' => ['curp'],
+            'Comprobante de domicilio' => ['comprobante_domicilio'],
+        ];
+        if ($esDueno) {
+            $req['Constancia de situación fiscal'] = ['constancia_situacion_fiscal'];
+            foreach (SellerDocumentChecklist::estadoCivilDocs($client->marital_status) as $k => $l) {
+                $req[$l] = [$k];
+            }
+        }
+        if ($client->is_company) {
+            $req['Acta constitutiva'] = ['acta_constitutiva'];
+            $req['Poder del representante'] = ['poder_representante_legal'];
+        }
+
+        $filas = ['persona' => self::marcar($req, $docs), 'inmueble' => []];
+        if ($esDueno) {
+            $filas['inmueble'] = self::marcar([
+                'Escritura' => ['escritura'],
+                'Predial' => ['predial'],
+                'Boleta de agua' => ['agua'],
+            ], $docs);
+        }
+
+        return $filas;
+    }
+
+    private static function marcar(array $req, Collection $docs): array
+    {
+        $out = [];
+        foreach ($req as $label => $cats) {
+            $mios = $docs->whereIn('category', $cats);
+            $vivos = $mios->reject(fn ($d) => $d->status === 'rejected' || $d->captacion_status === 'rechazado');
+            $estado = match (true) {
+                $vivos->contains(fn ($d) => $d->status === 'verified' || $d->captacion_status === 'aprobado') => 'ok',
+                $vivos->isNotEmpty() => 'revision',
+                $mios->isNotEmpty() => 'rechazado',
+                default => 'falta',
+            };
+            $out[] = ['label' => $label, 'estado' => $estado];
+        }
+
+        return $out;
+    }
+
     private static function inmueble($p): ?string
     {
         if (! $p) {

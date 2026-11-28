@@ -93,4 +93,38 @@ class FichaClienteResumenTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/\\w@(if|foreach|endif)\\b/', $src, $vista);
         }
     }
+
+    public function test_documentos_que_faltan_segun_lo_que_es(): void
+    {
+        $vende = new Client(['interest_types' => ['venta'], 'marital_status' => 'casado']);
+        $docs = collect([
+            (object) ['category' => 'ine_frente', 'status' => 'verified', 'captacion_status' => 'pendiente'],
+            (object) ['category' => 'curp', 'status' => 'pending', 'captacion_status' => 'pendiente'],
+            (object) ['category' => 'comprobante_domicilio', 'status' => 'rejected', 'captacion_status' => 'pendiente'],
+            (object) ['category' => 'escritura', 'status' => 'pending', 'captacion_status' => 'aprobado'],
+        ]);
+        $r = ClienteResumen::documentos($vende, $docs, collect());
+        $estado = collect($r['persona'])->pluck('estado', 'label');
+        $this->assertSame('ok', $estado['Identificación oficial']);
+        $this->assertSame('revision', $estado['CURP']);
+        $this->assertSame('rechazado', $estado['Comprobante de domicilio']);
+        $this->assertSame('falta', $estado['Acta de Matrimonio']);            // casado → la pide
+        $this->assertSame('ok', collect($r['inmueble'])->pluck('estado', 'label')['Escritura']);
+
+        // Inquilino: solo identidad (lo de la renta vive en su trato), nada del inmueble.
+        $inq = ClienteResumen::documentos(new Client(['interest_types' => ['renta_inquilino']]), collect(), collect());
+        $this->assertSame([], $inq['inmueble']);
+        $this->assertNotContains('Constancia de situación fiscal', collect($inq['persona'])->pluck('label'));
+
+        // Sin interés definido ni inmuebles: no inventa requisitos.
+        $this->assertSame([], ClienteResumen::documentos(new Client(), collect(), collect()));
+    }
+
+    public function test_actividad_trae_grupo_para_filtrar(): void
+    {
+        $src = file_get_contents(app_path('Http/Controllers/ClientController.php'));
+        // Cada push al timeline lleva 'grupo' (los filtros de la vista dependen de él).
+        $this->assertSame(substr_count($src, "'type_label'"), substr_count($src, "'grupo'"));
+        $this->assertStringContainsString("\$msg->user_id ? 'contacto' : 'automatico'", $src);
+    }
 }

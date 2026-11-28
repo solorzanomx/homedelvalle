@@ -322,6 +322,7 @@ class ClientController extends Controller
                 'dot' => 'email',
                 'color' => '#3b82f6',
                 'type_label' => 'Correo',
+                'grupo' => 'contacto',
                 'body' => '<strong>' . e($email->subject) . '</strong> ' . $statusHtml . $propsHtml,
                 'meta' => 'Por ' . e($email->user->name ?? 'Sistema') . ' &middot; <a href="' . route('clients.email.show', $email) . '" style="color:var(--primary);">Ver correo</a>',
             ]);
@@ -344,6 +345,8 @@ class ClientController extends Controller
                 'dot' => $msg->channel === 'whatsapp' ? 'whatsapp' : 'email',
                 'color' => $msg->channel === 'whatsapp' ? '#25d366' : '#3b82f6',
                 'type_label' => $msg->channel === 'whatsapp' ? 'WhatsApp' : 'Correo',
+                // Sin autor = automatización/plantilla del sistema → filtro "Automáticos"
+                'grupo' => $msg->user_id ? 'contacto' : 'automatico',
                 'body' => ($msg->subject ? '<strong>' . e($msg->subject) . '</strong> ' : '') . $msgStatusHtml,
                 'meta' => 'Por ' . e($msg->user->name ?? 'Sistema (automatización)'),
             ]);
@@ -495,6 +498,11 @@ class ClientController extends Controller
                 'dot'        => $config['dot'],
                 'color'      => $config['color'],
                 'type_label' => $config['label'],
+                'grupo'      => match (true) {
+                    $interaction->type === 'visit' => 'visitas',
+                    in_array($interaction->type, ['presentation_email', 'presentation_whatsapp', 'valuation'], true) => 'envios',
+                    default => 'contacto',
+                },
                 'body'       => $bodyHtml,
                 'meta'       => 'Por ' . e($interaction->user->name ?? ''),
                 'actions'    => $actionsHtml,
@@ -521,6 +529,7 @@ class ClientController extends Controller
                     'dot'        => 'presentation',
                     'color'      => '#667eea',
                     'type_label' => 'Presentación',
+                    'grupo'      => 'envios',
                     'body'       => 'Presentación inicial enviada ' . $channelLabel
                                     . ($addressDisplay ? ' · <em>' . e($addressDisplay) . '</em>' : '')
                                     . $trackingBadges,
@@ -558,6 +567,7 @@ class ClientController extends Controller
                 'dot'        => 'lead',
                 'color'      => '#f97316',
                 'type_label' => 'Lead',
+                'grupo'      => 'lead',
                 'body'       => $bodyHtml,
                 'meta'       => '<a href="' . route('admin.form-submissions.show', $lead) . '" style="color:var(--primary);">Ver formulario original →</a>',
             ]);
@@ -577,6 +587,13 @@ class ClientController extends Controller
 
         // "En qué va y qué sigue": tratos, pendientes, último contacto (docs/funcionalidades/ficha-cliente-resumen.md)
         $resumen = \App\Support\ClienteResumen::para($client, $interactions, $emails, $messages);
+        // Qué documentos le faltan (suyos + los básicos de sus inmuebles), para la pestaña Documentos
+        $ownedIds = $ownedProperties->pluck('id');
+        $docsChecklist = \App\Models\Document::query()
+            ->where(fn ($q) => $q->where('client_id', $client->id)
+                ->when($ownedIds->isNotEmpty(), fn ($q2) => $q2->orWhereIn('property_id', $ownedIds)))
+            ->get(['id', 'category', 'status', 'captacion_status']);
+        $resumen['documentos'] = \App\Support\ClienteResumen::documentos($client, $docsChecklist, $ownedProperties);
 
         try {
             // Sin filtrar status: una captación completada sigue mostrando sus

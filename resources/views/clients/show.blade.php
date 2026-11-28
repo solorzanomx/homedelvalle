@@ -162,6 +162,18 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 .cli-check { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 5px; background: var(--card); cursor: pointer; padding: 0; flex-shrink: 0; }
 .cli-check:hover { border-color: #10b981; background: #ecfdf5; }
 .cli-vacio { font-size: .8rem; color: var(--text-muted); padding: .6rem 0; }
+/* Fase 2: filtros de actividad, documentos que faltan, portal plegado */
+.act-filtros { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.act-filtro { padding: .25rem .7rem; border-radius: 14px; font-size: .74rem; font-weight: 500; border: 1px solid var(--border); background: var(--card); color: var(--text-muted); cursor: pointer; }
+.act-filtro span { opacity: .7; margin-left: 2px; }
+.act-filtro.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.timeline-rel { font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .75; }
+.doc-req { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: .75rem 1rem; }
+@media (max-width: 768px) { .doc-req { grid-template-columns: 1fr; } }
+.doc-req-fila { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; font-size: .8rem; border-bottom: 1px dashed var(--border); }
+.doc-req-fila:last-child { border-bottom: none; }
+.portal-mas { margin-top: .6rem; border-top: 1px solid var(--border); padding-top: .5rem; }
+.portal-mas > summary { font-size: .75rem; color: var(--text-muted); cursor: pointer; }
 
 @media (max-width: 768px) {
     .cli-hero-body { flex-direction: column; text-align: center; }
@@ -355,7 +367,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         {{-- Tabs --}}
         <div class="cli-tabs">
             <button class="cli-tab active" onclick="switchTab('timeline')">Actividad <span class="cli-tab-count">{{ $timeline->count() }}</span></button>
-            <button class="cli-tab" onclick="switchTab('properties')">Propiedades <span class="cli-tab-count">{{ $ownedProperties->count() + $dealProperties->count() }}</span></button>
+            <button class="cli-tab" onclick="switchTab('properties')">Propiedades <span class="cli-tab-count">{{ $ownedProperties->count() + $dealProperties->count() + $emailProperties->count() }}</span></button>
             <button class="cli-tab" onclick="switchTab('emails')">Emails <span class="cli-tab-count">{{ $emails->count() }}</span></button>
             @php $totalDocCount = isset($clientDocs) ? $clientDocs->count() + ($captacion ? $captacion->documents->count() : 0) : 0; @endphp
             <button class="cli-tab" onclick="switchTab('documents')">Documentos <span class="cli-tab-count">{{ $totalDocCount }}</span></button>
@@ -364,12 +376,26 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         {{-- Timeline Tab --}}
         <div class="tab-panel active" id="tab-timeline">
             @if($timeline->count())
+            @php
+                $gruposAct = ['contacto' => 'Contacto', 'visitas' => 'Visitas', 'envios' => 'Envíos', 'automatico' => 'Automáticos', 'lead' => 'Lead'];
+                $conteoAct = $timeline->countBy(fn ($i) => $i['grupo'] ?? 'contacto');
+            @endphp
+            @if($conteoAct->count() > 1)
+            <div class="act-filtros" role="group" aria-label="Filtrar actividad">
+                <button type="button" class="act-filtro active" data-grupo="todo">Todo <span>{{ $timeline->count() }}</span></button>
+                @foreach($gruposAct as $g => $lbl)
+                    @if($conteoAct->get($g))
+                    <button type="button" class="act-filtro" data-grupo="{{ $g }}">{{ $lbl }} <span>{{ $conteoAct->get($g) }}</span></button>
+                    @endif
+                @endforeach
+            </div>
+            @endif
             <div class="timeline">
                 @foreach($timeline as $item)
-                <div class="timeline-item">
+                <div class="timeline-item" data-grupo="{{ $item['grupo'] ?? 'contacto' }}">
                     <div class="timeline-dot" style="background: {{ $item['color'] }};"></div>
                     <div class="timeline-content">
-                        <div class="timeline-type" style="color: {{ $item['color'] }};">{{ $item['type_label'] }} &middot; {{ $item['date']->diffForHumans() }}</div>
+                        <div class="timeline-type" style="color: {{ $item['color'] }};">{{ $item['type_label'] }} &middot; <span title="{{ $item['date']->diffForHumans() }}">{{ $item['date']->translatedFormat('d M Y · H:i') }}</span> <span class="timeline-rel">({{ $item['date']->diffForHumans() }})</span></div>
                         <div class="timeline-body">{!! $item['body'] !!}</div>
                         @if(!empty($item['actions']))<div>{!! $item['actions'] !!}</div>@endif
                         @if(!empty($item['meta']))<div class="timeline-meta">{!! $item['meta'] !!}</div>@endif
@@ -385,66 +411,64 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             @endif
         </div>
 
-        {{-- Properties Tab --}}
+        {{-- Properties Tab — separada por relación: su inmueble (con estado) / le interesan (etapa) / enviadas --}}
         <div class="tab-panel" id="tab-properties">
-            @if($ownedProperties->count() || $dealProperties->count())
+            @if($ownedProperties->count() || $dealProperties->count() || $emailProperties->count())
                 @if($ownedProperties->count())
-                <div class="prop-section-label">&#127968; {{ $ownedProperties->every(fn ($p) => $p->owner_relation === 'representante') ? 'Representante del propietario' : 'Propietario' }} ({{ $ownedProperties->count() }})</div>
+                <div class="prop-section-label">&#127968; {{ $ownedProperties->count() > 1 ? 'Sus inmuebles' : 'Su inmueble' }} ({{ $ownedProperties->count() }})</div>
                 @foreach($ownedProperties as $prop)
+                @php [$estLbl, $estColor] = \App\Support\ClienteResumen::estadoInmueble($prop->status); @endphp
                 <a href="{{ route('properties.show', $prop) }}" class="prop-card-mini" style="text-decoration:none; color:inherit;">
                     <div class="prop-thumb">
-                        @if($prop->photo)
-                            <img src="{{ asset('storage/' . $prop->photo) }}" alt="">
-                        @else
-                            &#127968;
-                        @endif
+                        @if($prop->photo)<img src="{{ asset('storage/' . $prop->photo) }}" alt="">@else &#127968; @endif
                     </div>
                     <div class="prop-mini-info">
-                        <div class="prop-mini-title">{{ $prop->title }}@if($prop->owner_relation === 'representante') <span class="badge badge-gray" style="font-size:.65rem;">Representante</span>@endif</div>
+                        <div class="prop-mini-title">{{ $prop->title }}</div>
                         <div class="prop-mini-sub">
-                            {{ $prop->property_type_label }} &middot; {{ $prop->operation_label }}
-                            @if($prop->colony || $prop->city) &middot; {{ implode(', ', array_filter([$prop->colony, $prop->city])) }}@endif
+                            {{ $prop->owner_relation === 'representante' ? 'Lo representa' : 'Propietario' }} &middot; {{ $prop->property_type_label }} &middot; {{ $prop->operation_label }}
+                            @if($prop->colony) &middot; {{ $prop->colony }}@endif
                         </div>
                     </div>
-                    <div class="prop-mini-price">{{ $prop->formatted_price }}</div>
+                    <div style="text-align:right;flex-shrink:0;">
+                        <span class="cli-trato-etapa" style="color:{{ $estColor }};border-color:{{ $estColor }}55;">{{ $estLbl }}</span>
+                        @if((float) $prop->price > 0)<div class="prop-mini-price" style="margin-top:.25rem;">{{ $prop->formatted_price }}</div>@endif
+                    </div>
                 </a>
                 @endforeach
                 @endif
 
                 @if($dealProperties->count())
-                <div class="prop-section-label">&#128200; Interesado via Deals ({{ $dealProperties->count() }})</div>
+                <div class="prop-section-label">&#128200; Le interesan ({{ $dealProperties->count() }})</div>
                 @foreach($dealProperties as $prop)
-                @php $deal = $prop->deals->where('client_id', $client->id)->first(); @endphp
+                @php
+                    $deal = $prop->deals->where('client_id', $client->id)->sortByDesc('updated_at')->first();
+                    [$estLbl, $estColor] = \App\Support\ClienteResumen::estadoInmueble($prop->status);
+                @endphp
                 <a href="{{ route('properties.show', $prop) }}" class="prop-card-mini" style="text-decoration:none; color:inherit;">
                     <div class="prop-thumb">
-                        @if($prop->photo)
-                            <img src="{{ asset('storage/' . $prop->photo) }}" alt="">
-                        @else
-                            &#127968;
-                        @endif
+                        @if($prop->photo)<img src="{{ asset('storage/' . $prop->photo) }}" alt="">@else &#127968; @endif
                     </div>
                     <div class="prop-mini-info">
                         <div class="prop-mini-title">{{ $prop->title }}</div>
                         <div class="prop-mini-sub">
                             {{ $prop->property_type_label }} &middot; {{ $prop->operation_label }}
-                            @if($deal) &middot; <span class="badge" style="font-size:0.65rem;">{{ ucfirst($deal->stage) }}</span>@endif
+                            @if(! in_array($prop->status, ['available', null], true)) &middot; <span style="color:{{ $estColor }};">{{ $estLbl }}</span>@endif
                         </div>
                     </div>
-                    <div class="prop-mini-price">{{ $prop->formatted_price }}</div>
+                    <div style="text-align:right;flex-shrink:0;">
+                        @if($deal)<span class="cli-trato-etapa" style="color:#4338ca;border-color:#c7d2fe;">{{ \App\Support\ClienteResumen::ETAPA_INTERES[$deal->stage] ?? ucfirst($deal->stage) }}</span>@endif
+                        @if((float) $prop->price > 0)<div class="prop-mini-price" style="margin-top:.25rem;">{{ $prop->formatted_price }}</div>@endif
+                    </div>
                 </a>
                 @endforeach
                 @endif
 
                 @if($emailProperties->count())
-                <div class="prop-section-label">&#9993; Enviadas por correo ({{ $emailProperties->count() }})</div>
+                <div class="prop-section-label">&#9993; Se le enviaron por correo ({{ $emailProperties->count() }})</div>
                 @foreach($emailProperties as $prop)
                 <a href="{{ route('properties.show', $prop) }}" class="prop-card-mini" style="text-decoration:none; color:inherit;">
                     <div class="prop-thumb">
-                        @if($prop->photo)
-                            <img src="{{ asset('storage/' . $prop->photo) }}" alt="">
-                        @else
-                            &#127968;
-                        @endif
+                        @if($prop->photo)<img src="{{ asset('storage/' . $prop->photo) }}" alt="">@else &#127968; @endif
                     </div>
                     <div class="prop-mini-info">
                         <div class="prop-mini-title">{{ $prop->title }}</div>
@@ -458,6 +482,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             <div style="text-align:center; padding:3rem; color:var(--text-muted);">
                 <div style="font-size:2rem; margin-bottom:0.5rem; opacity:0.4;">&#127968;</div>
                 Sin propiedades vinculadas a este cliente.
+                <div style="font-size:.8rem;margin-top:.4rem;">Si es dueño, ligalo en <a href="{{ route('clients.edit', $client) }}" style="color:var(--primary);">Editar → Su inmueble</a>.</div>
             </div>
             @endif
         </div>
@@ -509,6 +534,41 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             $clientDocsAll = isset($clientDocs) ? $clientDocs : collect();
         @endphp
 
+        {{-- Qué tiene y qué le falta (ClienteResumen::documentos). El expediente del inquilino vive en su renta. --}}
+        @php $docsReq = $resumen['documentos'] ?? []; @endphp
+        @if(!empty($docsReq['persona']))
+        @php
+            $estDoc = ['ok' => ['✓', '#15803d', 'Aprobado'], 'revision' => ['●', '#2563eb', 'Por revisar'], 'rechazado' => ['!', '#dc2626', 'Rechazado'], 'falta' => ['○', '#94a3b8', 'Falta']];
+            $faltan = collect($docsReq['persona'])->merge($docsReq['inmueble'] ?? [])->whereIn('estado', ['falta', 'rechazado'])->count();
+        @endphp
+        <div class="side-card" style="margin-bottom:1rem;">
+            <div class="side-card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Documentos del cliente</span>
+                <span style="font-size:.72rem;font-weight:600;color:{{ $faltan ? '#b45309' : '#15803d' }};">{{ $faltan ? "Faltan {$faltan}" : 'Completo' }}</span>
+            </div>
+            <div class="side-card-body doc-req">
+                @foreach(['persona' => 'Personales', 'inmueble' => 'Del inmueble'] as $grp => $tit)
+                    @if(!empty($docsReq[$grp]))
+                    <div class="doc-req-grupo">
+                        <div class="cli-resumen-lbl">{{ $tit }}</div>
+                        @foreach($docsReq[$grp] as $d)
+                        @php [$ic, $col, $txt] = $estDoc[$d['estado']]; @endphp
+                        <div class="doc-req-fila" title="{{ $txt }}">
+                            <span style="color:{{ $col }};font-weight:700;width:1rem;text-align:center;">{{ $ic }}</span>
+                            <span style="flex:1;{{ $d['estado'] === 'falta' ? 'color:var(--text-muted);' : '' }}">{{ $d['label'] }}</span>
+                            <span style="font-size:.7rem;color:{{ $col }};">{{ $txt }}</span>
+                        </div>
+                        @endforeach
+                    </div>
+                    @endif
+                @endforeach
+            </div>
+            @if(in_array('renta_inquilino', $client->interest_types ?? [], true))
+            <div style="padding:0 1rem .75rem;font-size:.74rem;color:var(--text-muted);">Los de la renta (ingresos, referencias, garantía) se revisan dentro de su trato de renta.</div>
+            @endif
+        </div>
+        @endif
+
         {{-- Subir documento de identidad directo al expediente del cliente — no
              depende de que exista ya un trato (Operation/Captación). Útil para
              un cliente antiguo al que se le va a armar un trato nuevo y ya
@@ -543,7 +603,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 
         {{-- Captacion docs --}}
         @if($captacionDocs->isNotEmpty())
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:.5rem;">Evaluación de Propiedad</div>
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:.5rem;">Subidos en la captación</div>
         <div style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:1rem;">
             @foreach($captacionDocs as $doc)
             @php
@@ -792,7 +852,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                 @endif
                 @if(!$client->first_name && !$client->curp && !$client->rfc)
                 <div style="text-align:center;padding:.5rem 0;font-size:.78rem;color:var(--text-muted);">
-                    Sin datos legales. <a href="{{ route('clients.edit', $client) }}" style="color:var(--primary);">Completar →</a>
+                    Faltan nombre legal, CURP y RFC para contratos. <a href="{{ route('clients.edit', $client) }}" style="color:var(--primary);">Completar →</a>
                 </div>
                 @else
                 <div style="margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--border);">
@@ -828,6 +888,23 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                         <span style="width:8px; height:8px; border-radius:50%; background:{{ $portalUser && $portalUser->is_active ? 'var(--success)' : 'var(--danger)' }};"></span>
                         <span style="font-size:0.82rem; font-weight:500;">{{ $portalUser && $portalUser->is_active ? 'Acceso activo' : 'Acceso desactivado' }}</span>
                     </div>
+                    <form method="POST" action="{{ route('clients.preview-portal', $client) }}" style="margin-bottom:0.4rem;" target="_blank">
+                        @csrf
+                        <button class="btn btn-sm btn-outline" style="width:100%;">&#128065; Ver su portal</button>
+                    </form>
+                    <div style="display:flex;gap:0.4rem;">
+                        <form method="POST" action="{{ route('clients.resend-invitation', $client) }}" style="flex:1;">
+                            @csrf
+                            <button class="btn btn-sm btn-outline" style="width:100%;">✉️ Reenviar acceso</button>
+                        </form>
+                        <form method="POST" action="{{ route('clients.send-portal-invitation-whatsapp', $client) }}" style="flex:1;" target="_blank">
+                            @csrf
+                            <button class="btn btn-sm btn-outline" style="width:100%;border-color:#25D366;color:#128C4A;">💬 WhatsApp</button>
+                        </form>
+                    </div>
+                    <details class="portal-mas">
+                        <summary>Más opciones del portal</summary>
+                    <p style="font-size:0.68rem;color:var(--text-muted);margin:0.4rem 0;">"Ver portal como…" no manda ningún correo: entras tú a su sesión para revisar cómo lo ve.</p>
                     <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                         <form method="POST" action="{{ route('clients.toggle-portal', $client) }}">@csrf
                             <button class="btn btn-sm btn-outline">{{ $portalUser && $portalUser->is_active ? 'Desactivar' : 'Activar' }}</button>
@@ -836,11 +913,6 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                             <button class="btn btn-sm btn-danger">Eliminar</button>
                         </form>
                     </div>
-                    <form method="POST" action="{{ route('clients.preview-portal', $client) }}" style="margin-top:0.4rem;" target="_blank">
-                        @csrf
-                        <button class="btn btn-sm btn-outline" style="width:100%;">&#128065; Ver portal como {{ $client->name }}</button>
-                    </form>
-                    <p style="font-size:0.68rem;color:var(--text-muted);margin-top:0.3rem;">No manda ningún correo — entras tú a su sesión para revisar cómo lo ve él.</p>
                     <form method="POST" action="{{ route('clients.reset-legal-acceptance', $client) }}" style="margin-top:0.4rem;" onsubmit="return confirm('¿Resetear la aceptación de aviso de privacidad y confidencialidad de este cliente? La próxima vez que entre al portal (o que lo veas con \'Ver portal como...\') le volverá a pedir aceptar.')">
                         @csrf
                         <button class="btn btn-sm btn-outline" style="width:100%;">↺ Resetear aceptación legal</button>
@@ -854,16 +926,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                             <button class="btn btn-sm btn-outline">Reset</button>
                         </form>
                     </div>
-                    <div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
-                        <form method="POST" action="{{ route('clients.resend-invitation', $client) }}" style="flex:1;">
-                            @csrf
-                            <button class="btn btn-sm btn-outline" style="width:100%;">✉️ Correo</button>
-                        </form>
-                        <form method="POST" action="{{ route('clients.send-portal-invitation-whatsapp', $client) }}" style="flex:1;" target="_blank">
-                            @csrf
-                            <button class="btn btn-sm btn-outline" style="width:100%;border-color:#25D366;color:#128C4A;">💬 WhatsApp</button>
-                        </form>
-                    </div>
+                    </details>
                 @else
                     <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.5rem;">Sin acceso al portal</div>
 
@@ -912,11 +975,14 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                     </div>
                     <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.4rem;line-height:1.4">Al entrar por primera vez, el portal le pedirá aceptar el Aviso de Privacidad y el Acuerdo de Confidencialidad antes de continuar.</p>
 
+                    <details class="portal-mas">
+                        <summary>Más opciones del portal</summary>
                     <form method="POST" action="{{ route('clients.preview-portal', $client) }}" style="margin-top:0.5rem;" target="_blank">
                         @csrf
                         <button class="btn btn-sm btn-outline" style="width:100%;">&#128065; Activar y ver portal (sin enviar correo)</button>
                     </form>
                     <p style="font-size:0.68rem;color:var(--text-muted);margin-top:0.3rem;">Crea el acceso en silencio y entras tú a revisarlo. El cliente no se entera hasta que le mandes el link de activación por separado.</p>
+                    </details>
                 @endif
             </div>
         </div>
@@ -927,7 +993,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             <div class="side-card-body" style="text-align:center;">
                 <form method="POST" action="{{ route('clients.destroy', $client) }}" onsubmit="return confirm('Eliminar este cliente permanentemente?')">
                     @csrf @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-danger" style="width:100%;">Eliminar cliente</button>
+                    <button type="submit" class="btn btn-sm btn-outline" style="width:100%;color:var(--danger);border-color:rgba(239,68,68,0.35);">Eliminar cliente</button>
                 </form>
             </div>
         </div>
@@ -937,6 +1003,17 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 
 @section('scripts')
 <script>
+// Filtros de Actividad (data-grupo en cada timeline-item, lo pone ClientController::show)
+document.querySelectorAll('.act-filtro').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var g = btn.dataset.grupo;
+        document.querySelectorAll('.act-filtro').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        document.querySelectorAll('#tab-timeline .timeline-item').forEach(function (it) {
+            it.style.display = (g === 'todo' || it.dataset.grupo === g) ? '' : 'none';
+        });
+    });
+});
+
 function switchTab(tab) {
     document.querySelectorAll('.cli-tab').forEach(function(t) { t.classList.remove('active'); });
     document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });

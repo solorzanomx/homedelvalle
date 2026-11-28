@@ -19,8 +19,20 @@ Al abrir a un cliente (**Clientes → nombre**), lo de arriba te dice en segundo
 
 Teléfono, lo que busca, presupuesto ("Hasta $5,000,000"), urgencia, a quién está asignado, de dónde llegó (origen), fecha de registro, cuánta actividad lleva y sus **notas iniciales**. Solo se muestran los datos que sí tiene; los vacíos no ocupan lugar.
 
+## Las pestañas
+
+- **Actividad**: arriba tienes filtros — **Contacto** (notas, llamadas, WhatsApp, correos que mandó alguien del equipo), **Visitas**, **Envíos** (presentaciones y opiniones de valor), **Automáticos** (correos del sistema) y **Lead** (el formulario con el que llegó). Cada movimiento trae la fecha exacta y, entre paréntesis, hace cuánto fue.
+- **Propiedades**: separada en **Su inmueble** (si es dueño o lo representa, con su estado: En captación, Publicada, Reservada…), **Le interesan** (con la etapa: Interesado, Visitó, Negociando…) y **Se le enviaron por correo**.
+- **Documentos**: arriba, **Documentos del cliente** te dice qué tiene y qué le falta según lo que es: identificación, CURP y comprobante de domicilio para todos; si vende o renta su inmueble, también constancia fiscal, acta de matrimonio o divorcio (según su estado civil) y escritura, predial y agua. Cada uno sale como **Aprobado**, **Por revisar**, **Rechazado** o **Falta**. Lo de la renta de un inquilino (ingresos, referencias, garantía) se revisa dentro de su trato de renta.
+
+## Portal del Cliente (columna derecha)
+
+Solo ves lo que usas a diario: si tiene acceso, **Ver su portal** y **Reenviar acceso** (correo o WhatsApp); si no tiene, **Crear acceso**. Lo demás (desactivar, eliminar, cambiar contraseña, volver a pedir la aceptación legal, activar en silencio) está en **Más opciones del portal**.
+
 ## Preguntas frecuentes
 
 **No veo un trato que sí existe.** El trato debe tener a este cliente como cliente principal o como comprador/inquilino. Revísalo desde el trato.
+
+**Dice "Falta" un documento que sí me mandó.** Súbelo en la misma pestaña (categoría correcta). Si se subió en otra categoría, no cuenta.
 
 **"Último contacto: Nunca", pero sí le escribí por WhatsApp.** Si le escribiste desde tu teléfono, registra una nota de tipo **WhatsApp** en la ficha; así queda el contacto.
