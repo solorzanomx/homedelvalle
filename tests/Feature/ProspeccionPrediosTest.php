@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Console\Commands\CalcularProspectosPredios as C;
+use App\Models\CatastroPredio;
+use App\Models\PredioProspecto;
+use App\Models\ZonificacionPredio;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Prospección de predios (docs/funcionalidades/prospeccion-predios.md). Protege:
+ *  - el cruce SEDUVI ↔ catastro parsea calle_numero (catastro.calle/numero vienen mal parseados);
+ *  - colonia ambigua → sin catastro (nunca la construcción de otro predio);
+ *  - condominio (varias cuentas) no puntúa; un solo dueño sí;
+ *  - recalcular conserva estado y notas del broker;
+ *  - las rutas viven dentro del grupo del CRM con rol.
+ * Datos ficticios (repo público).
+ */
+class ProspeccionPrediosTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Schema::create('catastro_predios', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('fid')->nullable(); $t->unsignedBigInteger('fid_2')->nullable();
+            $t->string('calle_numero')->nullable(); $t->string('calle')->nullable(); $t->string('numero', 20)->nullable();
+            $t->string('codigo_postal', 10)->nullable(); $t->string('colonia')->nullable(); $t->string('alcaldia')->nullable();
+            $t->decimal('sup_terreno', 12, 2)->nullable(); $t->decimal('sup_construccion', 12, 2)->nullable();
+            $t->unsignedSmallInteger('anio_construccion')->nullable(); $t->string('instal_esp', 20)->nullable();
+            $t->decimal('valor_unitario_suelo', 14, 2)->nullable(); $t->decimal('valor_suelo', 16, 2)->nullable();
+            $t->string('cve_vus', 30)->nullable(); $t->string('subsidio', 50)->nullable(); $t->timestamps();
+        });
+        Schema::create('zonificacion_predios', function (Blueprint $t) {
+            $t->id(); $t->string('alcaldia'); $t->string('calle')->nullable(); $t->string('no_externo')->nullable();
+            $t->string('colonia')->nullable(); $t->string('codigo_postal', 10)->nullable(); $t->decimal('superficie', 12, 2)->nullable();
+            $t->string('uso_descri')->nullable(); $t->string('densidad_d')->nullable(); $t->string('niveles', 20)->nullable();
+            $t->string('altura', 20)->nullable(); $t->string('area_libre', 20)->nullable(); $t->string('minimo_viv', 20)->nullable();
+            $t->text('liga_ciudadana')->nullable(); $t->string('cuenta_catastral')->nullable();
+            $t->decimal('longitud', 12, 8)->nullable(); $t->decimal('latitud', 12, 8)->nullable(); $t->timestamps();
+        });
+        (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
+    }
+
+    private function zona(string $calle, string $num, string $col, float $sup = 330): void
+    {
+        ZonificacionPredio::create(['alcaldia' => 'BENITO JUAREZ', 'calle' => $calle, 'no_externo' => $num, 'colonia' => $col,
+            'superficie' => $sup, 'uso_descri' => 'Habitacional', 'densidad_d' => '1 Viv c/50 m2 de terreno', 'niveles' => '4', 'area_libre' => '20']);
+    }
+
+    public function test_cruce_por_calle_numero_parseado(): void
+    {
+        $this->assertSame('OBRERO MUNDIAL|122', C::claveDeCatastro('Czda Obrero Mundial 122 Depto 3'));
+        $this->assertSame('FICTICIA|100', C::claveDeCatastro('Calle Ficticia 0100'));
+        $this->assertNull(C::claveDeCatastro('Sin numero'));
+
+        $a = ['col' => 'DEL VALLE CENTRO', 'cuentas' => 1, 'cons' => 200, 'anio' => 1960];
+        $b = ['col' => 'NARVARTE PONIENTE', 'cuentas' => 1, 'cons' => 900, 'anio' => 2010];
+        $this->assertSame($a, C::elegirCatastro([$a, $b], 'DEL VALLE CENTRO'));
+        $this->assertNull(C::elegirCatastro([$a, $b], 'PORTALES'));          // ambiguo
+        $this->assertSame($a, C::elegirCatastro([$a], 'OTRA ESCRITURA'));   // único candidato
+    }
+
+    public function test_calcula_puntaje_y_conserva_estado_al_recalcular(): void
+    {
+        $this->zona('CALLE FICTICIA', '100', 'DEL VALLE CENTRO');
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Calle Ficticia 100', 'colonia' => 'DEL VALLE CENTRO', 'sup_construccion' => 200, 'anio_construccion' => 1962]);
+        $this->zona('CALLE INVENTADA', '20', 'NARVARTE PONIENTE');
+        foreach ([1, 2, 3] as $i) {
+            CatastroPredio::create(['fid' => 2, 'calle_numero' => "Inventada 20 Depto {$i}", 'colonia' => 'NARVARTE PONIENTE', 'sup_construccion' => 90, 'anio_construccion' => 1995]);
+        }
+
+        $this->artisan('predios:prospectos')->assertSuccessful();
+
+        $casa = PredioProspecto::where('calle', 'CALLE FICTICIA')->sole();
+        $this->assertSame('H 4/20', $casa->clave);
+        $this->assertSame(7, $casa->viviendas);          // 330 / 50 = 6.6 → 7 (Norma 11)
+        $this->assertSame(1056, $casa->construible);
+        $this->assertSame(1, $casa->cuentas);
+        $this->assertEquals(5.3, $casa->multiplo);
+        $this->assertSame('alto', $casa->nivel);
+        $this->assertSame(14 + 25 + 15 + 20, $casa->puntaje);
+
+        $condo = PredioProspecto::where('calle', 'CALLE INVENTADA')->sole();
+        $this->assertSame('condominio', $condo->nivel);
+        $this->assertSame(0, $condo->puntaje);
+
+        $casa->update(['estado' => 'contactado', 'notas' => 'Carta enviada']);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $this->assertSame(2, PredioProspecto::count());
+        $this->assertSame('contactado', $casa->fresh()->estado);
+        $this->assertSame('Carta enviada', $casa->fresh()->notas);
+    }
+
+    public function test_rutas_dentro_del_crm_con_rol(): void
+    {
+        foreach (['prospeccion-predios.index', 'prospeccion-predios.export', 'prospeccion-predios.update'] as $name) {
+            $mw = Route::getRoutes()->getByName($name)->gatherMiddleware();
+            $this->assertContains('auth', $mw, $name);
+            $this->assertContains('viewer', $mw, $name);
+        }
+    }
+}

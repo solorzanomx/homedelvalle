@@ -1,0 +1,42 @@
+# Prospección de predios (SEDUVI + catastro calificados)
+> 2026-11-28. Punto 4 de la revisión de GA4/GSC: el blog no trae predios de BJ (42 de 43 leads eran de
+> fuera), así que el negocio #1 se prospecta directo con los datos públicos que el CRM ya tiene.
+
+## Qué resuelve
+Lista de los ~43,500 predios de SEDUVI en BJ cruzados con catastro (construcción, año, cuentas), con
+nivel de potencial y **puntaje 0–100** para ordenar. Filtro de un clic "Ideal para constructora"
+(~2,700 predios en la base local), estado por predio (nuevo → en campaña → contactado → interesado →
+captado / descartado) y export CSV para cartas/volanteo.
+
+## Mapa de archivos
+| Qué | Dónde |
+|---|---|
+| Tabla | `predio_prospectos` (migración `2026_11_28_130000`), modelo `PredioProspecto` (`ESTADOS`) |
+| Cálculo | `php artisan predios:prospectos` → `App\Console\Commands\CalcularProspectosPredios` (~4 s local) |
+| Pantalla / export / estado | `ProspeccionPredioController` (`IDEAL`), `resources/views/prospeccion-predios/index.blade.php`, rutas `prospeccion-predios.*` en el grupo `auth`+`viewer` |
+| Menú | `layouts/app-sidebar.blade.php`, debajo de "Consulta de predios" |
+
+## INVARIANTES — no romper
+- **Cruce por `calle_numero` parseado** (`PredioLookupService::parsearDireccion` + `palabrasCalle` +
+  `separarNumero`), nunca por `catastro_predios.calle/numero` (vienen mal parseados).
+- **Colonia ambigua → sin catastro** (`elegirCatastro`): mejor "sin dato" que la construcción de otro predio.
+- Números de potencial = los de la ficha técnica / Estrategia / "Analiza tu predio" (`evaluarPotencial`,
+  Norma 11 con redondeo hacia arriba en .5, construible = terreno × (1 − área libre) × niveles).
+- **Condominio (cuentas > 1) puntaje 0**: venderlo como terreno requiere a todos los condóminos.
+- **Recalcular conserva `estado`, `notas`, `estado_at`** (upsert por `clave_predio` sin esas columnas).
+- Datos públicos, **sin nombres de dueños**. El CSV trae dirección completa porque es para ir al
+  domicilio: nunca se publica ni se manda a la IA.
+
+## Puntaje
+Deptos permitidos ×2 (máx. 40) + veces lo construido /4 × 25 (máx. 25; terreno sin construcción = 25,
+sin dato de catastro = 10) + antigüedad (≤1970: 15, ≤1985: 10, ≤2000: 5) + un solo dueño (20).
+
+## Cómo probarlo
+`php artisan test --filter=ProspeccionPrediosTest` (datos ficticios). En local: `php artisan predios:prospectos`
+y abrir `/prospeccion-predios`.
+
+## Pendiente
+- Carta/volante tipo con la dirección y el análisis del predio (PDF por lote) — usar el mismo tono que
+  "Analiza tu predio" (sin pesos).
+- Al captar, ligar el prospecto con la Property creada.
+- Recalcular automáticamente si se reimporta SEDUVI/catastro.

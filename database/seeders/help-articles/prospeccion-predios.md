@@ -1,0 +1,40 @@
+# Prospección de predios: la lista de casas que buscan las constructoras
+
+En **Prospección de predios** (menú, junto a Consulta de predios) está la lista de **todos los predios de Benito Juárez** cruzando SEDUVI (zonificación) con catastro (construcción, año y número de cuentas). Cada uno trae un **puntaje de 0 a 100** para que empieces por los mejores. Sirve para **salir a buscar** predios en lugar de esperar a que el dueño te encuentre: carta, volante o visita.
+
+## Empieza con un clic
+
+Da **⭐ Ideal para constructora**. Filtra los predios con:
+- **un solo dueño** (una sola cuenta catastral, no condominio),
+- **terreno de 250 m² o más**,
+- **H4 o más niveles**,
+- **casa construida en 1985 o antes**,
+- y que permiten construir **el doble o más** de lo que hay hoy.
+
+Luego afina por **colonia** o **calle** para armar la ruta de la semana.
+
+## Cómo leer cada fila
+
+- **Pts:** puntaje. Suma departamentos permitidos (hasta 40), cuántas veces más se puede construir (25), antigüedad de la casa (15) y un solo dueño (20). Verde = 80 o más.
+- **Zonif., Terreno, Deptos:** lo que permite SEDUVI (mismos números que la ficha técnica).
+- **Construido hoy:** m² de catastro y el año.
+- **×:** cuántas veces lo construido hoy se podría construir.
+- **Ver:** *Ficha* abre la Consulta de predios con todo el detalle; *Mapa* la ubicación; *SEDUVI* la ficha oficial.
+
+## Lleva el control
+
+Cambia el **Estado** de cada predio y se guarda solo:
+- **En campaña** cuando le mandas carta o volante,
+- **Contactado** cuando hablaste con alguien,
+- **Interesado**, **Captado** o **Descartado** (los descartados ya no aparecen, salvo que filtres por ese estado).
+
+## Exportar para cartas o volanteo
+
+**⬇ Exportar CSV** descarga lo que tengas filtrado (dirección, CP, zonificación, terreno, deptos, construcción, año, cuenta catastral, mapa y notas). Ábrelo en Excel o súbelo a tu servicio de cartas.
+
+## Ojo
+
+- Son datos públicos (SEDUVI y catastro 2021). **No traen nombre del dueño**; la carta va dirigida "Al propietario".
+- "Sin dato de catastro" = no se pudo cruzar la dirección; revisa la ficha antes de descartarlo.
+- La construcción de catastro puede no estar actualizada: confírmala en la visita.
+- La lista se recalcula con `php artisan predios:prospectos` (tarda segundos) y **respeta tus estados y notas**.

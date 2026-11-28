@@ -801,6 +801,9 @@
                         <a href="{{ route('catastro-bj.index') }}" class="nav-item {{ request()->routeIs('catastro-bj.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="map" class="w-4 h-4" /></span> Consulta de predios
                         </a>
+                        <a href="{{ route('prospeccion-predios.index') }}" class="nav-item {{ request()->routeIs('prospeccion-predios.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Prospección de predios
+                        </a>
                         @endpermission
                     </div>
                 </div>
