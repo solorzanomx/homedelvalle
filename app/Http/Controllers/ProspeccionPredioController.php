@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\PredioProspecto;
 use App\Services\CartaProspeccionService;
+use App\Services\GoogleMapsLinkService;
+use App\Services\PredioLookupService;
+use App\Services\ZonaMapaService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,15 +25,31 @@ class ProspeccionPredioController extends Controller
 
     public function index(Request $request)
     {
+        // Búsqueda por ubicación (liga de Google Maps o "lat, lng"): los predios a ~150 m, por distancia.
+        // Para casas que no salen por número (lotes sin número en SEDUVI, esquinas registradas por la otra calle).
+        $cercanos = null;
+        $ubicacionError = null;
+        if ($request->filled('ubicacion')) {
+            $coords = $this->coordenadas((string) $request->ubicacion);
+            $coords ? $cercanos = $this->cercanos($coords[0], $coords[1])
+                    : $ubicacionError = 'No pude leer la ubicación. Pega la liga de Google Maps del inmueble o las coordenadas (ej. 19.3889, -99.1624).';
+        }
+
         $q = $this->filtrar($request);
         $prospectos = (clone $q)->orderByDesc('puntaje')->orderByDesc('viviendas')->paginate(50)->withQueryString();
+
+        // Buscó calle + número y no está: los números registrados más cercanos en esa calle.
+        $vecinos = null;
+        if ($request->filled('numero') && $request->filled('calle') && $prospectos->total() === 0) {
+            $vecinos = $this->numerosVecinos((string) $request->calle, (string) $request->numero);
+        }
 
         $porEstado = (clone $q)->selectRaw('estado, COUNT(*) as n')->groupBy('estado')->pluck('n', 'estado');
         $total = PredioProspecto::count();
         $actualizado = PredioProspecto::max('updated_at');
         $colonias = PredioProspecto::query()->whereNotNull('colonia')->distinct()->orderBy('colonia')->pluck('colonia');
 
-        return view('prospeccion-predios.index', compact('prospectos', 'porEstado', 'total', 'actualizado', 'colonias'));
+        return view('prospeccion-predios.index', compact('prospectos', 'porEstado', 'total', 'actualizado', 'colonias', 'cercanos', 'ubicacionError', 'vecinos'));
     }
 
     public function update(Request $request, PredioProspecto $prospecto)
@@ -110,17 +129,100 @@ class ProspeccionPredioController extends Controller
     private function filtrar(Request $r): Builder
     {
         $q = PredioProspecto::query();
+        $buscaDireccion = $r->filled('calle') || $r->filled('numero');
+
+        if ($r->filled('calle')) {
+            $this->filtroCalle($q, (string) $r->calle);
+        }
+        if ($r->filled('numero')) {
+            $num = ltrim(str_replace(' ', '', PredioLookupService::normalizar($r->numero)), '0');
+            $q->where(fn ($w) => $w->where('numero', $num)->orWhere('numero', 'like', '0' . $num)
+                ->orWhere('notas', 'like', '%' . $r->numero . '%'));   // "es Calle Ejemplo 1008" anotado a mano
+        }
+
         $q->when($r->filled('colonia'), fn ($q) => $q->where('colonia', $r->colonia))
-          ->when($r->filled('calle'), fn ($q) => $q->where('calle', 'like', '%' . $r->calle . '%'))
           ->when($r->filled('niveles_min'), fn ($q) => $q->where('niveles', '>=', (int) $r->niveles_min))
           ->when($r->filled('terreno_min'), fn ($q) => $q->where('terreno', '>=', (float) $r->terreno_min))
           ->when($r->filled('terreno_max'), fn ($q) => $q->where('terreno', '<=', (float) $r->terreno_max))
           ->when($r->filled('multiplo_min'), fn ($q) => $q->where('multiplo', '>=', (float) $r->multiplo_min))
           ->when($r->filled('anio_max'), fn ($q) => $q->where('anio', '<=', (int) $r->anio_max))
-          ->when($r->boolean('un_dueno'), fn ($q) => $q->where('cuentas', 1))
-          ->when($r->filled('nivel'), fn ($q) => $q->where('nivel', $r->nivel))
-          ->when($r->filled('estado'), fn ($q) => $q->where('estado', $r->estado), fn ($q) => $q->where('estado', '!=', 'descartado'));
+          ->when($r->boolean('un_dueno'), fn ($q) => $q->where('cuentas', 1)->where('cruce_dudoso', false))
+          ->when($r->filled('nivel'), fn ($q) => $q->where('nivel', $r->nivel),
+              // Sin buscar una dirección, los condominios (ya son departamentos) no estorban la lista
+              fn ($q) => $buscaDireccion ? $q : $q->where('nivel', '!=', 'condominio'))
+          ->when($r->filled('estado'), fn ($q) => $q->where('estado', $r->estado),
+              fn ($q) => $buscaDireccion ? $q : $q->where('estado', '!=', 'descartado'));
 
         return $q;
+    }
+
+    /**
+     * Calle tolerante: palabras significativas (sin "Av.", "Calle"…, sin acentos). Si con todas no hay nada
+     * (ej. "Concepsion" con s), basta con cualquiera de 5+ letras que sí coincida. También busca en notas.
+     */
+    private function filtroCalle(Builder $q, string $calle): void
+    {
+        $palabras = PredioLookupService::palabrasCalle($calle);
+        if (! $palabras) {
+            return;
+        }
+        $todas = fn ($w) => collect($palabras)->each(fn ($p) => $w->where('calle', 'like', '%' . $p . '%'));
+        $hay = PredioProspecto::query()->where(fn ($w) => $todas($w))->exists();
+
+        $q->where(function ($w) use ($hay, $todas, $palabras, $calle) {
+            if ($hay) {
+                $w->where(fn ($x) => $todas($x));
+            } else {
+                $largas = array_filter($palabras, fn ($p) => strlen($p) >= 5) ?: $palabras;
+                $w->where(fn ($x) => collect($largas)->each(fn ($p) => $x->orWhere('calle', 'like', '%' . $p . '%')));
+            }
+            $w->orWhere('notas', 'like', '%' . $calle . '%');
+        });
+    }
+
+    /** Números registrados más cercanos al buscado en esa calle (para "no está el 1008, sí el 1012"). */
+    private function numerosVecinos(string $calle, string $numero): array
+    {
+        $n = (int) preg_replace('/\D/', '', $numero);
+        if (! $n) {
+            return [];
+        }
+        $q = PredioProspecto::query()->whereNotNull('numero');
+        $this->filtroCalle($q, $calle);
+
+        return $q->get(['id', 'calle', 'numero', 'colonia', 'terreno', 'clave', 'nivel'])
+            ->filter(fn ($p) => ctype_digit((string) (int) $p->numero) && abs((int) $p->numero - $n) <= 60)
+            ->sortBy(fn ($p) => abs((int) $p->numero - $n))
+            ->take(8)->values()->all();
+    }
+
+    /** "19.38896, -99.16241" o liga de Google Maps (corta o larga; solo dominios de Google). */
+    private function coordenadas(string $texto): ?array
+    {
+        if (preg_match('/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/', $texto, $m)) {
+            return [(float) $m[1], (float) $m[2]];
+        }
+        if (GoogleMapsLinkService::esLigaValida($texto)) {
+            $d = app(GoogleMapsLinkService::class)->resolver($texto);
+            if ($d && $d['lat'] !== null) {
+                return [(float) $d['lat'], (float) $d['lng']];
+            }
+        }
+
+        return null;
+    }
+
+    /** Predios a ~150 m, el más cercano primero (con todos los estados y condominios: es para encontrar uno). */
+    private function cercanos(float $lat, float $lng): array
+    {
+        $d = 0.0015;
+
+        return PredioProspecto::query()
+            ->whereBetween('latitud', [$lat - $d, $lat + $d])
+            ->whereBetween('longitud', [$lng - $d, $lng + $d])
+            ->get()
+            ->map(fn ($p) => [$p, (int) round(ZonaMapaService::distancia($lat, $lng, (float) $p->latitud, (float) $p->longitud))])
+            ->sortBy(fn ($x) => $x[1])
+            ->take(15)->values()->all();
     }
 }

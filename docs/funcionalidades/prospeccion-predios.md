@@ -31,9 +31,21 @@ captado / descartado) y export CSV para cartas/volanteo.
 - Datos públicos, **sin nombres de dueños**. El CSV trae dirección completa porque es para ir al
   domicilio: nunca se publica ni se manda a la IA.
 
+- **Lotes sin número en SEDUVI entran** (clave `SN{id}`, `numero` null, sin catastro): antes se saltaban y
+  casas reales nunca aparecían (reporte de Alejandro 2026-11-28: una casa que no existe con su número en
+  SEDUVI ni en catastro; junto al vecino registrado aparecían lotes de la avenida de la esquina).
+- **Cruce parcial = `cruce_dudoso`** (`cobertura` = terreno catastro / terreno SEDUVI fuera de 0.6–1.7): no
+  suma puntos de ×, año ni un solo dueño, y "Un solo dueño"/Ideal lo excluye.
+- **Búsqueda para encontrar UNA casa**: calle tolerante (`filtroCalle`: todas las palabras; si nada, cualquiera
+  de 5+ letras; también notas), número exacto o en notas, `numerosVecinos` si no existe, y por ubicación
+  (`ubicacion` = liga de Google Maps vía `GoogleMapsLinkService` o "lat, lng" → lotes a ~150 m). Buscando
+  una dirección no se ocultan condominios ni descartados; en la lista general sí.
+- **Nunca** escribir en docs, tests ni textos de la vista direcciones reales de predios que Alejandro
+  prospecta (repo público): usar ejemplos genéricos/ficticios.
+
 ## Puntaje
 Deptos permitidos ×2 (máx. 40) + veces lo construido /4 × 25 (máx. 25; terreno sin construcción = 25,
-sin dato de catastro = 10) + antigüedad (≤1970: 15, ≤1985: 10, ≤2000: 5) + un solo dueño (20).
+sin dato de catastro = 10) + antigüedad (≤1970: 15, ≤1985: 10, ≤2000: 5) + un solo dueño (20). Cruce dudoso: solo deptos + 10.
 
 ## Cómo probarlo
 `php artisan test --filter=ProspeccionPrediosTest` (datos ficticios). En local: `php artisan predios:prospectos`

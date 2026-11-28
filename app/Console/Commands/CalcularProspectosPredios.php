@@ -32,7 +32,7 @@ class CalcularProspectosPredios extends Command
         // ── 1. Catastro agrupado por predio (fid) e indexado por calle|número ──
         $cat = [];
         CatastroPredio::query()
-            ->selectRaw('fid, MIN(calle_numero) as cn, MAX(colonia) as col, COUNT(*) as cuentas, SUM(sup_construccion) as cons, MIN(anio_construccion) as anio')
+            ->selectRaw('fid, MIN(calle_numero) as cn, MAX(colonia) as col, COUNT(*) as cuentas, SUM(sup_construccion) as cons, SUM(sup_terreno) as ter, MIN(anio_construccion) as anio')
             ->whereNotNull('fid')->groupBy('fid')->orderBy('fid')
             ->chunk(5000, function ($rows) use (&$cat) {
                 foreach ($rows as $r) {
@@ -43,13 +43,14 @@ class CalcularProspectosPredios extends Command
                     $cat[$key][] = [
                         'col' => L::normalizar($r->col), 'cuentas' => (int) $r->cuentas,
                         'cons' => $r->cons !== null ? (float) $r->cons : null, 'anio' => $r->anio ? (int) $r->anio : null,
+                        'ter' => $r->ter !== null ? (float) $r->ter : null,
                     ];
                 }
             });
         $this->info('Catastro: ' . count($cat) . ' direcciones indexadas.');
 
         // ── 2. Cada predio de SEDUVI ──
-        $stats = ['total' => 0, 'con_catastro' => 0, 'alto' => 0, 'medio' => 0, 'bajo' => 0, 'condominio' => 0, 'sin_datos' => 0];
+        $stats = ['total' => 0, 'con_catastro' => 0, 'sin_numero' => 0, 'cruce_dudoso' => 0, 'alto' => 0, 'medio' => 0, 'bajo' => 0, 'condominio' => 0, 'sin_datos' => 0];
         $buffer = [];
         $now = now();
 
@@ -57,14 +58,24 @@ class CalcularProspectosPredios extends Command
             foreach ($zonas as $z) {
                 $palabras = L::palabrasCalle((string) $z->calle);
                 $num = self::numero((string) $z->no_externo);
-                if (! $palabras || $num === '') {
+                $col = L::normalizar($z->colonia);
+                if (! $palabras) {
                     continue;
                 }
-                $key = implode(' ', $palabras) . '|' . $num;
-                $col = L::normalizar($z->colonia);
+                // Lotes "sin número" en SEDUVI (no_externo 0/vacío, ~2,500 en BJ): entran sin catastro (no hay con qué
+                // cruzarlos) para que se encuentren por ubicación. Antes se saltaban y no aparecían nunca.
+                $sinNumero = $num === '' || $num === '0';
+                $key = $sinNumero ? 'SN' . $z->id : implode(' ', $palabras) . '|' . $num;
 
-                $c = self::elegirCatastro($cat[$key] ?? [], $col);
+                $c = $sinNumero ? null : self::elegirCatastro($cat[$key] ?? [], $col);
                 $fila = self::calificar($z, $c);
+                if ($sinNumero) {
+                    $fila['numero'] = null;
+                    $stats['sin_numero']++;
+                }
+                if ($fila['cruce_dudoso']) {
+                    $stats['cruce_dudoso']++;
+                }
                 $fila['clave_predio'] = mb_substr($key . '|' . $col, 0, 191);
                 $fila['created_at'] = $now;
                 $fila['updated_at'] = $now;
@@ -150,6 +161,10 @@ class CalcularProspectosPredios extends Command
 
         $existente = $c['cons'] ?? null;
         $cuentas = $c['cuentas'] ?? null;
+        // Cruce parcial: catastro cubre solo una parte del lote de SEDUVI (o mucho más). Pasa en conjuntos, plazas
+        // y lotes fusionados: la "construcción actual" no es la del predio y el múltiplo sale absurdo (50×).
+        $cobertura = ($c && ($c['ter'] ?? null) && $terreno) ? round($c['ter'] / $terreno, 2) : null;
+        $dudoso = $cobertura !== null && ($cobertura < 0.6 || $cobertura > 1.7);
         $pot = ListingStrategyService::evaluarPotencial([
             'clave' => $clave, 'viviendas' => $viviendas, 'construible' => $construible, 'construccion_existente' => $existente,
         ], ($c && ! $existente) ? 'Land' : 'House');
@@ -164,10 +179,10 @@ class CalcularProspectosPredios extends Command
         $puntaje = 0;
         if ($nivel !== 'condominio' && $nivel !== 'sin_datos') {
             $puntaje += min($viviendas ?? 0, 20) * 2;
-            $puntaje += $existente ? (int) round(min($pot['multiplo'] ?? 0, 4) / 4 * 25) : ($c ? 25 : 10);
-            $anio = $c['anio'] ?? null;
+            $puntaje += $dudoso ? 10 : ($existente ? (int) round(min($pot['multiplo'] ?? 0, 4) / 4 * 25) : ($c ? 25 : 10));
+            $anio = $dudoso ? null : ($c['anio'] ?? null);   // en cruce parcial el año tampoco es confiable
             $puntaje += $anio ? ($anio <= 1970 ? 15 : ($anio <= 1985 ? 10 : ($anio <= 2000 ? 5 : 0))) : 0;
-            $puntaje += $cuentas === 1 ? 20 : 0;
+            $puntaje += ($cuentas === 1 && ! $dudoso) ? 20 : 0;
         }
 
         return [
@@ -186,6 +201,8 @@ class CalcularProspectosPredios extends Command
             'existente' => $existente,
             'anio' => $c['anio'] ?? null,
             'cuentas' => $cuentas,
+            'cobertura' => $cobertura,
+            'cruce_dudoso' => $dudoso,
             'multiplo' => $pot['multiplo'],
             'nivel' => $nivel,
             'puntaje' => min(100, $puntaje),

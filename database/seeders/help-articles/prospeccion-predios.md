@@ -13,20 +13,29 @@ Da **⭐ Ideal para constructora**. Filtra los predios con:
 
 Luego afina por **colonia** o **calle** para armar la ruta de la semana.
 
+## Buscar una casa en particular
+
+- Escribe **calle y número**. No importa si la calle va sin acentos o con una letra mal escrita: basta con que una palabra larga coincida.
+- **Si el número no aparece**, te dice cuáles son los números registrados más cercanos en esa calle. Pasa porque en SEDUVI hay casas **sin número**, con otro número, o registradas **por la calle de la esquina**.
+- En ese caso usa **"Búscala por ubicación"**: pega la liga de Google Maps del inmueble (o las coordenadas) y salen los lotes a unos 150 m, el más cercano primero, con su distancia.
+- Cuando encuentres el lote correcto, escribe en **Notas** cómo se conoce la casa (ej. "se conoce como el 1008"). La próxima vez saldrá buscando ese número.
+
 ## Cómo leer cada fila
 
 - **Pts:** puntaje. Suma departamentos permitidos (hasta 40), cuántas veces más se puede construir (25), antigüedad de la casa (15) y un solo dueño (20). Verde = 80 o más.
 - **Zonif., Terreno, Deptos:** lo que permite SEDUVI (mismos números que la ficha técnica).
 - **Construido hoy:** m² de catastro y el año.
 - **×:** cuántas veces lo construido hoy se podría construir.
+- **⚠ cruce parcial con catastro:** el terreno de catastro no coincide con el de SEDUVI (pasa en conjuntos, plazas y lotes fusionados), así que la construcción, el año y el × pueden ser de otro predio. Esos no suman esos puntos y no salen en "Ideal para constructora". Revísalos con la ficha.
+- **S/N · sin número en SEDUVI:** el lote existe pero SEDUVI no le tiene número; encuéntralo por ubicación.
 - **Ver:** *Ficha* abre la Consulta de predios con todo el detalle; *Mapa* la ubicación; *SEDUVI* la ficha oficial.
 
 ## Lleva el control
 
-Cambia el **Estado** de cada predio y se guarda solo:
+Cambia el **Estado** o las **Notas** de cada predio y se guardan solos:
 - **En campaña** cuando le mandas carta o volante,
 - **Contactado** cuando hablaste con alguien,
-- **Interesado**, **Captado** o **Descartado** (los descartados ya no aparecen, salvo que filtres por ese estado).
+- **Interesado**, **Captado** o **Descartado** (los descartados y los condominios no aparecen en la lista general; sí cuando buscas una dirección).
 
 ## Exportar para cartas o volanteo
 

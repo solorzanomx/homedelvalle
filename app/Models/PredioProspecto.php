@@ -20,7 +20,7 @@ class PredioProspecto extends Model
 
     protected function casts(): array
     {
-        return ['estado_at' => 'datetime', 'terreno' => 'float', 'existente' => 'float', 'multiplo' => 'float'];
+        return ['estado_at' => 'datetime', 'terreno' => 'float', 'existente' => 'float', 'multiplo' => 'float', 'cobertura' => 'float', 'cruce_dudoso' => 'boolean'];
     }
 
     /** Código de la carta (va en el QR): id + firma corta, para que no se puedan recorrer los ids. */

@@ -26,6 +26,7 @@ td.num { text-align:right; white-space:nowrap; }
 .estado-form select { border:1px solid var(--border); border-radius:6px; padding:.25rem .4rem; font-size:.75rem; }
 .ayuda { font-size:.8rem; color:var(--text-muted); margin:.2rem 0 0; }
 .empty { text-align:center; padding:2.5rem; color:var(--text-muted); }
+.aviso { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:.7rem 1rem; font-size:.83rem; margin-bottom:1rem; }
 </style>
 
 <div class="page-header">
@@ -40,6 +41,31 @@ td.num { text-align:right; white-space:nowrap; }
     </div>
 </div>
 
+{{-- Buscar una casa en particular por ubicación --}}
+<div class="card filtros">
+    <form class="filter-form" method="GET">
+        <div class="ff" style="flex:1;min-width:280px"><label>¿No sale por número? Búscala por ubicación</label>
+            <input name="ubicacion" value="{{ request('ubicacion') }}" placeholder="Pega la liga de Google Maps del inmueble o las coordenadas (19.3889, -99.1624)"></div>
+        <button class="btn btn-primary" type="submit">Ver predios cerca</button>
+    </form>
+    <p class="ayuda" style="margin-top:.5rem">Hay casas que en SEDUVI están <strong>sin número</strong>, con otro número o registradas por la calle de la esquina. Por ubicación salen los lotes a ~150 m, el más cercano primero. Cuando encuentres el correcto, anótale en Notas cómo se conoce (ej. "se conoce como el 1008") y la próxima vez saldrá buscando ese número.</p>
+    @if($ubicacionError)<p class="aviso" style="margin:.6rem 0 0">{{ $ubicacionError }}</p>@endif
+    @if($cercanos !== null)
+        @if(! $cercanos)
+            <p class="ayuda" style="margin-top:.6rem">No hay lotes de SEDUVI a 150 m de ese punto. ¿Seguro que está en Benito Juárez?</p>
+        @else
+        <table style="margin-top:.75rem">
+            <thead><tr><th>Distancia</th><th>Dirección en SEDUVI</th><th>Zonif.</th><th class="num">Terreno</th><th class="num">Deptos</th><th class="num">Construido hoy</th><th class="num">×</th><th>Ver</th><th>Estado y notas</th></tr></thead>
+            <tbody>
+            @foreach($cercanos as [$p, $dist])
+                @include('prospeccion-predios._fila', ['p' => $p, 'dist' => $dist])
+            @endforeach
+            </tbody>
+        </table>
+        @endif
+    @endif
+</div>
+
 @if($total === 0)
     <div class="card empty">La lista está vacía. En el servidor corre <code>php artisan predios:prospectos</code> (tarda unos segundos).</div>
 @else
@@ -50,6 +76,7 @@ td.num { text-align:right; white-space:nowrap; }
                 @foreach($colonias as $c)<option value="{{ $c }}" @selected(request('colonia') === $c)>{{ $c }}</option>@endforeach
             </select></div>
         <div class="ff"><label>Calle</label><input name="calle" value="{{ request('calle') }}" placeholder="Ej. Pilares"></div>
+        <div class="ff"><label>Número</label><input name="numero" value="{{ request('numero') }}" placeholder="Ej. 1008" style="min-width:80px"></div>
         <div class="ff"><label>Niveles mín.</label><input type="number" name="niveles_min" value="{{ request('niveles_min') }}" style="min-width:80px"></div>
         <div class="ff"><label>Terreno mín. m²</label><input type="number" name="terreno_min" value="{{ request('terreno_min') }}" style="min-width:90px"></div>
         <div class="ff"><label>Terreno máx. m²</label><input type="number" name="terreno_max" value="{{ request('terreno_max') }}" style="min-width:90px"></div>
@@ -81,6 +108,22 @@ td.num { text-align:right; white-space:nowrap; }
     <span class="ayuda" style="margin:0">Del filtro actual, mejor puntaje primero. Sin filtro de estado solo toma los "Nuevo" (no reenvía). Excluye condominios y predios de menos de 2 deptos. Tarda ~1 min por cada 50.</span>
 </div>
 
+@if($cercanos === null)
+@if($vecinos !== null)
+    <div class="aviso">
+        <strong>No está el {{ request('numero') }} en esa calle dentro de SEDUVI.</strong>
+        @if($vecinos)
+            Números registrados más cercanos:
+            @foreach($vecinos as $v)
+                <a href="{{ route('prospeccion-predios.index', ['calle' => request('calle'), 'numero' => $v->numero]) }}" style="font-weight:600;margin-left:.4rem">{{ $v->numero }}</a>@if($v->terreno) <span style="font-size:.75rem">({{ number_format($v->terreno) }} m²)</span>@endif
+            @endforeach
+            . Puede estar sin número, con otro número o registrado por la calle de la esquina: búscalo por ubicación (arriba).
+        @else
+            Búscalo por ubicación (arriba): puede estar sin número o registrado por otra calle.
+        @endif
+    </div>
+@endif
+
 <div class="chips">
     <span class="chip"><strong>{{ number_format($prospectos->total()) }}</strong> predios con este filtro</span>
     @foreach(\App\Models\PredioProspecto::ESTADOS as $k => $v)
@@ -95,39 +138,17 @@ td.num { text-align:right; white-space:nowrap; }
     <table>
         <thead><tr>
             <th>Pts</th><th>Dirección</th><th>Zonif.</th><th class="num">Terreno</th><th class="num">Deptos</th>
-            <th class="num">Construido hoy</th><th class="num">×</th><th>Ver</th><th>Estado</th>
+            <th class="num">Construido hoy</th><th class="num">×</th><th>Ver</th><th>Estado y notas</th>
         </tr></thead>
         <tbody>
         @foreach($prospectos as $p)
-            <tr>
-                <td><span class="pts {{ $p->puntaje >= 80 ? 'pts-a' : ($p->puntaje >= 60 ? 'pts-b' : 'pts-c') }}" title="Deptos (40) + veces lo construido (25) + antigüedad (15) + un solo dueño (20)">{{ $p->puntaje }}</span></td>
-                <td><strong>{{ $p->calle }} {{ $p->numero }}</strong><br><span style="font-size:.75rem;color:var(--text-muted)">{{ $p->colonia }}@if($p->cuentas > 1) · condominio ({{ $p->cuentas }} cuentas)@elseif($p->cuentas === null) · sin dato de catastro @endif</span></td>
-                <td>{{ $p->clave ?? '—' }}</td>
-                <td class="num">{{ $p->terreno ? number_format($p->terreno) . ' m²' : '—' }}</td>
-                <td class="num">{{ $p->viviendas ?? '—' }}</td>
-                <td class="num">{{ $p->existente ? number_format($p->existente) . ' m²' : '—' }}@if($p->anio)<br><span style="font-size:.72rem;color:var(--text-muted)">{{ $p->anio }}</span>@endif</td>
-                <td class="num">{{ $p->multiplo ? $p->multiplo . '×' : '—' }}</td>
-                <td class="links">
-                    <a href="{{ route('catastro-bj.index', ['dir_calle' => $p->calle, 'dir_numero' => $p->numero, 'dir_colonia' => $p->colonia]) }}" target="_blank">Ficha</a>
-                    @if($p->mapa_url)<a href="{{ $p->mapa_url }}" target="_blank" rel="noopener">Mapa</a>@endif
-                    @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
-                    @if($p->apareceEnCarta())<a href="{{ route('prospeccion-predios.carta', $p) }}" target="_blank">Carta</a>@endif
-                </td>
-                <td>
-                    <form class="estado-form" method="POST" action="{{ route('prospeccion-predios.update', $p) }}">
-                        @csrf @method('PATCH')
-                        <select name="estado" onchange="this.form.submit()">
-                            @foreach(\App\Models\PredioProspecto::ESTADOS as $k => $v)<option value="{{ $k }}" @selected($p->estado === $k)>{{ $v }}</option>@endforeach
-                        </select>
-                        <input type="hidden" name="notas" value="{{ $p->notas }}">
-                    </form>
-                </td>
-            </tr>
+            @include('prospeccion-predios._fila', ['p' => $p, 'dist' => null])
         @endforeach
         </tbody>
     </table>
     @endif
 </div>
 <div style="margin-top:1rem">{{ $prospectos->links() }}</div>
+@endif
 @endif
 @endsection

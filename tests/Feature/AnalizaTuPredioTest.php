@@ -71,6 +71,7 @@ class AnalizaTuPredioTest extends TestCase
         });
         \DB::table('site_settings')->insert(['whatsapp_number' => '55 1234 5678']);
         (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
+        (require database_path('migrations/2026_11_28_160000_add_cruce_to_predio_prospectos.php'))->up();
 
         $this->app->instance(SpamProtectionService::class, new class extends SpamProtectionService {
             public function __construct() {}

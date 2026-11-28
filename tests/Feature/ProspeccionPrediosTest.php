@@ -43,6 +43,7 @@ class ProspeccionPrediosTest extends TestCase
             $t->decimal('longitud', 12, 8)->nullable(); $t->decimal('latitud', 12, 8)->nullable(); $t->timestamps();
         });
         (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
+        (require database_path('migrations/2026_11_28_160000_add_cruce_to_predio_prospectos.php'))->up();
         Schema::create('site_settings', function (Blueprint $t) {
             $t->id(); $t->string('whatsapp_number')->nullable(); $t->string('contact_phone')->nullable();
             $t->string('logo_path')->nullable(); $t->string('logo_path_dark')->nullable(); $t->timestamps();
@@ -130,5 +131,39 @@ class ProspeccionPrediosTest extends TestCase
 
         $mw = Route::getRoutes()->getByName('prospeccion-predios.cartas')->gatherMiddleware();
         $this->assertContains('viewer', $mw);
+    }
+
+    public function test_sin_numero_cruce_dudoso_y_busqueda_tolerante(): void
+    {
+        $this->zona('CONCEPCION FICTICIA', '1012', 'DEL VALLE NORTE', 290);
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Concepcion Ficticia 1012', 'colonia' => 'DEL VALLE NORTE', 'sup_terreno' => 290, 'sup_construccion' => 400, 'anio_construccion' => 1966]);
+        $this->zona('CONCEPCION FICTICIA', '0', 'DEL VALLE NORTE', 150);      // lote "sin número" en SEDUVI
+        $this->zona('AV GRANDE', '810', 'DEL VALLE SUR', 5000);               // catastro cubre solo una parte
+        CatastroPredio::create(['fid' => 2, 'calle_numero' => 'Av Grande 810', 'colonia' => 'DEL VALLE SUR', 'sup_terreno' => 900, 'sup_construccion' => 200, 'anio_construccion' => 1960]);
+
+        $this->artisan('predios:prospectos')->assertSuccessful();
+
+        $sn = PredioProspecto::whereNull('numero')->sole();             // antes se saltaba y nunca aparecía
+        $this->assertSame('CONCEPCION FICTICIA', $sn->calle);
+
+        $grande = PredioProspecto::where('calle', 'AV GRANDE')->sole();
+        $this->assertTrue($grande->cruce_dudoso);
+        $this->assertEquals(0.18, $grande->cobertura);
+        $this->assertSame(40 + 10, $grande->puntaje);                   // solo deptos + 10: sin ×, año ni un solo dueño
+
+        $ctl = app(\App\Http\Controllers\ProspeccionPredioController::class);
+        $filtrar = fn (array $q) => (new \ReflectionMethod($ctl, 'filtrar'))->invoke($ctl, \Illuminate\Http\Request::create('/', 'GET', $q));
+
+        // "concepsion" con s: basta la palabra larga que sí coincide
+        $this->assertSame(['1012'], $filtrar(['calle' => 'concepsion ficticia', 'numero' => '1012'])->pluck('numero')->all());
+        // El 1008 no existe: vecinos registrados
+        $this->assertSame(0, $filtrar(['calle' => 'concepsion ficticia', 'numero' => '1008'])->count());
+        $vecinos = (new \ReflectionMethod($ctl, 'numerosVecinos'))->invoke($ctl, 'concepsion ficticia', '1008');
+        $this->assertSame('1012', $vecinos[0]->numero);
+        // Anotado a mano: la próxima vez sale buscando el número
+        $sn->update(['notas' => 'es Concepcion Ficticia 1008']);
+        $this->assertSame($sn->id, $filtrar(['calle' => 'concepsion ficticia', 'numero' => '1008'])->sole()->id);
+        // "Un solo dueño" deja fuera el cruce dudoso
+        $this->assertFalse($filtrar(['un_dueno' => 1])->pluck('id')->contains($grande->id));
     }
 }
