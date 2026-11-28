@@ -32,6 +32,15 @@ Cambia el **Estado** de cada predio y se guarda solo:
 
 **⬇ Exportar CSV** descarga lo que tengas filtrado (dirección, CP, zonificación, terreno, deptos, construcción, año, cuenta catastral, mapa y notas). Ábrelo en Excel o súbelo a tu servicio de cartas.
 
+## Cartas "Al propietario"
+
+- **Una carta:** en la columna *Ver* de cada predio, **Carta** abre el PDF.
+- **Por lote:** arriba de la lista, en **📄 Cartas "Al propietario"**, elige 25, 50 o 100 y da **Generar PDF**. Toma los mejores del filtro que tengas (una hoja por predio, lista para imprimir). Si no filtras por estado, solo incluye los **Nuevo** para no mandar dos veces; con la casilla marcada, quedan como **En campaña**.
+- La carta dice cuántos departamentos permite el predio, la zonificación, los m² y cuánto más se podría construir. **Nunca pesos**. Va firmada por quien la genera (tu nombre y teléfono del CRM).
+- Trae un **código QR**: al escanearlo, el dueño ve "Analiza tu predio" con su predio ya buscado. Si deja sus datos, te llega el lead con "origen: Carta de prospección" y el predio pasa solo a **Interesado** en esta lista.
+- También pueden escribirte por WhatsApp con la **referencia** de la carta (ej. EJJ-497316): con ella lo encuentras en la lista.
+- No salen cartas de condominios ni de predios con menos de 2 departamentos.
+
 ## Ojo
 
 - Son datos públicos (SEDUVI y catastro 2021). **No traen nombre del dueño**; la carta va dirigida "Al propietario".

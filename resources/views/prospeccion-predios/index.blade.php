@@ -65,6 +65,22 @@ td.num { text-align:right; white-space:nowrap; }
     </form>
 </div>
 
+<div class="card filtros" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+    <form method="POST" action="{{ route('prospeccion-predios.cartas') }}" style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:0">
+        @csrf
+        @foreach(request()->only(['colonia','calle','niveles_min','terreno_min','terreno_max','multiplo_min','anio_max','un_dueno','nivel','estado']) as $k => $v)
+            <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+        @endforeach
+        <strong style="font-size:.85rem">📄 Cartas "Al propietario"</strong>
+        <select name="cuantas" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.82rem">
+            <option value="25">25 mejores</option><option value="50" selected>50 mejores</option><option value="100">100 mejores</option>
+        </select>
+        <label style="font-size:.8rem;display:flex;gap:.3rem;align-items:center"><input type="checkbox" name="marcar" value="1" checked> marcarlas "En campaña"</label>
+        <button class="btn btn-primary" type="submit">Generar PDF</button>
+    </form>
+    <span class="ayuda" style="margin:0">Del filtro actual, mejor puntaje primero. Sin filtro de estado solo toma los "Nuevo" (no reenvía). Excluye condominios y predios de menos de 2 deptos. Tarda ~1 min por cada 50.</span>
+</div>
+
 <div class="chips">
     <span class="chip"><strong>{{ number_format($prospectos->total()) }}</strong> predios con este filtro</span>
     @foreach(\App\Models\PredioProspecto::ESTADOS as $k => $v)
@@ -95,6 +111,7 @@ td.num { text-align:right; white-space:nowrap; }
                     <a href="{{ route('catastro-bj.index', ['dir_calle' => $p->calle, 'dir_numero' => $p->numero, 'dir_colonia' => $p->colonia]) }}" target="_blank">Ficha</a>
                     @if($p->mapa_url)<a href="{{ $p->mapa_url }}" target="_blank" rel="noopener">Mapa</a>@endif
                     @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
+                    @if($p->apareceEnCarta())<a href="{{ route('prospeccion-predios.carta', $p) }}" target="_blank">Carta</a>@endif
                 </td>
                 <td>
                     <form class="estado-form" method="POST" action="{{ route('prospeccion-predios.update', $p) }}">

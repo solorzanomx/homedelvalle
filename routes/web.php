@@ -291,6 +291,8 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // Prospección de predios: SEDUVI + catastro calificados para salir a buscarlos (docs/funcionalidades/prospeccion-predios.md)
     Route::get('prospeccion-predios', [\App\Http\Controllers\ProspeccionPredioController::class, 'index'])->name('prospeccion-predios.index');
     Route::get('prospeccion-predios/exportar', [\App\Http\Controllers\ProspeccionPredioController::class, 'export'])->name('prospeccion-predios.export');
+    Route::post('prospeccion-predios/cartas', [\App\Http\Controllers\ProspeccionPredioController::class, 'cartas'])->name('prospeccion-predios.cartas');
+    Route::get('prospeccion-predios/{prospecto}/carta', [\App\Http\Controllers\ProspeccionPredioController::class, 'carta'])->name('prospeccion-predios.carta');
     Route::patch('prospeccion-predios/{prospecto}', [\App\Http\Controllers\ProspeccionPredioController::class, 'update'])->name('prospeccion-predios.update');
     Route::post('operations/{operation}/provider-charges', [\App\Http\Controllers\ProviderChargeController::class, 'storeForOperation'])->name('operations.provider-charges.store');
     Route::post('rentals/{rental}/provider-charges', [\App\Http\Controllers\ProviderChargeController::class, 'storeForRental'])->name('rentals.provider-charges.store');

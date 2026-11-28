@@ -73,6 +73,24 @@ class PredioAnalyzer extends Component
         'whatsapp' => 'WhatsApp', 'relacion' => 'relación con el predio', 'intencion' => 'intención', 'aviso' => 'aviso de privacidad',
     ];
 
+    /** Predio que llegó por el QR de una carta de prospección (?c=código). */
+    #[\Livewire\Attributes\Locked]
+    public ?int $prospectoId = null;
+
+    public function mount(PredioLookupService $lookup): void
+    {
+        $p = \App\Models\PredioProspecto::desdeCodigo(request()->query('c'));
+        if (! $p) {
+            return;
+        }
+        $this->prospectoId = $p->id;
+        $this->calle = (string) $p->calle;
+        $this->numero = (string) $p->numero;
+        $this->coloniaBusqueda = (string) $p->colonia;
+        $this->buscar($lookup);
+        $this->dispatch('predio-event', name: 'predio_carta_qr', params: []);
+    }
+
     public function buscar(PredioLookupService $lookup): void
     {
         $this->validate([
@@ -164,7 +182,8 @@ class PredioAnalyzer extends Component
                 'encontrado_en_seduvi' => $a ? 'sí' : 'no — revisar a mano',
                 'relacion' => self::RELACIONES[$data['relacion']],
                 'intencion' => self::INTENCIONES[$data['intencion']],
-            ];
+            ]
+            + ($this->prospectoId ? ['origen' => 'Carta de prospección (predio #' . $this->prospectoId . ')'] : []);
 
         $submission = FormSubmission::create([
             'form_type' => ($a['es_condominio'] ?? false) ? 'vendedor' : 'vendedor_predio',
@@ -198,6 +217,15 @@ class PredioAnalyzer extends Component
         $privacyDoc = LegalDocument::where('type', 'aviso_privacidad')->where('status', 'published')->first();
         if ($privacyDoc && $privacyDoc->current_version_id) {
             LegalAcceptance::record($privacyDoc->id, $privacyDoc->current_version_id, $data['email'], request(), 'analiza_predio', ['name' => $data['nombre']]);
+        }
+
+        // El dueño respondió la carta: el predio pasa a "Interesado" en la lista de prospección.
+        if ($this->prospectoId) {
+            $prospecto = \App\Models\PredioProspecto::find($this->prospectoId);
+            $prospecto?->update([
+                'estado' => 'interesado', 'estado_at' => now(),
+                'notas' => trim(($prospecto->notas ? $prospecto->notas . "\n" : '') . now()->format('d/m/Y') . ': respondió la carta (lead #' . $submission->id . ', ' . self::RELACIONES[$data['relacion']] . ').'),
+            ]);
         }
 
         $this->folio = 'HDV-' . strtoupper(substr(md5($submission->id . 'analiza_predio'), 0, 4)) . '-' . $submission->id;

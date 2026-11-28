@@ -43,6 +43,10 @@ class ProspeccionPrediosTest extends TestCase
             $t->decimal('longitud', 12, 8)->nullable(); $t->decimal('latitud', 12, 8)->nullable(); $t->timestamps();
         });
         (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
+        Schema::create('site_settings', function (Blueprint $t) {
+            $t->id(); $t->string('whatsapp_number')->nullable(); $t->string('contact_phone')->nullable();
+            $t->string('logo_path')->nullable(); $t->string('logo_path_dark')->nullable(); $t->timestamps();
+        });
     }
 
     private function zona(string $calle, string $num, string $col, float $sup = 330): void
@@ -102,5 +106,28 @@ class ProspeccionPrediosTest extends TestCase
             $this->assertContains('auth', $mw, $name);
             $this->assertContains('viewer', $mw, $name);
         }
+    }
+
+    public function test_carta_trae_los_numeros_sin_pesos_y_el_qr_con_codigo_firmado(): void
+    {
+        $this->zona('CALLE FICTICIA', '100', 'DEL VALLE CENTRO');
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Calle Ficticia 100', 'colonia' => 'DEL VALLE CENTRO', 'sup_construccion' => 200, 'anio_construccion' => 1962]);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $p = PredioProspecto::sole();
+
+        $this->assertTrue($p->apareceEnCarta());
+        $this->assertSame($p->id, PredioProspecto::desdeCodigo($p->codigo())?->id);
+        $this->assertNull(PredioProspecto::desdeCodigo(base_convert((string) $p->id, 10, 36) . '-000000'));   // no se puede adivinar
+        $this->assertNull(PredioProspecto::desdeCodigo('cualquier-cosa'));
+        $this->assertStringContainsString('c=' . $p->codigo(), $p->urlCarta());
+
+        $html = app(\App\Services\CartaProspeccionService::class)->html(collect([$p]));
+        $this->assertStringContainsString('Su predio permite construir 7 departamentos', $html);
+        $this->assertStringContainsString('Al propietario del inmueble', $html);
+        $this->assertStringContainsString('data:image/png;base64,', $html);   // QR
+        $this->assertStringNotContainsString('$', strip_tags(preg_replace('#<style.*?</style>#s', '', $html)));
+
+        $mw = Route::getRoutes()->getByName('prospeccion-predios.cartas')->gatherMiddleware();
+        $this->assertContains('viewer', $mw);
     }
 }

@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\PredioProspecto;
+use App\Services\CartaProspeccionService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -39,6 +42,49 @@ class ProspeccionPredioController extends Controller
         $prospecto->update($data + ['estado_at' => now()]);
 
         return back()->with('success', 'Predio actualizado.');
+    }
+
+    /** Carta de un predio (PDF). */
+    public function carta(PredioProspecto $prospecto, CartaProspeccionService $svc)
+    {
+        abort_unless($prospecto->apareceEnCarta(), 422, 'Este predio no tiene potencial para carta (condominio, sin datos o menos de 2 departamentos).');
+
+        return response($svc->pdf(collect([$prospecto]), Auth::user()), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Carta-' . Str::slug($prospecto->calle . ' ' . $prospecto->numero) . '.pdf"',
+        ]);
+    }
+
+    /**
+     * Cartas del filtro actual (máx. 100, mejor puntaje primero). Sin filtro de estado solo toma los
+     * "nuevo" para no reenviar. Si se pide, los marca "En campaña".
+     */
+    public function cartas(Request $request, CartaProspeccionService $svc)
+    {
+        $q = $this->filtrar($request);
+        if (! $request->filled('estado')) {
+            $q->where('estado', 'nuevo');
+        }
+        $prospectos = $q->whereIn('nivel', ['alto', 'medio'])->where('viviendas', '>=', 2)
+            ->orderByDesc('puntaje')->orderByDesc('viviendas')
+            ->limit(min(max((int) $request->input('cuantas', 50), 1), CartaProspeccionService::MAX_POR_LOTE))
+            ->get();
+
+        if ($prospectos->isEmpty()) {
+            return back()->with('error', 'No hay predios para carta con estos filtros.');
+        }
+
+        $pdf = $svc->pdf($prospectos, Auth::user());
+
+        if ($request->boolean('marcar')) {
+            PredioProspecto::whereIn('id', $prospectos->pluck('id'))->where('estado', 'nuevo')
+                ->update(['estado' => 'en_campana', 'estado_at' => now()]);
+        }
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="Cartas-prospeccion-' . now()->format('Y-m-d') . '-' . $prospectos->count() . '.pdf"',
+        ]);
     }
 
     /** CSV para cartas / volanteo (dirección completa: es para ir al domicilio, nunca se publica). */

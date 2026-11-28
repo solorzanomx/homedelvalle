@@ -15,6 +15,8 @@ captado / descartado) y export CSV para cartas/volanteo.
 | Cálculo | `php artisan predios:prospectos` → `App\Console\Commands\CalcularProspectosPredios` (~4 s local) |
 | Pantalla / export / estado | `ProspeccionPredioController` (`IDEAL`), `resources/views/prospeccion-predios/index.blade.php`, rutas `prospeccion-predios.*` en el grupo `auth`+`viewer` |
 | Menú | `layouts/app-sidebar.blade.php`, debajo de "Consulta de predios" |
+| Carta "Al propietario" (PDF, Browsershot, carta) | `CartaProspeccionService` (`html()` probable sin Chrome / `pdf()`), `resources/views/pdf/carta-prospeccion.blade.php`, rutas `prospeccion-predios.carta` (una) y `.cartas` (POST, lote máx. 100) |
+| QR → "Analiza tu predio" | `PredioProspecto::codigo()/desdeCodigo()/urlCarta()`; `PredioAnalyzer::mount()` lee `?c=`, precarga y busca; al desbloquear: `payload.origen`, prospecto → `interesado` + nota |
 
 ## INVARIANTES — no romper
 - **Cruce por `calle_numero` parseado** (`PredioLookupService::parsearDireccion` + `palabrasCalle` +
@@ -24,6 +26,8 @@ captado / descartado) y export CSV para cartas/volanteo.
   Norma 11 con redondeo hacia arriba en .5, construible = terreno × (1 − área libre) × niveles).
 - **Condominio (cuentas > 1) puntaje 0**: venderlo como terreno requiere a todos los condóminos.
 - **Recalcular conserva `estado`, `notas`, `estado_at`** (upsert por `clave_predio` sin esas columnas).
+- **Carta: NUNCA pesos**, una hoja carta por predio (verificar que la firma no choque con el pie si se agrega texto), sin condominios ni predios con < 2 deptos (`apareceEnCarta`). El lote sin filtro de estado solo toma "nuevo" (no reenvía).
+- **El código del QR va firmado** (`hash_hmac` con `app.key`): no se pueden recorrer ids para sacar direcciones. Si cambia `APP_KEY`, las cartas ya impresas dejan de precargar (siguen abriendo la herramienta).
 - Datos públicos, **sin nombres de dueños**. El CSV trae dirección completa porque es para ir al
   domicilio: nunca se publica ni se manda a la IA.
 
@@ -36,7 +40,5 @@ sin dato de catastro = 10) + antigüedad (≤1970: 15, ≤1985: 10, ≤2000: 5) 
 y abrir `/prospeccion-predios`.
 
 ## Pendiente
-- Carta/volante tipo con la dirección y el análisis del predio (PDF por lote) — usar el mismo tono que
-  "Analiza tu predio" (sin pesos).
 - Al captar, ligar el prospecto con la Property creada.
 - Recalcular automáticamente si se reimporta SEDUVI/catastro.

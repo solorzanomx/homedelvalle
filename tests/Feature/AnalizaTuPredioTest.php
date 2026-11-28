@@ -70,6 +70,7 @@ class AnalizaTuPredioTest extends TestCase
             $t->id(); $t->string('whatsapp_number')->nullable(); $t->string('contact_phone')->nullable(); $t->timestamps();
         });
         \DB::table('site_settings')->insert(['whatsapp_number' => '55 1234 5678']);
+        (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
 
         $this->app->instance(SpamProtectionService::class, new class extends SpamProtectionService {
             public function __construct() {}
@@ -199,5 +200,28 @@ class AnalizaTuPredioTest extends TestCase
         $route = Route::getRoutes()->getByName('landing.analiza-predio.reporte');
         $this->assertContains('signed', $route->gatherMiddleware());
         $this->assertNotNull(Route::getRoutes()->getByName('landing.analiza-predio'));
+    }
+
+    public function test_qr_de_la_carta_abre_el_predio_y_al_dejar_datos_lo_marca_interesado(): void
+    {
+        $this->sembrarPredio();
+        \App\Models\PredioProspecto::forceCreate(['clave_predio' => 'FICTICIA|100|DEL VALLE CENTRO', 'calle' => 'CALLE FICTICIA', 'numero' => '100',
+            'colonia' => 'DEL VALLE CENTRO', 'nivel' => 'alto', 'viviendas' => 7, 'estado' => 'en_campana']);
+        $p = \App\Models\PredioProspecto::sole();
+
+        Livewire::withQueryParams(['c' => $p->codigo()])->test(PredioAnalyzer::class)
+            ->assertSet('paso', 'adelanto')
+            ->assertSee('H 4/20')
+            ->set('nombre', 'Persona Prueba')->set('email', 'prueba@example.com')->set('whatsapp', '5512345678')
+            ->set('relacion', 'dueno')->set('intencion', 'despues')->set('aviso', true)
+            ->call('desbloquear')
+            ->assertSet('paso', 'resultado');
+
+        $this->assertStringContainsString('Carta de prospección', FormSubmission::sole()->payload['origen']);
+        $this->assertSame('interesado', $p->fresh()->estado);
+        $this->assertStringContainsString('respondió la carta', $p->fresh()->notas);
+
+        // Código alterado: no precarga nada
+        Livewire::withQueryParams(['c' => 'abc-123456'])->test(PredioAnalyzer::class)->assertSet('paso', 'buscar');
     }
 }
