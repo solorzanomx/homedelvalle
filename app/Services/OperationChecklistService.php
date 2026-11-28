@@ -183,6 +183,16 @@ class OperationChecklistService
             return $operation->rentalProcess;
         }
 
+        // Si el trato ya nació al apartar (TratoRentaService) y no quedó ligado, se reutiliza:
+        // antes se creaba un SEGUNDO RentalProcess para la misma renta (2026-11-29).
+        if ($existente = app(\App\Services\TratoRentaService::class)->tratoExistente($operation)) {
+            $existente->update(['operation_id' => $operation->id]);
+            PolizaJuridica::where('operation_id', $operation->id)->whereNull('rental_process_id')
+                ->update(['rental_process_id' => $existente->id]);
+
+            return $existente->fresh();
+        }
+
         $rentalProcess = RentalProcess::create([
             'operation_id' => $operation->id,
             'property_id' => $operation->property_id,

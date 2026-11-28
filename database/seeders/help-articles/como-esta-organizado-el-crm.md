@@ -40,7 +40,7 @@ También en orden:
 1. **Captar**: propietarios que quieren rentar su inmueble, hasta firmar la exclusiva.
 2. **En renta**: el inmueble publicado, buscando inquilino.
 3. **Inquilinos**: personas que buscan rentar, de la primera llamada a estar listas para firmar.
-4. **Trámite con inquilino**: el expediente de cada renta: apartado, investigación, póliza, contrato y entrega. Es lo que el inquilino ve en su Portal.
+4. **Trámite con inquilino**: el expediente de cada renta: apartado, investigación, póliza, contrato y entrega. Es lo que el inquilino ve en su Portal. **Nace cuando el inquilino quiere apartar**: botón *Quiere apartar: iniciar trato* en su ficha de lead, o *Iniciar trato con inquilino* en el inmueble en renta.
 5. **Rentadas**: contratos ya firmados: pagos, renovaciones y salidas.
 
 ## Lo demás

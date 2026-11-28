@@ -591,6 +591,17 @@
         <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 1rem;line-height:1.4;">Solo informa qué documentos se piden — no lo convierte a cliente ni abre su portal. Eso es "Convertir a cliente", cuando decidas avanzar con él.</p>
         @endif
 
+        {{-- Inquilino que quiere formalizar o apartar → nace el trato (TratoRentaService). Convierte a
+             cliente si aún no lo es y abre el formulario del trato con el inquilino ya puesto. --}}
+        @if(in_array($submission->form_type, ['arrendatario'], true) || in_array('renta_inquilino', $submission->interest_types ?? [], true) || $submission->client_type === 'renter')
+        <form method="POST" action="{{ route('admin.form-submissions.convert-client', $submission) }}" style="margin-bottom:.5rem">
+            @csrf
+            <input type="hidden" name="iniciar_trato" value="1">
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;background:#7c3aed;border-color:#7c3aed">✍️ Quiere apartar: iniciar trato</button>
+        </form>
+        <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 1rem;line-height:1.4">Lo convierte a cliente (si aún no lo es) y abre el trato con él como inquilino: apartado, investigación, póliza y contrato.</p>
+        @endif
+
         {{-- Convertir a cliente --}}
         @if(!$submission->client_id)
         <form method="POST" action="{{ route('admin.form-submissions.convert-client', $submission) }}" style="margin-bottom:1rem"

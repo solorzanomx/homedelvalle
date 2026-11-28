@@ -1379,14 +1379,25 @@
         </div>
         @endif
 
-        {{-- Post-Cierre — puente hacia el expediente de RentalProcess que se
-             genera automaticamente al cerrar una Operation de renta --}}
+        {{-- Trato con inquilino (camino único de renta, TratoRentaService, 2026-11-29): nace cuando el
+             inquilino quiere apartar; hasta entonces, el botón para iniciarlo. --}}
         @if($operation->type === 'renta' && $operation->rentalProcess)
         <div class="card" style="margin-bottom:0.75rem;">
             <div class="card-body" style="padding:0.85rem;">
-                <div class="info-label" style="margin-bottom:0.5rem;">Post-Cierre</div>
-                <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.6rem;">Esta renta ya tiene su expediente de seguimiento (pagos, renovación, póliza).</p>
-                <a href="{{ route('admin.rentas.gestion.show', $operation->rentalProcess->id) }}" class="btn btn-sm btn-primary">Ver expediente Post-Cierre →</a>
+                <div class="info-label" style="margin-bottom:0.5rem;">Trato con inquilino</div>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.6rem;">Apartado, investigación, póliza, contrato y entrega; después, pagos y renovación.</p>
+                <a href="{{ route('rentals.show', $operation->rentalProcess->id) }}" class="btn btn-sm btn-primary">Ver el trato →</a>
+                @if(in_array($operation->rentalProcess->stage, ['activo', 'renovacion'], true))
+                <a href="{{ route('admin.rentas.gestion.show', $operation->rentalProcess->id) }}" class="btn btn-sm btn-outline" style="margin-top:.4rem">Pagos y renovación →</a>
+                @endif
+            </div>
+        </div>
+        @elseif($operation->type === 'renta' && $operation->status === 'active')
+        <div class="card" style="margin-bottom:0.75rem;border-left:3px solid #7c3aed">
+            <div class="card-body" style="padding:0.85rem;">
+                <div class="info-label" style="margin-bottom:0.5rem;">¿Ya hay inquilino?</div>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.6rem;">Cuando el inquilino quiere formalizar o apartar, inicia el trato: ahí se lleva el apartado, la investigación, la póliza y el contrato.</p>
+                <a href="{{ route('rentals.create', array_filter(['property' => $operation->property_id, 'owner' => $operation->client_id, 'tenant' => $operation->secondary_client_id])) }}" class="btn btn-sm btn-primary" style="background:#7c3aed;border-color:#7c3aed">✍️ Iniciar trato con inquilino</a>
             </div>
         </div>
         @endif

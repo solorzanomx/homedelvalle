@@ -33,5 +33,6 @@ Cada sección tiene un "?" → artículo `como-esta-organizado-el-crm` (anclas `
 - Las herramientas de predios van **fuera** de bloques de permiso de administración.
 - Título de cada pantalla = nombre del rubro del menú.
 
-## Pendiente de decidir (Alejandro)
+## Decidido (2026-11-29) — ver docs/funcionalidades/trato-de-renta.md
+~~Pendiente de decidir~~
 **Rentas tiene dos sistemas paralelos**: "En renta" (Operation `renta`, kanban) crea el RentalProcess solo al **cerrar**; "Trámite con inquilino" (RentalProcess) también se crea a mano ("Nueva renta" en la ficha del cliente) y ahí viven apartado, investigación, póliza, contrato y el Portal del inquilino. Hay que decidir el camino único de una renta (¿el RentalProcess nace al encontrar inquilino?) antes de fusionar pantallas.

@@ -133,9 +133,14 @@ class RentalProcessController extends Controller
         unset($validated['has_co_tenant'], $validated['co_tenant_name'], $validated['co_tenant_phone'], $validated['co_tenant_email'], $validated['co_tenant_relationship']);
 
         $validated['user_id'] = Auth::id();
-        $validated['stage'] = 'captacion';
+        // Con inquilino = el trato nace cuando quiere apartar (camino único, TratoRentaService):
+        // arranca en Investigación, no en Captación (que es del inmueble, ya hecho en "En renta").
+        $etapaInicial = ! empty($validated['tenant_client_id'])
+            ? \App\Services\TratoRentaService::ETAPA_CON_INQUILINO : 'captacion';
+        $validated['stage'] = $etapaInicial;
 
         $rental = RentalProcess::create($validated);
+        $operacionLigada = app(\App\Services\TratoRentaService::class)->vincular($rental, Auth::user());
 
         if ($markReserved) {
             Property::where('id', $rental->property_id)->update(['status' => 'reserved']);
@@ -149,11 +154,12 @@ class RentalProcessController extends Controller
             'rental_process_id' => $rental->id,
             'user_id' => Auth::id(),
             'from_stage' => null,
-            'to_stage' => 'captacion',
-            'notes' => 'Proceso de renta iniciado',
+            'to_stage' => $etapaInicial,
+            'notes' => $etapaInicial === 'captacion' ? 'Proceso de renta iniciado' : 'Trato iniciado: el inquilino quiere apartar',
         ]);
 
-        return redirect()->route('rentals.show', $rental)->with('success', 'Proceso de renta creado.');
+        return redirect()->route('rentals.show', $rental)->with('success', 'Trato creado.'
+            . ($operacionLigada ? ' Quedó ligado al inmueble en "En renta", que pasó a Investigación.' : ''));
     }
 
     public function show(string $id)

@@ -91,6 +91,15 @@ class LeadContactAndReservationTest extends TestCase
             $t->string('type'); $t->text('description')->nullable(); $t->timestamps();
         });
         (require database_path('migrations/2026_11_28_230000_add_seguimiento_to_form_submissions.php'))->up();
+        // Al crear un trato se busca la operación "En renta" del inmueble para ligarla (TratoRentaService, 2026-11-29)
+        Schema::create('operations', function (Blueprint $t) {
+            $t->id(); $t->string('type'); $t->string('stage')->nullable(); $t->string('status')->default('active');
+            $t->unsignedBigInteger('property_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
+            $t->unsignedBigInteger('secondary_client_id')->nullable(); $t->timestamps();
+        });
+        if (! Schema::hasColumn('rental_processes', 'operation_id')) {
+            Schema::table('rental_processes', fn (Blueprint $t) => $t->unsignedBigInteger('operation_id')->nullable());
+        }
     }
 
     public function test_whatsapp_redirect_marks_the_lead_as_contacted_once(): void

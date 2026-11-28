@@ -310,7 +310,7 @@ class FormSubmissionController extends Controller
         return back()->with('success', 'Notas guardadas');
     }
 
-    public function convertToClient(FormSubmission $formSubmission, LeadConversionService $conversion)
+    public function convertToClient(FormSubmission $formSubmission, LeadConversionService $conversion, Request $request)
     {
         // Leads de propietario (quiere vender/rentar su inmueble, o vender su
         // predio a una desarrolladora) van directo al wizard de captación con
@@ -351,6 +351,16 @@ class FormSubmissionController extends Controller
             return redirect()
                 ->route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'form_submission_id' => $formSubmission->id])
                 ->with('success', $successMsg);
+        }
+
+        // "Quiere apartar → iniciar trato" (botón de la ficha del lead inquilino): el trato nace aquí
+        // (TratoRentaService), con o sin propiedad detectada — se elige en el formulario.
+        if ($request->boolean('iniciar_trato')) {
+            return redirect(route('rentals.create') . '?' . http_build_query(array_filter([
+                'property' => $result['property_id'] ?? null,
+                'owner'    => $result['owner_client_id'] ?? null,
+                'tenant'   => $client->id,
+            ])))->with('success', $successMsg . ' Elige el inmueble y crea el trato.');
         }
 
         // Inquilino con una propiedad de interés detectada (de una visita, o del aviso de
