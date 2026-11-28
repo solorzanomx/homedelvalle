@@ -2,600 +2,312 @@
 @section('title', 'Dashboard')
 
 @section('styles')
-<style>
-/* ===== GREETING ===== */
-.greeting-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-bottom: 1.5rem;
-}
-.greeting h2 {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 0.15rem;
-}
-.greeting p {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-}
-.greeting-date {
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    text-align: right;
-}
+{{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles') en una (anidarla descartaba la
+     primera regla). Dashboard "qué hago hoy": docs/funcionalidades/dashboard-hoy.md --}}
+.greeting-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem; gap: 1rem; flex-wrap: wrap; }
+.greeting h2 { font-size: 1.35rem; font-weight: 700; color: var(--text); margin-bottom: .15rem; }
+.greeting p { font-size: .85rem; color: var(--text-muted); }
+.greeting-date { font-size: .82rem; color: var(--text-muted); text-align: right; }
 
-/* ===== ALERT BANNER ===== */
-.urgent-banner {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.85rem 1.15rem;
-    background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(239,68,68,0.04));
-    border: 1px solid rgba(239,68,68,0.2);
-    border-radius: var(--radius);
-    margin-bottom: 1.25rem;
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.urgent-banner:hover { background: rgba(239,68,68,0.1); }
-.urgent-dot {
-    width: 10px; height: 10px;
-    border-radius: 50%;
-    background: var(--danger);
-    flex-shrink: 0;
-    animation: urgentPulse 2s infinite;
-}
-@keyframes urgentPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
-    50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
-}
-.urgent-text { flex: 1; font-size: 0.88rem; font-weight: 600; color: #991b1b; }
-.urgent-action {
-    font-size: 0.78rem; font-weight: 600; color: var(--danger);
-    white-space: nowrap;
-}
+.nums { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: .75rem; margin-bottom: 1.25rem; }
+@media (max-width: 1100px) { .nums { grid-template-columns: 1fr 1fr; } }
+.num-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem 1rem; text-decoration: none; color: inherit; display: block; }
+a.num-card:hover { border-color: var(--primary); }
+.num-val { font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+.num-lbl { font-size: .72rem; color: var(--text-muted); margin-top: .1rem; }
+.origenes { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .45rem; }
+.origen-chip { font-size: .7rem; padding: 2px 8px; border-radius: 10px; background: var(--bg); color: var(--text-muted); text-decoration: none; }
+.origen-chip:hover { color: var(--primary); }
+.origen-chip b { color: var(--text); }
 
-/* ===== QUICK STATS (compact) ===== */
-.quick-stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
-}
-@media (max-width: 768px) { .quick-stats { grid-template-columns: repeat(2, 1fr); } }
-.qs-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 0.85rem 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    transition: border-color 0.15s;
-}
-.qs-card:hover { border-color: var(--primary); }
-.qs-icon {
-    width: 40px; height: 40px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.05rem;
-    flex-shrink: 0;
-}
-.qs-value { font-size: 1.25rem; font-weight: 700; color: var(--text); line-height: 1.1; }
-.qs-label { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.05rem; }
+.dash-grid { display: grid; grid-template-columns: 1fr 360px; gap: 1.25rem; align-items: start; }
+@media (max-width: 1100px) { .dash-grid { grid-template-columns: 1fr; } }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .9rem 1rem .4rem; }
+.section-head h3 { font-size: .92rem; font-weight: 600; color: var(--text); }
+.section-head a { font-size: .78rem; color: var(--primary); text-decoration: none; font-weight: 500; }
+.sub-head { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); padding: .6rem 1rem .2rem; }
 
-/* ===== MAIN GRID ===== */
-.dash-grid {
-    display: grid;
-    grid-template-columns: 1fr 340px;
-    gap: 1.25rem;
-    align-items: start;
-}
-@media (max-width: 1024px) { .dash-grid { grid-template-columns: 1fr; } }
-
-/* ===== TASK LIST ===== */
-.task-list { display: flex; flex-direction: column; gap: 0; }
-.task-item {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--border);
-    transition: background 0.1s;
-}
-.task-item:last-child { border-bottom: none; }
-.task-item:hover { background: var(--bg); }
-.task-item.overdue { background: rgba(239,68,68,0.03); }
-
-.task-check {
-    width: 22px; height: 22px;
-    border-radius: 50%;
-    border: 2px solid var(--border);
-    flex-shrink: 0;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0;
-    color: #fff;
-}
-.task-check:hover {
-    border-color: var(--success);
-    background: rgba(16,185,129,0.1);
-}
-.task-check.checked {
-    border-color: var(--success);
-    background: var(--success);
-    font-size: 0.6rem;
-}
-
-.task-body { flex: 1; min-width: 0; }
-.task-title {
-    font-size: 0.85rem; font-weight: 500; color: var(--text);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.task-meta {
-    font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem;
-    display: flex; gap: 0.5rem; align-items: center;
-}
-.task-meta .overdue-tag {
-    color: var(--danger); font-weight: 600;
-}
-
-.task-actions {
-    display: flex; gap: 0.25rem; flex-shrink: 0;
-}
-.task-action-btn {
-    width: 32px; height: 32px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-    transition: all 0.15s;
-    text-decoration: none;
-    color: var(--text-muted);
-}
-.task-action-btn:hover { border-color: var(--primary); color: var(--primary); }
-.task-action-btn.whatsapp:hover { border-color: #25d366; color: #25d366; }
-.task-action-btn.phone:hover { border-color: #3b82f6; color: #3b82f6; }
-
-/* ===== PIPELINE MINI ===== */
-.pipeline-mini { display: flex; flex-direction: column; gap: 0.35rem; }
-.pipeline-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0;
-}
-.pipeline-dot {
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-.pipeline-stage {
-    font-size: 0.82rem; color: var(--text);
-    flex: 1;
-}
-.pipeline-count {
-    font-size: 0.82rem; font-weight: 700; color: var(--text);
-    background: var(--bg);
-    padding: 0.1rem 0.5rem;
-    border-radius: 10px;
-    min-width: 28px;
-    text-align: center;
-}
-
-/* ===== ACTIVITY FEED ===== */
-.activity-feed { display: flex; flex-direction: column; gap: 0; }
-.activity-item {
-    display: flex;
-    gap: 0.6rem;
-    padding: 0.65rem 0;
-    border-bottom: 1px solid var(--border);
-}
-.activity-item:last-child { border-bottom: none; }
-.activity-icon {
-    width: 28px; height: 28px;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.72rem; flex-shrink: 0;
-    background: var(--bg); color: var(--text-muted);
-}
-.activity-text {
-    font-size: 0.8rem; color: var(--text); line-height: 1.35;
-}
-.activity-text strong { font-weight: 600; }
-.activity-time { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.1rem; }
-
-/* ===== SECTION HEADER ===== */
-.section-head {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 0.75rem;
-}
-.section-head h3 { font-size: 0.92rem; font-weight: 600; color: var(--text); }
-.section-head a { font-size: 0.78rem; color: var(--primary); text-decoration: none; font-weight: 500; }
-.section-head a:hover { text-decoration: underline; }
-
-/* ===== EMPTY STATE ===== */
-.empty-state-sm {
-    text-align: center;
-    padding: 1.5rem 1rem;
-    color: var(--text-muted);
-}
-.empty-state-sm .icon { font-size: 1.5rem; opacity: 0.3; margin-bottom: 0.25rem; }
-.empty-state-sm p { font-size: 0.82rem; }
-
-/* ===== STALE CLIENT ROW ===== */
-.stale-list { display: flex; flex-direction: column; gap: 0; }
-.stale-item {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.6rem 0.85rem;
-    border-bottom: 1px solid var(--border);
-    transition: background 0.1s;
-}
-.stale-item:last-child { border-bottom: none; }
-.stale-item:hover { background: var(--bg); }
-.stale-avatar {
-    width: 34px; height: 34px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), var(--primary-dark, #764ba2));
-    color: #fff;
-    font-size: 0.72rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.stale-info { flex: 1; min-width: 0; }
-.stale-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
-.stale-detail { font-size: 0.7rem; color: var(--text-muted); }
-</style>
+.row { display: flex; align-items: center; gap: .7rem; padding: .6rem 1rem; border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: none; }
+.row:hover { background: var(--bg); }
+.row-ico { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: .9rem; flex-shrink: 0; background: var(--bg); }
+.row-body { flex: 1; min-width: 0; }
+.row-tit { font-size: .85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-tit a { color: inherit; text-decoration: none; }
+.row-tit a:hover { color: var(--primary); }
+.row-sub { font-size: .73rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-acts { display: flex; gap: .25rem; flex-shrink: 0; }
+.act-btn { min-width: 30px; height: 30px; padding: 0 .4rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; text-decoration: none; color: var(--text); cursor: pointer; }
+.act-btn:hover { border-color: var(--primary); }
+.act-btn.wa { border-color: #bbf7d0; background: #f0fdf4; }
+.chk { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); background: var(--card); cursor: pointer; padding: 0; flex-shrink: 0; }
+.chk:hover { border-color: #10b981; background: #ecfdf5; }
+.tag { font-size: .66rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+.tag-red { background: #fee2e2; color: #b91c1c; } .tag-amber { background: #fef3c7; color: #92400e; }
+.tag-blue { background: #eff6ff; color: #1d4ed8; } .tag-green { background: #dcfce7; color: #166534; }
+.vacio { padding: .9rem 1rem; font-size: .82rem; color: var(--text-muted); }
+.alerta-docs { display: flex; align-items: center; gap: .6rem; padding: .65rem 1rem; background: #fffbeb; border-top: 1px solid #fde68a; font-size: .82rem; color: #92400e; text-decoration: none; }
+.predio-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; padding: .2rem 1rem .6rem; }
+.predio-stat { text-align: center; background: var(--bg); border-radius: 8px; padding: .5rem .3rem; text-decoration: none; color: inherit; }
+.predio-stat b { display: block; font-size: 1.15rem; }
+.predio-stat span { font-size: .66rem; color: var(--text-muted); }
 @endsection
 
 @section('content')
-{{-- ===== GREETING ===== --}}
+@php
+    $saludo = now()->hour < 12 ? 'Buenos días' : (now()->hour < 19 ? 'Buenas tardes' : 'Buenas noches');
+    $pendientes = $tareas->count() + $seguimientos->count() + $visitas->filter(fn ($v) => $v->scheduled_at->isToday())->count() + ($porContactarTotal ?? 0);
+    $origenUrl = fn ($o) => route('admin.form-submissions.index', ['origen' => $o]);
+@endphp
+
 <div class="greeting-bar">
     <div class="greeting">
-        @php
-            $hour = now()->hour;
-            $saludo = $hour < 12 ? 'Buenos dias' : ($hour < 19 ? 'Buenas tardes' : 'Buenas noches');
-        @endphp
         <h2>{{ $saludo }}, {{ $user->name }}</h2>
-        @php
-            $pendingCount = $todayTasks->count() + $staleClients->count();
-        @endphp
-        @if($pendingCount > 0)
-            <p>Tienes {{ $pendingCount }} {{ $pendingCount === 1 ? 'pendiente' : 'pendientes' }} hoy</p>
-        @else
-            <p>Todo al dia — buen trabajo</p>
+        <p>{{ $pendientes ? "Tienes {$pendientes} " . ($pendientes === 1 ? 'pendiente' : 'pendientes') . ' para hoy' : 'Todo al día — buen trabajo' }}</p>
+    </div>
+    <div class="greeting-date">
+        {{ ucfirst(now()->translatedFormat('l, d M Y')) }}
+        @if($esAdmin)
+        <div style="margin-top:.3rem">
+            <a href="{{ route('admin.dashboard', $equipo ? [] : ['equipo' => 1]) }}" style="font-size:.75rem;color:var(--primary)">{{ $equipo ? 'Ver solo lo mío' : 'Ver todo el equipo' }}</a>
+        </div>
         @endif
     </div>
-    <div class="greeting-date">{{ now()->translatedFormat('l, d M Y') }}</div>
 </div>
 
-{{-- ===== URGENT BANNER ===== --}}
-@if($staleClients->count() > 0)
-<a href="{{ route('clients.index') }}" style="text-decoration:none;">
-    <div class="urgent-banner">
-        <span class="urgent-dot"></span>
-        <span class="urgent-text">{{ $staleClients->count() }} {{ $staleClients->count() === 1 ? 'lead sin contactar' : 'leads sin contactar' }} (mas de 24h)</span>
-        <span class="urgent-action">Ver leads &rarr;</span>
-    </div>
-</a>
-@endif
-
-{{-- ===== QUICK STATS ===== --}}
-<div class="quick-stats">
-    <div class="qs-card">
-        <div class="qs-icon" style="background:rgba(59,130,246,0.1); color:#3b82f6;">&#9823;</div>
-        <div>
-            <div class="qs-value">{{ $newClientsWeek }}</div>
-            <div class="qs-label">Leads esta semana</div>
+{{-- ===== NÚMEROS DEL MES: cada uno lleva a la lista filtrada ===== --}}
+<div class="nums">
+    <div class="num-card">
+        <div class="num-val">{{ $numeros['leads'] }}</div>
+        <div class="num-lbl">Leads este mes · por origen</div>
+        <div class="origenes">
+            @foreach(\App\Support\LeadResumen::ORIGENES as $o => $lbl)
+                @if($numeros['por_origen'][$o] ?? 0)
+                <a href="{{ $origenUrl($o) }}" class="origen-chip">{{ $lbl }} <b>{{ $numeros['por_origen'][$o] }}</b></a>
+                @endif
+            @endforeach
+            @if(! $numeros['leads'])<span class="origen-chip">Aún ninguno</span>@endif
         </div>
     </div>
-    <div class="qs-card">
-        <div class="qs-icon" style="background:rgba(139,92,246,0.1); color:#8b5cf6;">&#9881;</div>
-        <div>
-            <div class="qs-value">{{ $activeOperations }}</div>
-            <div class="qs-label">Operaciones activas</div>
-        </div>
-    </div>
-    <div class="qs-card">
-        <div class="qs-icon" style="background:rgba(20,184,166,0.1); color:#14b8a6;">&#9733;</div>
-        <div>
-            <div class="qs-value">{{ $captacionesActive }}</div>
-            <div class="qs-label">Captaciones activas</div>
-        </div>
-    </div>
-    <div class="qs-card">
-        <div class="qs-icon" style="background:rgba(16,185,129,0.1); color:#10b981;">&#10003;</div>
-        <div>
-            <div class="qs-value">{{ $operationsClosedMonth }}</div>
-            <div class="qs-label">Cerradas este mes</div>
-        </div>
-    </div>
+    <a href="{{ route('admin.form-submissions.index') }}" class="num-card" title="Leads del mes contactados dentro de las primeras 24 horas">
+        <div class="num-val" style="color:{{ $numeros['pct_24h'] === null ? 'inherit' : ($numeros['pct_24h'] >= 80 ? '#15803d' : ($numeros['pct_24h'] >= 50 ? '#b45309' : '#dc2626')) }}">{{ $numeros['pct_24h'] === null ? '—' : $numeros['pct_24h'] . '%' }}</div>
+        <div class="num-lbl">Contactados en menos de 24 h</div>
+    </a>
+    <a href="{{ route('admin.form-submissions.index', ['bandeja' => 'convertidos']) }}" class="num-card">
+        <div class="num-val">{{ $numeros['convertidos'] }}</div>
+        <div class="num-lbl">Leads del mes ya clientes</div>
+    </a>
+    <a href="{{ route('operations.index') }}" class="num-card">
+        <div class="num-val">{{ $numeros['cerradas'] }}</div>
+        <div class="num-lbl">Operaciones cerradas este mes</div>
+    </a>
 </div>
 
-{{-- ===== MAIN LAYOUT ===== --}}
 <div class="dash-grid">
-    {{-- LEFT COLUMN --}}
+    {{-- ===== IZQUIERDA: HOY ===== --}}
     <div>
-        {{-- TODAY'S FOLLOW-UPS --}}
         <div class="card">
-            <div class="card-body" style="padding:0;">
-                <div class="section-head" style="padding:1rem 1rem 0;">
-                    <h3>Seguimientos de hoy @if($overdueCount > 0)<span style="color:var(--danger); font-size:0.75rem; font-weight:500;"> &middot; {{ $overdueCount }} vencidos</span>@endif</h3>
-                    <a href="{{ route('tasks.index') }}">Ver todos</a>
-                </div>
+            <div class="card-body" style="padding:0">
+                <div class="section-head"><h3>Hoy</h3><a href="{{ route('tasks.index') }}">Todas las tareas</a></div>
 
-                @if($todayTasks->count() > 0)
-                <div class="task-list" style="padding:0.25rem 0;">
-                    @foreach($todayTasks as $task)
+                {{-- Visitas de hoy y mañana --}}
+                @if($visitas->isNotEmpty())
+                <div class="sub-head">Visitas</div>
+                @foreach($visitas as $v)
                     @php
-                        $isOverdue = $task->due_date && $task->due_date->lt(today());
-                        $client = $task->client;
-                        $phone = $client?->whatsapp ?: $client?->phone;
+                        $nombre = $v->contactName() ?? 'Visita';
+                        $url = $v->client_id ? route('clients.show', $v->client_id) : ($v->form_submission_id ? route('admin.form-submissions.show', $v->form_submission_id) : null);
                     @endphp
-                    <div class="task-item {{ $isOverdue ? 'overdue' : '' }}">
-                        <form method="POST" action="{{ route('tasks.toggleComplete', $task) }}" style="display:flex;">
-                            @csrf @method('PATCH')
-                            <button type="submit" class="task-check" title="Completar">&#10003;</button>
-                        </form>
-                        <div class="task-body">
-                            <div class="task-title">{{ $task->title }}</div>
-                            <div class="task-meta">
-                                @if($client)
-                                    <span>{{ $client->name }}</span>
-                                @endif
-                                @if($task->due_date)
-                                    @if($isOverdue)
-                                        <span class="overdue-tag">Vencido {{ $task->due_date->diffForHumans() }}</span>
-                                    @else
-                                        <span>{{ $task->due_date->format('h:i A') }}</span>
-                                    @endif
-                                @endif
-                                @if($task->priority === 'high' || $task->priority === 'urgent')
-                                    <span style="color:var(--danger); font-weight:600;">&#9679; {{ ucfirst($task->priority) }}</span>
-                                @endif
-                            </div>
+                    <div class="row">
+                        <div class="row-ico">📅</div>
+                        <div class="row-body">
+                            <div class="row-tit">@if($url)<a href="{{ $url }}">{{ $nombre }}</a>@else{{ $nombre }}@endif</div>
+                            <div class="row-sub">{{ $v->scheduled_at->isToday() ? 'Hoy' : 'Mañana' }} {{ $v->scheduled_at->format('H:i') }}@if($v->property) · {{ $v->property->address }}{{ $v->property->colony ? ', ' . $v->property->colony : '' }}@endif</div>
                         </div>
-                        <div class="task-actions">
-                            @if($phone)
-                                <a href="https://wa.me/52{{ preg_replace('/\D/', '', $phone) }}" target="_blank" class="task-action-btn whatsapp" title="WhatsApp">&#128172;</a>
-                                <a href="tel:{{ $phone }}" class="task-action-btn phone" title="Llamar">&#128222;</a>
+                        @if($v->confirmed_at)<span class="tag tag-green">Confirmada</span>
+                        @elseif($v->reschedule_requested_at)<span class="tag tag-amber">Pide reagendar</span>
+                        @else<span class="tag tag-blue">Sin confirmar</span>@endif
+                    </div>
+                @endforeach
+                @endif
+
+                {{-- Seguimientos de leads (cadencia 0/3/7/14) --}}
+                @if($seguimientos->isNotEmpty())
+                <div class="sub-head">Seguimiento de leads</div>
+                @foreach($seguimientos as $l)
+                    @php $vencido = $l->next_follow_up_at->lt(today()); @endphp
+                    <div class="row">
+                        <div class="row-ico">🔁</div>
+                        <div class="row-body">
+                            <div class="row-tit"><a href="{{ route('admin.form-submissions.show', $l) }}">{{ $l->full_name }}</a> <span class="row-sub">· {{ \App\Support\LeadResumen::queQuiere($l) }}</span></div>
+                            <div class="row-sub">{{ $l->unanswered_attempts ? $l->unanswered_attempts . ' sin respuesta' : 'Contestó' }} · @if($equipo){{ $l->assignedUser?->name ?? 'Sin asignar' }} · @endif{{ $vencido ? 'vencido ' . $l->next_follow_up_at->translatedFormat('d M') : 'hoy' }}</div>
+                        </div>
+                        @if($vencido)<span class="tag tag-red">Vencido</span>@endif
+                        <div class="row-acts">
+                            @if($l->phone && $l->phone !== 'sin teléfono')
+                            <a href="{{ route('admin.form-submissions.whatsapp', $l) }}" target="_blank" class="act-btn wa" title="WhatsApp (cuenta como intento)">💬</a>
                             @endif
-                            @if($client)
-                                <a href="{{ route('clients.show', $client) }}" class="task-action-btn" title="Ver lead">&#8594;</a>
-                            @elseif($task->operation)
-                                <a href="{{ route('operations.show', $task->operation) }}" class="task-action-btn" title="Ver operacion">&#8594;</a>
-                            @endif
+                            <a href="{{ route('admin.form-submissions.show', $l) }}" class="act-btn" title="Abrir">→</a>
                         </div>
                     </div>
-                    @endforeach
-                </div>
-                @else
-                <div class="empty-state-sm">
-                    <div class="icon">&#10003;</div>
-                    <p>Sin seguimientos pendientes hoy</p>
-                </div>
+                @endforeach
+                @endif
+
+                {{-- Tareas vencidas y de hoy --}}
+                <div class="sub-head">Tareas {{ $equipo ? 'del equipo' : '' }}</div>
+                @forelse($tareas as $t)
+                    @php $vencida = $t->due_date->lt(today()); @endphp
+                    <div class="row">
+                        <form method="POST" action="{{ route('tasks.toggleComplete', $t->id) }}" style="margin:0">@csrf @method('PATCH')
+                            <button type="submit" class="chk" title="Marcar como hecha"></button>
+                        </form>
+                        <div class="row-body">
+                            <div class="row-tit">{{ $t->title }}</div>
+                            <div class="row-sub">
+                                @if($t->client)<a href="{{ route('clients.show', $t->client) }}" style="color:inherit">{{ $t->client->name }}</a> · @endif
+                                {{ $vencida ? 'Vencida ' . $t->due_date->translatedFormat('d M') : 'Hoy' }}
+                            </div>
+                        </div>
+                        @if($vencida)<span class="tag tag-red">Vencida</span>@endif
+                    </div>
+                @empty
+                    <div class="vacio">Sin tareas para hoy.</div>
+                @endforelse
+
+                @if($docsPorRevisar > 0)
+                <a href="{{ route('documents.inbox') }}" class="alerta-docs">📄 <span style="flex:1"><strong>{{ $docsPorRevisar }}</strong> {{ $docsPorRevisar === 1 ? 'documento' : 'documentos' }} por revisar</span> →</a>
                 @endif
             </div>
         </div>
 
-        {{-- UPCOMING (Next 7 days) --}}
-        @if($upcomingTasks->count() > 0)
-        <div class="card" style="margin-top:1rem;">
-            <div class="card-body" style="padding:0;">
-                <div class="section-head" style="padding:1rem 1rem 0;">
-                    <h3>Proximos 7 dias</h3>
+        {{-- Leads por contactar --}}
+        <div class="card" style="margin-top:1rem">
+            <div class="card-body" style="padding:0">
+                <div class="section-head">
+                    <h3 @if($porContactarTotal) style="color:var(--danger)" @endif>Leads por contactar @if($porContactarTotal)<span class="tag tag-red">{{ $porContactarTotal }}</span>@endif</h3>
+                    <a href="{{ route('admin.form-submissions.index', ['bandeja' => 'por_contactar']) }}">Ver bandeja</a>
                 </div>
-                <div class="task-list" style="padding:0.25rem 0;">
-                    @foreach($upcomingTasks as $task)
-                    @php $client = $task->client; @endphp
-                    <div class="task-item">
-                        <div style="width:22px; text-align:center; flex-shrink:0;">
-                            <span style="font-size:0.72rem; color:var(--text-muted);">{{ $task->due_date->format('d') }}</span>
+                @forelse($porContactar as $l)
+                    <div class="row">
+                        <div class="row-ico">{{ $l->lead_temperature === 'hot' ? '🔥' : '✉️' }}</div>
+                        <div class="row-body">
+                            <div class="row-tit"><a href="{{ route('admin.form-submissions.show', $l) }}">{{ $l->full_name }}</a></div>
+                            <div class="row-sub">{{ \App\Support\LeadResumen::queQuiere($l) }} · {{ \App\Support\LeadResumen::origen($l)[0] }} · {{ $l->created_at->diffForHumans() }}</div>
                         </div>
-                        <div class="task-body">
-                            <div class="task-title">{{ $task->title }}</div>
-                            <div class="task-meta">
-                                @if($client) <span>{{ $client->name }}</span> @endif
-                                <span>{{ $task->due_date->translatedFormat('D d M') }}</span>
-                            </div>
-                        </div>
-                    </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-        @endif
-
-        {{-- STALE LEADS (expanded) --}}
-        @if($staleClients->count() > 0)
-        <div class="card" style="margin-top:1rem;">
-            <div class="card-body" style="padding:0;">
-                <div class="section-head" style="padding:1rem 1rem 0;">
-                    <h3 style="color:var(--danger);">Leads sin contactar</h3>
-                    <a href="{{ route('clients.index') }}">Ver todos</a>
-                </div>
-                <div class="stale-list" style="padding:0.25rem 0;">
-                    @foreach($staleClients as $client)
-                    @php $phone = $client->whatsapp ?: $client->phone; @endphp
-                    <div class="stale-item">
-                        <div class="stale-avatar">{{ mb_substr($client->name, 0, 1) }}</div>
-                        <div class="stale-info">
-                            <div class="stale-name">{{ $client->name }}</div>
-                            <div class="stale-detail">
-                                {{ $client->city ?: 'Sin ciudad' }}
-                                @if($client->interest_types && is_array($client->interest_types))
-                                    &middot; {{ implode(', ', array_map('ucfirst', $client->interest_types)) }}
-                                @endif
-                                &middot; {{ $client->created_at->diffForHumans() }}
-                            </div>
-                        </div>
-                        <div class="task-actions">
-                            @if($phone)
-                                <a href="https://wa.me/52{{ preg_replace('/\D/', '', $phone) }}" target="_blank" class="task-action-btn whatsapp" title="WhatsApp">&#128172;</a>
-                                <a href="tel:{{ $phone }}" class="task-action-btn phone" title="Llamar">&#128222;</a>
+                        <div class="row-acts">
+                            @if($l->phone && $l->phone !== 'sin teléfono')
+                            <a href="{{ route('admin.form-submissions.whatsapp', $l) }}" target="_blank" class="act-btn wa" title="WhatsApp (cuenta como intento)">💬</a>
                             @endif
-                            <a href="{{ route('clients.show', $client) }}" class="task-action-btn" title="Ver lead">&#8594;</a>
+                            <a href="{{ route('admin.form-submissions.show', $l) }}" class="act-btn" title="Abrir">→</a>
                         </div>
                     </div>
-                    @endforeach
-                </div>
+                @empty
+                    <div class="vacio">Todos los leads nuevos ya tienen al menos un intento. 👌</div>
+                @endforelse
             </div>
         </div>
-        @endif
+
+        {{-- Actividad reciente (clientes y leads) --}}
+        <div class="card" style="margin-top:1rem">
+            <div class="card-body" style="padding:0">
+                <div class="section-head"><h3>Actividad reciente</h3></div>
+                @forelse($actividad as $a)
+                    @php
+                        $nombre = $a->contactName() ?? '—';
+                        $url = $a->client_id ? route('clients.show', $a->client_id) : ($a->form_submission_id ? route('admin.form-submissions.show', $a->form_submission_id) : null);
+                        $que = \App\Support\LeadSeguimiento::etiquetaResultado($a->outcome)
+                            ?? ['note' => 'Nota', 'call' => 'Llamada', 'visit' => 'Visita', 'meeting' => 'Reunión', 'whatsapp' => 'WhatsApp', 'email' => 'Correo', 'valuation' => 'Opinión de valor', 'presentation_email' => 'Presentación por correo', 'presentation_whatsapp' => 'Presentación por WhatsApp'][$a->type] ?? ucfirst((string) $a->type);
+                    @endphp
+                    <div class="row">
+                        <div class="row-body">
+                            <div class="row-tit">{{ $que }} · @if($url)<a href="{{ $url }}">{{ $nombre }}</a>@else{{ $nombre }}@endif @if(! $a->client_id && $a->form_submission_id)<span class="tag tag-blue">Lead</span>@endif</div>
+                            <div class="row-sub">{{ $a->user?->name ?? 'Sistema' }} · {{ $a->created_at->diffForHumans() }}@if($a->description && $a->type === 'note') · {{ \Illuminate\Support\Str::limit($a->description, 70) }}@endif</div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="vacio">Sin actividad todavía.</div>
+                @endforelse
+            </div>
+        </div>
     </div>
 
-    {{-- RIGHT COLUMN --}}
+    {{-- ===== DERECHA: EL NEGOCIO ===== --}}
     <div>
-        {{-- PIPELINE SUMMARY --}}
+        {{-- Predios → constructoras --}}
         <div class="card">
-            <div class="card-body">
-                <div class="section-head" style="margin-bottom:0.5rem;">
-                    <h3>Pipeline Activo</h3>
-                    <a href="{{ route('operations.index') }}">Ver &rarr;</a>
+            <div class="card-body" style="padding:0">
+                <div class="section-head"><h3>Predios → constructoras</h3>
+                    @if(\Illuminate\Support\Facades\Route::has('prospeccion-predios.index'))<a href="{{ route('prospeccion-predios.index') }}">Prospección</a>@endif
                 </div>
-
-                @if($pipelineSummary->count() > 0)
-                    @foreach($pipelineSummary as $type => $stages)
-                    <div style="margin-bottom:0.75rem;">
-                        <div style="font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); margin-bottom:0.3rem;">
-                            {{ $type === 'venta' ? 'Ventas' : ($type === 'renta' ? 'Rentas' : 'Captaciones') }}
-                        </div>
-                        <div class="pipeline-mini">
-                            @foreach($stages as $s)
-                            @php
-                                $stageColors = \App\Models\Operation::STAGE_COLORS;
-                                $stageLabels = ['lead'=>'Lead','contacto'=>'Contacto','visita'=>'Visita','exclusiva'=>'Acuerdo de Representación','publicacion'=>'Publicacion','busqueda'=>'Busqueda','investigacion'=>'Investigacion','contrato'=>'Contrato','entrega'=>'Entrega','cierre'=>'Cierre','activo'=>'Activo','renovacion'=>'Renovacion','revision_docs'=>'Rev. Docs','avaluo'=>'Avaluo','mejoras'=>'Mejoras','fotos_video'=>'Fotos/Video','carpeta_lista'=>'Carpeta Lista'];
-                            @endphp
-                            <div class="pipeline-row">
-                                <span class="pipeline-dot" style="background:{{ $stageColors[$s->stage] ?? '#94a3b8' }};"></span>
-                                <span class="pipeline-stage">{{ $stageLabels[$s->stage] ?? ucfirst($s->stage) }}</span>
-                                <span class="pipeline-count">{{ $s->total }}</span>
-                            </div>
-                            @endforeach
-                        </div>
-                    </div>
-                    @endforeach
-                @else
-                    <div class="empty-state-sm">
-                        <div class="icon">&#9881;</div>
-                        <p>Sin operaciones activas</p>
-                    </div>
-                @endif
-            </div>
-        </div>
-
-        {{-- CAPTACIONES EN PROGRESO --}}
-        <div class="card" style="margin-top:0.75rem;">
-            <div class="card-body">
-                <div class="section-head" style="margin-bottom:0.75rem;">
-                    <h3>Captaciones en Progreso</h3>
-                    <a href="{{ route('admin.captaciones.pipeline') }}">Ver todas &rarr;</a>
-                </div>
-
-                @if($captacionesPipeline->count() > 0)
-                <div style="display:flex;flex-direction:column;gap:.4rem;">
-                    @foreach($captacionesPipeline as $cap)
-                    @php
-                        $etapaLabels = [1=>'Documentación',2=>'Valuación',3=>'Precio',4=>'Acuerdo'];
-                        $etapaColors = [1=>'#f59e0b',2=>'#3b82f6',3=>'#8b5cf6',4=>'#10b981'];
-                        $ec = $etapaColors[$cap->portal_etapa] ?? '#94a3b8';
-                        $el = $etapaLabels[$cap->portal_etapa] ?? 'Etapa '.$cap->portal_etapa;
-                    @endphp
-                    <a href="{{ route('admin.captaciones.show', $cap) }}" style="display:flex;align-items:center;gap:.6rem;padding:.55rem .6rem;border-radius:8px;text-decoration:none;background:var(--bg);transition:background .15s;" onmouseover="this.style.background='rgba(102,126,234,.07)'" onmouseout="this.style.background='var(--bg)'">
-                        <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:{{ $ec }};"></span>
-                        <span style="flex:1;font-size:.82rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $cap->client->name ?? '—' }}</span>
-                        <span style="font-size:.72rem;font-weight:600;padding:.2rem .5rem;border-radius:20px;background:{{ $ec }}1a;color:{{ $ec }};flex-shrink:0;">{{ $el }}</span>
+                <div class="predio-stats">
+                    <a class="predio-stat" href="{{ route('admin.form-submissions.index', ['type' => 'vendedor_predio', 'bandeja' => 'por_contactar']) }}" title="Leads de Analiza tu predio sin ningún intento">
+                        <b style="{{ $predios['analiza_sin_atender'] ? 'color:#dc2626' : '' }}">{{ $predios['analiza_sin_atender'] }}</b><span>Analiza tu predio sin atender</span>
                     </a>
-                    @endforeach
+                    <a class="predio-stat" href="{{ \Illuminate\Support\Facades\Route::has('prospeccion-predios.index') ? route('prospeccion-predios.index', ['estado' => 'interesado']) : '#' }}">
+                        <b>{{ $predios['interesados_total'] }}</b><span>Prospectos interesados</span>
+                    </a>
+                    <a class="predio-stat" href="{{ route('admin.form-submissions.index', ['origen' => 'cartas']) }}" title="Cartas puestas en campaña este mes y respuestas (por el QR)">
+                        <b>{{ $predios['respuestas_mes'] }}<span style="font-size:.75rem;color:var(--text-muted)">/{{ $predios['cartas_mes'] }}</span></b><span>Respuestas / cartas del mes</span>
+                    </a>
                 </div>
-                @else
-                <div class="empty-state-sm">
-                    <div class="icon">&#127968;</div>
-                    <p>Sin captaciones activas</p>
-                </div>
-                @endif
-            </div>
-        </div>
-
-        {{-- RECENT ACTIVITY --}}
-        <div class="card" style="margin-top:0.75rem;">
-            <div class="card-body">
-                <div class="section-head" style="margin-bottom:0.5rem;">
-                    <h3>Actividad Reciente</h3>
-                </div>
-
-                @if($recentInteractions->count() > 0)
-                <div class="activity-feed">
-                    @foreach($recentInteractions as $interaction)
-                    <div class="activity-item">
-                        <div class="activity-icon" style="
-                            @if($interaction->type === 'call') background:rgba(59,130,246,0.1); color:#3b82f6;
-                            @elseif($interaction->type === 'whatsapp') background:rgba(37,211,102,0.1); color:#25d366;
-                            @elseif($interaction->type === 'email') background:rgba(139,92,246,0.1); color:#8b5cf6;
-                            @elseif($interaction->type === 'visit') background:rgba(245,158,11,0.1); color:#f59e0b;
-                            @else background:var(--bg); color:var(--text-muted);
-                            @endif
-                        ">
-                            @if($interaction->type === 'call') &#128222;
-                            @elseif($interaction->type === 'whatsapp') &#128172;
-                            @elseif($interaction->type === 'email') &#9993;
-                            @elseif($interaction->type === 'visit') &#128205;
-                            @else &#128196;
-                            @endif
-                        </div>
-                        <div>
-                            <div class="activity-text">
-                                <strong>{{ $interaction->user?->name ?? 'Sistema' }}</strong>
-                                @if($interaction->type === 'call') llamo
-                                @elseif($interaction->type === 'whatsapp') envio WhatsApp
-                                @elseif($interaction->type === 'email') envio email
-                                @elseif($interaction->type === 'visit') registro visita
-                                @else registro nota
-                                @endif
-                                @if($interaction->client)
-                                    a <a href="{{ route('clients.show', $interaction->client) }}" style="color:var(--primary); font-weight:500; text-decoration:none;">{{ $interaction->client->name }}</a>
-                                @endif
-                            </div>
-                            <div class="activity-time">{{ $interaction->created_at->diffForHumans() }}</div>
+                @foreach($predios['interesados'] as $p)
+                    <div class="row">
+                        <div class="row-ico">🏗</div>
+                        <div class="row-body">
+                            <div class="row-tit">{{ $p->calle }} {{ $p->numero }}</div>
+                            <div class="row-sub">{{ $p->colonia }}@if($p->viviendas) · hasta {{ $p->viviendas }} deptos @endif· interesado {{ $p->estado_at?->diffForHumans() }}</div>
                         </div>
                     </div>
-                    @endforeach
-                </div>
-                @else
-                <div class="empty-state-sm">
-                    <div class="icon">&#128196;</div>
-                    <p>Sin actividad reciente</p>
-                </div>
-                @endif
+                @endforeach
             </div>
         </div>
 
-        {{-- QUICK ACTIONS --}}
-        <div class="card" style="margin-top:0.75rem;">
+        {{-- Tratos estancados --}}
+        <div class="card" style="margin-top:1rem">
+            <div class="card-body" style="padding:0">
+                <div class="section-head"><h3>Tratos estancados @if($estancadosTotal)<span class="tag tag-amber">{{ $estancadosTotal }}</span>@endif</h3><a href="{{ route('operations.index') }}">Pipeline</a></div>
+                <div class="row-sub" style="padding:0 1rem .4rem">Activos sin cambiar de etapa en {{ \App\Http\Controllers\Admin\DashboardController::DIAS_ESTANCADO }}+ días</div>
+                @forelse($estancados as $op)
+                    @php $dias = (int) \Illuminate\Support\Carbon::parse($op->ultimo_cambio)->diffInDays(now()); @endphp
+                    <div class="row">
+                        <div class="row-body">
+                            <div class="row-tit"><a href="{{ route('operations.show', $op) }}">{{ $op->client?->name ?? ($op->property?->title ?? 'Operación #' . $op->id) }}</a></div>
+                            <div class="row-sub">{{ ['captacion' => 'Captación', 'venta' => 'Venta', 'renta' => 'Renta', 'comprador' => 'Compra', 'inquilino' => 'Busca rentar'][$op->type] ?? ucfirst($op->type) }} · {{ $op->stage_label }}@if($op->property) · {{ $op->property->address ?: $op->property->title }}@endif</div>
+                        </div>
+                        <span class="tag {{ $dias >= 30 ? 'tag-red' : 'tag-amber' }}">{{ $dias }} días</span>
+                    </div>
+                @empty
+                    <div class="vacio">Ningún trato parado. 👌</div>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Rentas por vencer --}}
+        @if($rentasPorVencer->isNotEmpty())
+        <div class="card" style="margin-top:1rem">
+            <div class="card-body" style="padding:0">
+                <div class="section-head"><h3>Rentas que vencen pronto</h3><a href="{{ route('rentals.index') }}">Rentas</a></div>
+                @foreach($rentasPorVencer as $r)
+                    <div class="row">
+                        <div class="row-body">
+                            <div class="row-tit"><a href="{{ route('rentals.show', $r) }}">{{ $r->property?->address ?: ($r->property?->title ?? 'Renta #' . $r->id) }}</a></div>
+                            <div class="row-sub">{{ $r->tenantClient?->name ?? 'Inquilino' }} · vence {{ $r->lease_end_date->translatedFormat('d M Y') }}</div>
+                        </div>
+                        <span class="tag {{ $r->lease_end_date->diffInDays(now()) <= 30 ? 'tag-red' : 'tag-amber' }}">{{ (int) now()->diffInDays($r->lease_end_date) }} días</span>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        {{-- Acciones rápidas --}}
+        <div class="card" style="margin-top:1rem">
             <div class="card-body">
-                <div class="section-head" style="margin-bottom:0.5rem;">
-                    <h3>Acciones Rapidas</h3>
-                </div>
-                <div style="display:flex; flex-direction:column; gap:0.4rem;">
-                    <a href="{{ route('clients.create') }}" class="btn btn-primary" style="justify-content:center; width:100%;">+ Nuevo Lead</a>
-                    <a href="{{ route('operations.create') }}" class="btn btn-outline" style="justify-content:center; width:100%;">+ Nueva Operacion</a>
-                    <a href="{{ route('properties.create') }}" class="btn btn-outline" style="justify-content:center; width:100%;">+ Nueva Propiedad</a>
+                <div style="display:flex; flex-direction:column; gap:.4rem;">
+                    <a href="{{ route('admin.form-submissions.create') }}" class="btn btn-primary" style="justify-content:center; width:100%;">+ Nuevo lead</a>
+                    <a href="{{ route('clients.create') }}" class="btn btn-outline" style="justify-content:center; width:100%;">+ Nuevo cliente</a>
+                    <a href="{{ route('operations.create') }}" class="btn btn-outline" style="justify-content:center; width:100%;">+ Nueva operación</a>
+                    <a href="{{ route('properties.create') }}" class="btn btn-outline" style="justify-content:center; width:100%;">+ Nueva propiedad</a>
                 </div>
             </div>
         </div>
