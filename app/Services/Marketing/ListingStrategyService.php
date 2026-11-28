@@ -195,7 +195,7 @@ class ListingStrategyService
             $raw = $this->ai->agent('marketing.listing', $prompt, $this->system(), [
                 'json_schema' => self::esquema(),
                 'effort'      => 'medium',
-                'timeout'     => 280,
+                'timeout'     => 420, // reel + video de YouTube: respuesta larga
             ]);
             $json = json_decode($raw, true);
             if (!is_array($json) || empty($json['titulos'])) {
@@ -375,6 +375,7 @@ Reglas no negociables:
 - El público objetivo sale de la EVIDENCIA, no de un estereotipo de la colonia: pesa primero quién ha visitado y preguntado por este inmueble (CRM) y las observaciones del broker, luego la investigación de mercado. Si hay demanda extranjera (expats, nómadas digitales, compradores de EE. UU./Canadá/Europa, inversionistas de renta), inclúyela como perfil y di en qué te basas; en ese caso el anuncio en inglés aplica.
 - anuncio_ingles: si algún perfil es extranjero, "aplica" = true y escribe título (≤ 80) y descripción en inglés natural de EE. UU. para ese público (no traducción literal; explica lo que un extranjero no sabe: colonia, seguridad, a qué distancia de qué, cómo comprar siendo extranjero si es venta — solo hechos generales, sin asesoría legal). Si no aplica, false y cadenas vacías.
 - VIDEO (reel vertical 9:16 de 45–60 s para Instagram/Facebook/TikTok y YouTube Shorts): misma campaña que el anuncio — mismo público #1, mismo posicionamiento y mismo mensaje clave, para que toda la promoción sea congruente. Gancho en los primeros 3 segundos con lo que más le importa al público #1. Escenas en orden de recorrido: en "toma" di qué filmar y cómo (plano, movimiento), solo espacios y detalles que existan según los hechos y las observaciones; "voz_en_off" es lo que se dice en esa escena; "texto_en_pantalla" ≤ 6 palabras. Ritmo de locución ~2.3 palabras por segundo: la voz en off completa debe caber en la duración. Sin número exterior. Cierre con invitación a agendar visita con Home del Valle. "musica": estilo sugerido (sin nombrar canciones con derechos). "caption": texto para publicar el video con 3–5 hashtags locales. Si anuncio_ingles aplica, "voz_en_off_ingles" es la locución en inglés para el mismo video; si no, cadena vacía.
+- VIDEO_YOUTUBE (horizontal 16:9, 90–180 s, recorrido completo para YouTube): la versión larga de la MISMA campaña — mismo público #1, mismo concepto y mensaje clave que el reel, pero con tiempo para contar: llegada a la zona (calle, ambiente de la colonia, sin número exterior), recorrido completo en orden lógico, detalles que el reel no alcanza (materiales, luz, distribución, lo que dicen las observaciones del broker), la zona y su estilo de vida, precio y cierre con invitación a agendar visita con Home del Valle. Gancho en los primeros 10 s (en YouTube se decide ahí si se queda). Tomas pensadas para horizontal: planos abiertos, travellings lentos, gimbal; drone solo como opcional ("si hay drone"). Mismo ritmo de locución ~2.3 palabras/s: la voz en off completa debe caber en la duración. "titulo_youtube" ≤ 100 caracteres con la búsqueda principal (tipo de inmueble + operación + colonia). "descripcion_youtube": 2–3 párrafos para la descripción del video con la palabra clave al inicio, capítulos con marcas de tiempo (00:00 …) que coincidan con las escenas, y llamada a la acción con Home del Valle. "miniatura": idea de la miniatura (qué imagen y texto ≤ 4 palabras). "etiquetas": 8–12 etiquetas de búsqueda. Si anuncio_ingles aplica, "voz_en_off_ingles" es la locución en inglés de este video; si no, cadena vacía.
 - Público objetivo: perfiles concretos (quién es, a qué se dedica, cuánto puede pagar, por qué este inmueble y no otro), nunca "personas que buscan un buen hogar". Ordénalos del más probable al menos probable (2 o 3).
 - SEO: palabras clave reales de búsqueda local en México (ej. "oficinas en venta Del Valle", "oficina en renta Benito Juárez"), integradas de forma natural en el título del sitio, la meta descripción y el primer párrafo.
 - Respeta los límites de caracteres de cada título (cuentan espacios). Título del sitio ≤ 60, meta descripción ≤ 155, Inmuebles24 ≤ 60, EasyBroker ≤ 80, Facebook Marketplace ≤ 100.
@@ -490,6 +491,20 @@ TXT;
                 'musica'              => $str,
                 'voz_en_off_ingles'   => $str,
                 'caption'             => $str,
+            ]),
+            'video_youtube'     => $obj([
+                'concepto'            => $str,
+                'duracion_segundos'   => ['type' => 'integer'],
+                'escenas'             => ['type' => 'array', 'items' => $obj([
+                    'segundos' => $str, 'toma' => $str, 'voz_en_off' => $str, 'texto_en_pantalla' => $str,
+                ])],
+                'voz_en_off_completa' => $str,
+                'musica'              => $str,
+                'voz_en_off_ingles'   => $str,
+                'titulo_youtube'      => $str,
+                'descripcion_youtube' => $str,
+                'miniatura'           => $str,
+                'etiquetas'           => $lista,
             ]),
         ]);
     }

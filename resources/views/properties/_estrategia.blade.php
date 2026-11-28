@@ -256,7 +256,7 @@
             @php $vd = $r['video']; $palabras = count(preg_split('/\s+/u', trim($vd['voz_en_off_completa']), -1, PREG_SPLIT_NO_EMPTY)); @endphp
             <div style="margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--border);">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap;">
-                    <div class="section-label" style="margin:0;">🎬 Video y voz en off <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— {{ $vd['formato'] }} · {{ $vd['duracion_segundos'] }} s · mismo público y mensaje que el anuncio</span></div>
+                    <div class="section-label" style="margin:0;">🎬 Reel vertical y voz en off <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— {{ $vd['formato'] }} · {{ $vd['duracion_segundos'] }} s · mismo público y mensaje que el anuncio</span></div>
                     <button type="button" class="st-copy" data-copy="{{ $vd['voz_en_off_completa'] }}">Copiar voz en off</button>
                 </div>
                 <div style="font-size:.85rem; margin:.4rem 0;"><strong>Concepto:</strong> {{ $vd['concepto'] }}</div>
@@ -287,6 +287,57 @@
                     <button type="button" class="st-copy" data-copy="{{ $vd['voz_en_off_ingles'] }}">Copiar</button>
                 </div>
                 <div class="st-box" style="margin-top:.3rem;">{{ $vd['voz_en_off_ingles'] }}</div>
+                @endif
+            </div>
+            @endif
+
+            @if(!empty($r['video_youtube']['escenas']))
+            @php $yt = $r['video_youtube']; $palabrasYt = count(preg_split('/\s+/u', trim($yt['voz_en_off_completa']), -1, PREG_SPLIT_NO_EMPTY)); @endphp
+            <div style="margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--border);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap;">
+                    <div class="section-label" style="margin:0;">▶ Video para YouTube <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— horizontal 16:9 · {{ $yt['duracion_segundos'] }} s ({{ intdiv($yt['duracion_segundos'], 60) }}:{{ str_pad($yt['duracion_segundos'] % 60, 2, '0', STR_PAD_LEFT) }} min) · misma campaña que el reel</span></div>
+                    <button type="button" class="st-copy" data-copy="{{ $yt['voz_en_off_completa'] }}">Copiar voz en off</button>
+                </div>
+                <div style="font-size:.85rem; margin:.4rem 0;"><strong>Concepto:</strong> {{ $yt['concepto'] }}</div>
+                <div style="overflow-x:auto;">
+                <table style="width:100%; font-size:.8rem; border-collapse:collapse;">
+                    <thead><tr style="text-align:left; color:var(--text-muted);"><th style="padding:.3rem;">Seg.</th><th style="padding:.3rem;">Qué filmar</th><th style="padding:.3rem;">Voz en off</th><th style="padding:.3rem;">Texto en pantalla</th></tr></thead>
+                    <tbody>
+                    @foreach($yt['escenas'] as $e)
+                        <tr style="border-top:1px solid var(--border); vertical-align:top;">
+                            <td style="padding:.35rem; white-space:nowrap;">{{ $e['segundos'] }}</td>
+                            <td style="padding:.35rem;">{{ $e['toma'] }}</td>
+                            <td style="padding:.35rem;">{{ $e['voz_en_off'] }}</td>
+                            <td style="padding:.35rem; font-weight:600;">{{ $e['texto_en_pantalla'] }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+                </div>
+                <div style="font-size:.8rem; margin-top:.5rem; color:var(--text-muted);"><strong>Música:</strong> {{ $yt['musica'] }} · {{ $palabrasYt }} palabras (~{{ (int) round($palabrasYt / 2.3) }} s de locución) · <strong>Miniatura:</strong> {{ $yt['miniatura'] }}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                    <div class="section-label" style="margin:0;">Título de YouTube <span style="font-weight:400; color:var(--text-muted);">({{ mb_strlen($yt['titulo_youtube']) }}/100)</span></div>
+                    <button type="button" class="st-copy" data-copy="{{ $yt['titulo_youtube'] }}">Copiar</button>
+                </div>
+                <div class="st-box" style="margin-top:.3rem;">{{ $yt['titulo_youtube'] }}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                    <div class="section-label" style="margin:0;">Descripción con capítulos</div>
+                    <button type="button" class="st-copy" data-copy="{{ $yt['descripcion_youtube'] }}">Copiar</button>
+                </div>
+                <div class="st-box" style="margin-top:.3rem; white-space:pre-line;">{{ $yt['descripcion_youtube'] }}</div>
+                @if(!empty($yt['etiquetas']))
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                    <div class="section-label" style="margin:0;">Etiquetas</div>
+                    <button type="button" class="st-copy" data-copy="{{ implode(', ', $yt['etiquetas']) }}">Copiar</button>
+                </div>
+                <div class="st-box" style="margin-top:.3rem;">{{ implode(', ', $yt['etiquetas']) }}</div>
+                @endif
+                @if(!empty($yt['voz_en_off_ingles']))
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                    <div class="section-label" style="margin:0;">Voice-over en inglés</div>
+                    <button type="button" class="st-copy" data-copy="{{ $yt['voz_en_off_ingles'] }}">Copiar</button>
+                </div>
+                <div class="st-box" style="margin-top:.3rem;">{{ $yt['voz_en_off_ingles'] }}</div>
                 @endif
             </div>
             @endif

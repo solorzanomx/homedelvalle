@@ -73,6 +73,18 @@ class EstrategiaAnuncioTest extends TestCase
         $revisar(ListingStrategyService::esquema());
     }
 
+    public function test_trae_reel_vertical_y_video_horizontal_de_youtube(): void
+    {
+        $props = ListingStrategyService::esquema()['properties'];
+        $this->assertArrayHasKey('video', $props);
+        $yt = $props['video_youtube']['properties'];
+        foreach (['escenas', 'voz_en_off_completa', 'titulo_youtube', 'descripcion_youtube', 'miniatura', 'etiquetas', 'voz_en_off_ingles'] as $k) {
+            $this->assertArrayHasKey($k, $yt);
+        }
+        $sys = (new \ReflectionMethod(ListingStrategyService::class, 'system'))->invoke(app(ListingStrategyService::class));
+        $this->assertStringContainsString('VIDEO_YOUTUBE (horizontal 16:9, 90–180 s', $sys);
+    }
+
     public function test_excedidos_y_titulo_de_la_otra_operacion(): void
     {
         $this->assertSame(['sitio_seo' => '61/60'], ListingStrategyService::excedidos(['sitio_seo' => str_repeat('a', 61), 'inmuebles24' => 'corto']));
