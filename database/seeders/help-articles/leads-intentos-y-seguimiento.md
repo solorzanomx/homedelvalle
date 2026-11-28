@@ -33,6 +33,17 @@ Si la misma persona dejó otros leads o ya es cliente, aparece un aviso azul con
   - **Contestó**: reinicia el contador y programa seguimiento en 2 días.
   - **No le interesa** / **Número equivocado**: cierra el lead con ese motivo.
 
+## Un mensaje distinto en cada toque
+
+**Responder por WhatsApp** ya no manda siempre lo mismo: arma el mensaje del toque que sigue, firmado con tu nombre ("soy Alejandro, de Home del Valle"):
+
+- **Primer contacto (día 0)**: lo que pidió (la propiedad, su búsqueda, su predio). Si generaste la respuesta con IA, va esa.
+- **Día 3, otro ángulo**: la propiedad concreta o 3 opciones que encajen; a un propietario, una opinión de valor; a un predio, la revisión con la ficha de SEDUVI.
+- **Día 7, el último directo**: "¿Sigues buscando o pauso tu búsqueda?".
+- **Día 14, cierre amable**: dejas su solicitud en pausa sin presión.
+
+En la ficha, debajo del botón, ves **qué toque sigue** y puedes desplegar el mensaje antes de abrir WhatsApp. Siempre lo puedes editar antes de enviarlo.
+
 ## Los plazos (los del procedimiento oficial)
 
 Cada intento sin respuesta programa el siguiente, siguiendo la cadencia del procedimiento: primer toque el **día 0**, segundo el **día 3**, el último toque directo el **día 7** ("¿sigues buscando o pauso tu búsqueda?") y el **día 14** toca decidir. Puedes cambiar la fecha en **Próximo seguimiento**.

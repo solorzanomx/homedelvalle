@@ -364,7 +364,12 @@
                    target="_blank" class="btn btn-primary" style="width:100%;justify-content:center;background:#25D366;border-color:#25D366">
                     💬 Responder por WhatsApp
                 </a>
-                <p style="font-size:0.72rem;color:var(--text-muted);margin:0.4rem 0 0;line-height:1.4">Mensaje armado con lo que pidió. Al abrirlo queda registrado como intento y se programa el siguiente seguimiento.</p>
+                {{-- Mensaje según el toque de la cadencia (LeadWhatsAppMessage): día 0 / 3 / 7 / 14 --}}
+                <details style="margin-top:.45rem">
+                    <summary style="font-size:.74rem;color:var(--text-muted);cursor:pointer"><strong>{{ \App\Support\LeadWhatsAppMessage::etiquetaToque($submission) }}</strong> · ver el mensaje</summary>
+                    <p style="font-size:.78rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.5rem .65rem;margin:.4rem 0 0;white-space:pre-line">{{ \App\Support\LeadWhatsAppMessage::build($submission) }}</p>
+                </details>
+                <p style="font-size:0.72rem;color:var(--text-muted);margin:0.4rem 0 0;line-height:1.4">Lo puedes editar en WhatsApp antes de enviarlo. Al abrirlo queda registrado como intento y se programa el siguiente seguimiento.</p>
                 @endif
 
                 @if($submission->email && !empty($submission->payload['ai_respuesta'] ?? null))

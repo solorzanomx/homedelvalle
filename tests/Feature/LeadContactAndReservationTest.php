@@ -106,7 +106,7 @@ class LeadContactAndReservationTest extends TestCase
         $controller = app(FormSubmissionController::class);
         $response = $controller->whatsappRedirect($lead);
 
-        $this->assertStringStartsWith('https://wa.me/5500000001', $response->getTargetUrl());
+        $this->assertStringStartsWith('https://wa.me/525500000001', $response->getTargetUrl());
 
         $lead->refresh();
         $this->assertNotNull($lead->contacted_at, 'Debe marcar contacted_at al abrir WhatsApp.');

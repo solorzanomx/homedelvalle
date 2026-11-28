@@ -671,6 +671,9 @@ class FormSubmissionController extends Controller
             return back()->with('error', 'Este lead no tiene WhatsApp registrado.');
         }
 
+        // El mensaje se arma ANTES de registrar el intento: depende del toque en que va (LeadWhatsAppMessage)
+        $message = \App\Support\LeadWhatsAppMessage::build($formSubmission, request()->user());
+
         // Abrir WhatsApp desde el CRM = un intento de contacto (LeadSeguimiento): queda en la línea de
         // tiempo y programa el próximo seguimiento. Si ya se registró uno hace <15 min (doble clic, o
         // reabrió para corregir el texto), no se cuenta otra vez.
@@ -683,7 +686,9 @@ class FormSubmissionController extends Controller
         }
 
         $phone = preg_replace('/[^0-9]/', '', $formSubmission->phone);
-        $message = \App\Support\LeadWhatsAppMessage::build($formSubmission);
+        if (strlen($phone) === 10) {
+            $phone = '52' . $phone;   // wa.me necesita el código de país
+        }
 
         return redirect('https://wa.me/' . $phone . '?text=' . urlencode($message));
     }

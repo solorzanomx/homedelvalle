@@ -31,12 +31,16 @@
 | **Notas con historial**: "Agregar nota" → `Interaction` tipo note (fecha y autor) en el Historial + se agrega con fecha al texto `notes` que lee la IA. El texto completo sigue editable (plegado) | `LeadSeguimiento::nota`, ruta `form-submissions.nota`, tarjeta Notas |
 | **Alta manual** rehecha: *Qué quiere* y *Cómo llegó* por separado (si llegó por portal, el form_type es el portal y se muestra el aviso), **correo opcional** (teléfono o correo), colonia y mensaje, responsable (yo por default), casilla "parece asesor" (en vez de escribir LEAD_BROKER), la nota inicial va al Historial; interest_types/client_type salen de "qué quiere" | `FormSubmissionController::store`, `ALTA_QUIERE`, `ALTA_CANAL`, `create.blade.php` |
 
+### Mensaje de WhatsApp por toque (2026-11-29)
+`App\Support\LeadWhatsAppMessage::build($lead, $asesor)` arma un texto **distinto según el toque** (`toque()` = intentos sin respuesta + 1): día 0 primer contacto (o la respuesta IA si existe), día 3 otro ángulo (la propiedad concreta, 3 opciones, opinión de valor o revisión del predio), día 7 "¿sigues buscando o pauso tu búsqueda?", día 14 cierre amable; si ya contestó, seguimiento normal. Firmado "soy {nombre del asesor}, de Home del Valle", siempre de "tú", nunca pesos en predios. La ficha muestra qué toque sigue y el texto (plegado). `whatsappRedirect` arma el mensaje **antes** de registrar el intento y agrega el 52 a números de 10 dígitos.
+
 ## INVARIANTES
 - **Cadencia = procedimiento oficial del Manual** (`seguimiento-de-leads`): toques día 0 → 3 → 7, y el día 14 se decide (`PLAZOS` = +3, +4, +7). Al 3.er intento sin respuesta se sugiere correo (si dejó uno real) o cerrar "No responde"; al 4.º ya no se programa. Si cambias uno, cambia el otro (2026-11-29; antes era 1 → 3 → 7). **"Contestó" reinicia el contador** y programa +2 días.
 - **Los intentos son `Interaction` con `form_submission_id`** (no tabla aparte): `LeadConversionService` los reasigna al cliente al convertir y aparecen en su ficha como contacto. `user_id` = quien lo registró (o el usuario con sesión).
 - **Abrir "Responder por WhatsApp" = un intento**, salvo que ya haya uno de WhatsApp en los últimos 15 min (doble clic). No se registra en leads cerrados (lost/won).
 - **Cerrar como perdido siempre deja motivo** (`lost_reason`) y quita el seguimiento. Reabrir (cambiar a otro estado) borra el motivo.
 - **"Lo que pidió" nunca muestra técnicos** (ip, user_agent, utm, `ai_*`, `eb_*`, `*_id`, `broker_verification*`): van en "Detalles técnicos". Correos `@example.com`/`sin-correo` cuentan como "no dejó".
+- **El mensaje se arma ANTES de registrar el intento** en `whatsappRedirect` (si no, saldría el del toque siguiente). Los textos siguen el procedimiento oficial; si cambias la cadencia, revisa `LeadWhatsAppMessage`.
 - **Bandejas = mismos criterios que LeadSeguimiento.** "Abierto" = no lost/won y sin cliente. Si cambias cuándo se programa un seguimiento, revisa `aplicarBandeja`.
 - **La lista no consulta por fila** (polling cada 10 s): todo lo de la fila sale en lote; `landingPost` va con `with()`.
 - **Una nota interna NO es "último contacto"** (note sin outcome / cierre se excluyen): si contara, un lead olvidado se vería "contactado hoy".

@@ -190,4 +190,39 @@ class LeadSeguimientoTest extends TestCase
         $this->assertSame('frio', LeadSeguimiento::temperaturaCliente('frio'));
         $this->assertNull(LeadSeguimiento::temperaturaCliente(null));
     }
+
+    public function test_mensaje_de_whatsapp_cambia_con_cada_toque(): void
+    {
+        $asesor = new User(['name' => 'Alejandro Prueba']);
+        $u = new User(); $u->id = 7;
+        $l = $this->lead(['full_name' => 'Persona Ficticia', 'form_type' => 'comprador', 'payload' => ['colonia' => 'Colonia Ficticia']]);
+        $msg = fn () => \App\Support\LeadWhatsAppMessage::build($l->fresh(), $asesor);
+
+        $m1 = $msg();
+        $this->assertStringContainsString('Hola Persona, soy Alejandro, de Home del Valle', $m1);   // firma con su nombre
+        $this->assertStringNotContainsString('somos', $m1);
+
+        LeadSeguimiento::registrar($l, 'whatsapp_enviado', null, $u);
+        $m2 = $msg();
+        $this->assertNotSame($m1, $m2);
+        $this->assertStringContainsString('3 opciones', $m2);                                     // otro ángulo (día 3)
+
+        LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
+        $this->assertStringContainsString('¿Sigues buscando o pauso tu búsqueda?', $msg());          // día 7
+
+        LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
+        $this->assertStringContainsString('en pausa', $msg());                                     // día 14: cierre amable
+        $this->assertSame(4, \App\Support\LeadWhatsAppMessage::toque($l->fresh()));
+
+        LeadSeguimiento::registrar($l->fresh(), 'contesto', null, $u);
+        $this->assertSame(0, \App\Support\LeadWhatsAppMessage::toque($l->fresh()));
+        $this->assertStringContainsString('seguimiento', $msg());
+
+        // Predio: nunca pesos
+        $p = $this->lead(['form_type' => 'vendedor_predio', 'lead_tag' => 'LEAD_ANALIZA_PREDIO', 'payload' => ['predio_colonia' => 'Colonia Ficticia']]);
+        foreach ([0, 1] as $n) {
+            $p->forceFill(['unanswered_attempts' => $n])->save();
+            $this->assertStringNotContainsString('$', \App\Support\LeadWhatsAppMessage::build($p->fresh(), $asesor));
+        }
+    }
 }
