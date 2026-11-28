@@ -2,7 +2,8 @@
 @section('title', 'Clientes')
 
 @section('styles')
-<style>
+{{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles') en una; anidarla descartaba
+     la primera regla (docs/funcionalidades/ficha-cliente-resumen.md). --}}
 /* ===== VIEW TOGGLE ===== */
 .view-toggle { display: flex; gap: 2px; background: var(--bg); border-radius: var(--radius); padding: 3px; }
 .view-toggle .vt-btn {
@@ -11,8 +12,8 @@
 }
 .view-toggle .vt-btn.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 
-/* ===== TEMP PILLS ===== */
-.temp-pills { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; overflow-x: auto; padding-bottom: 2px; }
+/* ===== PÍLDORAS (tipo de cliente / sin contacto) ===== */
+.temp-pills { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; overflow-x: auto; padding-bottom: 2px; }
 .temp-pill {
     display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem; border-radius: 20px;
     font-size: 0.78rem; font-weight: 500; border: 1px solid var(--border); background: var(--card);
@@ -22,6 +23,10 @@
 .temp-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 .temp-pill .pill-count { font-size: 0.7rem; background: rgba(0,0,0,0.08); padding: 1px 6px; border-radius: 10px; }
 .temp-pill.active .pill-count { background: rgba(255,255,255,0.25); }
+.pills-sub { display: flex; gap: .4rem; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; font-size: .75rem; color: var(--text-muted); }
+.pill-sm { padding: .25rem .65rem; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text-muted); text-decoration: none; font-size: .74rem; }
+.pill-sm:hover { border-color: #dc2626; color: #dc2626; }
+.pill-sm.active { background: #dc2626; border-color: #dc2626; color: #fff; }
 
 /* ===== FILTER BAR ===== */
 .filter-bar {
@@ -42,20 +47,15 @@
 .client-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 @media (max-width: 1200px) { .client-cards { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .client-cards { grid-template-columns: 1fr; } }
-
 .cli-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    overflow: hidden; transition: box-shadow 0.2s, transform 0.15s; cursor: pointer;
+    overflow: hidden; transition: box-shadow 0.2s, transform 0.15s; cursor: pointer; display: flex; flex-direction: column;
 }
 .cli-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); transform: translateY(-1px); }
-
 .cli-card-temp { height: 3px; }
-.temp-hot { background: #ef4444; }
-.temp-warm { background: #f59e0b; }
-.temp-cold { background: #3b82f6; }
-
-.cli-card-body { padding: 1rem; }
-.cli-card-top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+.temp-hot { background: #ef4444; } .temp-warm { background: #f59e0b; } .temp-cold { background: #3b82f6; } .temp-none { background: var(--border); }
+.cli-card-body { padding: 1rem; flex: 1; }
+.cli-card-top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.7rem; }
 .cli-avatar {
     width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
     background: var(--primary); display: flex; align-items: center; justify-content: center;
@@ -63,29 +63,24 @@
 }
 .cli-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .cli-name { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cli-email { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.cli-card-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
-
-.cli-card-info { font-size: 0.78rem; color: var(--text-muted); }
-
-.cli-card-actions {
-    display: flex; gap: 0.4rem; padding: 0.6rem 1rem; border-top: 1px solid var(--border);
-}
+.cli-email { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-card-rows { display: grid; gap: .3rem; font-size: .78rem; }
+.cli-card-row { display: flex; justify-content: space-between; gap: .5rem; }
+.cli-card-row .k { color: var(--text-muted); flex-shrink: 0; }
+.cli-card-row .v { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.cli-card-actions { display: flex; gap: 0.4rem; padding: 0.6rem 1rem; border-top: 1px solid var(--border); }
 .cli-card-actions .btn { flex: 1; justify-content: center; font-size: 0.78rem; padding: 0.35rem 0.5rem; }
 .btn-whatsapp { color: #25d366 !important; border-color: #25d366 !important; }
 
-/* ===== TABLE AVATAR ===== */
+/* ===== TABLE ===== */
 .tbl-avatar {
     width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.75rem; color: #fff;
 }
 .tbl-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.temp-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-
-/* ===== BADGE EXTRA ===== */
-.badge-orange { background: #fff7ed; color: #c2410c; }
-.badge-purple { background: #f3f0ff; color: #6d28d9; }
+.tbl-sub { font-size: .74rem; color: var(--text-muted); }
+.etapa-chip { font-size: .7rem; font-weight: 600; padding: 1px 8px; border: 1px solid; border-radius: 10px; white-space: nowrap; }
+.uc-ok { color: #15803d; } .uc-atento { color: #b45309; } .uc-frio { color: #dc2626; }
 
 /* ===== FAB ===== */
 .cli-fab {
@@ -100,21 +95,24 @@
     .filter-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 480px) { .filter-grid { grid-template-columns: 1fr; } }
-</style>
 @endsection
 
 @section('content')
 @php
-    $tempLabels = ['caliente' => 'Caliente', 'tibio' => 'Tibio', 'frio' => 'Frio'];
+    // Resumen por cliente (qué es, trato, último contacto, próxima acción): App\Support\ClienteResumen::paraLista
+    $R = \App\Support\ClienteResumen::class;
+    $tempLabels = ['caliente' => 'Caliente', 'tibio' => 'Tibio', 'frio' => 'Frío'];
     $tempColors = ['caliente' => 'hot', 'tibio' => 'warm', 'frio' => 'cold'];
-    $prioLabels = ['alta' => 'Alta', 'media' => 'Media', 'baja' => 'Baja'];
-    $prioBadges = ['alta' => 'badge-red', 'media' => 'badge-yellow', 'baja' => 'badge-blue'];
+    $tipoPills = ['' => 'Todos', 'venta' => 'Venden', 'compra' => 'Compran', 'renta_propietario' => 'Rentan su inmueble', 'renta_inquilino' => 'Buscan rentar'];
+    $filtrosAvanzados = ['search','property_type','broker_id','assigned_user_id','marketing_channel_id','priority','lead_temperature','budget_min','budget_max'];
+    $hayFiltros = request()->hasAny($filtrosAvanzados);
+    $sinContacto = (int) request('sin_contacto');
 @endphp
 
 <div class="page-header">
     <div>
         <h2>Clientes</h2>
-        <p class="text-muted">{{ $clients->total() }} cliente{{ $clients->total() !== 1 ? 's' : '' }}</p>
+        <p class="text-muted">{{ $clients->total() }} cliente{{ $clients->total() !== 1 ? 's' : '' }}@if($sinContacto) sin contacto en {{ $sinContacto }}+ días @endif</p>
     </div>
     <div style="display:flex; gap:0.75rem; align-items:center;">
         <div class="view-toggle">
@@ -125,46 +123,58 @@
     </div>
 </div>
 
-{{-- Temperature pills --}}
+{{-- Qué es el cliente --}}
 <div class="temp-pills">
-    <a href="{{ route('clients.index', request()->except('lead_temperature')) }}" class="temp-pill {{ !request('lead_temperature') ? 'active' : '' }}">
-        Todos <span class="pill-count">{{ $clients->total() }}</span>
-    </a>
-    <a href="{{ route('clients.index', array_merge(request()->except('lead_temperature'), ['lead_temperature' => 'caliente'])) }}" class="temp-pill {{ request('lead_temperature') === 'caliente' ? 'active' : '' }}" style="{{ request('lead_temperature') === 'caliente' ? '' : 'border-color:#fca5a5; color:#ef4444;' }}">
-        &#128293; Calientes
-    </a>
-    <a href="{{ route('clients.index', array_merge(request()->except('lead_temperature'), ['lead_temperature' => 'tibio'])) }}" class="temp-pill {{ request('lead_temperature') === 'tibio' ? 'active' : '' }}" style="{{ request('lead_temperature') === 'tibio' ? '' : 'border-color:#fde68a; color:#f59e0b;' }}">
-        &#9728; Tibios
-    </a>
-    <a href="{{ route('clients.index', array_merge(request()->except('lead_temperature'), ['lead_temperature' => 'frio'])) }}" class="temp-pill {{ request('lead_temperature') === 'frio' ? 'active' : '' }}" style="{{ request('lead_temperature') === 'frio' ? '' : 'border-color:#93c5fd; color:#3b82f6;' }}">
-        &#10052; Frios
-    </a>
+    @foreach($tipoPills as $t => $lbl)
+        <a href="{{ route('clients.index', array_merge(request()->except(['tipo', 'page']), $t ? ['tipo' => $t] : [])) }}"
+           class="temp-pill {{ (string) request('tipo') === $t ? 'active' : '' }}">
+            {{ $lbl }} <span class="pill-count">{{ $conteoTipos[$t] ?? 0 }}</span>
+        </a>
+    @endforeach
 </div>
 
-{{-- Filters --}}
+{{-- A quién hay que volver a buscar --}}
+<div class="pills-sub">
+    <span>Sin contacto en:</span>
+    @foreach([7, 15, 30, 60] as $d)
+        <a href="{{ route('clients.index', array_merge(request()->except(['sin_contacto', 'page']), $sinContacto === $d ? [] : ['sin_contacto' => $d])) }}"
+           class="pill-sm {{ $sinContacto === $d ? 'active' : '' }}">{{ $d }}+ días</a>
+    @endforeach
+</div>
+
+{{-- Filtros --}}
 <div class="filter-bar">
     <div class="filter-bar-toggle" onclick="this.nextElementSibling.classList.toggle('show'); this.querySelector('.fchev').style.transform = this.nextElementSibling.classList.contains('show') ? 'rotate(180deg)' : '';">
-        &#128269; Filtros {{ request()->hasAny(['search','property_type','broker_id','marketing_channel_id','priority','budget_min','budget_max']) ? '(activos)' : '' }}
+        &#128269; Filtros {{ $hayFiltros ? '(activos)' : '' }}
         <span class="fchev" style="font-size:0.7rem; transition:transform 0.2s;">&#9660;</span>
     </div>
-    <form method="GET" action="{{ route('clients.index') }}" class="filter-bar-body {{ request()->hasAny(['search','property_type','broker_id','marketing_channel_id','priority','budget_min','budget_max']) ? 'show' : '' }}">
-        @if(request('lead_temperature'))<input type="hidden" name="lead_temperature" value="{{ request('lead_temperature') }}">@endif
+    <form method="GET" action="{{ route('clients.index') }}" class="filter-bar-body {{ $hayFiltros ? 'show' : '' }}">
+        @if(request('tipo'))<input type="hidden" name="tipo" value="{{ request('tipo') }}">@endif
+        @if($sinContacto)<input type="hidden" name="sin_contacto" value="{{ $sinContacto }}">@endif
         <div class="filter-grid">
             <div class="form-group" style="margin:0;"><label class="form-label">Buscar</label><input type="text" name="search" class="form-input" value="{{ request('search') }}" placeholder="Nombre, email, tel..."></div>
-            <div class="form-group" style="margin:0;"><label class="form-label">Interes</label>
-                <select name="property_type" class="form-select"><option value="">Todos</option>@foreach(['house'=>'Casa','apartment'=>'Depto','condo'=>'Condominio','land'=>'Terreno'] as $v => $l)<option value="{{ $v }}" {{ request('property_type') === $v ? 'selected' : '' }}>{{ $l }}</option>@endforeach</select>
+            <div class="form-group" style="margin:0;"><label class="form-label">Asignado a</label>
+                <select name="assigned_user_id" class="form-select"><option value="">Todos</option><option value="ninguno" {{ request('assigned_user_id') === 'ninguno' ? 'selected' : '' }}>Sin asignar</option>@foreach($asignables as $u)<option value="{{ $u->id }}" {{ request('assigned_user_id') == $u->id ? 'selected' : '' }}>{{ $u->name }}</option>@endforeach</select>
+            </div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Busca</label>
+                <select name="property_type" class="form-select"><option value="">Todos</option>@foreach(['house'=>'Casa','apartment'=>'Departamento','condo'=>'Condominio','land'=>'Terreno'] as $v => $l)<option value="{{ $v }}" {{ request('property_type') === $v ? 'selected' : '' }}>{{ $l }}</option>@endforeach</select>
+            </div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Temperatura</label>
+                <select name="lead_temperature" class="form-select"><option value="">Todas</option>@foreach($tempLabels as $v => $l)<option value="{{ $v }}" {{ request('lead_temperature') === $v ? 'selected' : '' }}>{{ $l }}</option>@endforeach</select>
             </div>
             <div class="form-group" style="margin:0;"><label class="form-label">Prioridad</label>
-                <select name="priority" class="form-select"><option value="">Todas</option>@foreach($prioLabels as $v => $l)<option value="{{ $v }}" {{ request('priority') === $v ? 'selected' : '' }}>{{ $l }}</option>@endforeach</select>
-            </div>
-            <div class="form-group" style="margin:0;"><label class="form-label">Broker</label>
-                <select name="broker_id" class="form-select"><option value="">Todos</option>@foreach($brokers as $b)<option value="{{ $b->id }}" {{ request('broker_id') == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>@endforeach</select>
+                <select name="priority" class="form-select"><option value="">Todas</option>@foreach(['alta' => 'Alta', 'media' => 'Media', 'baja' => 'Baja'] as $v => $l)<option value="{{ $v }}" {{ request('priority') === $v ? 'selected' : '' }}>{{ $l }}</option>@endforeach</select>
             </div>
             <div class="form-group" style="margin:0;"><label class="form-label">Canal</label>
                 <select name="marketing_channel_id" class="form-select"><option value="">Todos</option>@foreach($channels as $ch)<option value="{{ $ch->id }}" {{ request('marketing_channel_id') == $ch->id ? 'selected' : '' }}>{{ $ch->name }}</option>@endforeach</select>
             </div>
-            <div class="form-group" style="margin:0;"><label class="form-label">Budget min</label><input type="number" name="budget_min" class="form-input" value="{{ request('budget_min') }}" placeholder="0"></div>
-            <div class="form-group" style="margin:0;"><label class="form-label">Budget max</label><input type="number" name="budget_max" class="form-input" value="{{ request('budget_max') }}" placeholder="Sin limite"></div>
+            @if($brokers->count())
+            <div class="form-group" style="margin:0;"><label class="form-label">Broker</label>
+                <select name="broker_id" class="form-select"><option value="">Todos</option>@foreach($brokers as $b)<option value="{{ $b->id }}" {{ request('broker_id') == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>@endforeach</select>
+            </div>
+            @endif
+            <div class="form-group" style="margin:0;"><label class="form-label">Presupuesto desde</label><input type="number" name="budget_min" class="form-input" value="{{ request('budget_min') }}" placeholder="0"></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Presupuesto hasta</label><input type="number" name="budget_max" class="form-input" value="{{ request('budget_max') }}" placeholder="Sin límite"></div>
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn btn-primary btn-sm">Aplicar</button>
@@ -178,39 +188,27 @@
     @if($clients->count())
     <div class="client-cards">
         @foreach($clients as $client)
+        @php $r = $resumenes[$client->id] ?? []; $uc = $r['ultimo_contacto'] ?? null; $px = $r['proxima'] ?? null; $tr = $r['trato'] ?? null; @endphp
         <div class="cli-card" onclick="window.location='{{ route('clients.show', $client) }}'">
-            <div class="cli-card-temp temp-{{ $tempColors[$client->lead_temperature] ?? 'cold' }}"></div>
+            <div class="cli-card-temp temp-{{ $tempColors[$client->lead_temperature] ?? 'none' }}"></div>
             <div class="cli-card-body">
                 <div class="cli-card-top">
                     <div class="cli-avatar" style="background: {{ $client->lead_temperature === 'caliente' ? '#ef4444' : ($client->lead_temperature === 'tibio' ? '#f59e0b' : 'var(--primary)') }};">
-                        @if($client->photo)
-                            <img src="{{ asset('storage/' . $client->photo) }}" alt="">
-                        @else
-                            {{ strtoupper(substr($client->name, 0, 1)) }}
-                        @endif
+                        @if($client->photo)<img src="{{ asset('storage/' . $client->photo) }}" alt="">@else{{ strtoupper(substr($client->name, 0, 1)) }}@endif
                     </div>
                     <div style="overflow:hidden; flex:1;">
                         <div class="cli-name">{{ $client->name }}</div>
-                        <div class="cli-email">{{ $client->email ?? '—' }}</div>
+                        <div class="cli-email">{{ $r['que_es'] ?? '' }}</div>
                     </div>
                 </div>
-                <div class="cli-card-meta">
-                    @if($client->lead_temperature)
-                        <span class="badge {{ $client->lead_temperature === 'caliente' ? 'badge-red' : ($client->lead_temperature === 'tibio' ? 'badge-yellow' : 'badge-blue') }}">
-                            {{ $tempLabels[$client->lead_temperature] ?? $client->lead_temperature }}
-                        </span>
-                    @endif
-                    @if($client->priority)
-                        <span class="badge {{ $prioBadges[$client->priority] ?? 'badge-blue' }}">{{ $prioLabels[$client->priority] ?? $client->priority }}</span>
-                    @endif
-                    @if($client->property_type)
-                        <span class="badge badge-purple">{{ $client->property_type }}</span>
-                    @endif
-                </div>
-                <div class="cli-card-info">
-                    @if($client->city){{ $client->city }}@endif
-                    @if($client->budget_max) &middot; ${{ number_format($client->budget_max, 0) }}@endif
-                    @if($client->broker) &middot; {{ $client->broker->name }}@endif
+                <div class="cli-card-rows">
+                    <div class="cli-card-row"><span class="k">Trato</span>
+                        <span class="v">@if($tr){{ $tr['tipo'] }} · <span style="color:{{ $tr['color'] }};">{{ $tr['etapa'] }}</span>@else<span class="tbl-sub">Ninguno</span>@endif</span></div>
+                    <div class="cli-card-row"><span class="k">Último contacto</span>
+                        <span class="v">@if($uc)<span class="uc-{{ $uc['nivel'] }}">{{ $uc['texto'] }}</span>@else<span class="uc-frio">Nunca</span>@endif</span></div>
+                    <div class="cli-card-row"><span class="k">Próximo</span>
+                        <span class="v" @if($px && $px['alerta']) style="color:#dc2626;" @endif>{{ $px ? \Illuminate\Support\Str::limit($px['texto'], 30) : '—' }}</span></div>
+                    <div class="cli-card-row"><span class="k">Responsable</span><span class="v">{{ $r['responsable'] ?? 'Sin asignar' }}</span></div>
                 </div>
             </div>
             <div class="cli-card-actions" onclick="event.stopPropagation();">
@@ -229,7 +227,7 @@
     <div style="margin-top:1.25rem; text-align:center;">{{ $clients->links() }}</div>
     @endif
     @else
-    <div class="card"><div style="text-align:center; padding:4rem 2rem; color:var(--text-muted);"><div style="font-size:3rem; margin-bottom:0.75rem; opacity:0.4;">&#9823;</div><div style="font-size:0.95rem; margin-bottom:1rem;">No hay clientes registrados</div><a href="{{ route('clients.create') }}" class="btn btn-primary">+ Agregar primer cliente</a></div></div>
+    <div class="card"><div style="text-align:center; padding:4rem 2rem; color:var(--text-muted);"><div style="font-size:3rem; margin-bottom:0.75rem; opacity:0.4;">&#9823;</div><div style="font-size:0.95rem; margin-bottom:1rem;">{{ request()->hasAny(array_merge($filtrosAvanzados, ['tipo', 'sin_contacto'])) ? 'Ningún cliente con estos filtros.' : 'No hay clientes registrados' }}</div><a href="{{ route('clients.create') }}" class="btn btn-primary">+ Agregar cliente</a></div></div>
     @endif
 </div>
 
@@ -239,45 +237,60 @@
         <div class="card-body" style="padding:0;">
             <div class="table-wrap">
                 <table class="data-table">
-                    <thead><tr><th></th><th>Cliente</th><th>Contacto</th><th>Temp.</th><th>Prioridad</th><th>Interes</th><th>Budget</th><th></th></tr></thead>
+                    <thead><tr><th></th><th>Cliente</th><th>Contacto</th><th>Trato</th><th>Último contacto</th><th>Próximo</th><th>Responsable</th><th></th></tr></thead>
                     <tbody>
                         @forelse($clients as $client)
+                        @php $r = $resumenes[$client->id] ?? []; $uc = $r['ultimo_contacto'] ?? null; $px = $r['proxima'] ?? null; $tr = $r['trato'] ?? null; @endphp
                         <tr style="cursor:pointer;" onclick="window.location='{{ route('clients.show', $client) }}'">
                             <td style="width:48px;">
-                                <div class="tbl-avatar" style="background: {{ $client->lead_temperature === 'caliente' ? '#ef4444' : ($client->lead_temperature === 'tibio' ? '#f59e0b' : 'var(--primary)') }};">
+                                <div class="tbl-avatar" style="background: {{ $client->lead_temperature === 'caliente' ? '#ef4444' : ($client->lead_temperature === 'tibio' ? '#f59e0b' : 'var(--primary)') }};" @if($client->lead_temperature) title="{{ $tempLabels[$client->lead_temperature] ?? '' }}" @endif>
                                     @if($client->photo)<img src="{{ asset('storage/' . $client->photo) }}" alt="">@else{{ strtoupper(substr($client->name, 0, 1)) }}@endif
                                 </div>
                             </td>
                             <td>
                                 <div style="font-weight:500;">{{ $client->name }}</div>
-                                <div style="font-size:0.78rem; color:var(--text-muted);">{{ $client->email ?? '—' }}</div>
+                                <div class="tbl-sub">{{ $r['que_es'] ?? '' }}</div>
                             </td>
                             <td style="font-size:0.82rem;" onclick="event.stopPropagation();">
                                 @if($client->phone)
                                     <div>{{ $client->phone }}</div>
-                                    <div style="display:flex; gap:0.25rem; margin-top:2px;">
-                                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $client->whatsapp ?? $client->phone) }}" target="_blank" style="font-size:0.72rem; color:#25d366;">WA</a>
-                                        <a href="tel:{{ $client->phone }}" style="font-size:0.72rem; color:var(--primary);">Tel</a>
+                                    <div style="display:flex; gap:0.4rem; margin-top:2px;">
+                                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $client->whatsapp ?? $client->phone) }}" target="_blank" style="font-size:0.72rem; color:#16a34a;">WhatsApp</a>
+                                        <a href="tel:{{ $client->phone }}" style="font-size:0.72rem; color:var(--primary);">Llamar</a>
                                     </div>
+                                @elseif($client->email)
+                                    <div class="tbl-sub">{{ $client->email }}</div>
                                 @else — @endif
                             </td>
-                            <td>
-                                @if($client->lead_temperature)
-                                    <span class="temp-dot" style="background:{{ $client->lead_temperature === 'caliente' ? '#ef4444' : ($client->lead_temperature === 'tibio' ? '#f59e0b' : '#3b82f6') }};" title="{{ $tempLabels[$client->lead_temperature] ?? '' }}"></span>
-                                    <span style="font-size:0.78rem;">{{ $tempLabels[$client->lead_temperature] ?? '' }}</span>
-                                @else — @endif
+                            <td style="font-size:0.82rem;">
+                                @if($tr)
+                                    <div style="font-weight:500;">{{ $tr['tipo'] }}@if(($r['tratos'] ?? 0) > 1) <span class="tbl-sub">+{{ $r['tratos'] - 1 }}</span>@endif</div>
+                                    <span class="etapa-chip" style="color:{{ $tr['color'] }};border-color:{{ $tr['color'] }}55;">{{ $tr['etapa'] }}</span>
+                                @else <span class="tbl-sub">—</span> @endif
                             </td>
-                            <td>
-                                @if($client->priority)<span class="badge {{ $prioBadges[$client->priority] ?? 'badge-blue' }}">{{ $prioLabels[$client->priority] ?? '' }}</span>@else — @endif
-                            </td>
-                            <td style="font-size:0.82rem;">{{ $client->property_type ?? '—' }}</td>
                             <td style="font-size:0.82rem; white-space:nowrap;">
-                                @if($client->budget_max)${{ number_format($client->budget_max, 0) }}@else — @endif
+                                @if($uc)
+                                    <div class="uc-{{ $uc['nivel'] }}" style="font-weight:600;">{{ $uc['texto'] }}</div>
+                                    <div class="tbl-sub">{{ $uc['canal'] }}</div>
+                                @else <span class="uc-frio" style="font-weight:600;">Nunca</span> @endif
                             </td>
+                            <td style="font-size:0.82rem; max-width:220px;">
+                                @if($px)
+                                    <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;{{ $px['alerta'] ? 'color:#dc2626;font-weight:600;' : '' }}">{{ $px['texto'] }}</div>
+                                    <div class="tbl-sub">{{ $px['fecha'] ? ($px['fecha']->isToday() ? 'Hoy' : $px['fecha']->translatedFormat('d M')) : 'Sin fecha' }}@if(($r['pendientes'] ?? 0) > 1) · {{ $r['pendientes'] }} pendientes @endif</div>
+                                @else <span class="tbl-sub">—</span> @endif
+                            </td>
+                            <td style="font-size:0.82rem;">{{ $r['responsable'] ?? '—' }}</td>
                             <td onclick="event.stopPropagation();"><div class="action-btns"><a href="{{ route('clients.edit', $client) }}" class="btn btn-sm btn-outline">Editar</a></div></td>
                         </tr>
                         @empty
-                        <tr><td colspan="8" class="text-center text-muted" style="padding:3rem;">No hay clientes. <a href="{{ route('clients.create') }}" style="color:var(--primary); font-weight:500;">+ Agregar primero</a></td></tr>
+                        <tr><td colspan="8" class="text-center text-muted" style="padding:3rem;">
+                            @if(request()->hasAny(array_merge($filtrosAvanzados, ['tipo', 'sin_contacto'])))
+                                Ningún cliente con estos filtros. <a href="{{ route('clients.index') }}" style="color:var(--primary); font-weight:500;">Quitar filtros</a>
+                            @else
+                                No hay clientes. <a href="{{ route('clients.create') }}" style="color:var(--primary); font-weight:500;">+ Agregar primero</a>
+                            @endif
+                        </td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -304,6 +317,7 @@ function setView(mode) {
     }
     try { localStorage.setItem('clients_view', mode); } catch(e) {}
 }
-(function() { var s = 'cards'; try { s = localStorage.getItem('clients_view') || 'cards'; } catch(e) {} setView(s); })();
+// Por defecto la lista: trae trato, último contacto y próximo de un vistazo.
+(function() { var s = 'list'; try { s = localStorage.getItem('clients_view') || 'list'; } catch(e) {} setView(s); })();
 </script>
 @endsection

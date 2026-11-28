@@ -111,57 +111,123 @@ class ClienteResumen
      */
     public static function tratos(Client $client): Collection
     {
-        $ops = Operation::with(['property:id,title,address,colony', 'rentalProcess:id,operation_id'])
-            ->where(fn ($q) => $q->where('client_id', $client->id)->orWhere('secondary_client_id', $client->id))
+        return self::tratosDe([$client->id])->get($client->id, collect());
+    }
+
+    /** Lo mismo para varios clientes a la vez (lista de clientes): [client_id => Collection de tratos]. */
+    public static function tratosDe(array $ids, bool $soloActivos = false): Collection
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $porCliente = collect($ids)->mapWithKeys(fn ($id) => [$id => collect()]);
+        if (! $ids) {
+            return $porCliente;
+        }
+
+        $ops = Operation::with(['property:id,title,address,colony'])
+            ->where(fn ($q) => $q->whereIn('client_id', $ids)->orWhereIn('secondary_client_id', $ids))
+            ->when($soloActivos, fn ($q) => $q->where('status', 'active'))
             ->latest('updated_at')->get();
 
-        $tratos = $ops->map(function (Operation $op) use ($client) {
-            $secundario = $op->secondary_client_id === $client->id && $op->client_id !== $client->id;
-            $rol = $secundario
-                ? ($op->type === 'renta' ? 'Inquilino' : 'Comprador')
-                : match ($op->type) {
-                    'captacion', 'renta' => 'Propietario',
-                    'venta' => 'Vendedor',
-                    'comprador' => 'Comprador',
-                    'inquilino' => 'Inquilino',
-                    default => null,
-                };
-
-            return [
-                'tipo' => self::TIPO_TRATO[$op->type] ?? ucfirst($op->type),
-                'rol' => $rol,
-                'etapa' => $op->stage_label,
-                'color' => Operation::STAGE_COLORS[$op->stage] ?? '#94a3b8',
-                'inmueble' => self::inmueble($op->property),
-                'activo' => $op->status === 'active',
-                'estado' => self::estado($op->status),
-                'fecha' => $op->updated_at,
-                'url' => route('operations.show', $op),
-            ];
-        });
+        foreach ($ops as $op) {
+            foreach (array_unique(array_filter([$op->client_id, $op->secondary_client_id])) as $cid) {
+                if (! $porCliente->has($cid)) {
+                    continue;
+                }
+                $secundario = $cid === $op->secondary_client_id && $cid !== $op->client_id;
+                $rol = $secundario
+                    ? ($op->type === 'renta' ? 'Inquilino' : 'Comprador')
+                    : match ($op->type) {
+                        'captacion', 'renta' => 'Propietario',
+                        'venta' => 'Vendedor',
+                        'comprador' => 'Comprador',
+                        'inquilino' => 'Inquilino',
+                        default => null,
+                    };
+                $porCliente[$cid]->push([
+                    'tipo' => self::TIPO_TRATO[$op->type] ?? ucfirst($op->type),
+                    'rol' => $rol,
+                    'etapa' => $op->stage_label,
+                    'color' => Operation::STAGE_COLORS[$op->stage] ?? '#94a3b8',
+                    'inmueble' => self::inmueble($op->property),
+                    'activo' => $op->status === 'active',
+                    'estado' => self::estado($op->status),
+                    'fecha' => $op->updated_at,
+                    'url' => route('operations.show', $op),
+                ]);
+            }
+        }
 
         $opIds = $ops->pluck('id');
         $rentas = RentalProcess::with('property:id,title,address,colony')
-            ->where(fn ($q) => $q->where('owner_client_id', $client->id)
-                ->orWhere('tenant_client_id', $client->id)
-                ->orWhere('co_tenant_client_id', $client->id))
+            ->where(fn ($q) => $q->whereIn('owner_client_id', $ids)
+                ->orWhereIn('tenant_client_id', $ids)
+                ->orWhereIn('co_tenant_client_id', $ids))
             ->where(fn ($q) => $q->whereNull('operation_id')->orWhereNotIn('operation_id', $opIds))
-            ->latest('updated_at')->get()
-            ->map(fn (RentalProcess $r) => [
-                'tipo' => 'Renta',
-                'rol' => $r->owner_client_id === $client->id ? 'Propietario' : ($r->co_tenant_client_id === $client->id ? 'Co-arrendatario' : 'Inquilino'),
-                'etapa' => $r->stage_label,
-                'color' => $r->stage_color,
-                'inmueble' => self::inmueble($r->property),
-                'activo' => $r->status === 'active',
-                'estado' => self::estado($r->status),
-                'fecha' => $r->updated_at,
-                'url' => route('rentals.show', $r),
-            ]);
+            ->when($soloActivos, fn ($q) => $q->where('status', 'active'))
+            ->latest('updated_at')->get();
 
-        return $tratos->concat($rentas)
-            ->sortBy(fn ($t) => [$t['activo'] ? 0 : 1, -($t['fecha']?->timestamp ?? 0)])
-            ->values();
+        foreach ($rentas as $r) {
+            foreach (array_unique(array_filter([$r->owner_client_id, $r->tenant_client_id, $r->co_tenant_client_id])) as $cid) {
+                if (! $porCliente->has($cid)) {
+                    continue;
+                }
+                $porCliente[$cid]->push([
+                    'tipo' => 'Renta',
+                    'rol' => $r->owner_client_id === $cid ? 'Propietario' : ($r->co_tenant_client_id === $cid ? 'Co-arrendatario' : 'Inquilino'),
+                    'etapa' => $r->stage_label,
+                    'color' => $r->stage_color,
+                    'inmueble' => self::inmueble($r->property),
+                    'activo' => $r->status === 'active',
+                    'estado' => self::estado($r->status),
+                    'fecha' => $r->updated_at,
+                    'url' => route('rentals.show', $r),
+                ]);
+            }
+        }
+
+        return $porCliente->map(fn ($t) => $t
+            ->sortBy(fn ($x) => [$x['activo'] ? 0 : 1, -($x['fecha']?->timestamp ?? 0)])
+            ->values());
+    }
+
+    /**
+     * Resumen por cliente para la LISTA (una página): qué es, trato activo, último contacto, próxima
+     * acción y responsable, con 6 consultas en total (no por cliente). [client_id => array]
+     */
+    public static function paraLista(Collection $clients): array
+    {
+        $ids = $clients->pluck('id')->all();
+        if (! $ids) {
+            return [];
+        }
+        $tratos = self::tratosDe($ids, true);
+        $inter = \App\Models\Interaction::with('property:id,title,address,colony')->whereIn('client_id', $ids)
+            ->get(['id', 'client_id', 'type', 'created_at', 'scheduled_at', 'confirmed_at', 'reschedule_requested_at', 'property_id'])
+            ->groupBy('client_id');
+        $emails = \App\Models\ClientEmail::whereIn('client_id', $ids)->get(['client_id', 'status', 'created_at'])->groupBy('client_id');
+        $msgs = \App\Models\Message::whereIn('client_id', $ids)->whereNotNull('user_id')
+            ->get(['client_id', 'user_id', 'status', 'channel', 'created_at'])->groupBy('client_id');
+        $tareas = \App\Models\Task::whereIn('client_id', $ids)->where('status', '!=', 'completed')
+            ->orderByRaw('due_date is null')->orderBy('due_date')->get()->groupBy('client_id');
+
+        $out = [];
+        foreach ($clients as $c) {
+            $i = $inter->get($c->id, collect());
+            $t = $tratos->get($c->id, collect());
+            $tar = self::mapearTareas($tareas->get($c->id, collect()));
+            $vis = self::visitasProximas($i);
+            $out[$c->id] = [
+                'que_es' => self::queEs($c, $t),
+                'trato' => $t->first(),
+                'tratos' => $t->count(),
+                'ultimo_contacto' => self::ultimoContacto($i, $emails->get($c->id, collect()), $msgs->get($c->id, collect())),
+                'proxima' => self::proxima($tar, $vis),
+                'pendientes' => $tar->count() + $vis->count(),
+                'responsable' => $c->assignedUser?->name ?? $c->broker?->name,
+            ];
+        }
+
+        return $out;
     }
 
     /** Último contacto hecho por una persona del equipo (interacción, correo manual o mensaje con autor). */
@@ -189,17 +255,21 @@ class ClienteResumen
 
     public static function tareas(Client $client): Collection
     {
-        return $client->tasks()->where('status', '!=', 'completed')
+        return self::mapearTareas($client->tasks()->where('status', '!=', 'completed')
             ->orderByRaw('due_date is null')->orderBy('due_date')->orderByDesc('id')
-            ->limit(10)->get()
-            ->map(fn ($t) => [
-                'id' => $t->id,
-                'titulo' => $t->title,
-                'fecha' => $t->due_date,
-                'vencida' => $t->due_date && $t->due_date->lt(today()),
-                'hoy' => $t->due_date && $t->due_date->isToday(),
-                'prioridad' => $t->priority,
-            ]);
+            ->limit(10)->get());
+    }
+
+    public static function mapearTareas(Collection $tasks): Collection
+    {
+        return $tasks->map(fn ($t) => [
+            'id' => $t->id,
+            'titulo' => $t->title,
+            'fecha' => $t->due_date,
+            'vencida' => $t->due_date && $t->due_date->lt(today()),
+            'hoy' => $t->due_date && $t->due_date->isToday(),
+            'prioridad' => $t->priority,
+        ])->values();
     }
 
     public static function visitasProximas(Collection $interactions): Collection

@@ -29,6 +29,15 @@ Teléfono, lo que busca, presupuesto ("Hasta $5,000,000"), urgencia, a quién es
 
 Solo ves lo que usas a diario: si tiene acceso, **Ver su portal** y **Reenviar acceso** (correo o WhatsApp); si no tiene, **Crear acceso**. Lo demás (desactivar, eliminar, cambiar contraseña, volver a pedir la aceptación legal, activar en silencio) está en **Más opciones del portal**.
 
+## La lista de clientes
+
+En **Clientes** cada fila ya te dice lo importante: **qué es** (debajo del nombre), su **trato** con la etapa, el **último contacto** (verde, ámbar o rojo, igual que en la ficha), lo **próximo** que toca (en rojo si ya venció) y quién es el **responsable**.
+
+- Arriba, las píldoras **Venden · Compran · Rentan su inmueble · Buscan rentar** filtran por lo que es el cliente. Cuenta lo que marcaste en su interés y también su papel en un trato activo (un dueño con captación de venta aparece en "Venden").
+- **Sin contacto en 7+ / 15+ / 30+ / 60+ días**: la lista de a quién volver a buscar. Solo cuenta el contacto del equipo, no los correos automáticos, y no incluye clientes dados de alta hace menos de esos días.
+- En **Filtros**: Asignado a (o "Sin asignar"), Busca (casa, departamento…), Temperatura, Prioridad, Canal y Presupuesto.
+- Puedes cambiar entre **lista** y **tarjetas** con los botones de arriba a la derecha; se queda la última que elegiste.
+
 ## Preguntas frecuentes
 
 **No veo un trato que sí existe.** El trato debe tener a este cliente como cliente principal o como comprador/inquilino. Revísalo desde el trato.

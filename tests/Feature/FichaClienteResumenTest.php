@@ -82,13 +82,16 @@ class FichaClienteResumenTest extends TestCase
 
     public function test_ficha_no_anida_style(): void
     {
-        $v = file_get_contents(resource_path('views/clients/show.blade.php'));
-        $seccion = substr($v, strpos($v, "@section('styles')"), strpos($v, '@endsection') - strpos($v, "@section('styles')"));
-        $this->assertStringNotContainsString('<style', $seccion);
-        $this->assertStringContainsString('.cli-layout', $seccion);
+        foreach (['show' => '.cli-layout', 'index' => '.view-toggle'] as $vista => $primeraRegla) {
+            $v = file_get_contents(resource_path("views/clients/{$vista}.blade.php"));
+            $ini = strpos($v, "@section('styles')");
+            $seccion = substr($v, $ini, strpos($v, '@endsection', $ini) - $ini);
+            $this->assertStringNotContainsString('<style', $seccion, $vista);
+            $this->assertStringContainsString($primeraRegla, $seccion, $vista);
+        }
 
         // "correos@if(...)" no es directiva para Blade (parece correo) y deja un @endif suelto → 500.
-        foreach (['show', '_resumen', '_tratos_pendientes'] as $vista) {
+        foreach (['show', 'index', '_resumen', '_tratos_pendientes'] as $vista) {
             $src = file_get_contents(resource_path("views/clients/{$vista}.blade.php"));
             $this->assertDoesNotMatchRegularExpression('/\\w@(if|foreach|endif)\\b/', $src, $vista);
         }

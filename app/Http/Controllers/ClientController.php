@@ -20,12 +20,12 @@ class ClientController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $query = Client::with(['broker', 'marketingChannel', 'assignedUser']);
-
-        // Scope to own leads if user only has leads.view.own
+        // Base con el alcance del usuario (sin filtros): para los conteos de las píldoras de tipo.
+        $base = Client::query();
         if (!$user->hasPermission('leads.view') && $user->hasPermission('leads.view.own')) {
-            $query->where('assigned_user_id', $user->id);
+            $base->where('assigned_user_id', $user->id);
         }
+        $query = (clone $base)->with(['broker', 'marketingChannel', 'assignedUser']);
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -36,11 +36,24 @@ class ClientController extends Controller
             });
         }
 
+        // Qué es: lo que marcó en "Tipo de interés" (o el client_type derivado en registros viejos).
+        if ($tipo = $request->input('tipo')) {
+            if (isset(\App\Support\ClienteResumen::INTERES[$tipo])) {
+                self::filtrarTipo($query, $tipo);
+            }
+        }
+
+        // "Interés" guarda 'house' desde el formulario, pero hay datos viejos en español ('casa').
         if ($type = $request->input('property_type')) {
-            $query->where('property_type', $type);
+            $sinonimos = array_keys(array_filter(\App\Support\ClienteResumen::TIPO_INMUEBLE,
+                fn ($l) => $l === (\App\Support\ClienteResumen::TIPO_INMUEBLE[$type] ?? null)));
+            $query->whereIn('property_type', $sinonimos ?: [$type]);
         }
         if ($brokerId = $request->input('broker_id')) {
             $query->where('broker_id', $brokerId);
+        }
+        if ($asignado = $request->input('assigned_user_id')) {
+            $asignado === 'ninguno' ? $query->whereNull('assigned_user_id') : $query->where('assigned_user_id', $asignado);
         }
         if ($channelId = $request->input('marketing_channel_id')) {
             $query->where('marketing_channel_id', $channelId);
@@ -58,10 +71,71 @@ class ClientController extends Controller
             $query->where('budget_min', '<=', $request->input('budget_max'));
         }
 
+        // Sin contacto HUMANO en N días (mismo criterio que ClienteResumen::ultimoContacto).
+        // Solo clientes que ya tenían N días dados de alta: uno de ayer no está "olvidado".
+        $sinContacto = (int) $request->input('sin_contacto');
+        if (in_array($sinContacto, [7, 15, 30, 60], true)) {
+            $corte = now()->subDays($sinContacto);
+            $query->where('created_at', '<', $corte)
+                ->whereDoesntHave('interactions', fn ($q) => $q->where('created_at', '>=', $corte))
+                ->whereDoesntHave('emails', fn ($q) => $q->where('created_at', '>=', $corte)->where('status', '!=', 'failed'))
+                ->whereDoesntHave('messages', fn ($q) => $q->where('created_at', '>=', $corte)->whereNotNull('user_id')
+                    ->whereNotIn('status', ['failed', 'skipped', 'queued']));
+        }
+
         $clients = $query->latest()->paginate(12)->withQueryString();
+        $resumenes = \App\Support\ClienteResumen::paraLista($clients->getCollection());
+
+        $conteoTipos = ['' => (clone $base)->count()];
+        foreach (array_keys(\App\Support\ClienteResumen::INTERES) as $t) {
+            $conteoTipos[$t] = self::filtrarTipo(clone $base, $t)->count();
+        }
+
         $brokers = Broker::where('status', 'active')->orderBy('name')->get();
         $channels = MarketingChannel::active()->ordered()->get();
-        return view('clients.index', compact('clients', 'brokers', 'channels'));
+        $asignables = User::asignables()->select('id', 'name')->orderBy('name')->get();
+
+        return view('clients.index', compact('clients', 'brokers', 'channels', 'resumenes', 'conteoTipos', 'asignables'));
+    }
+
+    /**
+     * Filtro por tipo de cliente: lo que marcó en interest_types, el client_type en registros viejos sin
+     * intereses, o su papel en un trato ACTIVO (un dueño con captación de venta "vende" aunque nadie le
+     * haya marcado el interés). Captación: target_type venta|renta dice si vende o renta su inmueble.
+     */
+    private static function filtrarTipo($query, string $tipo)
+    {
+        $legacy = ['compra' => 'buyer', 'renta_inquilino' => 'renter'][$tipo] ?? null;
+        $ops = fn () => \App\Models\Operation::query()->where('status', 'active');
+        $porTrato = match ($tipo) {
+            'venta' => [$ops()->select('client_id')->where(fn ($q) => $q->where('type', 'venta')
+                ->orWhere(fn ($q2) => $q2->where('type', 'captacion')->where('target_type', 'venta')))],
+            'renta_propietario' => [
+                $ops()->select('client_id')->where(fn ($q) => $q->where('type', 'renta')
+                    ->orWhere(fn ($q2) => $q2->where('type', 'captacion')->where('target_type', 'renta'))),
+                \App\Models\RentalProcess::where('status', 'active')->select('owner_client_id'),
+            ],
+            'compra' => [
+                $ops()->select('client_id')->where('type', 'comprador'),
+                $ops()->select('secondary_client_id')->where('type', 'venta')->whereNotNull('secondary_client_id'),
+            ],
+            'renta_inquilino' => [
+                $ops()->select('client_id')->where('type', 'inquilino'),
+                $ops()->select('secondary_client_id')->where('type', 'renta')->whereNotNull('secondary_client_id'),
+                \App\Models\RentalProcess::where('status', 'active')->whereNotNull('tenant_client_id')->select('tenant_client_id'),
+            ],
+            default => [],
+        };
+
+        return $query->where(function ($q) use ($tipo, $legacy, $porTrato) {
+            $q->whereJsonContains('interest_types', $tipo);
+            if ($legacy) {
+                $q->orWhere(fn ($q2) => $q2->whereNull('interest_types')->where('client_type', $legacy));
+            }
+            foreach ($porTrato as $sub) {
+                $q->orWhereIn('id', $sub);
+            }
+        });
     }
 
     public function create()
