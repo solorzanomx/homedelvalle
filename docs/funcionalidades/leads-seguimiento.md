@@ -11,6 +11,7 @@
 | `Admin\FormSubmissionController` | `show` arma `$resumen`; `registrarIntento` (POST `form-submissions/{id}/intento`), `seguimiento` (PATCH fecha), `updateStatus` con motivo de perdido; `whatsappRedirect` registra el intento |
 | `resources/views/admin/form-submissions/show.blade.php` | Franja (qué quiere, de dónde llegó, llegó, último contacto + intentos, próximo), aviso de duplicados, "Lo que pidió" (+ Detalles técnicos plegado), Historial con filtros, tarjeta Contactar con botones de intento, fecha de seguimiento y sugerencia; estado con motivo |
 | `tests/Feature/LeadSeguimientoTest.php`, `LeadContactAndReservationTest` | Protegen lo de abajo |
+| `database/seeders/help-articles/leads-intentos-y-seguimiento.md` | Manual (slug propio; `seguimiento-de-leads` es el procedimiento oficial, no reutilizar) |
 
 ## INVARIANTES
 - **Plazos: 1 → 3 → 7 días** según intentos SIN respuesta (`PLAZOS`); al 4.º no se programa y se sugiere correo (si dejó uno real) o cerrar "No responde". **"Contestó" reinicia el contador** y programa +2 días.
