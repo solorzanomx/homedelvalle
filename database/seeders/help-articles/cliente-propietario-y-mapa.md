@@ -16,9 +16,17 @@ En **Clientes → Nuevo Cliente**:
    - **Darlo de alta ahora** — pega la liga de Google Maps (ver abajo), revisa dirección, colonia y C.P., tipo y, si ya lo dijo, el precio que pide.
 4. **Crear Cliente**. Si elegiste "Darlo de alta ahora", la propiedad se crea **En captación** (no sale en el sitio) y ya aparece en la pestaña **Propiedades** del cliente.
 
+## Cliente que ya existe (editar)
+
+En **Clientes → (el cliente) → Editar** está la misma sección **Su inmueble**:
+
+- Si ya tiene inmuebles, aparecen en **Inmuebles de este cliente** (con *Propietario* o *Representante* y liga a la propiedad), aunque no tenga marcado Venta o Renta.
+- Para ligarle uno, marca **Venta** o **Renta (Propietario)** si no lo tenía, y en **Agregar otro inmueble** elige **Ya está en el CRM** o **Darlo de alta ahora**, igual que en el alta. Da **Guardar**.
+- Para quitarle un inmueble o cambiar si es propietario o representante, hazlo desde la propiedad (**Editar → Propietario**).
+
 ## La liga de Google Maps
 
-En la propiedad (crear o editar, sección **Ubicación**) y en el alta de cliente hay un campo **Liga de Google Maps**:
+En la propiedad (crear o editar, sección **Ubicación**) y en el alta o edición de cliente hay un campo **Liga de Google Maps**:
 
 1. En Google Maps (celular o computadora) busca el inmueble.
 2. Toca **Compartir → Copiar vínculo** (o copia la dirección de la barra del navegador).

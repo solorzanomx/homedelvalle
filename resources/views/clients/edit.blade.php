@@ -114,6 +114,8 @@
                 </div>
             </div>
 
+            @include('clients._su_inmueble', ['propertiesSinDueno' => $propertiesSinDueno, 'owned' => $owned])
+
             <div class="section-title">Asignacion</div>
             <div class="form-grid">
                 <div class="form-group">

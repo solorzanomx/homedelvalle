@@ -21,13 +21,18 @@
   (`POST properties/maps-lookup` → `PropertyController::mapsLookup`) en crear/editar propiedad y en el alta de
   cliente; mapa embebido (sin llave) en editar y en la ficha (`show`, tarjeta Ubicación).
 
+- **2026-11-28: también al EDITAR cliente** (reporte de Alejandro: editando un cliente existente no aparecía,
+  solo se había hecho en el alta). La sección vive en el parcial `clients/_su_inmueble.blade.php` (alta y
+  edición); en edición lista los inmuebles del cliente y se ve siempre si ya tiene alguno. `update()` usa
+  `validarInmueblePropio` + `ligarInmueblePropio` en la misma transacción que guarda al cliente.
+
 ## Mapa de archivos
 | Qué | Dónde |
 |---|---|
 | Leer la liga (expandir corta, coords, dirección, geocodificación inversa) | `app/Services/GoogleMapsLinkService.php` |
 | Endpoint + guardado de coords al guardar | `PropertyController::mapsLookup`, `aplicarMapa`, `coloniaCatalogo` |
 | Campo reutilizable (prefijo `np_` en alta de cliente) | `resources/views/properties/_maps-link.blade.php` |
-| Alta de cliente | `clients/create.blade.php`, `ClientController::create/store/validarInmueblePropio/ligarInmueblePropio` |
+| Alta y edición de cliente | parcial `clients/_su_inmueble.blade.php` (incluido en `create` y `edit`), `ClientController::create/store/edit/update/propiedadesSinDueno/validarInmueblePropio/ligarInmueblePropio` |
 | Etiqueta "Representante" | `clients/show.blade.php` (pestaña Propiedades) |
 | Migración | `2026_11_27_160000_add_maps_and_owner_relation_to_properties.php` |
 | Manual | `database/seeders/help-articles/cliente-propietario-y-mapa.md` (+ migración `..._160100_`) |
@@ -43,7 +48,8 @@
 - Alta con "Ya está en el CRM": si la propiedad ya tiene dueño se rechaza (no se le roba a otro cliente).
 - La propiedad creada desde el alta nace en **`captacion`** (no pública) y sin foto de Street View
   (Street View puede mostrar el número exterior — ver ficha para constructoras).
-- Cliente y propiedad se crean en una sola transacción.
+- Cliente y propiedad se crean/guardan en una sola transacción (alta y edición).
+- **"Su inmueble" va en alta Y edición** (mismo parcial): no volver a ponerlo solo en `create`.
 - Borrar la liga en editar propiedad borra las coordenadas.
 
 ## Cómo probarlo
@@ -52,5 +58,4 @@ parseo pin/dirección, alta con inmueble nuevo/existente, renta → rental).
 Manual: Clientes → Nuevo → marcar Venta → Su inmueble → Darlo de alta ahora → pegar liga → Autollenar.
 
 ## Pendientes
-- "Su inmueble" solo existe en el **alta**; en editar cliente se liga desde la propiedad (Editar → Propietario).
 - La geocodificación inversa usa la API de Geocoding de Google si la llave la tiene habilitada; si no, OpenStreetMap.

@@ -71,8 +71,7 @@ class ClientController extends Controller
         $channels = MarketingChannel::active()->ordered()->get();
         $campaigns = MarketingCampaign::active()->get();
         $properties = Property::where('status', 'available')->orderBy('address')->get(['id', 'title', 'address', 'colony']);
-        $propertiesSinDueno = Property::whereNull('client_id')->where('status', '!=', 'archived')
-            ->orderBy('address')->get(['id', 'title', 'address', 'colony']);
+        $propertiesSinDueno = $this->propiedadesSinDueno();
         return view('clients.create', compact('brokers', 'channels', 'campaigns', 'properties', 'propertiesSinDueno'));
     }
 
@@ -178,6 +177,13 @@ class ClientController extends Controller
     }
 
     /** Valida la sección "Su inmueble" del alta de cliente. Devuelve null si no se eligió nada. */
+    /** Propiedades que se pueden ligar como "Ya está en el CRM" (sin dueño, no archivadas). Alta y edición. */
+    private function propiedadesSinDueno()
+    {
+        return Property::whereNull('client_id')->where('status', '!=', 'archived')
+            ->orderBy('address')->get(['id', 'title', 'address', 'colony']);
+    }
+
     private function validarInmueblePropio(Request $request): ?array
     {
         $v = $request->validate([
@@ -625,7 +631,10 @@ class ClientController extends Controller
         // El trato más reciente del cliente — si ya tiene uno, el select de "propiedad de
         // interés" arranca con ese valor en vez de vacío.
         $currentPropertyOfInterestId = $client->deals()->latest()->value('property_id');
-        return view('clients.edit', compact('client', 'brokers', 'channels', 'campaigns', 'agents', 'properties', 'currentPropertyOfInterestId'));
+        // "Su inmueble" también al editar (2026-11-28: solo existía en el alta). Mismo listado que create().
+        $propertiesSinDueno = $this->propiedadesSinDueno();
+        $owned = $client->ownedProperties()->orderBy('address')->get();
+        return view('clients.edit', compact('client', 'brokers', 'channels', 'campaigns', 'agents', 'properties', 'currentPropertyOfInterestId', 'propertiesSinDueno', 'owned'));
     }
 
     public function update(Request $request, string $id)
@@ -710,7 +719,12 @@ class ClientController extends Controller
             $validated['client_type'] = $derivedClientType;
         }
 
-        $client->update($validated);
+        $inmueble = $this->validarInmueblePropio($request);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($client, $validated, $inmueble) {
+            $client->update($validated);
+            $this->ligarInmueblePropio($client, $inmueble, $validated['interest_types'] ?? []);
+        });
 
         // firstOrCreate, no updateOrCreate: si el trato ya existe (y quizás ya avanzó de
         // etapa), guardar el cliente no debe resetearle el stage — solo se crea si es nuevo.

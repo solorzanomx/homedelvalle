@@ -116,6 +116,39 @@ class ClientePropietarioYMapaTest extends TestCase
         $this->assertSame('propietario', $prop->fresh()->owner_relation);
     }
 
+    /**
+     * 2026-11-28 (reporte de Alejandro editando un cliente existente): "Su inmueble" solo existía en el ALTA.
+     * Ahora es un parcial compartido por alta y edición, y update() liga/crea el inmueble igual que store().
+     */
+    public function test_su_inmueble_tambien_al_editar_cliente(): void
+    {
+        $this->esquema();
+        $client = Client::forceCreate(['name' => 'Dueño', 'email' => 'dueno3@example.com']);
+        $suya = Property::forceCreate(['title' => 'Casa', 'address' => 'Calle Falsa 3', 'price' => 0, 'status' => 'captacion',
+            'client_id' => $client->id, 'owner_relation' => 'representante']);
+        $libre = Property::forceCreate(['title' => 'Depto', 'address' => 'Calle Falsa 4', 'price' => 0, 'status' => 'captacion']);
+
+        // Edición: lista sus inmuebles, siempre visible (no depende de tener marcado Venta) y permite agregar otro
+        $html = view('clients._su_inmueble', ['owned' => collect([$suya]), 'propertiesSinDueno' => collect([$libre])])->render();
+        $this->assertStringContainsString('Inmuebles de este cliente', $html);
+        $this->assertStringContainsString('Calle Falsa 3', $html);
+        $this->assertStringContainsString('Representante', $html);
+        $this->assertStringContainsString('Agregar otro inmueble', $html);
+        $this->assertStringContainsString('Calle Falsa 4', $html);
+        $this->assertStringNotContainsString('class="type-section"', $html);
+
+        // Alta: sin inmuebles, la sección depende del interés (venta / renta propietario)
+        $alta = view('clients._su_inmueble', ['owned' => collect(), 'propertiesSinDueno' => collect()])->render();
+        $this->assertStringContainsString('class="type-section"', $alta);
+
+        // Las dos pantallas usan el parcial y update() liga el inmueble
+        $this->assertStringContainsString("@include('clients._su_inmueble'", file_get_contents(resource_path('views/clients/edit.blade.php')));
+        $this->assertStringContainsString("@include('clients._su_inmueble'", file_get_contents(resource_path('views/clients/create.blade.php')));
+        $update = (new \ReflectionMethod(ClientController::class, 'update'));
+        $src = implode('', array_slice(file(app_path('Http/Controllers/ClientController.php')), $update->getStartLine(), $update->getEndLine() - $update->getStartLine()));
+        $this->assertStringContainsString('ligarInmueblePropio', $src);
+    }
+
     private function ligar(Client $c, array $v, array $interes): Property
     {
         $m = new \ReflectionMethod(ClientController::class, 'ligarInmueblePropio');
