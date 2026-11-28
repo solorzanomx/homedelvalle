@@ -1,6 +1,6 @@
 # Consulta de predios: niveles, potencial y m² de cada depto
 
-En el menú **Consulta de predios** escribes una dirección de Benito Juárez y te sale una ficha con dos fuentes públicas juntas:
+En el menú **Predios → constructoras → Consultar un predio** escribes una dirección de Benito Juárez y te sale una ficha con dos fuentes públicas juntas:
 
 - **SEDUVI (uso de suelo):** una fila por **terreno**: uso, niveles permitidos, % de área libre y densidad.
 - **Catastro 2021:** una fila por **cuenta predial**. En un edificio cada departamento, local o estacionamiento tiene su propia cuenta, con sus m² de construcción y su indiviso de terreno.

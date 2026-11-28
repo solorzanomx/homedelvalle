@@ -37,6 +37,11 @@ class OperationController extends Controller
         if ($request->filled('stage')) {
             $query->byStage($request->stage);
         }
+        // Menú "Vender → 4. Vendidas" (2026-11-29): solo cerradas, en vista de lista
+        $soloCerradas = $request->input('estado') === 'cerradas';
+        if ($soloCerradas) {
+            $query->where('status', 'completed')->reorder()->orderByDesc('completed_at');
+        }
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->user_id);
         }
@@ -85,10 +90,11 @@ class OperationController extends Controller
             $stats['costo_invertido'] = \App\Models\OperationExpense::whereIn('operation_id', $ventaOpIds)->sum('amount');
         }
 
-        $operations = $query->latest()->paginate(20);
-        $users = \App\Models\User::whereIn('role', ['admin', 'broker', 'user'])->orderBy('name')->get();
+        $operations = ($soloCerradas ? $query : $query->latest())->paginate(20)->withQueryString();
+        // Solo personal asignable (antes incluía role 'user'; ver docs/funcionalidades/usuarios-asignables.md)
+        $users = \App\Models\User::asignables()->orderBy('name')->get();
 
-        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users'));
+        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users', 'soloCerradas'));
     }
 
     public function create()

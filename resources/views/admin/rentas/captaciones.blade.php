@@ -5,7 +5,7 @@
 <div class="page-header">
     <div class="page-header-left">
         <h1 class="page-title">Captaciones de Renta</h1>
-        <p class="page-subtitle">Fase 1 — Evaluación y captación de inmuebles para renta</p>
+        <p class="page-subtitle">Inmuebles que quieres conseguir para rentar (hasta firmar la exclusiva)</p>
     </div>
     <div class="page-header-right">
         <a href="{{ route('admin.rentas.activas') }}" class="btn btn-secondary btn-sm">

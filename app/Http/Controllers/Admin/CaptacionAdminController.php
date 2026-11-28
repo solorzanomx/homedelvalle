@@ -416,9 +416,12 @@ class CaptacionAdminController extends Controller
     /** Pipeline de prospección: Operations type=captacion por etapa */
     public function pipeline(Request $request)
     {
+        // Solo captaciones de VENTA (2026-11-29): las de renta viven en Rentas → Captar
+        // (RentalsAdminController::captaciones). target_type null = registros viejos → aquí.
         $query = Operation::with(['client', 'property', 'user'])
             ->where('type', 'captacion')
-            ->where('status', 'active');
+            ->where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('target_type')->orWhere('target_type', '!=', 'renta'));
 
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->user_id);

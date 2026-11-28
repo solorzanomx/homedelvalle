@@ -4,7 +4,7 @@ Muchos leads dejan solo su teléfono y no contestan el primer WhatsApp. Ahora el
 
 ## La lista de leads: tu bandeja del día
 
-En **Leads web**, las píldoras de arriba te dicen qué atender:
+En **Leads**, las píldoras de arriba te dicen qué atender:
 
 - **Por contactar**: leads nuevos a los que nadie ha escrito. En rojo si hay alguno.
 - **Seguimiento hoy / vencido**: a quién le toca hoy (o ya se pasó), el más atrasado primero.
@@ -67,7 +67,7 @@ Al tercer intento sin respuesta el CRM te lo marca. Si al día 14 sigue sin cont
 
 ## Dar de alta un lead a mano
 
-**Leads web → + Nuevo Lead** (llamadas, WhatsApp directo, portales sin integración, referidos, letreros):
+**Leads → + Nuevo Lead** (llamadas, WhatsApp directo, portales sin integración, referidos, letreros):
 - **Qué quiere** y **Cómo llegó**, por separado.
 - **Basta con el teléfono o el correo**: ya no se exige correo.
 - Colonia, lo que dijo, responsable (tú por default) y temperatura.

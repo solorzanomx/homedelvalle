@@ -1,5 +1,5 @@
 @extends('layouts.app-sidebar')
-@section('title', 'Pipeline')
+@section('title', request('estado') === 'cerradas' ? 'Vendidas' : (['captacion' => 'Captaciones', 'venta' => 'En venta', 'comprador' => 'Compradores', 'inquilino' => 'Inquilinos', 'renta' => 'En renta'][request('type')] ?? 'Todas las operaciones'))
 
 @section('styles')
 <style>
@@ -264,9 +264,21 @@
     $typeFilter = request('type', '');
 @endphp
 
+@php
+    // Título = el rubro del menú que abrió esta pantalla (antes todas decían "Pipeline", 2026-11-29)
+    [$tituloOps, $subOps] = ($soloCerradas ?? false) ? ['Vendidas', 'Operaciones de venta ya cerradas, la más reciente primero.'] : match ($typeFilter ?? null) {
+        'captacion' => ['Captaciones (venta y renta)', 'Todas las captaciones juntas. Para trabajarlas usa Vender → Captar o Rentar → Captar.'],
+        'venta' => ['En venta', 'Desde que firmas la exclusiva: preparar, publicar, candidatos, oferta y escritura.'],
+        'comprador' => ['Compradores', 'Personas que buscan comprar: de la primera llamada a estar listos para ofertar.'],
+        'inquilino' => ['Inquilinos', 'Personas que buscan rentar: de la primera llamada a estar listos para firmar.'],
+        'renta' => ['En renta', 'Inmuebles en renta: publicar y encontrar inquilino.'],
+        default => ['Todas las operaciones', 'Vista general con todo mezclado. Para el día a día usa las secciones Vender y Rentar del menú.'],
+    };
+@endphp
 <div class="page-header">
     <div>
-        <h2>Pipeline</h2>
+        <h2>{{ $tituloOps }}</h2>
+        <p class="text-muted" style="font-size:.82rem">{{ $subOps }}</p>
     </div>
     <div style="display:flex; gap:0.5rem; align-items:center;">
         <div class="view-toggle">
@@ -282,7 +294,7 @@
         Todas <span class="tab-count">{{ $stats['total'] }}</span>
     </a>
     <a href="{{ route('operations.index', ['type' => 'captacion']) }}" class="type-tab {{ $typeFilter === 'captacion' ? 'active' : '' }}">
-        Captacion <span class="tab-count">{{ $stats['captaciones'] }}</span>
+        Captación <span class="tab-count">{{ $stats['captaciones'] }}</span>
     </a>
     <a href="{{ route('operations.index', ['type' => 'venta']) }}" class="type-tab {{ $typeFilter === 'venta' ? 'active' : '' }}">
         Venta <span class="tab-count">{{ $stats['ventas'] }}</span>
@@ -409,8 +421,8 @@
                     // Client data
                     $client = $op->client;
                     $temp = $client->lead_temperature ?? '';
-                    $phone = $client->whatsapp ?: $client->phone ?? '';
-                    $waLink = $phone ? 'https://wa.me/52' . preg_replace('/\D/', '', $phone) : '';
+                    $phone = $client?->whatsapp ?: ($client?->phone ?? '');   // operación sin cliente: no tronar
+                    $waDig = preg_replace('/\D/', '', (string) $phone); $waLink = strlen($waDig) >= 10 ? 'https://wa.me/' . (strlen($waDig) === 10 ? '52' . $waDig : $waDig) : '';   // sin 52 duplicado
                     $telLink = $phone ? 'tel:' . $phone : '';
                 @endphp
 
@@ -500,7 +512,7 @@
                     @php
                         $client = $op->client;
                         $phone = $client->whatsapp ?? $client->phone ?? '';
-                        $waLink = $phone ? 'https://wa.me/52' . preg_replace('/\D/', '', $phone) : '';
+                        $waDig = preg_replace('/\D/', '', (string) $phone); $waLink = strlen($waDig) >= 10 ? 'https://wa.me/' . (strlen($waDig) === 10 ? '52' . $waDig : $waDig) : '';   // sin 52 duplicado
                         $initials = collect(explode(' ', $client->name ?? '?'))->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->join('');
                         $temp = $client->lead_temperature ?? '';
                         $avatarBg = match($temp) { 'hot' => '#ef4444', 'warm' => '#f59e0b', 'cold' => '#3b82f6', default => '#94a3b8' };
@@ -586,7 +598,13 @@ function setView(mode) {
 (function() {
     var s = 'kanban';
     try { s = localStorage.getItem('opView') || 'kanban'; } catch(e) {}
+    @if($soloCerradas ?? false)
+    var previa = s;
+    setView('table');   // "Vendidas": el kanban solo muestra activas
+    try { localStorage.setItem('opView', previa); } catch(e) {}   // sin cambiar tu preferencia
+    @else
     setView(s);
+    @endif
 })();
 
 /* Filter toggle */

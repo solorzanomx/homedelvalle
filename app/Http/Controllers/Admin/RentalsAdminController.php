@@ -13,12 +13,13 @@ class RentalsAdminController extends Controller
 
     public function captaciones()
     {
-        $hasIntent = Schema::hasColumn('operations', 'intent');
+        // Captaciones de RENTA = target_type 'renta' (lo pone OperationObserver al crear). Antes filtraba
+        // intent = 'renta', valor que no existe (los reales son renta_residencial/renta_comercial/null):
+        // salían captaciones de venta y faltaban las de renta (hallazgo 2026-11-29).
+        $deRenta = fn ($q) => $q->where('type', 'captacion')->where('target_type', 'renta');
 
-        $captaciones = Operation::where('type', 'captacion')
-            ->when($hasIntent, fn($q) => $q->where(function ($q) {
-                $q->where('intent', 'renta')->orWhereNull('intent');
-            }))
+        $captaciones = Operation::where($deRenta)
+            ->where('status', 'active')
             ->with(['client', 'property', 'user'])
             ->orderBy('created_at', 'desc')
             ->get()
@@ -28,10 +29,10 @@ class RentalsAdminController extends Controller
 
         $stats = [
             'total'    => $captaciones->flatten()->count(),
-            'esta_sem' => Operation::where('type', 'captacion')
+            'esta_sem' => Operation::where($deRenta)
                 ->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])
                 ->count(),
-            'sin_asig' => Operation::where('type', 'captacion')
+            'sin_asig' => Operation::where($deRenta)->where('status', 'active')
                 ->whereNull('user_id')
                 ->count(),
         ];

@@ -152,8 +152,8 @@ $stageColorMap = \App\Models\RentalProcess::STAGE_COLORS;
 
 <div class="page-header">
     <div>
-        <h2>Rentas</h2>
-        <p style="color:var(--text-muted);font-size:.82rem;">Pipeline de arrendamiento</p>
+        <h2>Trámite con inquilino</h2>
+        <p style="color:var(--text-muted);font-size:.82rem;">El expediente de cada renta: apartado, investigación, póliza, contrato y entrega (lo que el inquilino ve en su Portal)</p>
     </div>
     <div style="display:flex;gap:.5rem;align-items:center;">
         <div class="view-toggle">

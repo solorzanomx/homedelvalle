@@ -63,6 +63,8 @@
             text-transform: uppercase; letter-spacing: 1.2px; color: rgba(199,210,254,0.4);
             cursor: pointer; user-select: none;
         }
+        .nav-ayuda { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; font-size: 9px; font-weight: 700; margin-left: 6px; opacity: .55; text-decoration: none; color: inherit; vertical-align: middle; }
+        .nav-ayuda:hover { opacity: 1; }
         .nav-label:hover { color: rgba(199,210,254,0.6); }
         .nav-label .nav-chevron { transition: transform 0.2s; display: inline-flex; }
         .nav-section.collapsed .nav-chevron { transform: rotate(-90deg); }
@@ -347,22 +349,35 @@
 
             <nav style="flex:1; padding: 0.75rem 0; overflow-y: auto;">
 
-                {{-- ===== 1: PRINCIPAL (sin label) ===== --}}
+                {{-- Menú en el orden en que se trabaja (2026-11-29, docs/funcionalidades/menu-crm.md):
+                     Mi día → Vender (captar, en venta, compradores, vendidas) → Predios → Rentar.
+                     Cada sección tiene "?" que lleva al artículo "Cómo está organizado el CRM". --}}
+                @php
+                    $ayudaMenu = Route::has('help.article') ? route('help.article', 'como-esta-organizado-el-crm') : null;
+                    $opsTipo = request()->routeIs('operations.index') ? request('type') : null;
+                @endphp
+
+                {{-- ===== 1: MI DÍA ===== --}}
                 <div class="nav-section" data-section="principal">
                     <div class="nav-items">
                         <a href="{{ route('admin.dashboard') }}" class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="layout-dashboard" class="w-4 h-4" /></span> Dashboard
+                            <span class="nav-icon"><x-icon name="layout-dashboard" class="w-4 h-4" /></span> Hoy
                         </a>
-                        <a href="{{ route('admin.form-submissions.index') }}" class="nav-item {{ request()->routeIs('admin.form-submissions*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="clipboard-list" class="w-4 h-4" /></span> Leads web
-                            @php $unseenLeads = \App\Models\FormSubmission::whereNull('seen_at')->count(); @endphp
-                            @if($unseenLeads > 0)
-                            <span style="margin-left:auto;background:#f59e0b;color:#fff;font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:20px">{{ $unseenLeads > 99 ? '99+' : $unseenLeads }}</span>
+                        <a href="{{ route('admin.form-submissions.index') }}" class="nav-item {{ request()->routeIs('admin.form-submissions*') ? 'active' : '' }}" title="Leads por contactar: nadie les ha escrito">
+                            <span class="nav-icon"><x-icon name="clipboard-list" class="w-4 h-4" /></span> Leads
+                            @php $leadsPorContactar = rescue(fn () => \App\Support\LeadResumen::aplicarBandeja(\App\Models\FormSubmission::query(), 'por_contactar')->count(), 0, false); @endphp
+                            @if($leadsPorContactar > 0)
+                            <span style="margin-left:auto;background:#ef4444;color:#fff;font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:20px">{{ $leadsPorContactar > 99 ? '99+' : $leadsPorContactar }}</span>
                             @endif
                         </a>
+                        @if(Route::has('tasks.index'))
+                        <a href="{{ route('tasks.index') }}" class="nav-item {{ request()->routeIs('tasks.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="square-check" class="w-4 h-4" /></span> Tareas
+                        </a>
+                        @endif
                         @if(Route::has('documents.inbox'))
                         <a href="{{ route('documents.inbox') }}" class="nav-item {{ request()->routeIs('documents.inbox') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="clipboard-list" class="w-4 h-4" /></span> Docs por revisar
+                            <span class="nav-icon"><x-icon name="file-text" class="w-4 h-4" /></span> Docs por revisar
                             @php $docsToReview = \App\Support\DocumentReviewInbox::count(); @endphp
                             @if($docsToReview > 0)
                             <span style="margin-left:auto;background:#3b82f6;color:#fff;font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:20px">{{ $docsToReview > 99 ? '99+' : $docsToReview }}</span>
@@ -375,68 +390,83 @@
                         <a href="{{ route('properties.index') }}" class="nav-item {{ request()->routeIs('properties.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="building-2" class="w-4 h-4" /></span> Propiedades
                         </a>
-                        @if(Route::has('tasks.index'))
-                        <a href="{{ route('tasks.index') }}" class="nav-item {{ request()->routeIs('tasks.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="square-check" class="w-4 h-4" /></span> Tareas
-                        </a>
-                        @endif
                     </div>
                 </div>
 
-                {{-- ===== 2: VENTAS ===== --}}
+                {{-- ===== 2: VENDER (en el orden del proceso) ===== --}}
                 <div class="nav-section" data-section="procesos">
-                    <span class="nav-label" onclick="toggleSection(this)">Ventas <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
+                    <span class="nav-label" onclick="toggleSection(this)" title="Del propietario que quiere vender hasta la escritura">Vender
+                        @if($ayudaMenu)<a href="{{ $ayudaMenu }}#vender" onclick="event.stopPropagation()" class="nav-ayuda" title="¿Cómo funciona?">?</a>@endif
+                        <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
                     <div class="nav-items">
                         @if(Route::has('admin.captaciones.pipeline'))
-                        <a href="{{ route('admin.captaciones.pipeline') }}" class="nav-item {{ request()->routeIs('admin.captaciones.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="home" class="w-4 h-4" /></span> Captaciones
+                        <a href="{{ route('admin.captaciones.pipeline') }}" class="nav-item {{ request()->routeIs('admin.captaciones.*') ? 'active' : '' }}" title="Propietarios que quieren vender, hasta firmar la exclusiva">
+                            <span class="nav-icon"><x-icon name="home" class="w-4 h-4" /></span> 1. Captar
                         </a>
                         @endif
                         @if(Route::has('operations.index'))
-                        <a href="{{ route('operations.index') }}" class="nav-item {{ request()->routeIs('operations.*') && !in_array(request('type'), ['venta','comprador','inquilino']) ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="circle-play" class="w-4 h-4" /></span> Pipeline
+                        <a href="{{ route('operations.index', ['type' => 'venta']) }}" class="nav-item {{ $opsTipo === 'venta' && request('estado') !== 'cerradas' ? 'active' : '' }}" title="Preparar, publicar, candidatos, oferta y escritura">
+                            <span class="nav-icon"><x-icon name="megaphone" class="w-4 h-4" /></span> 2. En venta
                         </a>
-                        <a href="{{ route('operations.index', ['type' => 'venta']) }}" class="nav-item {{ request()->routeIs('operations.*') && request('type') === 'venta' ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="megaphone" class="w-4 h-4" /></span> Preparación y Promoción
+                        <a href="{{ route('operations.index', ['type' => 'comprador']) }}" class="nav-item {{ $opsTipo === 'comprador' ? 'active' : '' }}" title="Personas que buscan comprar">
+                            <span class="nav-icon"><x-icon name="users-round" class="w-4 h-4" /></span> 3. Compradores
                         </a>
-                        <a href="{{ route('operations.index', ['type' => 'comprador']) }}" class="nav-item {{ request()->routeIs('operations.*') && request('type') === 'comprador' ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="users-round" class="w-4 h-4" /></span> Compradores
-                        </a>
-                        <a href="{{ route('operations.index', ['type' => 'inquilino']) }}" class="nav-item {{ request()->routeIs('operations.*') && request('type') === 'inquilino' ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="key" class="w-4 h-4" /></span> Inquilinos
-                        </a>
-                        @endif
-                        @if(Route::has('deals.index'))
-                        <a href="{{ route('deals.index') }}" class="nav-item {{ request()->routeIs('deals.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="diamond" class="w-4 h-4" /></span> Histórico Ventas
+                        <a href="{{ route('operations.index', ['type' => 'venta', 'estado' => 'cerradas']) }}" class="nav-item {{ $opsTipo === 'venta' && request('estado') === 'cerradas' ? 'active' : '' }}" title="Ventas ya escrituradas">
+                            <span class="nav-icon"><x-icon name="diamond" class="w-4 h-4" /></span> 4. Vendidas
                         </a>
                         @endif
                     </div>
                 </div>
 
-                {{-- ===== 3: RENTAS ===== --}}
+                {{-- ===== 3: PREDIOS → CONSTRUCTORAS (ingreso #1; antes escondido en Configuración) ===== --}}
+                @if(Route::has('prospeccion-predios.index'))
+                <div class="nav-section" data-section="predios">
+                    <span class="nav-label" onclick="toggleSection(this)" title="Conectar dueños de predios con constructoras">Predios → constructoras
+                        @if($ayudaMenu)<a href="{{ $ayudaMenu }}#predios" onclick="event.stopPropagation()" class="nav-ayuda" title="¿Cómo funciona?">?</a>@endif
+                        <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
+                    <div class="nav-items">
+                        <a href="{{ route('prospeccion-predios.index') }}" class="nav-item {{ request()->routeIs('prospeccion-predios.*') ? 'active' : '' }}" title="Lista de predios con potencial y cartas a propietarios">
+                            <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Prospección
+                        </a>
+                        @if(Route::has('catastro-bj.index'))
+                        <a href="{{ route('catastro-bj.index') }}" class="nav-item {{ request()->routeIs('catastro-bj.*') ? 'active' : '' }}" title="SEDUVI + catastro de una dirección">
+                            <span class="nav-icon"><x-icon name="map" class="w-4 h-4" /></span> Consultar un predio
+                        </a>
+                        @endif
+                        @if(Route::has('developers.index'))
+                        <a href="{{ route('developers.index') }}" class="nav-item {{ request()->routeIs('developers.*') || request()->routeIs('developer-contacts.*') ? 'active' : '' }}" title="Tu cartera de desarrolladoras">
+                            <span class="nav-icon"><x-icon name="hard-hat" class="w-4 h-4" /></span> Constructoras
+                        </a>
+                        @endif
+                    </div>
+                </div>
+                @endif
+
+                {{-- ===== 4: RENTAR (en el orden del proceso) ===== --}}
                 @if(Route::has('admin.rentas.captaciones'))
                 <div class="nav-section" data-section="rentas">
-                    <span class="nav-label" onclick="toggleSection(this)">Rentas <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
+                    <span class="nav-label" onclick="toggleSection(this)" title="Del propietario que quiere rentar hasta el contrato y los pagos">Rentar
+                        @if($ayudaMenu)<a href="{{ $ayudaMenu }}#rentar" onclick="event.stopPropagation()" class="nav-ayuda" title="¿Cómo funciona?">?</a>@endif
+                        <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
                     <div class="nav-items">
-                        <a href="{{ route('admin.rentas.captaciones') }}" class="nav-item {{ request()->routeIs('admin.rentas.captaciones') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="search" class="w-4 h-4" /></span> Captaciones de Renta
+                        <a href="{{ route('admin.rentas.captaciones') }}" class="nav-item {{ request()->routeIs('admin.rentas.captaciones') ? 'active' : '' }}" title="Propietarios que quieren rentar, hasta firmar la exclusiva">
+                            <span class="nav-icon"><x-icon name="home" class="w-4 h-4" /></span> 1. Captar
                         </a>
-                        <a href="{{ route('admin.rentas.activas') }}" class="nav-item {{ request()->routeIs('admin.rentas.activas') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="key" class="w-4 h-4" /></span> Colocación Activa
+                        <a href="{{ route('admin.rentas.activas') }}" class="nav-item {{ request()->routeIs('admin.rentas.activas') || $opsTipo === 'renta' ? 'active' : '' }}" title="Inmuebles publicados buscando inquilino">
+                            <span class="nav-icon"><x-icon name="megaphone" class="w-4 h-4" /></span> 2. En renta
                         </a>
+                        @if(Route::has('operations.index'))
+                        <a href="{{ route('operations.index', ['type' => 'inquilino']) }}" class="nav-item {{ $opsTipo === 'inquilino' ? 'active' : '' }}" title="Personas que buscan rentar">
+                            <span class="nav-icon"><x-icon name="users-round" class="w-4 h-4" /></span> 3. Inquilinos
+                        </a>
+                        @endif
                         @if(Route::has('rentals.index'))
-                        <a href="{{ route('rentals.index') }}" class="nav-item {{ request()->routeIs('rentals.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="handshake" class="w-4 h-4" /></span> Tratos de Renta
+                        <a href="{{ route('rentals.index') }}" class="nav-item {{ request()->routeIs('rentals.*') ? 'active' : '' }}" title="Apartado, investigación, póliza, contrato y entrega">
+                            <span class="nav-icon"><x-icon name="handshake" class="w-4 h-4" /></span> 4. Trámite con inquilino
                         </a>
                         @endif
-                        @if(Route::has('poliza-plans.index') && auth()->user()?->role === 'admin')
-                        <a href="{{ route('poliza-plans.index') }}" class="nav-item {{ request()->routeIs('poliza-plans.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="shield" class="w-4 h-4" /></span> Planes de póliza
-                        </a>
-                        @endif
-                        <a href="{{ route('admin.rentas.gestion') }}" class="nav-item {{ request()->routeIs('admin.rentas.gestion*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="building-2" class="w-4 h-4" /></span> Post-Cierre
+                        <a href="{{ route('admin.rentas.gestion') }}" class="nav-item {{ request()->routeIs('admin.rentas.gestion*') ? 'active' : '' }}" title="Contratos firmados: pagos, renovaciones y salidas">
+                            <span class="nav-icon"><x-icon name="key" class="w-4 h-4" /></span> 5. Rentadas
                         </a>
                     </div>
                 </div>
@@ -770,6 +800,22 @@
                             <span class="nav-icon"><x-icon name="square-check" class="w-4 h-4" /></span> Checklists
                         </a>
                         @endif
+                        {{-- Antes en Ventas/Rentas; aquí para no confundir el día a día (menú 2026-11-29) --}}
+                        @if(Route::has('operations.index'))
+                        <a href="{{ route('operations.index') }}" class="nav-item {{ request()->routeIs('operations.index') && ! request('type') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="circle-play" class="w-4 h-4" /></span> Todas las operaciones
+                        </a>
+                        @endif
+                        @if(Route::has('poliza-plans.index') && auth()->user()?->role === 'admin')
+                        <a href="{{ route('poliza-plans.index') }}" class="nav-item {{ request()->routeIs('poliza-plans.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="shield" class="w-4 h-4" /></span> Planes de póliza
+                        </a>
+                        @endif
+                        @if(Route::has('deals.index'))
+                        <a href="{{ route('deals.index') }}" class="nav-item {{ request()->routeIs('deals.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="diamond" class="w-4 h-4" /></span> Propiedades de interés
+                        </a>
+                        @endif
                         <a href="{{ route('admin.easybroker.settings') }}" class="nav-item {{ request()->routeIs('admin.easybroker.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="cloud" class="w-4 h-4" /></span> EasyBroker
                         </a>
@@ -794,15 +840,6 @@
                         </a>
                         <a href="{{ route('providers.index') }}" class="nav-item {{ request()->routeIs('providers.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="briefcase" class="w-4 h-4" /></span> Proveedores
-                        </a>
-                        <a href="{{ route('developers.index') }}" class="nav-item {{ request()->routeIs('developers.*') || request()->routeIs('developer-contacts.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="hard-hat" class="w-4 h-4" /></span> Constructoras
-                        </a>
-                        <a href="{{ route('catastro-bj.index') }}" class="nav-item {{ request()->routeIs('catastro-bj.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="map" class="w-4 h-4" /></span> Consulta de predios
-                        </a>
-                        <a href="{{ route('prospeccion-predios.index') }}" class="nav-item {{ request()->routeIs('prospeccion-predios.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Prospección de predios
                         </a>
                         @endpermission
                     </div>

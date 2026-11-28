@@ -1,6 +1,6 @@
 # Prospección de predios: la lista de casas que buscan las constructoras
 
-En **Prospección de predios** (menú, junto a Consulta de predios) está la lista de **todos los predios de Benito Juárez** cruzando SEDUVI (zonificación) con catastro (construcción, año y número de cuentas). Cada uno trae un **puntaje de 0 a 100** para que empieces por los mejores. Sirve para **salir a buscar** predios en lugar de esperar a que el dueño te encuentre: carta, volante o visita.
+En **Predios → constructoras → Prospección** está la lista de **todos los predios de Benito Juárez** cruzando SEDUVI (zonificación) con catastro (construcción, año y número de cuentas). Cada uno trae un **puntaje de 0 a 100** para que empieces por los mejores. Sirve para **salir a buscar** predios en lugar de esperar a que el dueño te encuentre: carta, volante o visita.
 
 ## Empieza con un clic
 
@@ -29,7 +29,7 @@ Luego afina por **colonia** o **calle** para armar la ruta de la semana.
 - **×:** cuántas veces lo construido hoy se podría construir.
 - **⚠ cruce parcial con catastro:** el terreno de catastro no coincide con el de SEDUVI (pasa en conjuntos, plazas y lotes fusionados), así que la construcción, el año y el × pueden ser de otro predio. Esos no suman esos puntos y no salen en "Ideal para constructora". Revísalos con la ficha.
 - **S/N · sin número en SEDUVI:** el lote existe pero SEDUVI no le tiene número; encuéntralo por ubicación.
-- **Ver:** *Ficha* abre la Consulta de predios con todo el detalle; *Mapa* la ubicación; *SEDUVI* la ficha oficial.
+- **Ver:** *Ficha* abre Consultar un predio con todo el detalle; *Mapa* la ubicación; *SEDUVI* la ficha oficial.
 
 ## Lleva el control
 

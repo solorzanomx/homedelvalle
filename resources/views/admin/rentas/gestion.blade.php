@@ -1,15 +1,15 @@
 @extends('layouts.app-sidebar')
-@section('title', 'Gestión Post-Cierre')
+@section('title', 'Rentadas')
 
 @section('content')
 <div class="page-header">
     <div class="page-header-left">
-        <h1 class="page-title">Gestión Post-Cierre</h1>
-        <p class="page-subtitle">Fase 3 — Rentas activas, renovaciones y salidas</p>
+        <h1 class="page-title">Rentadas</h1>
+        <p class="page-subtitle">Contratos firmados: pagos, renovaciones y salidas</p>
     </div>
     <div class="page-header-right">
         <a href="{{ route('admin.rentas.activas') }}" class="btn btn-secondary btn-sm">
-            <x-icon name="arrow-left" class="w-4 h-4" /> Colocación Activa
+            <x-icon name="arrow-left" class="w-4 h-4" /> En renta
         </a>
     </div>
 </div>

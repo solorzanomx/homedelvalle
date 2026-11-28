@@ -132,8 +132,8 @@
 @section('content')
 <div class="page-header">
     <div>
-        <h2>Deals</h2>
-        <p class="text-muted">Pipeline de ventas</p>
+        <h2>Propiedades de interés</h2>
+        <p class="text-muted">Qué propiedad le interesa a cada cliente (también se ve en su ficha, pestaña Propiedades)</p>
     </div>
     <div style="display:flex; gap:0.75rem; align-items:center;">
         <div class="view-toggle">

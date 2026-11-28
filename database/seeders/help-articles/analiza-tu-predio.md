@@ -23,14 +23,14 @@ En **Leads & Formularios** aparece como **Predio → Desarrolladora** con la eti
 - **🔥 Caliente:** dueño, heredero o familiar que piensa vender en los próximos 6 meses y cuyo predio tiene potencial alto o medio.
 - **Frío:** asesores inmobiliarios, curiosos, o "solo quiero saber" con potencial bajo.
 - **Templado:** todo lo demás.
-- Si la dirección **no se encontró** en SEDUVI, el lead llega con "revisar a mano": búscalo en **Consulta de predios** por cuenta catastral o ubicación.
+- Si la dirección **no se encontró** en SEDUVI, el lead llega con "revisar a mano": búscalo en **Consultar un predio** (Predios → constructoras) por cuenta catastral o ubicación.
 - Si es un **condominio**, llega como lead de vendedor normal (para venderlo como terreno se necesita a todos los condóminos).
 
 ## Cómo dar seguimiento
 
 - **Mejor si te escribe él:** el botón de WhatsApp abre el chat con el mensaje "quiero saber cuánto vale como terreno · Folio HDV-…". Cuando llega, ya sabes cuál es su predio por el folio.
 - **Si no te escribe:** tienes su correo real (ahí le llegó el reporte). Escríbele por correo con el análisis y una propuesta de llamada.
-- Antes de llamar, abre la ficha completa del predio en **Consulta de predios** (calle y número) o hazle su **Perfil técnico** si ya es captación.
+- Antes de llamar, abre la ficha completa del predio en **Consultar un predio** (calle y número) o hazle su **Perfil técnico** si ya es captación.
 
 ## Dónde está enlazada
 

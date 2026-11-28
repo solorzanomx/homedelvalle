@@ -110,8 +110,8 @@
 
 <div class="page-header">
     <div>
-        <h2>Pipeline de Captación</h2>
-        <p style="color:var(--text-muted);font-size:.82rem;">Propietarios en proceso de firma del Acuerdo de Representación</p>
+        <h2>Captaciones de venta</h2>
+        <p style="color:var(--text-muted);font-size:.82rem;">Propietarios que quieren vender, hasta firmar el Acuerdo de Representación. Las de renta están en Rentar → Captar.</p>
     </div>
     <div style="display:flex;gap:.5rem;align-items:center;">
         <a href="{{ route('admin.captaciones.manual-broker') }}" target="_blank" class="btn btn-outline btn-sm">
