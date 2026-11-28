@@ -71,6 +71,19 @@
         @foreach($diag['alertas'] as $a)
             <div class="st-sem rojo">⚠ {{ $a }}</div>
         @endforeach
+        @if(!empty($diag['desarrollo']))
+            @php $dv = $diag['desarrollo']; @endphp
+            <div class="st-sem {{ ['alto' => 'verde', 'medio' => 'amarillo'][$dv['nivel']] ?? '' }}" style="{{ in_array($dv['nivel'], ['alto', 'medio']) ? '' : 'background:var(--bg); color:var(--text-muted);' }}">
+                🏗 {{ $dv['texto'] }}
+                @if(!empty($dv['precio_m2_terreno']))
+                    <span style="opacity:.8;">Precio por m² de terreno: ${{ number_format($dv['precio_m2_terreno']) }}@if(!empty($dv['incidencia'])) · incidencia ${{ number_format($dv['incidencia']) }}/m² vendible{{ $dv['incidencia_pct'] ? ' (' . $dv['incidencia_pct'] . '% del precio de obra nueva)' : '' }}@endif.</span>
+                @endif
+                <a href="{{ route('properties.development-profile.edit', $property) }}" style="margin-left:.3rem;">Perfil técnico</a>
+                @if(in_array($dv['nivel'], ['alto', 'medio']))
+                    · <a href="{{ route('properties.ficha-tecnica.pdf', $property) }}" target="_blank" rel="noopener">Ficha técnica PDF</a>
+                @endif
+            </div>
+        @endif
         @if($diag['faltan'])
             <div style="margin-top:.75rem; font-size:.82rem;"><strong>Para un anuncio completo falta:</strong> {{ implode(' · ', $diag['faltan']) }}</div>
         @endif
@@ -112,7 +125,7 @@
     <div class="card" style="margin-top:1rem;"><div class="card-body" style="text-align:center; padding:2rem;">
         <div style="font-size:1.4rem;">✦</div>
         <div style="font-weight:600;">Claude está analizando el inmueble…</div>
-        <div style="font-size:.8rem; color:var(--text-muted);">Primero investiga el mercado en la web (quién compra o renta en la colonia, incluidos extranjeros) y luego escribe la estrategia. Tarda de 2 a 4 minutos; esta página se actualiza sola.</div>
+        <div style="font-size:.8rem; color:var(--text-muted);">Primero investiga el mercado en la web (quién compra o renta en la colonia, incluidos extranjeros) y luego escribe la estrategia. Tarda de 2 a 5 minutos; esta página se actualiza sola.</div>
     </div></div>
     <script>
     (function poll() {
@@ -168,6 +181,93 @@
     @elseif(!empty($inv['error']))
     <div style="font-size:.8rem; color:#92400e; background:#fef3c7; border-radius:var(--radius); padding:.5rem .75rem; margin-bottom:.6rem;">
         La investigación web no se pudo hacer esta vez ({{ $inv['error'] }}); la estrategia se generó solo con los datos del CRM. Puedes generar otra versión.
+    </div>
+    @endif
+
+    {{-- Estrategia para constructoras (si el predio tiene potencial de desarrollo) --}}
+    @if(!empty($r['desarrollo']['aplica']))
+    @php
+        $dz = $r['desarrollo'];
+        $enfoques = ['constructores' => 'Enfoque: vender a constructora', 'ambos' => 'Enfoque: usuario final y constructora', 'usuario_final' => 'Enfoque: usuario final'];
+        $constructoras = $constructoras ?? collect();
+    @endphp
+    <div class="card" style="margin-bottom:1rem; border:2px solid #10b981;">
+        <div class="card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap;">
+                <div class="section-label" style="margin:0;">🏗 Estrategia para constructoras</div>
+                <span class="st-chip" style="background:#d1fae5; color:#065f46; font-weight:600;">{{ $enfoques[$dz['enfoque']] ?? $dz['enfoque'] }}</span>
+            </div>
+            <p style="font-size:.86rem; line-height:1.55; margin:.5rem 0;">{{ $dz['por_que'] }}</p>
+            @if(!isset($dz['mensaje_whatsapp']))
+                <div class="st-sem amarillo">No se pudo armar el paquete para constructoras esta vez{{ !empty($dz['error']) ? ' (' . $dz['error'] . ')' : '' }}. Genera otra versión.</div>
+            @else
+            @if($dz['producto_sugerido'])
+                <div style="font-size:.84rem;"><strong>Qué se puede construir:</strong> {{ $dz['producto_sugerido'] }}</div>
+            @endif
+            @if(!empty($dz['argumentos']))
+                <div style="font-size:.84rem; margin-top:.5rem;"><strong>Argumentos para la constructora:</strong>
+                    <ul style="margin:.25rem 0 0 1.1rem; padding:0;">@foreach($dz['argumentos'] as $a)<li>{{ $a }}</li>@endforeach</ul></div>
+            @endif
+            @if(!empty($dz['objeciones']))
+            <details style="margin-top:.4rem; font-size:.82rem;"><summary style="cursor:pointer; color:var(--primary);">Objeciones de constructoras y cómo responderlas ({{ count($dz['objeciones']) }})</summary>
+                @foreach($dz['objeciones'] as $o)
+                    <div style="margin:.35rem 0 0 .6rem;"><em>“{{ $o['objecion'] }}”</em><br>→ {{ $o['respuesta'] }}</div>
+                @endforeach
+            </details>
+            @endif
+
+            <div class="st-tit" style="margin-top:.6rem;"><div class="canal">Título como predio <span class="{{ mb_strlen($dz['titulo_predio']) > 60 ? 'st-over' : '' }}">({{ mb_strlen($dz['titulo_predio']) }}/60)</span></div>
+                <div class="txt">{{ $dz['titulo_predio'] }}</div><button type="button" class="st-copy" data-copy="{{ $dz['titulo_predio'] }}">Copiar</button></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.5rem;">
+                <div class="section-label" style="margin:0;">Descripción como predio</div>
+                <button type="button" class="st-copy" data-copy="{{ $dz['descripcion_predio'] }}">Copiar</button>
+            </div>
+            <div class="st-box" style="margin-top:.3rem;">{{ $dz['descripcion_predio'] }}</div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                <div class="section-label" style="margin:0;">Mensaje de WhatsApp para constructoras</div>
+                <button type="button" class="st-copy" data-copy="{{ $dz['mensaje_whatsapp'] }}">Copiar</button>
+            </div>
+            <div class="st-box" style="margin-top:.3rem;">{{ $dz['mensaje_whatsapp'] }}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                <div class="section-label" style="margin:0;">Correo con la ficha técnica</div>
+                <button type="button" class="st-copy" data-copy="{{ $dz['correo_asunto'] . "\n\n" . $dz['correo_cuerpo'] }}">Copiar</button>
+            </div>
+            <div class="st-box" style="margin-top:.3rem;"><strong>{{ $dz['correo_asunto'] }}</strong>
+
+{{ $dz['correo_cuerpo'] }}</div>
+
+            <div style="margin-top:.8rem;">
+                <div class="section-label" style="margin:0 0 .3rem;">Constructoras de tu cartera que buscan en esta zona ({{ $constructoras->count() }})</div>
+                @if($constructoras->isEmpty())
+                    <p style="font-size:.82rem; color:var(--text-muted); margin:0;">Ningún contacto activo con zona y presupuesto compatibles. Revisa <a href="{{ route('developers.index') }}">Desarrolladoras</a> (zonas de interés y presupuesto).</p>
+                @else
+                <table style="width:100%; font-size:.82rem; border-collapse:collapse;">
+                    @foreach($constructoras as $c)
+                    @php $tel = preg_replace('/\D/', '', (string) $c->phone); if (strlen($tel) === 10) $tel = '52' . $tel; @endphp
+                    <tr style="border-top:1px solid var(--border);">
+                        <td style="padding:.4rem 0;">{{ $c->name }}<span style="color:var(--text-muted);">{{ $c->developerCompany ? ' · ' . $c->developerCompany->name : '' }}</span></td>
+                        <td style="color:var(--text-muted);">{{ $c->budget_max > 0 ? 'hasta $' . number_format((float) $c->budget_max) : '' }}</td>
+                        <td style="text-align:right; white-space:nowrap;">
+                            @if($tel)<a class="btn btn-outline" style="font-size:.72rem; padding:.2rem .55rem;" target="_blank" rel="noopener" href="https://wa.me/{{ $tel }}?text={{ rawurlencode($dz['mensaje_whatsapp']) }}">WhatsApp</a>@endif
+                        </td>
+                    </tr>
+                    @endforeach
+                </table>
+                <p class="form-hint" style="margin-top:.3rem;">El WhatsApp abre con el mensaje; adjunta la ficha técnica en PDF. Para mandarla por correo usa <a href="{{ route('properties.ficha-tecnica.send-form', $property) }}">Enviar ficha técnica</a>.</p>
+                @endif
+            </div>
+
+            @if(!empty($dz['siguientes_pasos']))
+                <div style="font-size:.84rem; margin-top:.7rem;"><strong>Siguientes pasos:</strong>
+                    <ol style="margin:.25rem 0 0 1.1rem; padding:0;">@foreach($dz['siguientes_pasos'] as $a)<li>{{ $a }}</li>@endforeach</ol></div>
+            @endif
+            <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:.7rem; flex-wrap:wrap;">
+                <a class="btn btn-outline" href="{{ route('properties.ficha-tecnica.pdf', $property) }}" target="_blank" rel="noopener">Ver ficha técnica PDF</a>
+                <a class="btn btn-primary" href="{{ route('properties.ficha-tecnica.send-form', $property) }}">Enviar ficha técnica</a>
+            </div>
+            @endif
+        </div>
     </div>
     @endif
 

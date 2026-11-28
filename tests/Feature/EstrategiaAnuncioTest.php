@@ -71,6 +71,8 @@ class EstrategiaAnuncioTest extends TestCase
             if (($s['type'] ?? null) === 'array') $revisar($s['items']);
         };
         $revisar(ListingStrategyService::esquema());
+        foreach (ListingStrategyService::esquema()['$defs'] as $def) $revisar($def);
+        $revisar(ListingStrategyService::esquemaConstructoras());
     }
 
     public function test_trae_reel_vertical_y_video_horizontal_de_youtube(): void
@@ -83,6 +85,67 @@ class EstrategiaAnuncioTest extends TestCase
         }
         $sys = (new \ReflectionMethod(ListingStrategyService::class, 'system'))->invoke(app(ListingStrategyService::class));
         $this->assertStringContainsString('VIDEO_YOUTUBE (horizontal 16:9, 90–180 s', $sys);
+    }
+
+    public function test_detecta_predio_para_constructora(): void
+    {
+        // Caso tipo Rébsamen: H 4/20, 7 viviendas, 1,062 m² posibles contra 496 existentes
+        $f = ['clave' => 'H 4/20', 'terreno' => 331.77, 'viviendas' => 7, 'construible' => 1062, 'construccion_existente' => 496,
+              'vendibles' => 850, 'm2_por_unidad' => 121, 'anio_existente' => 1966, 'precio_m2_terreno' => 44609,
+              'incidencia' => 17412, 'incidencia_pct' => null, 'esquemas' => ['Venta de contado']];
+        $dv = ListingStrategyService::evaluarPotencial($f, 'House');
+        $this->assertSame('alto', $dv['nivel']);
+        $this->assertSame(2.1, $dv['multiplo']);
+        $this->assertStringContainsString('7 viviendas permitidas', $dv['texto']);
+
+        $casaGrande = ListingStrategyService::evaluarPotencial(['viviendas' => 1, 'construible' => 300, 'construccion_existente' => 280], 'House');
+        $this->assertSame('bajo', $casaGrande['nivel']);
+        $this->assertSame('medio', ListingStrategyService::evaluarPotencial(['viviendas' => 3, 'construible' => 400, 'construccion_existente' => 350], 'House')['nivel']);
+        $this->assertSame('alto', ListingStrategyService::evaluarPotencial(['viviendas' => 2, 'construible' => 300, 'construccion_existente' => 0], 'Land')['nivel']);
+
+        $bloque = ListingStrategyService::bloqueDesarrollo($dv, 3);
+        $this->assertStringContainsString('Viviendas permitidas (Norma 11): 7', $bloque);
+        $this->assertStringContainsString('cartera de Home del Valle que buscan en esta zona y presupuesto: 3', $bloque);
+        $this->assertStringContainsString('no afirmes zonificación', ListingStrategyService::bloqueDesarrollo(['nivel' => 'sin_datos', 'texto' => '']));
+
+        // El esquema decide el enfoque antes que todo lo demás; los textos a constructoras nunca llevan análisis interno
+        $props = ListingStrategyService::esquema()['properties'];
+        $this->assertSame('desarrollo', array_key_first($props));
+        // El paquete para constructoras va en una 2.ª llamada: el esquema principal está en el límite de gramática
+        $this->assertSame(['aplica', 'enfoque', 'por_que'], array_keys($props['desarrollo']['properties']));
+        $this->assertArrayHasKey('mensaje_whatsapp', ListingStrategyService::esquemaConstructoras()['properties']);
+        foreach (['system', 'systemConstructoras'] as $m) {
+            $sys = (new \ReflectionMethod(ListingStrategyService::class, $m))->invoke(app(ListingStrategyService::class));
+            $this->assertStringContainsString('NUNCA ROI, utilidad, valor residual, veredicto ni precio de oferta sugerido', $sys);
+        }
+    }
+
+    public function test_constructoras_de_la_cartera_por_zona_y_presupuesto(): void
+    {
+        $this->esquema();
+        Schema::create('developer_companies', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('type')->nullable(); $t->string('status')->default('active'); $t->timestamps(); });
+        Schema::create('developer_contacts', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('developer_company_id')->nullable(); $t->string('name'); $t->string('phone')->nullable();
+            $t->json('interest_zones')->nullable(); $t->decimal('budget_min', 14, 2)->nullable(); $t->decimal('budget_max', 14, 2)->nullable();
+            $t->string('status')->default('active'); $t->timestamps();
+        });
+        $p = Property::forceCreate(['title' => 'Casa', 'colony' => 'Narvarte Poniente', 'price' => 14800000, 'status' => 'available', 'property_type' => 'House', 'operation_type' => 'sale']);
+        $activa = \DB::table('developer_companies')->insertGetId(['name' => 'Activa', 'status' => 'active']);
+        $inactiva = \DB::table('developer_companies')->insertGetId(['name' => 'Inactiva', 'status' => 'inactive']);
+        \DB::table('developer_contacts')->insert([
+            ['developer_company_id' => $activa, 'name' => 'Zona Narvarte', 'interest_zones' => json_encode(['Narvarte']), 'budget_max' => 20000000, 'status' => 'active'],
+            ['developer_company_id' => null, 'name' => 'Toda BJ', 'interest_zones' => json_encode(['Benito Juárez']), 'budget_max' => null, 'status' => 'active'],
+            ['developer_company_id' => $activa, 'name' => 'Solo Roma', 'interest_zones' => json_encode(['Roma Norte']), 'budget_max' => null, 'status' => 'active'],
+            ['developer_company_id' => $activa, 'name' => 'Poco presupuesto', 'interest_zones' => null, 'budget_max' => 8000000, 'status' => 'active'],
+            ['developer_company_id' => $inactiva, 'name' => 'Empresa inactiva', 'interest_zones' => null, 'budget_max' => null, 'status' => 'active'],
+            ['developer_company_id' => $activa, 'name' => 'Contacto inactivo', 'interest_zones' => null, 'budget_max' => null, 'status' => 'inactive'],
+        ]);
+
+        $nombres = app(ListingStrategyService::class)->constructorasQueEncajan($p)->pluck('name')->sort()->values()->all();
+        $this->assertSame(['Toda BJ', 'Zona Narvarte'], $nombres);
+
+        $depto = Property::forceCreate(['title' => 'Depto', 'colony' => 'Narvarte Poniente', 'price' => 5000000, 'status' => 'available', 'property_type' => 'Apartment', 'operation_type' => 'sale']);
+        $this->assertCount(0, app(ListingStrategyService::class)->constructorasQueEncajan($depto));
     }
 
     public function test_excedidos_y_titulo_de_la_otra_operacion(): void

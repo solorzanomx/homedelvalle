@@ -28,7 +28,7 @@ class PropertyStrategyController extends Controller
         }
 
         $enCurso = PropertyListingStrategy::where('property_id', $property->id)
-            ->where('status', 'generating')->where('created_at', '>=', now()->subMinutes(12))->exists();
+            ->where('status', 'generating')->where('created_at', '>=', now()->subMinutes(15))->exists();
         if ($enCurso) {
             return $this->volver($property)->with('error', 'Ya se está generando una estrategia para esta propiedad. Espera a que termine.');
         }
@@ -36,18 +36,18 @@ class PropertyStrategyController extends Controller
         $s = $svc->iniciar($property, auth()->id());
 
         dispatch(function () use ($s) {
-            @set_time_limit(720);
+            @set_time_limit(900); // investigación + estrategia + paquete para constructoras
             app(ListingStrategyService::class)->generar($s);
         })->afterResponse();
 
-        return $this->volver($property)->with('success', 'Generando la estrategia con Claude (primero investiga el mercado en la web y luego escribe: tarda de 2 a 4 minutos). La página se actualiza sola.');
+        return $this->volver($property)->with('success', 'Generando la estrategia con Claude (primero investiga el mercado en la web y luego escribe: tarda de 2 a 5 minutos). La página se actualiza sola.');
     }
 
     public function status(Property $property, PropertyListingStrategy $strategy)
     {
         abort_unless($strategy->property_id === $property->id, 404);
         // Si el proceso murió (timeout del servidor), no dejarlo "generando" para siempre
-        if ($strategy->status === 'generating' && $strategy->created_at->lt(now()->subMinutes(12))) {
+        if ($strategy->status === 'generating' && $strategy->created_at->lt(now()->subMinutes(15))) {
             $strategy->update(['status' => 'error', 'error' => 'La generación no terminó (tiempo agotado). Intenta de nuevo.']);
         }
         return response()->json(['status' => $strategy->status, 'error' => $strategy->error]);

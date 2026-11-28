@@ -359,8 +359,9 @@ class PropertyController extends Controller
         $versiones = $property->listingStrategies()->count();
         $diag = $svc->diagnostico($property);
         $clientesMatch = $svc->clientesQueEncajan($property);
+        $constructoras = $svc->constructorasQueEncajan($property);
 
-        return view('properties.edit', compact('property', 'brokers', 'clients', 'colonias', 'estrategia', 'versiones', 'diag', 'clientesMatch'));
+        return view('properties.edit', compact('property', 'brokers', 'clients', 'colonias', 'estrategia', 'versiones', 'diag', 'clientesMatch', 'constructoras'));
     }
 
     public function update(Request $request, Property $property)
