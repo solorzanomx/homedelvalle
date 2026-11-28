@@ -26,7 +26,7 @@ captado / descartado) y export CSV para cartas/volanteo.
   Norma 11 con redondeo hacia arriba en .5, construible = terreno × (1 − área libre) × niveles).
 - **Condominio (cuentas > 1) puntaje 0**: venderlo como terreno requiere a todos los condóminos.
 - **Recalcular conserva `estado`, `notas`, `estado_at`** (upsert por `clave_predio` sin esas columnas).
-- **Carta: NUNCA pesos**, una hoja carta por predio (verificar que la firma no choque con el pie si se agrega texto), sin condominios ni predios con < 2 deptos (`apareceEnCarta`). El lote sin filtro de estado solo toma "nuevo" (no reenvía).
+- **Carta: NUNCA pesos y todo como estimado preliminar** ("podría permitir hasta N departamentos"), una hoja carta por predio (verificar que la firma no choque con el pie si se agrega texto), sin condominios ni predios con < 2 deptos (`apareceEnCarta`). El lote sin filtro de estado solo toma "nuevo" (no reenvía).
 - **El código del QR va firmado** (`hash_hmac` con `app.key`): no se pueden recorrer ids para sacar direcciones. Si cambia `APP_KEY`, las cartas ya impresas dejan de precargar (siguen abriendo la herramienta).
 - Datos públicos, **sin nombres de dueños**. El CSV trae dirección completa porque es para ir al
   domicilio: nunca se publica ni se manda a la IA.

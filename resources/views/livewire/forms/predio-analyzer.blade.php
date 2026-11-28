@@ -80,7 +80,7 @@
                 </div>
             </div>
             <div class="mt-3 rounded-xl border px-4 py-3 text-sm font-semibold {{ $colorNivel }}">
-                {{ \App\Support\AnalisisPredio::etiquetaNivel($nivel) }}
+                {{ \App\Support\AnalisisPredio::etiquetaNivel($nivel) }}@if(in_array($nivel, ['alto', 'medio', 'bajo'])) <span class="font-normal">(estimado preliminar)</span>@endif
                 @if($nivel === 'condominio')
                     <span class="block font-normal mt-1">Tu inmueble es parte de un condominio ({{ $a['cuentas'] }} cuentas). Para venderlo como terreno se necesita a todos los condóminos; te decimos qué conviene en tu caso.</span>
                 @endif
@@ -164,7 +164,16 @@
                 Quiero saber cuánto vale como terreno (WhatsApp)
             </a>
         @endif
-        <p class="mt-3 text-xs text-gray-500 text-center">Te enviamos este análisis a tu correo. El valor como terreno lo calculamos contigo: depende del frente, la forma del terreno y lo que buscan hoy las constructoras de nuestra cartera.</p>
+        <div class="mt-4 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-700">
+            <p class="font-semibold text-gray-900">En la revisión de tu predio (sin costo) te entregamos:</p>
+            <ul class="mt-1.5 space-y-1 list-disc pl-5 text-xs">
+                <li>La confirmación de lo que permite tu predio, revisando frente, forma y restricciones.</li>
+                <li>La ficha técnica con la ficha oficial de SEDUVI.</li>
+                <li>Cuánto vale como terreno y qué buscan hoy las constructoras en tu colonia.</li>
+                <li>Las opciones de venta: de contado o a cambio de departamentos.</li>
+            </ul>
+        </div>
+        <p class="mt-3 text-xs text-gray-500 text-center">Te enviamos un resumen a tu correo.</p>
         <button type="button" wire:click="otraDireccion" class="mt-4 block mx-auto text-xs text-gray-400 underline">Analizar otro predio</button>
     @endif
 </div>

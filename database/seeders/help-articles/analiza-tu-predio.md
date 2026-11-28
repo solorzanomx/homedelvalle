@@ -7,9 +7,14 @@ En **homedelvalle.mx/analiza-tu-predio** cualquier persona escribe la calle y el
 1. **Gratis, al instante:** colonia, zonificación (por ejemplo H 4/20), m² de terreno y si tiene potencial alto, medio o bajo para desarrollo.
 2. **Bloqueado hasta que deja sus datos:** cuántos departamentos permite, m² que se pueden construir, cuántas veces lo que hay hoy y el tamaño promedio por depto.
 3. Para desbloquearlo deja **nombre, correo, WhatsApp, su relación con el predio** (dueño, heredero, familiar, asesor, curiosidad) y **si piensa vender**.
-4. Ve el análisis completo, se lo mandamos **a su correo** y le aparece un botón verde para **escribirnos él por WhatsApp** con su folio.
+4. Ve el análisis completo **en pantalla** y le aparece un botón verde para **escribirnos él por WhatsApp** con su folio.
+5. A su **correo** le llega solo un **resumen**: zonificación, "hasta N departamentos" y el nivel de potencial, sin la dirección exacta. El correo se reenvía; el análisis completo no tiene por qué circular.
 
-**Nunca mostramos pesos**: ni valor del terreno ni precio por m². El valor como terreno lo das tú en la llamada.
+**Todo va marcado como "estimado preliminar"**: son datos públicos (catastro de 2021) y no consideran frente, forma del terreno ni restricciones. Así el dueño no se hace expectativas por el número de departamentos antes de hablar contigo.
+
+**Nunca mostramos pesos**: ni valor del terreno ni precio por m².
+
+**Lo valioso se entrega en la revisión contigo** (y así se lo decimos en pantalla y en el correo): la confirmación de lo que permite su predio, la ficha técnica con la ficha oficial de SEDUVI, cuánto vale como terreno, qué buscan las constructoras en su colonia y sus opciones (contado o a cambio de departamentos). Es la razón para que te escriba.
 
 ## Qué te llega al CRM
 

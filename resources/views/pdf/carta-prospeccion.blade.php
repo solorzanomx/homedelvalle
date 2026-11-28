@@ -64,26 +64,26 @@
         Alcaldía Benito Juárez, Ciudad de México
     </div>
 
-    <h1>Su predio permite construir {{ $p->viviendas }} departamentos</h1>
+    <h1>Su predio podría permitir hasta {{ $p->viviendas }} departamentos</h1>
 
     <p>Estimado propietario:</p>
-    <p>En Home del Valle nos dedicamos a predios en Benito Juárez. Revisamos los datos oficiales de SEDUVI y catastro de su inmueble y esto es lo que encontramos:</p>
+    <p>En Home del Valle nos dedicamos a predios en Benito Juárez. Revisamos los datos públicos de SEDUVI y catastro de su inmueble; este es un estimado preliminar:</p>
 
     <table class="datos">
         <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
         <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
-        <tr><td>Lo que permite construir</td><td>{{ $n($p->construible) }} m²</td></tr>
-        <tr class="destacado"><td>Departamentos que permite</td><td>{{ $p->viviendas }}</td></tr>
+        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
         @if($p->existente)
-        <tr><td>Construcción actual (catastro)</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
+        <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
         @endif
         @if($p->multiplo && $p->multiplo >= 1.3)
-        <tr><td>Se podría construir</td><td>{{ $p->multiplo }} veces lo que hay hoy</td></tr>
+        <tr><td>Se podría construir</td><td>unas {{ $p->multiplo }} veces lo que hay hoy</td></tr>
         @endif
     </table>
 
     <p>Hay constructoras buscando predios como el suyo en {{ $col }}. Una constructora no paga por la casa: paga por lo que se puede construir. Por eso un predio así puede valer más como terreno que como casa.</p>
-    <p>No le pedimos que decida nada. Le ofrecemos, sin costo ni compromiso, decirle cuánto vale su predio como terreno y qué opciones tiene: venta de contado o a cambio de departamentos en el nuevo edificio. Y si no piensa vender, le sirve para conocer el valor real de su patrimonio.</p>
+    <p>No le pedimos que decida nada. Le ofrecemos, sin costo ni compromiso, una revisión de su predio: confirmamos lo que permite (frente, forma del terreno y restricciones), le decimos cuánto vale como terreno y qué opciones tiene, de contado o a cambio de departamentos en el nuevo edificio. Y si no piensa vender, le sirve para conocer el valor real de su patrimonio.</p>
 
     <div class="cta">
         <img src="{{ $c['qr'] }}" alt="Código QR">
@@ -101,7 +101,7 @@
     </div>
 
     <div class="pie">
-        Datos informativos de las bases públicas de SEDUVI y catastro de Benito Juárez; no sustituyen el Certificado Único de Zonificación.
+        Estimado preliminar con datos públicos de SEDUVI y catastro de Benito Juárez (catastro 2021); no considera frente, restricciones ni normas particulares del predio y no sustituye el Certificado Único de Zonificación.
         Home del Valle · {{ $contacto['direccion'] }} · homedelvalle.mx. Si no desea recibir más correspondencia, escríbanos con la referencia y no volveremos a enviarle.
     </div>
 </div>

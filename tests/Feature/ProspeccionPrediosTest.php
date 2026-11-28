@@ -122,7 +122,8 @@ class ProspeccionPrediosTest extends TestCase
         $this->assertStringContainsString('c=' . $p->codigo(), $p->urlCarta());
 
         $html = app(\App\Services\CartaProspeccionService::class)->html(collect([$p]));
-        $this->assertStringContainsString('Su predio permite construir 7 departamentos', $html);
+        $this->assertStringContainsString('Su predio podría permitir hasta 7 departamentos', $html);
+        $this->assertStringContainsString('estimado preliminar', $html);
         $this->assertStringContainsString('Al propietario del inmueble', $html);
         $this->assertStringContainsString('data:image/png;base64,', $html);   // QR
         $this->assertStringNotContainsString('$', strip_tags(preg_replace('#<style.*?</style>#s', '', $html)));

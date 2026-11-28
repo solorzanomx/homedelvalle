@@ -135,8 +135,9 @@ class AnalizaTuPredioTest extends TestCase
             ->set('relacion', 'heredero')->set('intencion', 'pronto')->set('aviso', true)
             ->call('desbloquear')
             ->assertSet('paso', 'resultado')
-            ->assertSee('7 viviendas')
-            ->assertSee('1,056 m²');
+            ->assertSee('hasta 7 viviendas')
+            ->assertSee('1,056 m²')                 // en pantalla sí va el análisis completo
+            ->assertSee('Estimado preliminar');
 
         $lead = FormSubmission::sole();
         $this->assertSame('vendedor_predio', $lead->form_type);
@@ -153,7 +154,14 @@ class AnalizaTuPredioTest extends TestCase
         // Correo con el análisis y la liga firmada; nunca pesos
         $this->assertCount(1, $this->correos);
         $html = $this->correos[0]['htmlBody'];
-        $this->assertStringContainsString('7 viviendas', $html);
+        // Correo = RESUMEN (se reenvía): zonificación + "hasta N" deptos + nivel, marcado como preliminar.
+        // Ni m² construibles, ni construcción actual, ni veces lo construido, ni la dirección exacta.
+        $this->assertStringContainsString('hasta 7', $html);
+        $this->assertStringContainsString('estimado preliminar', $html);
+        $this->assertStringNotContainsString('1,056', $html);
+        $this->assertStringNotContainsString('200 m', $html);
+        $this->assertStringNotContainsString('veces lo que hay', $html);
+        $this->assertStringNotContainsString('FICTICIA', strtoupper($html));
         $this->assertStringContainsString('signature=', $html);
         $this->assertStringNotContainsString('$', strip_tags($html));
         $this->assertStringNotContainsString('$', strip_tags($lw->html()));

@@ -6,8 +6,8 @@
 ## Qué resuelve
 - `/analiza-tu-predio`: el visitante escribe calle + número → **adelanto gratis** (colonia, zonificación,
   terreno, nivel de potencial) → para ver departamentos/m²/múltiplo deja nombre, correo, WhatsApp,
-  relación con el predio e intención → análisis completo en pantalla + correo con liga firmada al
-  reporte + botón para que **el cliente** abra WhatsApp con su folio.
+  relación con el predio e intención → análisis completo en pantalla + correo con RESUMEN y liga firmada al
+  resumen en línea + botón para que **el cliente** abra WhatsApp con su folio.
 - La búsqueda solo encuentra predios de Benito Juárez: filtra sola a la gente de fuera.
 - El lead (`FormSubmission`, `lead_tag = LEAD_ANALIZA_PREDIO`) trae el análisis en `payload` (plano, para
   que `admin/form-submissions/show` lo pinte) y temperatura calculada.
@@ -24,6 +24,14 @@
 | Enlaces de entrada | `blog/_cta-predio.blade.php` (todo el blog), hero de `/vende-a-desarrolladora`, banner de `/vende-tu-propiedad` |
 
 ## INVARIANTES — no romper
+- **Pantalla completa, correo y reporte en RESUMEN** (decisión de Alejandro 2026-11-28): el análisis
+  completo (m² construibles, construcción de catastro, veces lo construido, tamaño por depto) solo se ve
+  en pantalla al desbloquear. El correo y el reporte en línea (la liga va en el correo y se reenvía)
+  llevan solo zonificación, "hasta N departamentos" y nivel, **sin la dirección exacta**. Lo valioso
+  (confirmación, ficha técnica oficial, valor como terreno, qué buscan las constructoras, esquemas) se
+  entrega en la revisión: es la razón para hablar con Alejandro.
+- **Todo es "estimado preliminar"** (pantalla, correo, reporte y carta): datos públicos, catastro 2021,
+  sin frente/forma/restricciones/normas particulares. Evita expectativas infladas por el número de deptos.
 - **NUNCA pesos** (valor, $/m², lo que pagaría una constructora) ni en pantalla, ni en el correo, ni en
   el reporte. Decisión de Alejandro: el valor lo da él en la llamada. El test revisa que no haya `$`.
 - **Adelanto antes de datos**: zonificación/terreno/nivel gratis; departamentos, m² y múltiplo solo tras
