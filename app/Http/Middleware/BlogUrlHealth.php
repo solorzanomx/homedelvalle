@@ -29,7 +29,12 @@ class BlogUrlHealth
         $normalizedPath = '/blog/' . $slug;
 
         // 1) ¿Hay un redirect explícito (seed, fusión, auto por slug cambiado/similitud)?
+        // Nunca uno que apunte a sí mismo: incidente 2026-11-28 — el seed de la Fase 1 creó
+        // vivir-en-del-valle-sur-… → sí mismo y el post quedó en bucle infinito de 301 dos meses.
         $redirect = BlogRedirect::active()->where('from_path', $normalizedPath)->first();
+        if ($redirect && $redirect->isSelfLoop()) {
+            $redirect = null;
+        }
         if ($redirect) {
             $redirect->registerHit();
 

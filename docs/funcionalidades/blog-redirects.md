@@ -26,6 +26,7 @@ con artículos relacionados en vez de un callejón sin salida.
 - **El middleware va en el stack GLOBAL, no en `web()`.** Si algún día necesita sesión, hay que mover
   solo esa parte siguiendo el gotcha ya conocido (`$middleware->web(append:...)`, ver
   [[project_homedelvalle_attribution]]).
+- **Nunca un redirect hacia sí mismo** (incidente 2026-11-28: el seed dejó `vivir-en-del-valle-sur-cdmx-diferencias-centro-norte` → sí mismo y el post estuvo ~2 meses en bucle infinito de 301, invisible para Google y lectores). `BlogRedirect::isSelfLoop()`: el middleware lo ignora y el `saving()` del modelo lo guarda desactivado con nota. Migración `2026_11_28_100000` limpió producción.
 - **Un redirect `active=false` no se aplica** (Fase 6 del prompt: fusiones dejan redirects preparados
   pero inactivos, a revisar antes de activarlos).
 - **El fallback difuso solo compara contra `Post::published()`** — nunca ofrece un borrador o algo

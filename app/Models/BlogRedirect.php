@@ -27,6 +27,27 @@ class BlogRedirect extends Model
         return '/blog/' . strtolower(rtrim($slug, '/'));
     }
 
+    /** El destino es la misma URL que el origen (mismo path normalizado): aplicarlo sería un bucle infinito. */
+    public function isSelfLoop(): bool
+    {
+        $to = parse_url((string) $this->to_path, PHP_URL_PATH) ?: (string) $this->to_path;
+
+        return $this->status != 410
+            && str_starts_with(strtolower($to), '/blog/')
+            && self::normalize($to) === self::normalize((string) $this->from_path);
+    }
+
+    protected static function booted(): void
+    {
+        // Ninguna vía (panel, PostObserver, migraciones) puede guardar un redirect activo hacia sí mismo.
+        static::saving(function (self $r) {
+            if ($r->active && $r->isSelfLoop()) {
+                $r->active = false;
+                $r->notes = trim(($r->notes ? $r->notes . ' · ' : '') . 'desactivado: apuntaba a sí mismo');
+            }
+        });
+    }
+
     public function registerHit(): void
     {
         $this->increment('hits');

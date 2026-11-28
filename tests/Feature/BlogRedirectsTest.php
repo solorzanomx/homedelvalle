@@ -53,6 +53,19 @@ class BlogRedirectsTest extends TestCase
         $this->get('/blog/viejo')->assertStatus(404);
     }
 
+    public function test_redirect_a_si_mismo_nunca_hace_bucle(): void
+    {
+        $this->publishedPost('vivir-en-colonia-x');
+        // Insertado crudo, como quedó en producción (sin pasar por el guard del modelo).
+        \DB::table('blog_redirects')->insert(['from_path' => '/blog/vivir-en-colonia-x', 'to_path' => '/blog/vivir-en-colonia-x', 'status' => 301, 'active' => true, 'hits' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->get('/blog/vivir-en-colonia-x')->assertOk();
+
+        // Y el modelo no deja guardar uno nuevo activo (panel, PostObserver, migraciones).
+        $r = BlogRedirect::create(['from_path' => '/blog/otro-post', 'to_path' => 'https://homedelvalle.mx/blog/OTRO-POST/', 'status' => 301, 'active' => true]);
+        $this->assertFalse($r->fresh()->active);
+    }
+
     public function test_410_redirect_renders_gone(): void
     {
         BlogRedirect::create(['from_path' => '/blog/retirado', 'to_path' => '/blog', 'status' => 410, 'active' => true]);
