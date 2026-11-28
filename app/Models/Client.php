@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Observers\ClientObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -91,7 +92,7 @@ class Client extends Model
         'budget_min'   => 'decimal:2',
         'budget_max'   => 'decimal:2',
         'acquisition_cost' => 'decimal:2',
-        'interest_types'   => 'array',
+        // interest_types: SIN cast 'array' — lo normaliza interestTypes() (abajo).
         'client_type'  => 'string',
         'is_company'   => 'boolean',
         'birth_date'   => 'date',
@@ -104,6 +105,38 @@ class Client extends Model
         'other_income_amount'     => 'decimal:2',
         'pets'                    => 'array',
     ];
+
+    /**
+     * interest_types SIEMPRE como lista (o null). Algunos formularios públicos mandan un texto suelto
+     * ("compra") en vez de ["compra"] y con el cast 'array' llegaba un string: la ficha del cliente
+     * tronaba en in_array() (incidente real 2026-11-28). Acepta lista, JSON o texto separado por comas.
+     */
+    protected function interestTypes(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($v) => self::normalizarIntereses($v),
+            set: fn ($v) => ($n = self::normalizarIntereses($v)) === null ? null : json_encode($n),
+        );
+    }
+
+    public static function normalizarIntereses($v): ?array
+    {
+        if ($v === null || $v === '' || $v === []) {
+            return null;
+        }
+        if (is_string($v)) {
+            $d = json_decode($v, true);
+            $v = json_last_error() === JSON_ERROR_NONE ? $d : $v;
+            if (is_string($v)) {
+                $v = explode(',', $v);
+            }
+        }
+        $lista = array_values(array_unique(array_filter(array_map(
+            fn ($x) => is_scalar($x) ? trim((string) $x) : null, (array) $v
+        ))));
+
+        return $lista ?: null;
+    }
 
     /**
      * Deriva client_type (enum owner|buyer|investor|renter) a partir de

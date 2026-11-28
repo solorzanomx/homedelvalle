@@ -2,7 +2,8 @@
 @section('title', $client->name)
 
 @section('styles')
-<style>
+{{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles') en una; anidarlo descartaba la
+     primera regla (.cli-layout) y la ficha salía en una sola columna. --}}
 /* Layout */
 .cli-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; align-items: start; }
 @media (max-width: 1024px) { .cli-layout { grid-template-columns: 1fr; } }
@@ -140,19 +141,40 @@
 .prop-section-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin: 1rem 0 0.5rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--border); }
 .prop-section-label:first-child { margin-top: 0; }
 
+/* Resumen "en qué va y qué sigue" (clients/_resumen, _tratos_pendientes) */
+.cli-resumen { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+.cli-resumen-cell { padding: .7rem 1.25rem; border-right: 1px solid var(--border); min-width: 0; }
+.cli-resumen-cell:last-child { border-right: none; }
+.cli-resumen-lbl { font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: .2rem; }
+.cli-resumen-val { font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-resumen-sub { color: var(--text-muted); font-weight: 400; }
+.cli-contacto-ok { color: #15803d; } .cli-contacto-atento { color: #b45309; } .cli-contacto-frio { color: #dc2626; }
+@media (max-width: 1024px) { .cli-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cli-resumen-cell { border-bottom: 1px solid var(--border); } }
+.cli-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+@media (max-width: 768px) { .cli-duo { grid-template-columns: 1fr; } }
+.cli-trato, .cli-pend { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
+.cli-trato:last-child, .cli-pend:last-child { border-bottom: none; }
+a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
+.cli-trato-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.cli-trato-tit { display: block; font-size: .83rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-trato-sub { display: block; font-size: .74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-trato-etapa { font-size: .7rem; font-weight: 600; padding: 1px 8px; border: 1px solid; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+.cli-check { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 5px; background: var(--card); cursor: pointer; padding: 0; flex-shrink: 0; }
+.cli-check:hover { border-color: #10b981; background: #ecfdf5; }
+.cli-vacio { font-size: .8rem; color: var(--text-muted); padding: .6rem 0; }
+
 @media (max-width: 768px) {
     .cli-hero-body { flex-direction: column; text-align: center; }
     .cli-hero-badges { justify-content: center; }
     .cli-hero-actions { justify-content: center; }
 }
-</style>
 @endsection
 
 @section('content')
 @php
     $tempColors = ['caliente' => 'hot', 'tibio' => 'warm', 'frio' => 'cold'];
     $tempLabels = ['caliente' => 'Caliente', 'tibio' => 'Tibio', 'frio' => 'Frio'];
-    $prioLabels = ['alta' => 'Alta', 'media' => 'Media', 'baja' => 'Baja'];
+    $prioLabels = \App\Support\ClienteResumen::PRIORIDAD;
     $prioBadges = ['alta' => 'badge-red', 'media' => 'badge-yellow', 'baja' => 'badge-blue'];
     $interestLabels = ['compra'=>'Compra','venta'=>'Venta','renta_propietario'=>'Renta (propietario)','renta_inquilino'=>'Renta (inquilino)'];
 @endphp
@@ -182,16 +204,12 @@
                     <span class="badge {{ $client->lead_temperature === 'caliente' ? 'badge-red' : ($client->lead_temperature === 'tibio' ? 'badge-yellow' : 'badge-blue') }}">{{ $tempLabels[$client->lead_temperature] ?? '' }}</span>
                 @endif
                 @if($client->priority)
-                    <span class="badge {{ $prioBadges[$client->priority] ?? 'badge-blue' }}">P: {{ $prioLabels[$client->priority] ?? '' }}</span>
-                @endif
-                @if(is_array($client->interest_types) && count($client->interest_types))
-                    @foreach($client->interest_types as $it)
-                        <span class="badge" style="background:#f3f0ff; color:#6d28d9;">{{ $interestLabels[$it] ?? $it }}</span>
-                    @endforeach
+                    <span class="badge {{ $prioBadges[$client->priority] ?? 'badge-blue' }}">{{ $prioLabels[$client->priority] ?? '' }}</span>
                 @endif
             </div>
         </div>
     </div>
+    @include('clients._resumen', ['resumen' => $resumen])
     <div class="cli-hero-actions">
         @if($client->whatsapp ?? $client->phone)
             <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $client->whatsapp ?? $client->phone) }}" target="_blank" class="btn btn-wa">&#128172; WhatsApp</a>
@@ -237,6 +255,8 @@
 <div class="cli-layout">
     {{-- LEFT: Tabs content --}}
     <div>
+        @include('clients._tratos_pendientes', ['resumen' => $resumen])
+
         {{-- Quick Note --}}
         <form action="{{ route('clients.interaction.store', $client) }}" method="POST" class="quick-note">
             @csrf
@@ -651,36 +671,49 @@
 
     {{-- RIGHT: Sidebar --}}
     <div>
-        {{-- Stats --}}
+        {{-- Details — "Asignado a" es el responsable real (assigned_user_id); "Broker" casi nunca se llena --}}
+        @php
+            $R = \App\Support\ClienteResumen::class;
+            $presupuesto = $R::presupuesto($client->budget_min, $client->budget_max);
+            $origen = collect([$client->marketingChannel?->name, \App\Models\Captacion::SOURCES[$client->lead_source] ?? null])->filter()->unique()->implode(' · ');
+        @endphp
         <div class="side-card">
-            <div class="side-card-body">
-                <div class="stats-mini">
-                    <div class="stat-mini"><div class="stat-mini-val">{{ $interactions->count() }}</div><div class="stat-mini-lbl">Interacciones</div></div>
-                    <div class="stat-mini"><div class="stat-mini-val">{{ $emailsSent }}</div><div class="stat-mini-lbl">Emails</div></div>
-                    <div class="stat-mini"><div class="stat-mini-val">{{ $emailsOpened }}</div><div class="stat-mini-lbl">Abiertos</div></div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Details --}}
-        <div class="side-card">
-            <div class="side-card-header">Informacion</div>
+            <div class="side-card-header">Información</div>
             <div class="side-card-body" style="padding:0.5rem 1rem;">
-                <div class="side-card-row"><span class="label">Telefono</span><span class="value">{{ $client->phone ?? '—' }}</span></div>
-                <div class="side-card-row"><span class="label">WhatsApp</span><span class="value">{{ $client->whatsapp ?? $client->phone ?? '—' }}</span></div>
-                <div class="side-card-row"><span class="label">Ciudad</span><span class="value">{{ $client->city ?? '—' }}</span></div>
-                <div class="side-card-row"><span class="label">Interes</span><span class="value">{{ $client->property_type ?? '—' }}</span></div>
-                @if($client->budget_min || $client->budget_max)
-                <div class="side-card-row"><span class="label">Budget</span><span class="value">${{ number_format($client->budget_min ?? 0, 0) }} - ${{ number_format($client->budget_max ?? 0, 0) }}</span></div>
+                <div class="side-card-row"><span class="label">Teléfono</span><span class="value">{{ $client->phone ?? '—' }}</span></div>
+                @if($client->whatsapp && $client->whatsapp !== $client->phone)
+                <div class="side-card-row"><span class="label">WhatsApp</span><span class="value">{{ $client->whatsapp }}</span></div>
                 @endif
-                <div class="side-card-row"><span class="label">Broker</span><span class="value">{{ $client->broker->name ?? '—' }}</span></div>
-                @if($client->marketingChannel)
-                <div class="side-card-row"><span class="label">Canal</span><span class="value">{{ $client->marketingChannel->name }}</span></div>
+                @if($client->city)
+                <div class="side-card-row"><span class="label">Ciudad</span><span class="value">{{ $client->city }}</span></div>
+                @endif
+                @if($client->property_type)
+                <div class="side-card-row"><span class="label">Busca</span><span class="value">{{ $R::tipoInmueble($client->property_type) }}</span></div>
+                @endif
+                @if($presupuesto)
+                <div class="side-card-row"><span class="label">Presupuesto</span><span class="value">{{ $presupuesto }}</span></div>
+                @endif
+                @if($client->search_urgency)
+                <div class="side-card-row"><span class="label">Urgencia</span><span class="value">{{ $R::URGENCIA[$client->search_urgency] ?? $client->search_urgency }}</span></div>
+                @endif
+                <div class="side-card-row"><span class="label">Asignado a</span><span class="value">{{ $client->assignedUser->name ?? '—' }}</span></div>
+                @if($client->broker)
+                <div class="side-card-row"><span class="label">Broker</span><span class="value">{{ $client->broker->name }}</span></div>
+                @endif
+                @if($origen)
+                <div class="side-card-row"><span class="label">Origen</span><span class="value">{{ $origen }}</span></div>
                 @endif
                 @if($client->marketingCampaign)
-                <div class="side-card-row"><span class="label">Campana</span><span class="value">{{ $client->marketingCampaign->name }}</span></div>
+                <div class="side-card-row"><span class="label">Campaña</span><span class="value">{{ $client->marketingCampaign->name }}</span></div>
                 @endif
-                <div class="side-card-row"><span class="label">Registro</span><span class="value">{{ $client->created_at->format('d/m/Y') }}</span></div>
+                <div class="side-card-row"><span class="label">Registro</span><span class="value">{{ $client->created_at->translatedFormat('d M Y') }}</span></div>
+                <div class="side-card-row"><span class="label">Actividad</span><span class="value">{{ $interactions->count() }} interacc. · {{ $emailsSent }} correos @if($emailsOpened)({{ $emailsOpened }} abiertos)@endif</span></div>
+                @if($client->initial_notes)
+                <div style="margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--border);">
+                    <div class="label" style="font-size:.75rem;color:var(--text-muted);margin-bottom:.2rem;">Notas iniciales</div>
+                    <div style="font-size:.8rem;line-height:1.45;white-space:pre-line;">{{ $client->initial_notes }}</div>
+                </div>
+                @endif
             </div>
         </div>
 

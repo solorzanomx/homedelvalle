@@ -267,12 +267,12 @@ class ClientController extends Controller
 
     public function show(string $id)
     {
-        $client = Client::with(['broker', 'marketingChannel', 'marketingCampaign', 'ownedProperties'])->findOrFail($id);
+        $client = Client::with(['broker', 'assignedUser', 'marketingChannel', 'marketingCampaign', 'ownedProperties'])->findOrFail($id);
         $this->authorize('view', $client);
 
         $emails = $client->emails()->with('user')->latest()->get();
         $messages = $client->messages()->with('user')->latest()->get();
-        $interactions = $client->interactions()->with(['user', 'valuation'])->latest()->get();
+        $interactions = $client->interactions()->with(['user', 'valuation', 'property'])->latest()->get();
 
         // Properties where this client is the owner
         $ownedProperties = $client->ownedProperties()->with('broker')->get();
@@ -575,10 +575,8 @@ class ClientController extends Controller
             ->latest()
             ->first();
 
-        // Documents: direct + captacion + rental
-        $rentalIds = \App\Models\RentalProcess::where('owner_client_id', $client->id)
-            ->orWhere('tenant_client_id', $client->id)
-            ->pluck('id');
+        // "En qué va y qué sigue": tratos, pendientes, último contacto (docs/funcionalidades/ficha-cliente-resumen.md)
+        $resumen = \App\Support\ClienteResumen::para($client, $interactions, $emails, $messages);
 
         try {
             // Sin filtrar status: una captación completada sigue mostrando sus
@@ -615,7 +613,7 @@ class ClientController extends Controller
             'client', 'emails', 'interactions', 'emailsSent', 'emailsOpened',
             'timeline', 'ownedProperties', 'dealProperties', 'emailProperties',
             'confidencialidadRequest', 'captacion', 'clientDocs', 'allDocCategories',
-            'allActiveProperties', 'users'
+            'allActiveProperties', 'users', 'resumen'
         ));
     }
 
