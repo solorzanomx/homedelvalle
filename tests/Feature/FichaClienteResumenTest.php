@@ -82,7 +82,7 @@ class FichaClienteResumenTest extends TestCase
 
     public function test_ficha_no_anida_style(): void
     {
-        foreach (['show' => '.cli-layout', 'index' => '.view-toggle'] as $vista => $primeraRegla) {
+        foreach (['show' => '.cli-layout', 'index' => '.view-toggle', 'edit' => '.section-title'] as $vista => $primeraRegla) {
             $v = file_get_contents(resource_path("views/clients/{$vista}.blade.php"));
             $ini = strpos($v, "@section('styles')");
             $seccion = substr($v, $ini, strpos($v, '@endsection', $ini) - $ini);
@@ -91,7 +91,7 @@ class FichaClienteResumenTest extends TestCase
         }
 
         // "correos@if(...)" no es directiva para Blade (parece correo) y deja un @endif suelto → 500.
-        foreach (['show', 'index', '_resumen', '_tratos_pendientes'] as $vista) {
+        foreach (['show', 'index', 'edit', '_resumen', '_tratos_pendientes'] as $vista) {
             $src = file_get_contents(resource_path("views/clients/{$vista}.blade.php"));
             $this->assertDoesNotMatchRegularExpression('/\\w@(if|foreach|endif)\\b/', $src, $vista);
         }
@@ -129,5 +129,20 @@ class FichaClienteResumenTest extends TestCase
         // Cada push al timeline lleva 'grupo' (los filtros de la vista dependen de él).
         $this->assertSame(substr_count($src, "'type_label'"), substr_count($src, "'grupo'"));
         $this->assertStringContainsString("\$msg->user_id ? 'contacto' : 'automatico'", $src);
+    }
+
+    public function test_editar_permite_corregir_lo_que_captura_el_alta(): void
+    {
+        // Urgencia, ingresos y financiamiento solo se podían capturar en el alta (Fase 4).
+        $src = file_get_contents(app_path('Http/Controllers/ClientController.php'));
+        $update = substr($src, strpos($src, 'public function update(Request'));
+        $update = substr($update, 0, strpos($update, '$request->validate([') + 4000);
+        foreach (['search_urgency', 'income_type', 'income_amount', 'financing_type', 'financing_preauth_amount', 'nss', 'infonavit_balance'] as $campo) {
+            $this->assertStringContainsString("'{$campo}'", $update, $campo);
+        }
+        $vista = file_get_contents(resource_path('views/clients/edit.blade.php'));
+        foreach (['search_urgency', 'income_type', 'financing_type', 'id="legales"'] as $campo) {
+            $this->assertStringContainsString($campo, $vista, $campo);
+        }
     }
 }

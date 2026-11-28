@@ -852,11 +852,11 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                 @endif
                 @if(!$client->first_name && !$client->curp && !$client->rfc)
                 <div style="text-align:center;padding:.5rem 0;font-size:.78rem;color:var(--text-muted);">
-                    Faltan nombre legal, CURP y RFC para contratos. <a href="{{ route('clients.edit', $client) }}" style="color:var(--primary);">Completar →</a>
+                    Faltan nombre legal, CURP y RFC para contratos. <a href="{{ route('clients.edit', ['client' => $client, 'seccion' => 'legales']) }}#legales" style="color:var(--primary);">Completar →</a>
                 </div>
                 @else
                 <div style="margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--border);">
-                    <a href="{{ route('clients.edit', $client) }}" style="font-size:.78rem;color:var(--primary);">Editar datos legales →</a>
+                    <a href="{{ route('clients.edit', ['client' => $client, 'seccion' => 'legales']) }}#legales" style="font-size:.78rem;color:var(--primary);">Editar datos legales →</a>
                 </div>
                 @endif
             </div>

@@ -38,6 +38,22 @@ En **Clientes** cada fila ya te dice lo importante: **qué es** (debajo del nomb
 - En **Filtros**: Asignado a (o "Sin asignar"), Busca (casa, departamento…), Temperatura, Prioridad, Canal y Presupuesto.
 - Puedes cambiar entre **lista** y **tarjetas** con los botones de arriba a la derecha; se queda la última que elegiste.
 
+## Editar a un cliente
+
+**Editar** ahora va por bloques, en el orden en que lo usas:
+
+1. **Lo esencial**: nombre, correo, teléfono, WhatsApp (solo si es otro número), ciudad y dirección.
+2. **Qué busca o qué ofrece**: lo que marques aquí decide qué aparece abajo.
+   - Si **vende o renta su inmueble**: el bloque **Su inmueble**.
+   - Si **compra o busca rentar**: **Qué busca** (tipo de propiedad, urgencia, presupuesto y propiedad de interés).
+3. **Seguimiento**: asignado a, prioridad, temperatura y notas.
+4. Plegados, para abrir solo cuando hacen falta:
+   - **Datos legales** (con el % de avance en el título): se llenan cuando el trato llega a contrato. Las ligas "Completar →" de la ficha lo abren directo.
+   - **Calificación financiera** (compradores e inquilinos): ingresos y cómo va a pagar. Antes solo se podía capturar al dar de alta.
+   - **Origen del lead** y **Foto**.
+
+El botón **Guardar cambios** se queda fijo abajo mientras bajas. Si algo tiene error, su bloque se abre solo.
+
 ## Preguntas frecuentes
 
 **No veo un trato que sí existe.** El trato debe tener a este cliente como cliente principal o como comprador/inquilino. Revísalo desde el trato.

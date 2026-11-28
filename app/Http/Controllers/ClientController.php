@@ -754,6 +754,14 @@ class ClientController extends Controller
             'marketing_channel_id'  => 'nullable|exists:marketing_channels,id',
             'marketing_campaign_id' => 'nullable|exists:marketing_campaigns,id',
             'acquisition_cost' => 'nullable|numeric|min:0',
+            // Antes solo se capturaban en el alta y no había forma de corregirlos (Fase 4, 2026-11-28)
+            'search_urgency'   => 'nullable|in:inmediata,1_3_meses,3_6_meses,sin_prisa',
+            'income_type'       => 'nullable|in:nomina,independiente,negocio_propio,pension,otro',
+            'income_amount'     => 'nullable|numeric|min:0',
+            'financing_type'    => 'nullable|in:contado,credito_bancario,infonavit,fovissste,mixto',
+            'financing_preauth_amount' => 'nullable|numeric|min:0',
+            'nss'               => 'nullable|string|max:20',
+            'infonavit_balance' => 'nullable|numeric|min:0',
             // Persona moral (empresa) — 2026-10-29, ver docs/funcionalidades/clientes-persona-moral.md
             'is_company'        => 'nullable|boolean',
             'company_name'      => 'nullable|string|max:255',

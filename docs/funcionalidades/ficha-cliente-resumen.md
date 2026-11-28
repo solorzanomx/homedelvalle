@@ -1,4 +1,4 @@
-# Ficha del cliente: "en qué va y qué sigue" (Fases 1, 2 y 3)
+# Ficha del cliente: "en qué va y qué sigue" (Fases 1 a 4)
 
 **Qué resuelve (2026-11-28):** la ficha (`clients/show`) mostraba lo que se hizo con el cliente (notas, correos), pero no **sus tratos** (ninguna Operation/RentalProcess aparecía, ni liga), ni sus **tareas** (se creaban desde la ficha y no se volvían a ver), ni el **último contacto**. "Broker" leía `broker_id` (casi vacío) en vez del responsable real `assigned_user_id`. Había datos crudos ("apartment", "$0 – $X", "P: Alta"). Además:
 - **Bug previo:** la vista anidaba una etiqueta style dentro de `@section('styles')` (el layout ya la envuelve) → el navegador descartaba la 1.ª regla, `.cli-layout`, y la ficha salía **en una sola columna** (Información/Legales/Portal hasta abajo).
@@ -33,6 +33,15 @@
 | Filtros: **Asignado a** (incl. "Sin asignar"), Temperatura (antes píldoras, casi nadie la llena), **Busca** arreglado (`casa`≡`house`, etc.); Broker solo si hay brokers | `ClientController::index` |
 | La lista también anidaba la etiqueta style (se perdía `.view-toggle`) | `clients/index.blade.php` |
 
+### Fase 4: editar cliente por bloques (2026-11-28)
+| Qué | Dónde |
+|---|---|
+| Orden: **Lo esencial** → **Qué busca o qué ofrece** (decide lo de abajo) → **Su inmueble** (dueño/representante) / **Qué busca** (comprador/inquilino: tipo, urgencia, presupuesto, propiedad de interés) → **Seguimiento** (asignado, prioridad, temperatura, broker externo solo si hay, notas) → plegados: **Datos legales** (con % en el título), **Calificación financiera** (comprador/inquilino), **Origen del lead**, **Foto**. Barra de Guardar fija abajo | `clients/edit.blade.php` |
+| **Urgencia, ingresos y financiamiento** se capturaban en el alta pero **no se podían editar** (ni el form ni `update()` los tenían) | `ClientController::update` (reglas = `store`) |
+| Un bloque plegado se abre solo si trae un error de validación (servidor u HTML5) o si la liga lo pide: `?seccion=legales#legales` (las ligas "Completar →" de la ficha) | `edit.blade.php` |
+| `property_type` viejo en español (`casa`) ya se preselecciona y se guarda normalizado (`house`) | `edit.blade.php` + `ClienteResumen::TIPO_INMUEBLE` |
+| "Su inmueble" muestra el estado en español | `clients/_su_inmueble.blade.php` |
+
 ## INVARIANTES
 - **Último contacto = humano**: interacciones, `ClientEmail` no fallidos y `Message` con `user_id` y estado no `failed/skipped/queued`. Las automatizaciones NO cuentan (si no, un cliente abandonado se vería "contactado hoy").
 - **`interest_types` siempre lista o null.** No regresar el cast `'array'`: un string guardado vuelve a tumbar la ficha. Si un formulario nuevo escribe intereses, igual pasa por el mutator.
@@ -41,6 +50,7 @@
 - Responsable = `assignedUser` (fallback `broker`). "Broker" solo se muestra si tiene dato.
 - **Todo item nuevo del timeline lleva `grupo`** (contacto|visitas|envios|automatico|lead); sin él, el filtro lo trata como contacto. Mensaje sin `user_id` = automático.
 - **"Sin contacto" usa el MISMO criterio que el último contacto de la ficha** (humano). Si cambias uno, cambia el otro.
+- **Editar y alta capturan los mismos campos.** Si agregas uno al alta (`store`), agrégalo a `update` y a `edit.blade.php` (test lo vigila para los de búsqueda/finanzas).
 - **La lista no consulta por cliente**: todo lo de la fila sale de `ClienteResumen::paraLista()` en lote. No agregues relaciones lazy en la fila.
 - **Documentos que faltan = solo lo que se le pide al cliente.** El expediente del inquilino (ingresos, referencias, garantía) NO se duplica aquí: vive en su renta (`TenantDocumentRows`). Sin intereses ni inmuebles no se inventan requisitos.
 
@@ -48,4 +58,4 @@
 `php artisan test --filter=FichaClienteResumenTest`. Visual: abrir un cliente con trato activo, una tarea vencida y una visita futura: franja con "Próxima acción" en rojo, Pendientes con la visita "Sin confirmar", y la columna derecha a un lado (no abajo).
 
 ## Pendientes (fases siguientes, acordadas con Alejandro)
-- **Fase 4:** edición por bloques plegables; legales solo cuando se necesitan.
+- Ninguna fase pendiente de este plan. Ideas sueltas: ordenar la lista por "más tiempo sin contacto"; checkbox "es inversionista" en editar (hoy solo en el alta).

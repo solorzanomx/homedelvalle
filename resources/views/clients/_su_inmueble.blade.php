@@ -13,7 +13,7 @@
                     <div style="display:flex; justify-content:space-between; gap:.75rem; align-items:center; padding:.55rem .75rem; border:1px solid var(--border); border-radius:8px; margin-bottom:.4rem; font-size:.86rem;">
                         <span>
                             <strong>{{ $op->address ?: $op->title }}</strong>{{ $op->colony ? ' — ' . $op->colony : '' }}
-                            <span style="color:var(--text-muted); font-size:.78rem;"> · {{ \App\Models\Property::OWNER_RELATIONS[$op->owner_relation ?? 'propietario'] ?? 'Propietario' }} · {{ $op->status }}</span>
+                            <span style="color:var(--text-muted); font-size:.78rem;"> · {{ \App\Models\Property::OWNER_RELATIONS[$op->owner_relation ?? 'propietario'] ?? 'Propietario' }} · {{ \App\Support\ClienteResumen::estadoInmueble($op->status)[0] }}</span>
                         </span>
                         <a href="{{ route('properties.show', $op) }}" style="font-size:.8rem; font-weight:600; color:var(--primary); white-space:nowrap;">Ver propiedad</a>
                     </div>
