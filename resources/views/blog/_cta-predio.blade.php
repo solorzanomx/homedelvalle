@@ -8,7 +8,7 @@
     $esHerencia = \App\Support\BlogCluster::forPost($post ?? null) === \App\Support\BlogCluster::HERENCIAS;
 @endphp
 <div class="not-prose my-8">
-    <a href="{{ route('landing.vende-desarrolladora') }}"
+    <a href="{{ route('landing.analiza-predio') }}"
        data-track-location="cta_predio"
        class="group flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl bg-emerald-50 border border-emerald-200 px-6 py-5 hover:bg-emerald-100/70 hover:border-emerald-300 transition-all duration-300">
         <div class="flex-1">
@@ -21,7 +21,7 @@
             @endif
         </div>
         <span class="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 group-hover:text-emerald-800 whitespace-nowrap transition-colors duration-300">
-            Evaluar como terreno
+            Analiza tu predio gratis
             <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
         </span>
     </a>

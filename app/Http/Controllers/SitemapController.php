@@ -36,6 +36,7 @@ class SitemapController extends Controller
             ['url' => url('/precios'),                                 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => date('Y-m-d')],
             ['url' => url('/precios/opinion-de-valor'),                'priority' => '0.7', 'changefreq' => 'monthly'],
             ['url' => url('/vende-tu-propiedad'),                      'priority' => '0.8', 'changefreq' => 'monthly'],
+            ['url' => url('/analiza-tu-predio'),                       'priority' => '0.8', 'changefreq' => 'monthly'],
             ['url' => url('/comprar'),                                 'priority' => '0.8', 'changefreq' => 'monthly'],
             ['url' => url('/rentar'),                                  'priority' => '0.8', 'changefreq' => 'monthly'],
             ['url' => url('/rentar/polizas-juridicas'),                'priority' => '0.6', 'changefreq' => 'monthly'],

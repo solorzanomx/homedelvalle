@@ -40,6 +40,11 @@
                     Tenemos cartera propia de constructoras buscando predios en Del Valle, Narvarte, Nápoles, Portales y Xoco — ahora mismo. Operamos desde la demanda, no desde la oferta: no salimos a buscar comprador para tu casa, ya sabemos quién la quiere como terreno.
                 </p>
 
+                <a href="{{ route('landing.analiza-predio') }}" data-track-location="vende_desarrolladora_hero" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-white/10 border border-white/20 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors">
+                    Primero ve qué permite construir tu predio: analízalo gratis con tu dirección
+                    <x-icon name="arrow-right" class="w-4 h-4" />
+                </a>
+
                 {{-- Trust signals --}}
                 <div class="mt-10 space-y-3">
                     <div class="flex items-center gap-3">

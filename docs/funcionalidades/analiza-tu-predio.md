@@ -1,0 +1,50 @@
+# "Analiza tu predio" (herramienta pública de captación de predios)
+> 2026-11-28. Pedido de Alejandro tras la revisión de GA4/GSC: el blog de herencias trae leads de toda
+> la ciudad (42 de 43 leads "predio" eran de fuera de Benito Juárez) y los que solo dejan teléfono no
+> contestan el WhatsApp. Esta herramienta capta dueños de BJ con datos útiles antes de entregar el análisis.
+
+## Qué resuelve
+- `/analiza-tu-predio`: el visitante escribe calle + número → **adelanto gratis** (colonia, zonificación,
+  terreno, nivel de potencial) → para ver departamentos/m²/múltiplo deja nombre, correo, WhatsApp,
+  relación con el predio e intención → análisis completo en pantalla + correo con liga firmada al
+  reporte + botón para que **el cliente** abra WhatsApp con su folio.
+- La búsqueda solo encuentra predios de Benito Juárez: filtra sola a la gente de fuera.
+- El lead (`FormSubmission`, `lead_tag = LEAD_ANALIZA_PREDIO`) trae el análisis en `payload` (plano, para
+  que `admin/form-submissions/show` lo pinte) y temperatura calculada.
+
+## Mapa de archivos
+| Qué | Dónde |
+|---|---|
+| Cálculo (mismos números que ficha técnica / Estrategia) | `app/Support/AnalisisPredio.php` (usa `PredioLookupService::buscar`, `FichaPredioData::EFICIENCIA/claveUso`, `ListingStrategyService::evaluarPotencial`) |
+| Componente (pasos, rate limit, lead, correo, WhatsApp) | `app/Livewire/Forms/PredioAnalyzer.php` + `resources/views/livewire/forms/predio-analyzer.blade.php` |
+| Tabla del análisis completo | `resources/views/public/partials/analisis-predio-tabla.blade.php` |
+| Landing / reporte firmado | `public/analiza-tu-predio.blade.php`, `public/analiza-tu-predio-reporte.blade.php`, `LandingController::analizaPredio/reportePredio` |
+| Correo | `resources/views/emails/analisis-predio.blade.php` (vía `EmailService::send`, mismo SMTP/Resend del CRM) |
+| GA4 | `predio_lookup` (encontrado/opciones) en `layouts/public` (`Livewire.on('predio-event')`); el lead dispara `generate_lead` con `form_type=analiza_predio` |
+| Enlaces de entrada | `blog/_cta-predio.blade.php` (todo el blog), hero de `/vende-a-desarrolladora`, banner de `/vende-tu-propiedad` |
+
+## INVARIANTES — no romper
+- **NUNCA pesos** (valor, $/m², lo que pagaría una constructora) ni en pantalla, ni en el correo, ni en
+  el reporte. Decisión de Alejandro: el valor lo da él en la llamada. El test revisa que no haya `$`.
+- **Adelanto antes de datos**: zonificación/terreno/nivel gratis; departamentos, m² y múltiplo solo tras
+  dejar datos (decisión de Alejandro 2026-11-28).
+- **El WhatsApp lo abre el cliente** (`wa.me` con folio). No reemplazar por "te escribimos": los leads
+  que solo dejan teléfono no contestan.
+- **Rate limit 15 búsquedas/hora por IP** (`PredioAnalyzer::BUSQUEDAS_POR_HORA`): la base de SEDUVI y
+  catastro no se deja raspar. Las unidades de catastro (deptos de un condominio) nunca se muestran.
+- El reporte web solo abre con **liga firmada** (`signed`) y solo para `LEAD_ANALIZA_PREDIO`, `noindex`.
+- Temperatura: `hot` solo dueño/heredero/familiar + "pronto" + potencial alto/medio; broker/curiosidad = `cold`.
+- Condominio (`es_condominio`) → `form_type = vendedor`, no `vendedor_predio`.
+- Dirección no encontrada también captura (`encontrado_en_seduvi = no — revisar a mano`).
+
+## Cómo probarlo
+`php artisan test --filter=AnalizaTuPredioTest` (datos ficticios "Calle Ficticia 100"; servicios de
+spam/correo/automatizaciones sustituidos). A mano: `php artisan serve` y `/analiza-tu-predio` con una
+dirección real de la base local (no enviar el formulario: manda correo real con el SMTP configurado).
+
+## Pendiente
+- Secuencia de correos de seguimiento (3–4 correos: análisis → qué buscan las constructoras → caso real
+  anónimo → invitación a llamada) para los que no escriben por WhatsApp.
+- Lista de prospección (SEDUVI + catastro: H4+, terreno grande, poca construcción, casa antigua) — punto 4
+  de la revisión del 2026-11-28, siguiente en la fila.
+- Medir en GA4: `predio_lookup` → `generate_lead` (form_type `analiza_predio`).

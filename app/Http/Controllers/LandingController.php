@@ -147,6 +147,25 @@ class LandingController extends Controller
      * dueño de casa/predio en BJ que podría vender a una constructora
      * de la cartera propia — el lado opuesto de desarrolladores()).
      */
+    /** "Analiza tu predio" (docs/funcionalidades/analiza-tu-predio.md): toda la lógica vive en Livewire\Forms\PredioAnalyzer. */
+    public function analizaPredio()
+    {
+        return view('public.analiza-tu-predio');
+    }
+
+    /** Reporte web del análisis (liga firmada que va en el correo). Solo leads de la herramienta. */
+    public function reportePredio(\App\Models\FormSubmission $submission)
+    {
+        abort_unless($submission->lead_tag === 'LEAD_ANALIZA_PREDIO', 404);
+        $folio = 'HDV-' . strtoupper(substr(md5($submission->id . 'analiza_predio'), 0, 4)) . '-' . $submission->id;
+
+        return view('public.analiza-tu-predio-reporte', [
+            'submission' => $submission,
+            'folio' => $folio,
+            'waUrl' => \App\Livewire\Forms\PredioAnalyzer::whatsappUrl($folio, ['colonia' => $submission->payload['predio_colonia'] ?? null]),
+        ]);
+    }
+
     public function vendeDesarrolladora(Request $request)
     {
         $page = \App\Models\Page::where('slug', 'vende-a-desarrolladora')->first();

@@ -63,7 +63,7 @@
 {{-- ¿VALE MÁS COMO TERRENO? — puente al funnel predio → desarrolladora --}}
 <section class="bg-brand-950">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-14">
-        <a href="{{ route('landing.vende-desarrolladora') }}"
+        <a href="{{ route('landing.analiza-predio') }}"
            class="group flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 px-6 py-5 hover:bg-emerald-500/15 hover:border-emerald-400/50 transition-all duration-300">
             <div class="flex items-center gap-3 flex-1">
                 <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-400/20 shrink-0">
@@ -75,7 +75,7 @@
                 </p>
             </div>
             <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 group-hover:text-emerald-200 whitespace-nowrap transition-colors duration-300">
-                Evaluar como terreno
+                Analiza tu predio gratis
                 <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
             </span>
         </a>

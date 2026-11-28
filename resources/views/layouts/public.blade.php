@@ -242,6 +242,11 @@
                     rangos_validados: p.validated || null
                 });
             });
+            // "Analiza tu predio": búsqueda hecha (encontrado o no) — el lead se mide con generate_lead
+            Livewire.on('predio-event', function (payload) {
+                var p = Array.isArray(payload) ? payload[0] : (payload || {});
+                window.hdvTrack(p.name || 'predio_lookup', Object.assign({ page_path: window.location.pathname }, p.params || {}));
+            });
         });
     })();
     </script>

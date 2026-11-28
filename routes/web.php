@@ -174,6 +174,8 @@ Route::post('/comprar', [LandingController::class, 'storeComprador'])->middlewar
 Route::get('/desarrolladores-e-inversionistas', [LandingController::class, 'desarrolladores'])->name('landing.desarrolladores');
 Route::post('/desarrolladores-e-inversionistas', [LandingController::class, 'storeDesarrollador'])->middleware('throttle:public-form')->name('landing.desarrolladores.store');
 Route::get('/vende-a-desarrolladora', [LandingController::class, 'vendeDesarrolladora'])->name('landing.vende-desarrolladora');
+Route::get('/analiza-tu-predio', [LandingController::class, 'analizaPredio'])->name('landing.analiza-predio');
+Route::get('/analiza-tu-predio/reporte/{submission}', [LandingController::class, 'reportePredio'])->middleware('signed')->name('landing.analiza-predio.reporte');
 Route::get('/rentar', [LandingController::class, 'rentar'])->name('landing.rentar');
 Route::get('/rentar/requisitos', [LandingController::class, 'requisitosRenta'])->name('landing.rentar.requisitos');
 Route::get('/rentar/polizas-juridicas', [LandingController::class, 'polizasJuridicas'])->name('landing.rentar.polizas');
