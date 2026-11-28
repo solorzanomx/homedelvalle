@@ -97,6 +97,25 @@ class SeduviEnPropiedadTest extends TestCase
         $this->assertLessThan(5, $r[0]['distancia']);
     }
 
+    /** Caso Vértiz 1248: consultar sin interior llenó los m² de todo el predio; elegir el Depto 1 debe corregirlos. */
+    public function test_elegir_departamento_corrige_los_m2_del_predio_pero_no_los_capturados(): void
+    {
+        $f = ['es_condominio' => true, 'terreno' => 304.42, 'terreno_seduvi' => 304.42, 'terreno_catastro' => 232, 'construccion_total' => 802, 'anio' => 1956];
+        $u = ['interior' => 'DEPTO 1', 'construccion' => 166, 'terreno' => 48, 'anio' => 1956];
+
+        $conPredio = new \App\Models\Property(['construction_area' => 802, 'lot_area' => 304.42, 'year_built' => 1956]);
+        $this->assertSame(['lot_area' => 48.0, 'construction_area' => 166], \App\Services\PredioSeduviService::datosFisicos($conPredio, $f, $u));
+
+        $aMano = new \App\Models\Property(['construction_area' => 150, 'lot_area' => 45, 'year_built' => 1956]);
+        $this->assertSame([], \App\Services\PredioSeduviService::datosFisicos($aMano, $f, $u));
+
+        // Sin unidad elegida no se toca lo que ya hay
+        $this->assertSame([], \App\Services\PredioSeduviService::datosFisicos($conPredio, $f, null));
+
+        $this->assertSame('DEPTO 1', \App\Services\PredioLookupService::buscarUnidad(
+            [['interior' => 'DEPTO 10'], ['interior' => 'DEPTO 1'], ['interior' => 'DEPTO 2']], '1')['interior']);
+    }
+
     public function test_html_que_no_es_ficha_devuelve_null(): void
     {
         $this->assertNull(PredioSeduviService::parsearFichaHtml('<html>Error 500</html>'));

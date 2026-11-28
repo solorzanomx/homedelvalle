@@ -13,6 +13,10 @@ En la ficha de la propiedad, tarjeta **SEDUVI y catastro**:
 
 El sistema guarda la ficha oficial en los documentos de la propiedad y llena terreno, construcción y año **solo si estaban vacíos**.
 
+## Departamentos y casas en condominio
+
+Si el predio tiene varias cuentas (condominio), SEDUVI y catastro traen **todo el predio**. En la tarjeta aparece la lista de unidades (Depto 1, Depto 2, Casa uno…) con sus m² de construcción e indiviso: da **"Es esta"** en la tuya. Los m² de la propiedad se corrigen a los de esa unidad (si los habías capturado a mano, no se tocan) y la Opinión de Valor usa esa unidad. Puedes cambiarla cuando quieras desde la misma tarjeta.
+
 ## Luego: la Opinión de Valor
 
 Da **Hacer Opinión de Valor** en la misma tarjeta: superficie, colonia y dirección se llenan con esos datos y el PDF incluye la página de uso de suelo y catastro.

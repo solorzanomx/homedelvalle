@@ -324,6 +324,10 @@ class PredioLookupService
             'consultado_at' => now()->toDateTimeString(),
             'ficha'         => $resumen,
             'unidad'        => $unidad,
+            // Lista corta de las unidades del condominio: para elegir "cuál es la mía" sin volver a consultar
+            'unidades'      => ($f['es_condominio'] ?? false) ? array_map(fn ($u) => [
+                'interior' => $u['interior'], 'construccion' => $u['construccion'], 'terreno' => $u['terreno'], 'anio' => $u['anio'],
+            ], $f['unidades']) : [],
             'otras_fichas'  => count($r['fichas']) - 1,
         ];
     }

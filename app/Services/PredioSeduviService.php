@@ -69,14 +69,14 @@ class PredioSeduviService
     }
 
     /** Consulta por cuenta catastral: base importada primero; si no está, la ficha en línea. */
-    public function porCuenta(string $cuentaCruda): ?array
+    public function porCuenta(string $cuentaCruda, ?string $interior = null): ?array
     {
         $cuenta = self::normalizarCuenta($cuentaCruda);
         if (!$cuenta) return null;
 
         $z = ZonificacionPredio::where('cuenta_catastral', $cuenta)->first();
         if ($z) {
-            $sd = app(PredioLookupService::class)->paraValuacion($z->calle, (string) $z->no_externo, $z->colonia);
+            $sd = app(PredioLookupService::class)->paraValuacion($z->calle, (string) $z->no_externo, $z->colonia, $interior ?: null);
             if ($sd && $sd['encontrado']) {
                 $sd['consulta']['cuenta'] = $cuenta;
                 return $sd;
@@ -169,6 +169,63 @@ class PredioSeduviService
     /**
      * Consulta y guarda todo en la propiedad. Devuelve ['ok' => bool, 'msg' => string, 'error' => ?string].
      */
+    /**
+     * Datos físicos que SEDUVI/catastro pone en la propiedad. Nunca pisa lo que capturó el broker, PERO sí
+     * corrige lo que antes puso SEDUVI con los totales del predio: en condominio, consultar sin interior
+     * llenaba construcción/terreno con TODO el predio (caso Vértiz 1248: 802 m² en vez de 166 del Depto 1),
+     * y elegir el depto después no lo corregía porque el campo ya "tenía dato".
+     */
+    public static function datosFisicos(Property $property, array $f, ?array $u): array
+    {
+        $esDepto = $u && ($f['es_condominio'] ?? false);
+        $delPredio = fn ($actual, array $totales) => !$actual
+            || ($esDepto && collect($totales)->filter()->contains(fn ($t) => abs((float) $actual - (float) $t) < 0.6));
+        // En condominio, el terreno de ESTA unidad es su indiviso, no el lote completo
+        $terrenoProp = $esDepto ? ($u['terreno'] ?? null) : $f['terreno'];
+        $construccion = $esDepto ? ($u['construccion'] ?? null) : ($f['construccion_total'] ?? null);
+        $esCasaCondo = $esDepto && preg_match('/\bCASA\b/i', (string) ($u['interior'] ?? $u['direccion'] ?? ''));
+
+        return array_filter([
+            'lot_area'          => $terrenoProp && $delPredio($property->lot_area, [$f['terreno'] ?? null, $f['terreno_seduvi'] ?? null, $f['terreno_catastro'] ?? null])
+                                    && (float) $property->lot_area != round($terrenoProp, 2) ? round($terrenoProp, 2) : null,
+            // "CASA UNO" dentro de un condominio → Casa en condominio (solo si estaba como Casa o sin tipo)
+            'property_type'     => $esCasaCondo && in_array($property->property_type, [null, '', 'House'], true) ? 'CondoHouse' : null,
+            'construction_area' => $construccion && $delPredio($property->construction_area, [$f['construccion_total'] ?? null])
+                                    && (float) $property->construction_area != (float) $construccion ? $construccion : null,
+            'year_built'        => !$property->year_built ? (($u['anio'] ?? null) ?: ($f['anio'] ?? null) ?: null) : null,
+        ], fn ($v) => $v !== null);
+    }
+
+    /**
+     * Elige la unidad del condominio con la ficha ya guardada (sin volver a consultar SEDUVI ni bajar el PDF).
+     * Devuelve ['ok', 'msg', 'error'].
+     */
+    public function elegirUnidad(Property $property, string $interior): array
+    {
+        $profile = $property->developmentProfile;
+        $sd = $profile?->seduvi_data;
+        if (!($sd['encontrado'] ?? false) || empty($sd['unidades'])) {
+            return ['ok' => false, 'msg' => '', 'error' => 'Primero consulta SEDUVI de nuevo para traer la lista de unidades del predio.'];
+        }
+        $u = PredioLookupService::buscarUnidad($sd['unidades'], $interior);
+        if (!$u) {
+            return ['ok' => false, 'msg' => '', 'error' => "No encontramos \"{$interior}\" entre las unidades del predio."];
+        }
+        $sd['unidad'] = $u;
+        $sd['consulta']['interior'] = $u['interior'];
+        $profile->update(['seduvi_data' => $sd]);
+
+        $prop = self::datosFisicos($property, $sd['ficha'], $u);
+        if ($prop) {
+            $property->update($prop);
+        }
+        $cambio = $prop
+            ? ' Se actualizó en la propiedad: ' . implode(', ', array_map(fn ($k) => ['lot_area' => 'terreno (indiviso)', 'construction_area' => 'm² de construcción', 'year_built' => 'año', 'property_type' => 'tipo'][$k], array_keys($prop))) . '.'
+            : ' Los m² de la propiedad ya estaban capturados a mano y no se tocaron.';
+        return ['ok' => true, 'error' => null, 'msg' => "Unidad {$u['interior']}: " . number_format((float) $u['construccion'], 0) . ' m² de construcción, '
+            . number_format((float) $u['terreno'], 0) . ' m² de indiviso.' . $cambio];
+    }
+
     public function aplicar(Property $property, ?string $calle, ?string $numero, ?string $cuenta = null, ?string $interior = null): array
     {
         $profile = PropertyDevelopmentProfile::firstOrCreate(['property_id' => $property->id]);
@@ -180,7 +237,7 @@ class PredioSeduviService
 
         try {
             $sd = $cuentaN
-                ? $this->porCuenta($cuentaN)
+                ? $this->porCuenta($cuentaN, $interior)
                 : app(PredioLookupService::class)->paraValuacion($calle, $numero, $property->colony, $interior ?: (PredioLookupService::parsearDireccion($property->address)[2] ?? null) ?: null, $property->address);
         } catch (\Throwable $e) {
             report($e);
@@ -210,19 +267,8 @@ class PredioSeduviService
         }
         $profile->update($cambios);
 
-        // Datos físicos en la propiedad, solo si estaban vacíos (nunca pisar lo que capturó el broker)
         $u = $sd['unidad'] ?? null;
-        $esDepto = $u && ($f['es_condominio'] ?? false);
-        // En condominio, el terreno de ESTA unidad es su indiviso, no el lote completo
-        $terrenoProp = $esDepto ? ($u['terreno'] ?? null) : $f['terreno'];
-        $esCasaCondo = $esDepto && preg_match('/\bCASA\b/i', (string) ($u['interior'] ?? $u['direccion'] ?? ''));
-        $prop = array_filter([
-            'lot_area'          => !$property->lot_area && $terrenoProp ? round($terrenoProp, 2) : null,
-            // "CASA UNO" dentro de un condominio → Casa en condominio (solo si estaba como Casa o sin tipo)
-            'property_type'     => $esCasaCondo && in_array($property->property_type, [null, '', 'House'], true) ? 'CondoHouse' : null,
-            'construction_area' => !$property->construction_area ? (($esDepto ? $u['construccion'] : $f['construccion_total']) ?: null) : null,
-            'year_built'        => !$property->year_built ? (($u['anio'] ?? null) ?: ($f['anio'] ?: null)) : null,
-        ], fn ($v) => $v !== null);
+        $prop = self::datosFisicos($property, $f, $u);
         if ($prop) {
             $property->update($prop);
         }
@@ -234,7 +280,9 @@ class PredioSeduviService
             $msg .= ' Es una casa en régimen de condominio: el tipo quedó como "Casa en condominio" (captura su cuota de mantenimiento).';
         }
         if (($f['es_condominio'] ?? false) && !$u) {
-            $msg .= " El predio tiene {$f['cuentas']} cuentas (condominio): escribe el interior (ej. \"Casa uno\") para usar los m² de esta unidad.";
+            $msg .= " El predio tiene {$f['cuentas']} cuentas (condominio): elige abajo cuál es este inmueble para usar sus m² y no los de todo el predio.";
+        } elseif ($u && ($f['es_condominio'] ?? false)) {
+            $msg .= " Unidad: {$u['interior']} — " . number_format((float) $u['construccion'], 0) . ' m² de construcción, ' . number_format((float) $u['terreno'], 0) . ' m² de indiviso.';
         }
 
         $liga = $f['liga_seduvi'] ?? null;

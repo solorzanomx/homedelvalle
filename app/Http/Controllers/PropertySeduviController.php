@@ -20,6 +20,12 @@ class PropertySeduviController extends Controller
         if ($request->input('modo') === 'ubicacion') {
             return $this->porUbicacion($request, $property);
         }
+        if ($request->input('modo') === 'unidad') {
+            $i = $request->validate(['seduvi_interior' => 'required|string|max:40'])['seduvi_interior'];
+            $r = app(PredioSeduviService::class)->elegirUnidad($property, $i);
+            $back = redirect()->to(route('properties.show', $property) . '#seduvi');
+            return $r['ok'] ? $back->with('success', $r['msg']) : $back->with('error', $r['error']);
+        }
 
         $v = $request->validate([
             'seduvi_calle'  => 'nullable|string|max:150',

@@ -957,6 +957,32 @@
                         @if($fS['valor_unitario_suelo'] ?? null)<div class="detail-item"><div class="detail-label">Valor catastral suelo</div><div class="detail-value">${{ number_format((float) $fS['valor_unitario_suelo'], 0) }}/m²</div></div>@endif
                         @if($fS['cuentas'] > 1)<div class="detail-item"><div class="detail-label">Cuentas en el predio</div><div class="detail-value">{{ $fS['cuentas'] }} (condominio)</div></div>@endif
                     </div>
+                    @if(($fS['es_condominio'] ?? false) && !empty($sdS['unidades']))
+                    @php $unidadesS = $sdS['unidades']; @endphp
+                    <details style="margin-top:.6rem; {{ $uS ? '' : 'border:1px solid #fcd34d; background:#fffbeb; border-radius:8px; padding:.5rem .6rem;' }}" {{ $uS ? '' : 'open' }}>
+                        <summary style="cursor:pointer; font-weight:600; font-size:.78rem;">
+                            @if($uS) Unidad: {{ $uS['interior'] }} · cambiar @else ⚠ Es un condominio: ¿cuál es este inmueble? @endif
+                        </summary>
+                        @unless($uS)<div style="font-size:.72rem; color:#92400e; margin:.3rem 0;">Mientras no elijas, los m² son de todo el predio, no de esta unidad.</div>@endunless
+                        <div style="max-height:260px; overflow-y:auto; margin-top:.3rem;">
+                        @foreach($unidadesS as $un)
+                            <form method="POST" action="{{ route('properties.seduvi', $property) }}" style="display:flex; align-items:center; gap:.4rem; padding:.25rem 0; border-top:1px solid var(--border);">
+                                @csrf
+                                <input type="hidden" name="modo" value="unidad">
+                                <input type="hidden" name="seduvi_interior" value="{{ $un['interior'] }}">
+                                <div style="flex:1; font-size:.75rem;"><strong>{{ $un['interior'] }}</strong> · {{ number_format((float) $un['construccion'], 0) }} m² constr. · {{ number_format((float) $un['terreno'], 0) }} m² indiviso</div>
+                                @if(($uS['interior'] ?? null) === $un['interior'])
+                                    <span style="font-size:.7rem; color:#065f46; font-weight:600;">✓ Esta</span>
+                                @else
+                                    <button type="submit" class="btn btn-outline" style="font-size:.7rem; padding:.15rem .5rem;">Es esta</button>
+                                @endif
+                            </form>
+                        @endforeach
+                        </div>
+                    </details>
+                    @elseif(($fS['es_condominio'] ?? false) && !$uS)
+                    <div style="margin-top:.5rem; font-size:.75rem; color:#92400e;">⚠ Es un condominio: vuelve a consultar escribiendo el interior (ej. Depto 1) para usar los m² de esta unidad y no los de todo el predio.</div>
+                    @endif
                     <div style="color:var(--text-muted); font-size:.72rem; margin-top:.4rem;">
                         Consultado {{ \Carbon\Carbon::parse($sdS['consultado_at'])->format('d/m/Y') }}{{ !empty($sdS['consulta']['cuenta']) ? ' · cuenta '.$sdS['consulta']['cuenta'] : '' }}{{ ($sdS['fuente'] ?? null) === 'seduvi_en_linea' ? ' · ficha en línea (sin datos de catastro)' : '' }}
                     </div>

@@ -38,6 +38,7 @@ número vecino): por dirección no hay forma de encontrarlo. La cuenta catastral
 | BIS | `PredioLookupService::separarNumero` |
 
 ## INVARIANTES — no romper
+- **Condominio: elegir la unidad** (2026-11-27, caso Vértiz 1248: consultar sin interior llenó 802 m² del predio en vez de 166 del Depto 1). `paraValuacion` guarda `unidades` (lista corta) en `seduvi_data`; la tarjeta las lista con "Es esta" (`modo=unidad` → `PredioSeduviService::elegirUnidad`, sin volver a consultar ni bajar PDF). `datosFisicos()` nunca pisa lo capturado a mano, **pero sí corrige** m² que son iguales a los totales del predio (los puso SEDUVI) cuando ya hay unidad. `porCuenta` también respeta el interior.
 - Nunca pisar superficies/año que capturó el broker: solo se llenan vacíos.
 - Solo se descarga la ficha de SEDUVI construida por `ligaPorCuenta` (dominio SEDUVI) — `SeduviFichaPdfService::ligaValida`.
 - `parsearFichaHtml` quita `<script>` y comentarios ANTES de `strip_tags`: el JS de la página trae
