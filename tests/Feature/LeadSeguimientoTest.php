@@ -1,0 +1,138 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\FormSubmission;
+use App\Models\User;
+use App\Support\LeadResumen;
+use App\Support\LeadSeguimiento;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Seguimiento de leads (2026-11-28). docs/funcionalidades/leads-seguimiento.md
+ * Protege:
+ *  - cada intento queda como Interaction (form_submission_id) con outcome → pasa al cliente al convertir;
+ *  - plazos 1 → 3 → 7 días; al 4.º intento sin respuesta no se programa y se sugiere cerrar/correo;
+ *  - "Contestó" reinicia el contador; "No le interesa"/"Número equivocado" cierran con motivo;
+ *  - la ficha muestra lo que pidió en español y esconde lo técnico (ip, ai_*, ids).
+ */
+class LeadSeguimientoTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Schema::create('form_submissions', function (Blueprint $t) {
+            $t->id(); $t->string('form_type'); $t->string('source_page')->nullable(); $t->string('full_name');
+            $t->string('email')->nullable(); $t->string('phone')->nullable(); $t->json('payload')->nullable(); $t->string('lead_tag')->nullable();
+            $t->string('client_type')->nullable(); $t->string('lead_temperature')->nullable(); $t->string('status')->default('new');
+            $t->decimal('budget_min', 14, 2)->nullable(); $t->decimal('budget_max', 14, 2)->nullable();
+            $t->unsignedBigInteger('landing_post_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
+            $t->string('utm_source')->nullable(); $t->string('utm_medium')->nullable(); $t->string('utm_campaign')->nullable();
+            $t->string('referrer')->nullable(); $t->string('ip')->nullable();
+            $t->dateTime('contacted_at')->nullable(); $t->dateTime('seen_at')->nullable(); $t->timestamps();
+        });
+        Schema::create('interactions', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('form_submission_id')->nullable();
+            $t->unsignedBigInteger('user_id')->nullable(); $t->unsignedBigInteger('property_id')->nullable();
+            $t->string('type'); $t->text('description')->nullable(); $t->dateTime('scheduled_at')->nullable(); $t->timestamps();
+        });
+        Schema::create('users', function (Blueprint $t) { $t->id(); $t->string('name')->nullable(); $t->timestamps(); });
+        (require database_path('migrations/2026_11_28_230000_add_seguimiento_to_form_submissions.php'))->up();
+        Carbon::setTestNow('2026-11-28 12:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function lead(array $attrs = []): FormSubmission
+    {
+        return FormSubmission::withoutEvents(fn () => FormSubmission::create($attrs + [
+            'form_type' => 'vendedor', 'full_name' => 'Lead Ficticio', 'phone' => '5500000000', 'source_page' => '/vende',
+            'payload' => ['colonia' => 'Colonia Ficticia', 'tipo_inmueble' => 'casa'],
+        ]));
+    }
+
+    public function test_plazos_y_cierre_por_intentos_sin_respuesta(): void
+    {
+        $u = new User(); $u->id = 7;
+        $l = $this->lead();
+
+        LeadSeguimiento::registrar($l, 'whatsapp_enviado', null, $u);
+        $l->refresh();
+        $this->assertSame('contacted', $l->status);
+        $this->assertNotNull($l->contacted_at);
+        $this->assertSame(1, $l->unanswered_attempts);
+        $this->assertSame('2026-11-29', $l->next_follow_up_at->toDateString());   // +1
+
+        LeadSeguimiento::registrar($l, 'llamada_sin_respuesta', 'Buzón', $u);
+        $this->assertSame('2026-12-01', $l->fresh()->next_follow_up_at->toDateString());   // +3
+        LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
+        $this->assertSame('2026-12-05', $l->fresh()->next_follow_up_at->toDateString());   // +7
+        $this->assertNull(LeadSeguimiento::sugerencia($l->fresh())[1]);                      // avisa, aún no actúa
+
+        LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
+        $l->refresh();
+        $this->assertSame(4, $l->unanswered_attempts);
+        $this->assertNull($l->next_follow_up_at);
+        $this->assertSame('cerrar', LeadSeguimiento::sugerencia($l)[1]);   // sin correo → cerrar
+
+        $l->update(['email' => 'persona@correo-real.mx']);
+        $this->assertSame('correo', LeadSeguimiento::sugerencia($l->fresh())[1]);
+
+        // Los intentos quedan como interacciones del lead (pasan al cliente al convertir)
+        $this->assertSame(4, \App\Models\Interaction::where('form_submission_id', $l->id)->whereNotNull('outcome')->count());
+        // La nota del intento sale en el historial sin repetir la etiqueta
+        $tl = LeadResumen::timeline($l, \App\Models\Interaction::where('form_submission_id', $l->id)->get(), collect());
+        $this->assertTrue($tl->contains(fn ($x) => $x['titulo'] === 'Llamé, no contestó' && $x['detalle'] === 'Buzón'));
+        $this->assertSame(1, $tl->where('tipo', 'Llegó')->count());
+    }
+
+    public function test_contesto_reinicia_y_no_interesa_cierra(): void
+    {
+        $u = new User(); $u->id = 7;
+        $l = $this->lead();
+        LeadSeguimiento::registrar($l, 'llamada_sin_respuesta', null, $u);
+        LeadSeguimiento::registrar($l->fresh(), 'contesto', null, $u);
+        $l->refresh();
+        $this->assertSame(0, $l->unanswered_attempts);
+        $this->assertNotNull($l->responded_at);
+        $this->assertSame('2026-11-30', $l->next_follow_up_at->toDateString());
+
+        LeadSeguimiento::registrar($l, 'no_interesa', null, $u);
+        $l->refresh();
+        $this->assertSame('lost', $l->status);
+        $this->assertSame('no_interesa', $l->lost_reason);
+        $this->assertNull($l->next_follow_up_at);
+        $this->assertNull(LeadSeguimiento::sugerencia($l));
+
+        $otro = $this->lead();
+        LeadSeguimiento::cerrar($otro, 'no_responde', $u);
+        $this->assertSame(['lost', 'no_responde'], [$otro->fresh()->status, $otro->fresh()->lost_reason]);
+    }
+
+    public function test_ficha_legible_sin_datos_tecnicos(): void
+    {
+        $l = $this->lead(['payload' => [
+            'colonia' => 'Colonia Ficticia', 'tipo_inmueble' => 'casa', 'timing' => '1_3_meses',
+            'ai_resumen' => 'x', 'ip' => '1.2.3.4', 'propiedad_local_id' => 9, 'mensaje' => 'Hola',
+        ]]);
+
+        $this->assertSame('Vender casa en Colonia Ficticia', LeadResumen::queQuiere($l));
+        $pedido = collect(LeadResumen::pedido($l))->pluck(1, 0);
+        $this->assertSame('1–3 meses', $pedido['Cuándo']);
+        $this->assertSame('Hola', $pedido['Mensaje']);
+        $this->assertFalse($pedido->has('Ai resumen'));
+        $this->assertFalse($pedido->has('Ip'));
+        $this->assertFalse($pedido->has('Propiedad local id'));
+        $this->assertArrayHasKey('propiedad_local_id', LeadResumen::tecnico($l));
+
+        $this->assertSame('5512345678', LeadResumen::tel10('+52 1 55 1234 5678'));
+        $this->assertNull(LeadResumen::correoReal('alguien@example.com'));
+    }
+}

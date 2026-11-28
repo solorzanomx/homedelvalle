@@ -13,6 +13,8 @@ class Interaction extends Model
         'reschedule_requested_at', 'reschedule_message', 'send_confirmation_email',
         'visitor_reaction', 'visitor_comment', 'feedback_submitted_at',
         'price_perception', 'advisor_rating',
+        // Resultado de un intento de contacto a un lead (LeadSeguimiento::RESULTADOS)
+        'outcome',
     ];
 
     protected function casts(): array

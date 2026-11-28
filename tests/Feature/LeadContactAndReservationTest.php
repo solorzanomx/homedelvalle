@@ -84,13 +84,20 @@ class LeadContactAndReservationTest extends TestCase
             $t->timestamp('contacted_at')->nullable();
             $t->timestamps();
         });
+        // Abrir WhatsApp ahora registra el intento (LeadSeguimiento, 2026-11-28)
+        Schema::create('interactions', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('form_submission_id')->nullable();
+            $t->unsignedBigInteger('user_id')->nullable(); $t->unsignedBigInteger('property_id')->nullable();
+            $t->string('type'); $t->text('description')->nullable(); $t->timestamps();
+        });
+        (require database_path('migrations/2026_11_28_230000_add_seguimiento_to_form_submissions.php'))->up();
     }
 
     public function test_whatsapp_redirect_marks_the_lead_as_contacted_once(): void
     {
         $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
-            'form_type' => 'inmuebles24', 'full_name' => 'Yarlin Nava', 'source_page' => 'inmuebles24:test',
-            'phone' => '5567037095', 'payload' => [], 'status' => 'new',
+            'form_type' => 'inmuebles24', 'full_name' => 'Lead Ficticio', 'source_page' => 'inmuebles24:test',
+            'phone' => '5500000001', 'payload' => [], 'status' => 'new',
         ]));
 
         $this->assertNull($lead->contacted_at);
@@ -99,7 +106,7 @@ class LeadContactAndReservationTest extends TestCase
         $controller = app(FormSubmissionController::class);
         $response = $controller->whatsappRedirect($lead);
 
-        $this->assertStringStartsWith('https://wa.me/5567037095', $response->getTargetUrl());
+        $this->assertStringStartsWith('https://wa.me/5500000001', $response->getTargetUrl());
 
         $lead->refresh();
         $this->assertNotNull($lead->contacted_at, 'Debe marcar contacted_at al abrir WhatsApp.');
@@ -110,6 +117,11 @@ class LeadContactAndReservationTest extends TestCase
         $controller->whatsappRedirect($lead->fresh());
         $lead->refresh();
         $this->assertTrue($lead->contacted_at->eq($primerContacto), 'No debe pisar un contacted_at ya existente.');
+
+        // Cuenta como UN intento (el segundo clic en <15 min no se duplica) y programa el seguimiento.
+        $this->assertSame(1, \App\Models\Interaction::where('form_submission_id', $lead->id)->where('outcome', 'whatsapp_enviado')->count());
+        $this->assertSame(1, $lead->unanswered_attempts);
+        $this->assertNotNull($lead->next_follow_up_at);
     }
 
     public function test_rental_process_creation_reserves_the_property_when_checkbox_is_on(): void

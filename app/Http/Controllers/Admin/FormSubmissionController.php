@@ -144,6 +144,9 @@ class FormSubmissionController extends Controller
         }
         $messages = $formSubmission->messages()->with('user')->latest()->get();
         $visits = $formSubmission->visits()->with(['property', 'user'])->get();
+        // Todas sus interacciones (intentos, notas, visitas) para la línea de tiempo y el último contacto.
+        $interacciones = \App\Models\Interaction::where('form_submission_id', $formSubmission->id)
+            ->with(['property', 'user'])->latest()->get();
 
         // Inventario para el selector de "agendar visita" — si el lead ya
         // tiene una propiedad de interés detectada, va primero.
@@ -154,23 +157,78 @@ class FormSubmissionController extends Controller
             ->get();
         $users = \App\Models\User::asignables()->select('id', 'name')->get();
 
+        // "Qué quiere y qué sigue" (docs/funcionalidades/leads-seguimiento.md)
+        $resumen = [
+            'que_quiere' => \App\Support\LeadResumen::queQuiere($formSubmission),
+            'origen' => \App\Support\LeadResumen::origen($formSubmission),
+            'ultimo_contacto' => \App\Support\LeadResumen::ultimoContacto($formSubmission, $interacciones, $messages),
+            'proximo' => \App\Support\LeadResumen::proximo($formSubmission, $visits),
+            'duplicados' => \App\Support\LeadResumen::duplicados($formSubmission),
+            'pedido' => \App\Support\LeadResumen::pedido($formSubmission),
+            'tecnico' => \App\Support\LeadResumen::tecnico($formSubmission),
+            'timeline' => \App\Support\LeadResumen::timeline($formSubmission, $interacciones, $messages),
+            'sugerencia' => \App\Support\LeadSeguimiento::sugerencia($formSubmission),
+        ];
+
         return view('admin.form-submissions.show', [
             'submission' => $formSubmission,
             'messages'   => $messages,
             'visits'     => $visits,
             'properties' => $properties,
             'users'      => $users,
+            'resumen'    => $resumen,
         ]);
     }
 
     public function updateStatus(Request $request, FormSubmission $formSubmission)
     {
-        $request->validate(['status' => 'required|in:new,contacted,qualified,won,lost']);
+        $request->validate([
+            'status' => 'required|in:new,contacted,qualified,won,lost',
+            'lost_reason' => 'nullable|in:' . implode(',', array_keys(\App\Support\LeadSeguimiento::MOTIVOS_PERDIDO)),
+        ]);
+        if ($request->status === 'lost') {
+            \App\Support\LeadSeguimiento::cerrar($formSubmission, $request->input('lost_reason', 'otro'), $request->user());
+
+            return back()->with('success', 'Lead cerrado como perdido');
+        }
         $formSubmission->update([
             'status'       => $request->status,
             'contacted_at' => $request->status === 'contacted' && !$formSubmission->contacted_at ? now() : $formSubmission->contacted_at,
+            // Reabrir un lead perdido le quita el motivo
+            'lost_reason'  => null,
+            'next_follow_up_at' => in_array($request->status, ['won'], true) ? null : $formSubmission->next_follow_up_at,
         ]);
         return back()->with('success', 'Estado actualizado');
+    }
+
+    /** Botones de intento: "Le escribí por WhatsApp", "Llamé, no contestó", "Contestó"… (LeadSeguimiento) */
+    public function registrarIntento(Request $request, FormSubmission $formSubmission)
+    {
+        $data = $request->validate([
+            'resultado' => 'required|in:' . implode(',', array_keys(\App\Support\LeadSeguimiento::RESULTADOS)),
+            'nota' => 'nullable|string|max:500',
+        ]);
+        \App\Support\LeadSeguimiento::registrar($formSubmission, $data['resultado'], $data['nota'] ?? null, $request->user());
+        $f = $formSubmission->fresh();
+        $msg = \App\Support\LeadSeguimiento::RESULTADOS[$data['resultado']][0] . ' — registrado.';
+        if ($f->next_follow_up_at) {
+            $msg .= ' Próximo seguimiento: ' . $f->next_follow_up_at->translatedFormat('l d M') . '.';
+        } elseif ($f->status === 'lost') {
+            $msg .= ' Lead cerrado.';
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /** Cambiar a mano la fecha del próximo seguimiento (o quitarla). */
+    public function seguimiento(Request $request, FormSubmission $formSubmission)
+    {
+        $data = $request->validate(['next_follow_up_at' => 'nullable|date|after_or_equal:today']);
+        $formSubmission->update([
+            'next_follow_up_at' => ! empty($data['next_follow_up_at']) ? \Illuminate\Support\Carbon::parse($data['next_follow_up_at'])->setTime(10, 0) : null,
+        ]);
+
+        return back()->with('success', ! empty($data['next_follow_up_at']) ? 'Seguimiento reprogramado' : 'Seguimiento quitado');
     }
 
     public function updateNotes(Request $request, FormSubmission $formSubmission)
@@ -541,11 +599,15 @@ class FormSubmissionController extends Controller
             return back()->with('error', 'Este lead no tiene WhatsApp registrado.');
         }
 
-        if (!$formSubmission->contacted_at) {
-            $formSubmission->update([
-                'contacted_at' => now(),
-                'status' => $formSubmission->status === 'new' ? 'contacted' : $formSubmission->status,
-            ]);
+        // Abrir WhatsApp desde el CRM = un intento de contacto (LeadSeguimiento): queda en la línea de
+        // tiempo y programa el próximo seguimiento. Si ya se registró uno hace <15 min (doble clic, o
+        // reabrió para corregir el texto), no se cuenta otra vez.
+        $reciente = \App\Models\Interaction::where('form_submission_id', $formSubmission->id)
+            ->where('outcome', 'whatsapp_enviado')->where('created_at', '>=', now()->subMinutes(15))->exists();
+        if (! $reciente && ! in_array($formSubmission->status, ['lost', 'won'], true)) {
+            \App\Support\LeadSeguimiento::registrar($formSubmission, 'whatsapp_enviado', null, request()->user());
+        } elseif (! $formSubmission->contacted_at) {
+            $formSubmission->update(['contacted_at' => now()]);
         }
 
         $phone = preg_replace('/[^0-9]/', '', $formSubmission->phone);

@@ -4,6 +4,26 @@
 {{-- CSS crudo: @yield('styles') vive DENTRO de un <style> del layout — no anidar etiquetas <style> aquí --}}
 @section('styles')
 .lead-grid { display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem; align-items: start; }
+.lead-strip { display: grid; grid-template-columns: 1.4fr 1.2fr repeat(3, 1fr); background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 1.25rem; }
+.lead-strip > div { padding: .75rem 1.1rem; border-right: 1px solid var(--border); min-width: 0; }
+.lead-strip > div:last-child { border-right: none; }
+.ls-lbl { font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: .2rem; }
+.ls-val { font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.ls-sub { color: var(--text-muted); font-weight: 400; font-size: .78rem; }
+.uc-ok { color: #15803d; } .uc-atento { color: #b45309; } .uc-frio { color: #dc2626; }
+@media (max-width: 1100px) { .lead-strip { grid-template-columns: 1fr 1fr; } .lead-strip > div { border-bottom: 1px solid var(--border); } }
+.kv { display: flex; gap: 1rem; padding: .6rem 1.2rem; border-bottom: 1px solid var(--border); font-size: .86rem; align-items: flex-start; }
+.kv:last-child { border-bottom: none; }
+.kv > span:first-child { width: 150px; flex-shrink: 0; font-size: .76rem; font-weight: 600; color: var(--text-muted); }
+.kv > span:last-child { word-break: break-word; white-space: pre-line; }
+.tl-item { display: flex; gap: .75rem; padding: .7rem 1.2rem; border-bottom: 1px solid var(--border); }
+.tl-item:last-child { border-bottom: none; }
+.tl-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: .35rem; flex-shrink: 0; }
+.tl-filtros { display: flex; gap: .35rem; flex-wrap: wrap; }
+.tl-filtro { padding: .2rem .65rem; border-radius: 14px; font-size: .72rem; border: 1px solid var(--border); background: var(--card); color: var(--text-muted); cursor: pointer; }
+.tl-filtro.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.int-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.int-btns button { font-size: .76rem; padding: .45rem .4rem; justify-content: center; }
 @media (max-width: 768px) {
     /* En el teléfono: una columna y las ACCIONES primero (WhatsApp, estado,
        convertir) — el broker responde desde la calle; los datos van después. */
@@ -17,8 +37,16 @@
 <div class="page-header">
     <div>
         <h1 style="font-size:1.4rem;font-weight:700;margin:0">{{ $submission->full_name }}</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">
-            {{ ucfirst($submission->form_type) }} · {{ $submission->created_at->format('d/m/Y H:i') }}
+        @php
+            $tempHdr = match($submission->lead_temperature) {
+                'hot' => ['🔥 Caliente', '#b91c1c', '#fef2f2'], 'warm' => ['☀ Tibio', '#b45309', '#fffbeb'], 'cold' => ['❄ Frío', '#1d4ed8', '#eff6ff'], default => null,
+            };
+            $estadoHdr = ['new' => 'Nuevo', 'contacted' => 'Contactado', 'qualified' => 'Calificado', 'won' => 'Ganado', 'lost' => 'Perdido'][$submission->status] ?? $submission->status;
+        @endphp
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            {{ $submission->getFormTypeLabel() }} · {{ $submission->created_at->translatedFormat('d M Y · H:i') }}
+            <span class="badge">{{ $estadoHdr }}@if($submission->status === 'lost' && $submission->lost_reason) · {{ \App\Support\LeadSeguimiento::MOTIVOS_PERDIDO[$submission->lost_reason] ?? \App\Support\LeadSeguimiento::etiquetaResultado($submission->lost_reason) ?? $submission->lost_reason }}@endif</span>
+            @if($tempHdr)<span class="badge" style="background:{{ $tempHdr[2] }};color:{{ $tempHdr[1] }}">{{ $tempHdr[0] }}</span>@endif
         </p>
     </div>
     <a href="{{ route('admin.form-submissions.index') }}" class="btn btn-outline">← Volver</a>
@@ -26,6 +54,38 @@
 
 @if(session('success'))
 <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:1rem;color:#065f46;font-size:0.85rem">{{ session('success') }}</div>
+@endif
+
+@php
+    $uc = $resumen['ultimo_contacto']; $px = $resumen['proximo']; $dup = $resumen['duplicados']; [$origenTxt, $origenUrl] = $resumen['origen'];
+@endphp
+{{-- "Qué quiere y qué sigue" (App\Support\LeadResumen) --}}
+<div class="lead-strip">
+    <div><div class="ls-lbl">Qué quiere</div><div class="ls-val" title="{{ $resumen['que_quiere'] }}">{{ $resumen['que_quiere'] }}</div></div>
+    <div><div class="ls-lbl">De dónde llegó</div><div class="ls-val" title="{{ $origenTxt }}">@if($origenUrl)<a href="{{ $origenUrl }}" target="_blank" rel="noopener" style="color:inherit">{{ $origenTxt }} ↗</a>@else{{ $origenTxt }}@endif</div></div>
+    <div><div class="ls-lbl">Llegó</div><div class="ls-val">{{ $submission->created_at->diffForHumans() }}</div></div>
+    <div><div class="ls-lbl">Último contacto</div><div class="ls-val">
+        @if($uc)<span class="uc-{{ $uc['nivel'] }}">{{ $uc['texto'] }}</span> <span class="ls-sub">· {{ $uc['canal'] }}</span>@else<span class="uc-frio">Nadie le ha escrito</span>@endif
+        @if((int) $submission->unanswered_attempts > 0)<div class="ls-sub">{{ $submission->unanswered_attempts }} {{ $submission->unanswered_attempts == 1 ? 'intento' : 'intentos' }} sin respuesta</div>@endif
+    </div></div>
+    <div><div class="ls-lbl">Próximo</div><div class="ls-val">
+        @if($px)<span @if($px['alerta']) style="color:#dc2626" @endif>{{ $px['texto'] }}</span> <span class="ls-sub">· {{ $px['fecha']->isToday() ? 'hoy' : ($px['fecha']->isPast() ? 'vencido ' . $px['fecha']->translatedFormat('d M') : $px['fecha']->translatedFormat('D d M')) }}</span>
+        @elseif(in_array($submission->status, ['lost', 'won'], true))<span class="ls-sub">Cerrado</span>
+        @else<span class="ls-sub">Nada programado</span>@endif
+    </div></div>
+</div>
+
+@if($dup['cliente'] || $dup['leads']->isNotEmpty())
+<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#1e3a8a">
+    @if($dup['cliente'])
+        👤 {{ $submission->client_id ? 'Ya es cliente' : 'Parece que ya es cliente' }}: <a href="{{ route('clients.show', $dup['cliente']) }}" style="font-weight:600">{{ $dup['cliente']->name }}</a>@if(! $submission->client_id) (mismo correo o teléfono). Al convertir se liga a ese cliente.@endif
+    @endif
+    @if($dup['leads']->isNotEmpty())
+        <div @if($dup['cliente']) style="margin-top:.3rem" @endif>🔁 Esta persona dejó {{ $dup['leads']->count() }} {{ $dup['leads']->count() === 1 ? 'lead más' : 'leads más' }}:
+            @foreach($dup['leads']->take(4) as $d)<a href="{{ route('admin.form-submissions.show', $d) }}">{{ \App\Support\LeadResumen::queQuiere($d) }} ({{ $d->created_at->translatedFormat('d M') }})</a>@if(! $loop->last) · @endif @endforeach
+        </div>
+    @endif
+</div>
 @endif
 
 <div class="lead-grid">
@@ -221,83 +281,50 @@
         @endif
         @endif
 
-        {{-- Contact info --}}
+        {{-- Lo que pidió: el formulario en español; lo técnico va plegado (LeadResumen::pedido/tecnico) --}}
         <div class="card">
-            <div class="card-header"><h3>Datos de contacto</h3></div>
+            <div class="card-header"><h3>Lo que pidió</h3></div>
             <div class="card-body" style="padding:0">
-                @foreach([
-                    ['Email',    $submission->email,   'mailto:'.$submission->email],
-                    ['Teléfono', $submission->phone,   ($submission->phone && $submission->phone !== 'sin teléfono') ? route('admin.form-submissions.whatsapp', $submission) : null],
-                    ['Fuente',   $submission->source_page,  null],
-                    ['IP',       $submission->ip,      null],
-                    ['UTM',      collect(['utm_source'=>$submission->utm_source,'utm_medium'=>$submission->utm_medium,'utm_campaign'=>$submission->utm_campaign])->filter()->map(fn($v,$k)=>"{$k}={$v}")->implode(' · ') ?: '—', null],
-                ] as [$label, $value, $href])
-                <div style="padding:0.85rem 1.2rem;border-bottom:1px solid var(--border);display:flex;gap:1rem;align-items:center">
-                    <span style="font-size:0.75rem;font-weight:600;color:var(--text-muted);width:80px;flex-shrink:0">{{ $label }}</span>
-                    @if($href)
-                    <a href="{{ $href }}" target="_blank" style="font-size:0.88rem;color:var(--primary)">{{ $value ?: '—' }}</a>
-                    @else
-                    <span style="font-size:0.88rem">{{ $value ?: '—' }}</span>
-                    @endif
+                <div class="kv"><span>Teléfono</span><span>@if($submission->phone && $submission->phone !== 'sin teléfono'){{ $submission->phone }}@else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
+                <div class="kv"><span>Correo</span><span>@if(\App\Support\LeadResumen::correoReal($submission->email))<a href="mailto:{{ $submission->email }}" style="color:var(--primary)">{{ $submission->email }}</a>@else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
+                @foreach($resumen['pedido'] as [$k, $v])
+                <div class="kv"><span>{{ $k }}</span><span>{{ $v }}</span></div>
+                @endforeach
+                <details style="border-top:1px solid var(--border)">
+                    <summary style="padding:.6rem 1.2rem;font-size:.78rem;color:var(--text-muted);cursor:pointer">Detalles técnicos</summary>
+                    @foreach($resumen['tecnico'] as $k => $v)
+                    <div class="kv"><span>{{ $k }}</span><span style="font-size:.78rem;color:var(--text-muted)">{{ $v }}</span></div>
+                    @endforeach
+                </details>
+            </div>
+        </div>
+
+        {{-- Historial: llegada, intentos, notas, visitas y mensajes (LeadResumen::timeline) --}}
+        @php $tl = $resumen['timeline']; $tlGrupos = $tl->countBy('grupo'); @endphp
+        <div class="card">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+                <h3>Historial</h3>
+                @if($tlGrupos->count() > 1)
+                <div class="tl-filtros">
+                    <button type="button" class="tl-filtro active" data-g="todo">Todo {{ $tl->count() }}</button>
+                    @foreach(['contacto' => 'Contacto', 'visitas' => 'Visitas', 'automatico' => 'Automáticos'] as $g => $l)
+                        @if($tlGrupos->get($g))<button type="button" class="tl-filtro" data-g="{{ $g }}">{{ $l }} {{ $tlGrupos->get($g) }}</button>@endif
+                    @endforeach
+                </div>
+                @endif
+            </div>
+            <div class="card-body" style="padding:0">
+                @foreach($tl as $it)
+                <div class="tl-item" data-g="{{ $it['grupo'] }}">
+                    <span class="tl-dot" style="background:{{ $it['color'] }}"></span>
+                    <div style="flex:1;min-width:0">
+                        <div style="font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:{{ $it['color'] }}">{{ $it['tipo'] }} · <span title="{{ $it['fecha']?->diffForHumans() }}">{{ $it['fecha']?->translatedFormat('d M Y · H:i') }}</span></div>
+                        <div style="font-size:.86rem;font-weight:600">{{ $it['titulo'] }}@if($it['badge']) <span class="badge" style="font-size:.68rem">{{ $it['badge'] }}</span>@endif</div>
+                        @if($it['detalle'])<div style="font-size:.8rem;color:var(--text-muted);white-space:pre-line">{{ $it['detalle'] }}</div>@endif
+                        @if($it['autor'])<div style="font-size:.7rem;color:var(--text-muted)">Por {{ $it['autor'] }}</div>@endif
+                    </div>
                 </div>
                 @endforeach
-            </div>
-        </div>
-
-        {{-- Payload --}}
-        <div class="card">
-            <div class="card-header"><h3>Datos del formulario</h3></div>
-            <div class="card-body" style="padding:0">
-                @forelse($submission->payload ?? [] as $key => $value)
-                <div style="padding:0.75rem 1.2rem;border-bottom:1px solid var(--border);display:flex;gap:1rem;align-items:flex-start">
-                    <span style="font-size:0.75rem;font-weight:600;color:var(--text-muted);width:140px;flex-shrink:0;text-transform:capitalize">{{ str_replace('_', ' ', $key) }}</span>
-                    <span style="font-size:0.85rem;word-break:break-word">
-                        @if(is_array($value))
-                            {{ implode(', ', array_map(fn($v) => is_array($v) ? (empty($v) ? '—' : implode('/', $v)) : ($v ?? '—'), $value)) }}
-                        @else
-                            {{ $value ?: '—' }}
-                        @endif
-                    </span>
-                </div>
-                @empty
-                <div style="padding:1.2rem;color:var(--text-muted);font-size:0.85rem">Sin datos adicionales</div>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- Mensajes enviados --}}
-        <div class="card">
-            <div class="card-header"><h3>Mensajes enviados</h3></div>
-            <div class="card-body" style="padding:0">
-                @forelse($messages as $msg)
-                @php
-                    $msgStatusLabel = match($msg->status) {
-                        'sent'    => $msg->opened_at ? 'Abierto' . ($msg->open_count > 1 ? " {$msg->open_count}x" : '') : 'Enviado',
-                        'opened'  => 'Abierto' . ($msg->open_count > 1 ? " {$msg->open_count}x" : ''),
-                        'failed'  => 'Fallido',
-                        'queued'  => 'En cola',
-                        'skipped' => 'Omitido',
-                        'replied' => 'Respondido',
-                        default   => ucfirst($msg->status),
-                    };
-                    $msgStatusColor = match(true) {
-                        $msg->status === 'failed' => '#dc2626',
-                        (bool) $msg->opened_at || $msg->status === 'opened' => '#15803d',
-                        $msg->status === 'queued' => '#92400e',
-                        default => '#1d4ed8',
-                    };
-                @endphp
-                <div style="padding:0.75rem 1.2rem;border-bottom:1px solid var(--border);display:flex;gap:1rem;align-items:flex-start">
-                    <span style="font-size:0.75rem;font-weight:600;color:var(--text-muted);width:90px;flex-shrink:0">{{ strtoupper($msg->channel) }}</span>
-                    <div style="flex:1;min-width:0;">
-                        @if($msg->subject)<div style="font-size:0.85rem;font-weight:600;">{{ $msg->subject }}</div>@endif
-                        <div style="font-size:0.75rem;color:var(--text-muted);">{{ $msg->created_at->format('d/m/Y H:i') }}</div>
-                    </div>
-                    <span style="font-size:0.72rem;font-weight:600;color:{{ $msgStatusColor }};white-space:nowrap;">{{ $msgStatusLabel }}</span>
-                </div>
-                @empty
-                <div style="padding:1.2rem;color:var(--text-muted);font-size:0.85rem">Sin mensajes enviados a este lead.</div>
-                @endforelse
             </div>
         </div>
 
@@ -316,54 +343,68 @@
 
     {{-- Sidebar (en móvil sube al inicio: .lead-actions con order:-1) --}}
     <div class="lead-actions">
-        {{-- Temperatura --}}
-        @php
-            $tempMeta = match($submission->lead_temperature) {
-                'hot'  => ['label'=>'🔥 Caliente', 'bg'=>'#fef2f2', 'color'=>'#b91c1c', 'border'=>'#fca5a5', 'desc'=>'Lead muy interesado, responder hoy'],
-                'warm' => ['label'=>'☀ Templado',  'bg'=>'#fffbeb', 'color'=>'#b45309', 'border'=>'#fcd34d', 'desc'=>'Lead interesado, seguimiento pronto'],
-                'cold' => ['label'=>'❄ Frío',      'bg'=>'#eff6ff', 'color'=>'#1d4ed8', 'border'=>'#93c5fd', 'desc'=>'Lead en exploración'],
-                default=> ['label'=>'Sin temperatura', 'bg'=>'#f8fafc', 'color'=>'var(--text-muted)', 'border'=>'var(--border)', 'desc'=>''],
-            };
-        @endphp
-        <div style="background:{{ $tempMeta['bg'] }};border:1px solid {{ $tempMeta['border'] }};border-radius:var(--radius);padding:1rem 1.1rem;margin-bottom:1rem">
-            <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:{{ $tempMeta['color'] }};opacity:0.75;margin-bottom:0.35rem">Temperatura del lead</div>
-            <div style="font-size:1.1rem;font-weight:700;color:{{ $tempMeta['color'] }}">{{ $tempMeta['label'] }}</div>
-            @if($tempMeta['desc'])
-            <div style="font-size:0.75rem;color:{{ $tempMeta['color'] }};opacity:0.8;margin-top:0.2rem">{{ $tempMeta['desc'] }}</div>
-            @endif
-        </div>
-
-        {{-- Contactar: lo primero que se hace con un lead nuevo — antes vivía hasta el fondo,
-             adentro de "Estado del lead" (2026-10-02, reordenado por orden lógico del flujo:
-             temperatura → contactar → visita → checklist → convertir → estado). --}}
-        @if(($submission->phone && $submission->phone !== 'sin teléfono') || ($submission->email && !empty($submission->payload['ai_respuesta'] ?? null)))
+        {{-- Contactar y registrar el intento (LeadSeguimiento). El botón de WhatsApp ya cuenta como
+             intento al abrirse; los demás botones son para lo que pasa fuera del CRM. --}}
+        @php $abierto = ! in_array($submission->status, ['lost', 'won'], true); $sug = $resumen['sugerencia']; @endphp
         <div class="card" style="margin-bottom:1rem">
             <div class="card-header"><h3>Contactar</h3></div>
             <div class="card-body">
                 @if($submission->phone && $submission->phone !== 'sin teléfono')
-                {{-- Pasa por el servidor (marca contactado la primera vez) y de ahí redirige a
-                     wa.me — hallazgo real 2026-10-02: antes era un link directo, nunca quedaba
-                     registro de que ya se le había escrito. --}}
                 <a href="{{ route('admin.form-submissions.whatsapp', $submission) }}"
                    target="_blank" class="btn btn-primary" style="width:100%;justify-content:center;background:#25D366;border-color:#25D366">
                     💬 Responder por WhatsApp
                 </a>
-                <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.4rem;line-height:1.4">Mensaje pre-armado con la propiedad de interés — edítalo en WhatsApp antes de enviar si hace falta. Al abrir, este lead queda marcado como "Contactado".</p>
+                <p style="font-size:0.72rem;color:var(--text-muted);margin:0.4rem 0 0;line-height:1.4">Mensaje armado con lo que pidió. Al abrirlo queda registrado como intento y se programa el siguiente seguimiento.</p>
                 @endif
 
                 @if($submission->email && !empty($submission->payload['ai_respuesta'] ?? null))
-                <form method="POST" action="{{ route('admin.form-submissions.send-email', $submission) }}" style="margin-top:0.75rem"
+                <form method="POST" action="{{ route('admin.form-submissions.send-email', $submission) }}" style="margin-top:0.6rem"
                       onsubmit="return confirm('¿Enviar la respuesta sugerida por correo a {{ $submission->email }}?')">
                     @csrf
-                    <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;background:#1d4ed8;border-color:#1d4ed8">
-                        ✉️ Enviar por correo
+                    <button type="submit" class="btn btn-outline" style="width:100%;justify-content:center;border-color:#1d4ed8;color:#1d4ed8">
+                        ✉️ Enviar la respuesta por correo
                     </button>
                 </form>
-                <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.4rem;line-height:1.4">Envía la misma respuesta sugerida de arriba a {{ $submission->email }}, queda registrada en "Mensajes enviados" y verás ahí si la abrió.</p>
+                @endif
+
+                @if($abierto)
+                <form method="POST" action="{{ route('admin.form-submissions.intento', $submission) }}" style="margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--border)">
+                    @csrf
+                    <div style="font-size:.75rem;font-weight:700;color:var(--text-muted);margin-bottom:.4rem">¿Qué pasó? Regístralo</div>
+                    <input type="text" name="nota" class="form-input" placeholder="Nota (opcional)" maxlength="500" style="margin-bottom:.45rem;font-size:.8rem">
+                    <div class="int-btns">
+                        <button type="submit" name="resultado" value="llamada_sin_respuesta" class="btn btn-outline">📵 Llamé, no contestó</button>
+                        <button type="submit" name="resultado" value="whatsapp_enviado" class="btn btn-outline">💬 Le escribí (mi cel)</button>
+                        <button type="submit" name="resultado" value="contesto" class="btn btn-outline" style="border-color:#86efac;color:#15803d">✅ Contestó</button>
+                        <button type="submit" name="resultado" value="no_interesa" class="btn btn-outline" style="color:#b91c1c" onclick="return confirm('¿Cerrar el lead como «No le interesa»?')">✋ No le interesa</button>
+                        <button type="submit" name="resultado" value="numero_equivocado" class="btn btn-outline" style="color:#b91c1c;grid-column:1 / -1" onclick="return confirm('¿Cerrar el lead como «Número equivocado»?')">☎️ Número equivocado</button>
+                    </div>
+                </form>
+
+                @if($sug)
+                <div style="margin-top:.75rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.6rem .7rem;font-size:.78rem;color:#92400e">
+                    {{ $sug[0] }}
+                    @if($sug[1] === 'cerrar')
+                    <form method="POST" action="{{ route('admin.form-submissions.status', $submission) }}" style="margin-top:.4rem">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="status" value="lost"><input type="hidden" name="lost_reason" value="no_responde">
+                        <button type="submit" class="btn btn-sm btn-outline" style="color:#b91c1c">Cerrar: no responde</button>
+                    </form>
+                    @endif
+                </div>
+                @endif
+
+                <form method="POST" action="{{ route('admin.form-submissions.seguimiento', $submission) }}" style="margin-top:.75rem;display:flex;gap:.4rem;align-items:flex-end">
+                    @csrf @method('PATCH')
+                    <div style="flex:1">
+                        <label class="form-label" style="font-size:.72rem">Próximo seguimiento</label>
+                        <input type="date" name="next_follow_up_at" class="form-input" min="{{ now()->toDateString() }}" value="{{ $submission->next_follow_up_at?->toDateString() }}" style="font-size:.8rem">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
+                </form>
                 @endif
             </div>
         </div>
-        @endif
 
         {{-- Visitas: agendar manualmente (sin auto-agendado público, decisión 2026-09-21),
              confirmación, y calificación de la visita — el lead no necesita convertirse a
@@ -547,7 +588,7 @@
         @else
         <div style="background:#d1fae5;border:1px solid #a7f3d0;border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem">
             <svg style="width:16px;height:16px;color:#059669;flex-shrink:0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-            <span style="font-size:0.82rem;font-weight:600;color:#065f46">Ya convertido a cliente <span style="font-weight:400">(ID #{{ $submission->client_id }})</span></span>
+            <span style="font-size:0.82rem;font-weight:600;color:#065f46">Ya es cliente — <a href="{{ route('clients.show', $submission->client_id) }}" style="color:#065f46;text-decoration:underline">ver su ficha</a></span>
         </div>
         @endif
 
@@ -558,19 +599,26 @@
                     @csrf @method('PATCH')
                     <div class="form-group">
                         <label class="form-label">Estado actual</label>
-                        <select name="status" class="form-select" onchange="this.form.submit()">
+                        <select name="status" class="form-select" onchange="document.getElementById('motivoPerdido').style.display = this.value === 'lost' ? 'block' : 'none'; if (this.value !== 'lost') this.form.submit();">
                             @foreach(['new'=>'Nuevo','contacted'=>'Contactado','qualified'=>'Calificado','won'=>'Ganado','lost'=>'Perdido'] as $v=>$l)
                             <option value="{{ $v }}" {{ $submission->status === $v ? 'selected':'' }}>{{ $l }}</option>
                             @endforeach
                         </select>
                     </div>
+                    <div id="motivoPerdido" style="display:none">
+                        <label class="form-label">Motivo</label>
+                        <select name="lost_reason" class="form-select" style="margin-bottom:.5rem">
+                            @foreach(\App\Support\LeadSeguimiento::MOTIVOS_PERDIDO as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline" style="color:#b91c1c;width:100%;justify-content:center">Cerrar como perdido</button>
+                    </div>
                 </form>
 
                 <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
                     @foreach([
-                        ['Tag',       $submission->lead_tag],
                         ['Registrado',$submission->created_at->format('d/m/Y H:i')],
-                        ['Contactado',$submission->contacted_at?->format('d/m/Y H:i') ?? '—'],
+                        ['Primer contacto',$submission->contacted_at?->format('d/m/Y H:i') ?? '—'],
+                        ['Contestó',$submission->responded_at?->format('d/m/Y H:i') ?? '—'],
                     ] as [$label,$value])
                     <div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:0.35rem 0">
                         <span style="color:var(--text-muted)">{{ $label }}</span>
@@ -593,4 +641,16 @@
     </div>
 
 </div>
+@endsection
+
+@section('scripts')
+<script>
+document.querySelectorAll('.tl-filtro').forEach(function (b) {
+    b.addEventListener('click', function () {
+        var g = b.dataset.g;
+        document.querySelectorAll('.tl-filtro').forEach(function (x) { x.classList.toggle('active', x === b); });
+        document.querySelectorAll('.tl-item').forEach(function (it) { it.style.display = (g === 'todo' || it.dataset.g === g) ? '' : 'none'; });
+    });
+});
+</script>
 @endsection

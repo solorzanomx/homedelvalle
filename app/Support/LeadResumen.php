@@ -1,0 +1,326 @@
+<?php
+
+namespace App\Support;
+
+use App\Livewire\Forms\PredioAnalyzer;
+use App\Models\Client;
+use App\Models\FormSubmission;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * "Qué quiere y qué sigue" de un lead, para su ficha y la bandeja de leads (2026-11-28).
+ * docs/funcionalidades/leads-seguimiento.md — mismo espíritu que ClienteResumen. Solo lee.
+ */
+class LeadResumen
+{
+    /** Llaves del payload que no son "lo que pidió" (técnicas, de IA, de contacto o internas). */
+    private const OCULTAS = [
+        'ip', 'user_agent', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer', 'source_page', 'alta_manual',
+        'aviso', 'nda', 'form_type', 'full_name', 'email', 'phone', 'nombre', 'name', 'telefono', 'whatsapp',
+        'lead_tag', 'lead_temperature', 'client_type', 'interest_types', 'origen', 'posible_broker',
+        'eb_property_id', 'propiedad_local_id', 'liga_seduvi', 'brief_file', 'nombre_rol',
+    ];
+    private const PREFIJOS_OCULTOS = ['ai_', 'broker_verification', 'eb_', 'post_', 'landing_'];
+
+    private const ETIQUETAS = [
+        'colonia' => 'Colonia', 'predio_colonia' => 'Colonia', 'predio_direccion' => 'Dirección', 'direccion' => 'Dirección',
+        'direccion_escrita' => 'Dirección que escribió', 'calle' => 'Calle', 'numero' => 'Número', 'cp' => 'C.P.',
+        'tipo_inmueble' => 'Tipo de inmueble', 'tipo_propiedad' => 'Tipo de inmueble', 'tipo_actual' => 'Qué tiene hoy',
+        'tipo_operacion' => 'Operación', 'operacion' => 'Operación', 'intento' => 'Quiere', 'motivo' => 'Motivo',
+        'timing' => 'Cuándo', 'horizonte' => 'Plazo', 'presupuesto' => 'Presupuesto', 'precio_esperado' => 'Precio que espera',
+        'renta_esperada' => 'Renta que espera', 'renta_mensual' => 'Renta mensual', 'recamaras' => 'Recámaras',
+        'zonas' => 'Zonas', 'busca_zonas' => 'Zonas', 'busca_tipo' => 'Busca', 'busca_presupuesto' => 'Presupuesto',
+        'must_have' => 'Indispensable', 'mascotas' => 'Mascotas', 'mascotas_acepta' => 'Acepta mascotas',
+        'amueblado' => 'Amueblado', 'garantia' => 'Garantía', 'poliza' => 'Póliza', 'plazo_contrato' => 'Plazo del contrato',
+        'plazo_minimo' => 'Plazo mínimo', 'administracion' => 'Administración', 'estado_doc' => 'Documentos',
+        'situacion' => 'Situación', 'relacion' => 'Relación con el inmueble', 'intencion' => 'Intención de vender',
+        'pago' => 'Forma de pago', 'mensaje' => 'Mensaje', 'empresa' => 'Empresa', 'uso' => 'Uso',
+        'zonificacion' => 'Zonificación', 'viviendas_permitidas' => 'Departamentos (estimado)', 'potencial' => 'Potencial',
+        'terreno' => 'Terreno (m²)', 'titulo_aviso' => 'Aviso', 'precio' => 'Precio del aviso', 'ubicacion' => 'Ubicación',
+        'codigo_aviso' => 'Código de aviso', 'ref' => 'Referencia', 'propiedad_local' => 'Propiedad',
+    ];
+
+    public static function queQuiere(FormSubmission $s): string
+    {
+        $p = $s->payload ?? [];
+        $tipo = self::valor($p['tipo_inmueble'] ?? $p['tipo_propiedad'] ?? $p['busca_tipo'] ?? null);
+        $colonia = self::colonia($s);
+        $en = $colonia ? " en {$colonia}" : '';
+
+        $base = match (true) {
+            $s->lead_tag === 'LEAD_BROKER' => 'Asesor que pide colaborar',
+            $s->lead_tag === 'LEAD_ANALIZA_PREDIO', $s->form_type === 'vendedor_predio' => 'Vender su predio (constructora)',
+            $s->lead_tag === 'LEAD_CALCULADORA_SUCESION' => 'Calcular su sucesión (herencia)',
+            $s->form_type === 'vendedor' => 'Vender' . ($tipo ? ' ' . mb_strtolower($tipo) : ' su inmueble'),
+            $s->form_type === 'propietario_renta' => 'Rentar su ' . ($tipo ? mb_strtolower($tipo) : 'inmueble'),
+            $s->form_type === 'comprador' => 'Comprar' . ($tipo ? ' ' . mb_strtolower($tipo) : ''),
+            $s->form_type === 'arrendatario' => 'Rentar' . ($tipo ? ' ' . mb_strtolower($tipo) : ''),
+            $s->form_type === 'b2b' => 'Constructora / inversionista',
+            in_array($s->form_type, ['easybroker', 'inmuebles24'], true) => 'Pregunta por ' . Str::limit((string) ($p['titulo_aviso'] ?? $p['eb_titulo'] ?? 'un anuncio'), 45),
+            $s->form_type === 'contacto' && ! empty($p['intento']) => ucfirst(self::valor($p['intento'])),
+            default => $s->getFormTypeLabel() ?: 'Sin definir',
+        };
+
+        // Los de portal ya traen el anuncio; no repetir colonia.
+        return in_array($s->form_type, ['easybroker', 'inmuebles24'], true) ? $base : $base . $en;
+    }
+
+    public static function colonia(FormSubmission $s): ?string
+    {
+        $p = $s->payload ?? [];
+        $c = $p['colonia'] ?? $p['predio_colonia'] ?? null;
+        if (! $c && ! empty($p['zonas'])) {
+            $c = is_array($p['zonas']) ? implode(', ', array_slice($p['zonas'], 0, 2)) : $p['zonas'];
+        }
+
+        return $c ? Str::limit(trim((string) $c), 40) : null;
+    }
+
+    /** [texto, url|null] de dónde llegó. */
+    public static function origen(FormSubmission $s): array
+    {
+        $p = $s->payload ?? [];
+
+        return match (true) {
+            ! empty($p['origen']) => [(string) $p['origen'], null],
+            $s->form_type === 'easybroker' => ['Portales (EasyBroker)', null],
+            $s->form_type === 'inmuebles24' => ['Inmuebles24', null],
+            (bool) $s->landingPost => ['Blog: ' . Str::limit($s->landingPost->title, 60), route('blog.show', $s->landingPost->slug)],
+            $s->lead_tag === 'LEAD_ANALIZA_PREDIO' => ['Analiza tu predio', null],
+            ! empty($p['alta_manual']) => ['Captura manual', null],
+            (bool) $s->source_page => ['Sitio: ' . Str::limit(parse_url($s->source_page, PHP_URL_PATH) ?: $s->source_page, 50), null],
+            default => ['Sin dato', null],
+        };
+    }
+
+    /** Grupo de origen para filtrar la bandeja: blog|sitio|portales|cartas|manual. */
+    public static function grupoOrigen(FormSubmission $s): string
+    {
+        $p = $s->payload ?? [];
+
+        return match (true) {
+            ! empty($p['origen']) && str_contains((string) $p['origen'], 'Carta') => 'cartas',
+            in_array($s->form_type, ['easybroker', 'inmuebles24'], true) => 'portales',
+            (bool) $s->landing_post_id => 'blog',
+            ! empty($p['alta_manual']) => 'manual',
+            default => 'sitio',
+        };
+    }
+
+    /** Lo que llenó en el formulario, legible. [[etiqueta, valor]] */
+    public static function pedido(FormSubmission $s): array
+    {
+        $out = [];
+        foreach ($s->payload ?? [] as $k => $v) {
+            if (self::esOculta($k) || $v === null || $v === '' || $v === []) {
+                continue;
+            }
+            $out[] = [self::ETIQUETAS[$k] ?? ucfirst(str_replace('_', ' ', $k)), self::valor($v, $k)];
+        }
+        if ($s->budget_min || $s->budget_max) {
+            $out[] = ['Presupuesto', ClienteResumen::presupuesto($s->budget_min, $s->budget_max)];
+        }
+
+        return array_values(array_filter($out, fn ($f) => $f[1] !== ''));
+    }
+
+    /** Lo técnico (plegado): IP, UTM, página, etiqueta interna y llaves ocultas del payload. */
+    public static function tecnico(FormSubmission $s): array
+    {
+        $utm = collect(['utm_source' => $s->utm_source, 'utm_medium' => $s->utm_medium, 'utm_campaign' => $s->utm_campaign])
+            ->filter()->map(fn ($v, $k) => "{$k}={$v}")->implode(' · ');
+        $filas = array_filter([
+            'Tipo de formulario' => $s->form_type,
+            'Etiqueta' => $s->lead_tag,
+            'Página' => $s->source_page,
+            'Llegó desde' => $s->referrer,
+            'UTM' => $utm,
+            'IP' => $s->ip,
+        ]);
+        foreach ($s->payload ?? [] as $k => $v) {
+            if (self::esOculta($k) && ! in_array($k, ['ai_resumen', 'ai_respuesta'], true) && $v !== null && $v !== '' && ! is_array($v)) {
+                $filas[$k] = Str::limit((string) (is_bool($v) ? ($v ? 'sí' : 'no') : $v), 120);
+            }
+        }
+
+        return $filas;
+    }
+
+    /**
+     * Último contacto del equipo con el lead: intentos/notas/visitas, mensajes con autor, o la marca
+     * vieja contacted_at (antes solo existía eso). Mismo formato que ClienteResumen::ultimoContacto.
+     */
+    public static function ultimoContacto(FormSubmission $s, Collection $interacciones, Collection $mensajes): ?array
+    {
+        $c = collect()
+            ->concat($interacciones->map(fn ($i) => ['fecha' => $i->created_at,
+                'canal' => LeadSeguimiento::etiquetaResultado($i->outcome) ?? ($i->type === 'visit' ? 'Visita agendada' : ucfirst((string) $i->type))]))
+            ->concat($mensajes->whereNotNull('user_id')->whereNotIn('status', ['failed', 'skipped', 'queued'])
+                ->map(fn ($m) => ['fecha' => $m->created_at, 'canal' => $m->channel === 'whatsapp' ? 'WhatsApp' : 'Correo']));
+        if ($s->contacted_at) {
+            $c->push(['fecha' => $s->contacted_at, 'canal' => 'WhatsApp']);
+        }
+        $u = $c->filter(fn ($x) => $x['fecha'])->sortByDesc(fn ($x) => $x['fecha']->timestamp)->first();
+        if (! $u) {
+            return null;
+        }
+        $dias = (int) $u['fecha']->copy()->startOfDay()->diffInDays(now()->startOfDay());
+
+        return $u + ['dias' => $dias, 'texto' => $dias === 0 ? 'Hoy' : ($dias === 1 ? 'Ayer' : "Hace {$dias} días"),
+            'nivel' => $dias <= 3 ? 'ok' : ($dias <= 10 ? 'atento' : 'frio')];
+    }
+
+    /** Lo próximo: visita futura o seguimiento programado (lo que llegue antes). [texto, fecha, alerta] */
+    public static function proximo(FormSubmission $s, Collection $visitas): ?array
+    {
+        $op = collect();
+        if ($s->next_follow_up_at && ! in_array($s->status, ['lost', 'won'], true)) {
+            $op->push(['texto' => 'Seguimiento', 'fecha' => $s->next_follow_up_at, 'alerta' => $s->next_follow_up_at->lt(now()->startOfDay()->addDay())]);
+        }
+        $v = $visitas->filter(fn ($i) => $i->scheduled_at && $i->scheduled_at->gte(now()->startOfDay()))->sortBy('scheduled_at')->first();
+        if ($v) {
+            $op->push(['texto' => 'Visita' . ($v->confirmed_at ? '' : ' (sin confirmar)'), 'fecha' => $v->scheduled_at, 'alerta' => false]);
+        }
+
+        return $op->sortBy(fn ($o) => $o['fecha']->timestamp)->first();
+    }
+
+    /**
+     * La misma persona en otros leads o ya como cliente (por correo o los últimos 10 dígitos del teléfono).
+     * ['leads' => Collection<FormSubmission>, 'cliente' => ?Client]
+     */
+    public static function duplicados(FormSubmission $s): array
+    {
+        $tel = self::tel10($s->phone);
+        $correo = self::correoReal($s->email);
+        if (! $tel && ! $correo) {
+            return ['leads' => collect(), 'cliente' => null];
+        }
+        $match = function ($q) use ($tel, $correo) {
+            $q->where(function ($q2) use ($tel, $correo) {
+                if ($correo) {
+                    $q2->orWhere('email', $correo);
+                }
+                if ($tel) {
+                    $q2->orWhere('phone', 'like', '%' . $tel);
+                }
+            });
+        };
+        $leads = FormSubmission::where('id', '!=', $s->id)->where($match)->latest()->limit(10)
+            ->get(['id', 'full_name', 'form_type', 'lead_tag', 'status', 'created_at', 'payload', 'client_id']);
+        $cliente = $s->client_id ? Client::find($s->client_id) : Client::where(function ($q) use ($tel, $correo) {
+            if ($correo) {
+                $q->orWhere('email', $correo);
+            }
+            if ($tel) {
+                $q->orWhere('phone', 'like', '%' . $tel)->orWhere('whatsapp', 'like', '%' . $tel);
+            }
+        })->first();
+
+        return ['leads' => $leads, 'cliente' => $cliente];
+    }
+
+    /**
+     * Línea de tiempo: llegada, intentos, notas, visitas y mensajes. Cada item:
+     * fecha, color, tipo, titulo, detalle, badge, autor, grupo (contacto|visitas|automatico|lead).
+     */
+    public static function timeline(FormSubmission $s, Collection $interacciones, Collection $mensajes): Collection
+    {
+        $t = collect([[
+            'fecha' => $s->created_at, 'color' => '#f97316', 'tipo' => 'Llegó', 'grupo' => 'lead',
+            'titulo' => self::queQuiere($s), 'detalle' => self::origen($s)[0], 'badge' => null, 'autor' => null,
+        ]]);
+
+        foreach ($interacciones as $i) {
+            if ($i->type === 'visit') {
+                $t->push(['fecha' => $i->created_at, 'color' => '#f59e0b', 'tipo' => 'Visita', 'grupo' => 'visitas',
+                    'titulo' => 'Visita agendada' . ($i->scheduled_at ? ' para el ' . $i->scheduled_at->translatedFormat('d M · H:i') : ''),
+                    'detalle' => $i->property ? trim($i->property->address . ($i->property->colony ? ', ' . $i->property->colony : '')) : null,
+                    'badge' => $i->confirmed_at ? 'Confirmada' : ($i->reschedule_requested_at ? 'Pidió reagendar' : null),
+                    'autor' => $i->user?->name]);
+                continue;
+            }
+            $res = LeadSeguimiento::etiquetaResultado($i->outcome);
+            $color = match ($i->outcome) {
+                'contesto' => '#16a34a', 'whatsapp_enviado' => '#25d366', 'llamada_sin_respuesta' => '#94a3b8',
+                'no_interesa', 'numero_equivocado', 'cerrado' => '#dc2626', default => '#8b5cf6',
+            };
+            $tituloBase = $res ?? match ($i->type) { 'call' => 'Llamada', 'whatsapp' => 'WhatsApp', 'note' => 'Nota', default => ucfirst((string) $i->type) };
+            $detalle = $i->description;
+            if ($res && Str::startsWith((string) $detalle, $res)) {
+                $detalle = ltrim(Str::after($detalle, $res), ' —') ?: null;   // la nota que escribió, sin repetir la etiqueta
+            }
+            $t->push(['fecha' => $i->created_at, 'color' => $color, 'tipo' => $i->outcome ? 'Intento' : 'Nota', 'grupo' => 'contacto',
+                'titulo' => $tituloBase, 'detalle' => $detalle, 'badge' => null, 'autor' => $i->user?->name]);
+        }
+
+        foreach ($mensajes as $m) {
+            $estado = match (true) {
+                $m->status === 'failed' => 'Falló',
+                (bool) $m->opened_at => 'Abierto' . ($m->open_count > 1 ? " {$m->open_count}×" : ''),
+                $m->status === 'replied' => 'Respondió',
+                $m->status === 'queued' => 'En cola',
+                default => 'Enviado',
+            };
+            $t->push(['fecha' => $m->created_at, 'color' => $m->channel === 'whatsapp' ? '#25d366' : '#3b82f6',
+                'tipo' => $m->channel === 'whatsapp' ? 'WhatsApp' : 'Correo', 'grupo' => $m->user_id ? 'contacto' : 'automatico',
+                'titulo' => $m->subject ?: ($m->channel === 'whatsapp' ? 'Mensaje de WhatsApp' : 'Correo'),
+                'detalle' => null, 'badge' => $estado, 'autor' => $m->user?->name ?? 'Automático']);
+        }
+
+        return $t->sortByDesc(fn ($x) => $x['fecha']?->timestamp ?? 0)->values();
+    }
+
+    public static function tel10(?string $phone): ?string
+    {
+        $d = preg_replace('/\D/', '', (string) $phone);
+
+        return strlen($d) >= 10 ? substr($d, -10) : null;
+    }
+
+    public static function correoReal(?string $email): ?string
+    {
+        $e = mb_strtolower(trim((string) $email));
+
+        return ($e && filter_var($e, FILTER_VALIDATE_EMAIL) && ! str_contains($e, 'sin-correo') && ! str_ends_with($e, '@example.com')) ? $e : null;
+    }
+
+    private static function esOculta(string $k): bool
+    {
+        if (in_array($k, self::OCULTAS, true)) {
+            return true;
+        }
+        foreach (self::PREFIJOS_OCULTOS as $p) {
+            if (str_starts_with($k, $p)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function valor($v, ?string $k = null): string
+    {
+        if (is_bool($v)) {
+            return $v ? 'Sí' : 'No';
+        }
+        if (is_array($v)) {
+            return implode(', ', array_filter(array_map(fn ($x) => is_scalar($x) ? self::valor($x) : null, $v)));
+        }
+        $v = trim((string) $v);
+        if ($k === 'relacion' && isset(PredioAnalyzer::RELACIONES[$v])) {
+            return PredioAnalyzer::RELACIONES[$v];
+        }
+        if ($k === 'intencion' && isset(PredioAnalyzer::INTENCIONES[$v])) {
+            return PredioAnalyzer::INTENCIONES[$v];
+        }
+        // Valores tipo "1_3_meses" / "solo_saber" → "1 3 meses" no: "1–3 meses", "solo saber"
+        if (preg_match('/^[a-z0-9]+(_[a-z0-9]+)+$/', $v)) {
+            $v = preg_replace('/^(\d+)_(\d+)_/', '$1–$2 ', $v);
+            $v = str_replace('_', ' ', $v);
+        }
+
+        return $v === '' ? '' : Str::ucfirst($v);
+    }
+}

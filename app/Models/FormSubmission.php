@@ -43,6 +43,8 @@ class FormSubmission extends Model implements HasMedia
         'assigned_to',
         'notes',
         'client_id',
+        // Seguimiento (docs/funcionalidades/leads-seguimiento.md)
+        'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason',
         // Keep legacy fields for backward compatibility
         'form_id',
         'data',
@@ -58,6 +60,10 @@ class FormSubmission extends Model implements HasMedia
             'interest_types' => 'array',
             'contacted_at' => 'datetime',
             'seen_at'      => 'datetime',
+            'next_follow_up_at' => 'datetime',
+            'last_attempt_at'   => 'datetime',
+            'responded_at'      => 'datetime',
+            'unanswered_attempts' => 'integer',
             'is_read' => 'boolean',
             'budget_min' => 'decimal:2',
             'budget_max' => 'decimal:2',

@@ -1,60 +1,40 @@
-# Seguimiento de leads: el procedimiento oficial
+# Seguimiento de leads: que ninguno se quede sin respuesta
 
-Cómo se trabaja un lead desde que entra hasta que se convierte en cliente — o se cierra con motivo. Aplica a compradores y arrendatarios (los leads de **vendedor y predio** tienen su propio camino: ver al final).
+Muchos leads dejan solo su teléfono y no contestan el primer WhatsApp. Ahora el CRM lleva la cuenta de cada intento y te dice cuándo volver a buscarlos.
 
-## Los tres principios
+## Arriba de la ficha del lead
 
-1. **Velocidad** — el primer contacto sale en minutos, no horas. Un lead que espera 48 horas ya habló con otras dos inmobiliarias.
-2. **Ningún lead sin próxima acción** — cada vez que toques un lead, anota en las notas qué sigue y cuándo. Un lead sin fecha de siguiente paso es un lead perdiéndose en silencio.
-3. **La visita es el bautizo** — un lead se convierte a cliente cuando hay acción concreta (típicamente la primera visita agendada). Antes de eso, se trabaja como lead. Convertir a todos llena el CRM de curiosos y vuelve inútil la lista de clientes.
+- **Qué quiere**, en lenguaje claro: "Vender casa en Narvarte", "Rentar depto", "Vender su predio (constructora)".
+- **De dónde llegó**: el artículo del blog (con liga), Analiza tu predio, una carta, un portal o la página del sitio.
+- **Último contacto**: cuándo y cómo fue, y cuántos **intentos sin respuesta** lleva.
+- **Próximo**: el seguimiento programado o la visita. En rojo si toca hoy o ya pasó.
 
-## Día 0: el primer contacto
+Si la misma persona dejó otros leads o ya es cliente, aparece un aviso azul con la liga.
 
-1. Abre el lead y lee **todo el brief** antes de escribir (zonas, presupuesto, must-haves, timing). El mensaje que demuestra que leíste vale el doble.
-2. **Si el requerimiento tiene truco, escribe primero tu observación en Notas internas** (ej.: "accesibilidad para discapacidad es difícil de conseguir — necesito saber si es silla de ruedas, planta baja o baño adaptado"). La IA usa esas notas como contexto privado.
-3. Revisa la tarjeta **"💬 Respuesta sugerida"** — la IA redacta el primer mensaje con el brief, tus notas, el tono de la marca, la promesa de 72 horas y una pregunta calificadora, **firmado con tu nombre** ("soy Alejandro / soy Ana Laura", nunca "somos Home del Valle"). Ajústala si hace falta (o pulsa Regenerar tras editar notas) y usa **"Responder por WhatsApp"**: sale precargada. **La IA propone; tú decides** — nunca envíes sin leer.
-4. Marca el estado **Contactado** (apaga la alerta de 2 horas).
-5. Escribe la nota: qué enviaste + fecha del siguiente toque.
+## Registrar cada intento (tarjeta "Contactar")
 
-## La regla de las 3 R (cuándo está calificado)
+- **Responder por WhatsApp**: abre el mensaje armado y **cuenta como intento** solo.
+- Debajo, **¿Qué pasó? Regístralo** (puedes escribir una nota corta):
+  - **Llamé, no contestó**
+  - **Le escribí (mi cel)**: si le escribiste desde tu teléfono, fuera del CRM.
+  - **Contestó**: reinicia el contador y programa seguimiento en 2 días.
+  - **No le interesa** / **Número equivocado**: cierra el lead con ese motivo.
 
-Un lead pasa a **Calificado** cuando cumple las tres:
+## Los plazos
 
-- **Respondió** — hubo conversación real, no solo el formulario.
-- **Realista** — presupuesto y expectativas confirmados contra el mercado. Si no es realista, se le educa con datos del Observatorio o se cierra.
-- **Rumbo a acción** — aceptó visitar, pidió requisitos, o pregunta por el proceso.
+Cada intento sin respuesta programa el siguiente seguimiento: **mañana**, luego **en 3 días**, luego **en 7 días**. Puedes cambiar la fecha en **Próximo seguimiento**.
 
-**Calificado = momento de convertir a cliente.** Al convertir, el seguimiento continúa en la ficha del cliente, donde viven las herramientas de fondo: visitas (con confirmación y recordatorios automáticos), interacciones, tareas y pipeline.
+Después del 4.º intento sin respuesta el CRM ya no programa otro y te sugiere:
+- si dejó correo, **intentar por correo**;
+- si no, **Cerrar: no responde**, para que no se quede en la lista.
 
-## La cadencia (máximo 5 toques)
+## Lo que pidió e Historial
 
-| Momento | Acción |
-|---|---|
-| Día 0 | Primer WhatsApp + calificación |
-| Día 1-3 | Enviar 3-5 opciones curadas (la promesa de 72 h es sagrada) |
-| Día 3 | Sin respuesta → segundo toque (ángulo distinto: una propiedad concreta, un dato de mercado) |
-| Día 7 | Tercer toque, el último directo ("¿sigues buscando o pauso tu búsqueda?") |
-| Día 14 | Sin señal → estado **Perdido** con motivo anotado, o a nutrición automática |
+- **Lo que pidió** muestra el formulario en español (colonia, tipo, cuándo, mensaje…). Lo técnico (IP, UTM, datos internos) está en **Detalles técnicos**.
+- **Historial** junta todo: cuándo llegó, cada intento con su nota, visitas y correos. Se filtra por Contacto, Visitas o Automáticos.
 
-## Los que no responden o no concretan
+## Cerrar un lead
 
-- **Nunca los conviertas a cliente** "por si acaso" — quedan como leads Perdidos **con motivo** (no contesta / no realista / ya rentó con otro / solo curioseaba). El motivo es oro: te dice qué fuente trae curiosos.
-- Los fríos con potencial van a la **nutrición automática** (las automatizaciones de leads fríos ya existen): reciben contenido ocasional y si reviven, vuelven solos.
+En **Estado del lead**, al elegir **Perdido** te pide el motivo: no responde, no le interesa, número equivocado, ya lo resolvió con alguien más, fuera de zona u otro.
 
-## Estados: qué significa cada uno
-
-| Estado | Significa |
-|---|---|
-| Nuevo | Nadie lo ha tocado — la alerta de 2 h vigila estos |
-| Contactado | Le escribiste, con o sin respuesta aún |
-| Calificado | Pasó las 3 R → **convertir a cliente** |
-| Perdido | Cerrado con motivo tras la cadencia |
-| Ganado | Concretó operación |
-
-## Excepciones: vendedores y predios
-
-Los leads de **vendedor** y **Predio → Desarrolladora** no siguen esta puerta: valen demasiado. A la primera conversación real se convierten — su botón de conversión los manda directo al **wizard de captación**. Y siempre tienen prioridad sobre cualquier lead comprador del día.
-
-## En cada conversación de comprador o inquilino
-
-La pregunta de captación: *"¿Tienes alguna propiedad que estés pensando vender o rentar?"* — los portales traen compradores; las exclusivas se pescan en estas conversaciones.
+Al convertir el lead en cliente, todos sus intentos pasan a la ficha del cliente.

@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\FormSubmission;
+use App\Models\Interaction;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+
+/**
+ * Intentos de contacto a un lead y su próximo seguimiento (2026-11-28).
+ * docs/funcionalidades/leads-seguimiento.md
+ *
+ * Problema real: los leads dejan solo teléfono, no contestan el WhatsApp y se quedan ahí; el CRM solo
+ * marcaba "contactado" la primera vez. Cada intento queda como Interaction (form_submission_id) con su
+ * `outcome`, así pasa al cliente al convertir. Plazos: 1 → 3 → 7 días; después del 4.º intento sin
+ * respuesta ya no se programa: se sugiere cerrarlo (o correo, si tiene).
+ */
+class LeadSeguimiento
+{
+    /** resultado => [etiqueta, tipo de Interaction, cuenta como "sin respuesta"] */
+    public const RESULTADOS = [
+        'whatsapp_enviado'      => ['Le escribí por WhatsApp', 'whatsapp', true],
+        'llamada_sin_respuesta' => ['Llamé, no contestó', 'call', true],
+        'contesto'              => ['Contestó', 'call', false],
+        'no_interesa'           => ['No le interesa', 'note', false],
+        'numero_equivocado'     => ['Número equivocado', 'note', false],
+    ];
+
+    /** Días al siguiente seguimiento según cuántos intentos SIN respuesta lleva (1.º, 2.º, 3.º). */
+    public const PLAZOS = [1 => 1, 2 => 3, 3 => 7];
+
+    /** Después de este número de intentos sin respuesta se sugiere cerrar. */
+    public const INTENTOS_PARA_CERRAR = 4;
+
+    public const DIAS_TRAS_RESPUESTA = 2;
+
+    public const MOTIVOS_PERDIDO = [
+        'no_responde' => 'No responde',
+        'no_interesa' => 'No le interesa',
+        'numero_equivocado' => 'Número equivocado',
+        'ya_lo_resolvio' => 'Ya lo resolvió con alguien más',
+        'fuera_de_zona' => 'Fuera de nuestra zona',
+        'otro' => 'Otro',
+    ];
+
+    public static function registrar(FormSubmission $lead, string $resultado, ?string $nota = null, ?User $user = null, ?Carbon $ahora = null): Interaction
+    {
+        [$etiqueta, $tipo, $sinRespuesta] = self::RESULTADOS[$resultado] ?? throw new \InvalidArgumentException("Resultado desconocido: {$resultado}");
+        $ahora ??= now();
+
+        $interaction = Interaction::create([
+            'form_submission_id' => $lead->id,
+            'client_id' => $lead->client_id,
+            'user_id' => $user?->id ?? auth()->id(),
+            'type' => $tipo,
+            'outcome' => $resultado,
+            'description' => trim($etiqueta . ($nota ? ' — ' . $nota : '')),
+        ]);
+
+        $cambios = ['last_attempt_at' => $ahora];
+        if (! $lead->contacted_at) {
+            $cambios['contacted_at'] = $ahora;
+        }
+        if (($lead->status ?? 'new') === 'new') {   // recién creado: la BD pone 'new' pero el modelo aún no lo trae
+            $cambios['status'] = 'contacted';
+        }
+
+        if ($sinRespuesta) {
+            $n = (int) $lead->unanswered_attempts + 1;
+            $cambios['unanswered_attempts'] = $n;
+            $cambios['next_follow_up_at'] = isset(self::PLAZOS[$n]) ? $ahora->copy()->addDays(self::PLAZOS[$n])->setTime(10, 0) : null;
+        } elseif ($resultado === 'contesto') {
+            $cambios['unanswered_attempts'] = 0;
+            $cambios['responded_at'] = $ahora;
+            $cambios['next_follow_up_at'] = $ahora->copy()->addDays(self::DIAS_TRAS_RESPUESTA)->setTime(10, 0);
+        } else {
+            // No le interesa / número equivocado: se cierra.
+            $cambios['status'] = 'lost';
+            $cambios['lost_reason'] = $resultado;
+            $cambios['next_follow_up_at'] = null;
+        }
+
+        $lead->update($cambios);
+
+        return $interaction;
+    }
+
+    /** Cierra el lead como perdido con su motivo (sin seguimiento pendiente). */
+    public static function cerrar(FormSubmission $lead, string $motivo, ?User $user = null): void
+    {
+        $motivo = isset(self::MOTIVOS_PERDIDO[$motivo]) ? $motivo : 'otro';
+        Interaction::create([
+            'form_submission_id' => $lead->id,
+            'client_id' => $lead->client_id,
+            'user_id' => $user?->id ?? auth()->id(),
+            'type' => 'note',
+            'outcome' => 'cerrado',
+            'description' => 'Lead cerrado: ' . self::MOTIVOS_PERDIDO[$motivo],
+        ]);
+        $lead->update(['status' => 'lost', 'lost_reason' => $motivo, 'next_follow_up_at' => null]);
+    }
+
+    /**
+     * Qué sugerir cuando ya se intentó varias veces sin respuesta. null si no aplica.
+     * [texto, acción: correo|cerrar]
+     */
+    public static function sugerencia(FormSubmission $lead): ?array
+    {
+        if (in_array($lead->status, ['lost', 'won'], true) || $lead->client_id
+            || (int) $lead->unanswered_attempts < self::INTENTOS_PARA_CERRAR - 1) {
+            return null;
+        }
+        $n = (int) $lead->unanswered_attempts;
+        $tieneCorreo = (bool) LeadResumen::correoReal($lead->email);
+        if ($n < self::INTENTOS_PARA_CERRAR) {
+            return ["Lleva {$n} intentos sin respuesta. Uno más y conviene cerrarlo.", null];
+        }
+
+        return $tieneCorreo
+            ? ["{$n} intentos sin respuesta por teléfono. Prueba por correo antes de cerrarlo.", 'correo']
+            : ["{$n} intentos sin respuesta y no dejó correo. Ciérralo como \"No responde\" para que no se quede en la lista.", 'cerrar'];
+    }
+
+    public static function etiquetaResultado(?string $outcome): ?string
+    {
+        if ($outcome === 'cerrado') {
+            return 'Cerrado';
+        }
+
+        return self::RESULTADOS[$outcome][0] ?? null;
+    }
+}
