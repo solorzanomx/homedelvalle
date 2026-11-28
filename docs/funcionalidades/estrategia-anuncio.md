@@ -42,6 +42,9 @@
   ID externo) y nace en `captacion`.
 - `cerrarHermana` nunca toca una hermana ya vendida/rentada/archivada.
 - No mandar `temperature`/`top_p` a modelos 5.x (400).
+- **Investigación web + evidencia del CRM** (2026-11-27, caso Roma: no detectaba extranjeros que sí venían a las citas): `generar()` primero llama a `investigar()` (Claude + `web_search_20260209`, máx. 6 búsquedas, ubicación CDMX, texto libre con citas — NO con structured outputs) y a `evidenciaCrm()` (visitas/tratos del inmueble + nacionalidades de visitas en la colonia, **sin nombres ni contactos**). Ambos entran al prompt de la estrategia. Si la investigación falla, la estrategia sigue sin ella (`result.investigacion.error`). `AnthropicProvider` reanuda `pause_turn` reenviando el contenido recibido (sin mensaje "continúa") y solo acepta fuentes `http(s)`. Tiempo total 2–4 min: `set_time_limit(720)`, estado `generating` caduca a los 12 min. Costo extra: $10 USD por 1,000 búsquedas (no se registra en `ai_usage_logs`, solo tokens).
+- `video` en el esquema (2026-11-27): concepto, formato, duración, escenas (segundos/toma/voz_en_off/texto_en_pantalla), voz en off completa (~2.3 palabras/s), música, caption, voz en inglés. Va en la MISMA llamada que títulos y descripción a propósito: congruencia de toda la promoción (no separarlo en otra llamada).
+- `anuncio_ingles` en el esquema: `aplica` + título/descripción cuando un perfil es extranjero.
 - **Observaciones del broker** (`properties.strategy_notes`, snapshot en `property_listing_strategies.broker_notes`, 2026-11-27): van al inicio del prompt y mandan sobre los datos del CRM. El system prompt prohíbe "nuevo/a estrenar" salvo que las observaciones lo digan (caso real: casa en la Roma comprada y remodelada al 100% que salía como nueva). `generate` con `accion=guardar` solo guarda.
 
 ## Cómo probarlo

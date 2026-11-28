@@ -15,6 +15,11 @@ class AnthropicProvider implements AIProviderContract
     private int    $maxTokens;
     private float  $temperature;
 
+    /** Fuentes web citadas en la última llamada con búsqueda web: [['url'=>…, 'title'=>…], …]. */
+    public array $ultimasFuentes = [];
+    /** Búsquedas web hechas en la última llamada ($10 USD por 1,000, aparte de los tokens). */
+    public int $ultimasBusquedas = 0;
+
     public function __construct()
     {
         $this->apiKey      = config('services.anthropic.api_key') ?? '';
@@ -69,25 +74,76 @@ class AnthropicProvider implements AIProviderContract
             $payload['fallbacks'] = 'default';
         }
 
-        $response = Http::withHeaders($headers)->timeout($options['timeout'] ?? 300)
-            ->post('https://api.anthropic.com/v1/messages', $payload);
-
-        if ($response->failed()) {
-            throw new RuntimeException('Anthropic API error: ' . $response->body());
-        }
-        if ($response->json('stop_reason') === 'refusal') {
-            throw new RuntimeException('Claude declinó la solicitud (' . ($response->json('stop_details.category') ?? 'sin categoría') . ').');
+        // Búsqueda web del lado del servidor (investigación de mercado). Con dynamic filtering (20260209)
+        // Claude filtra los resultados con código antes de leerlos.
+        if (!empty($options['web_search'])) {
+            $payload['tools'] = [array_merge(['type' => 'web_search_20260209', 'name' => 'web_search'], (array) $options['web_search'])];
         }
 
-        AiUsageLogger::record(
-            $options['_service'] ?? 'unknown',
-            'anthropic',
-            $payload['model'],
-            (int) $response->json('usage.input_tokens', 0),
-            (int) $response->json('usage.output_tokens', 0),
-        );
+        $this->ultimasFuentes = [];
+        $this->ultimasBusquedas = 0;
+        $contenido = [];
+        $inTok = $outTok = 0;
 
-        return self::textoDe($response->json('content') ?? []);
+        // pause_turn: el servidor pausó un turno largo de búsquedas → se reenvía lo recibido sin cambios
+        // (sin agregar un mensaje "continúa") y el servidor sigue donde iba. Máx. 4 reanudaciones.
+        for ($i = 0; $i < 5; $i++) {
+            $response = Http::withHeaders($headers)->timeout($options['timeout'] ?? 300)
+                ->post('https://api.anthropic.com/v1/messages', $payload);
+
+            if ($response->failed()) {
+                throw new RuntimeException('Anthropic API error: ' . $response->body());
+            }
+            if ($response->json('stop_reason') === 'refusal') {
+                throw new RuntimeException('Claude declinó la solicitud (' . ($response->json('stop_details.category') ?? 'sin categoría') . ').');
+            }
+
+            $inTok  += (int) $response->json('usage.input_tokens', 0);
+            $outTok += (int) $response->json('usage.output_tokens', 0);
+            $this->ultimasBusquedas += (int) $response->json('usage.server_tool_use.web_search_requests', 0);
+            $bloques = $response->json('content') ?? [];
+            $contenido = array_merge($contenido, $bloques);
+
+            if ($response->json('stop_reason') !== 'pause_turn') {
+                break;
+            }
+            $payload['messages'] = [$payload['messages'][0], ['role' => 'assistant', 'content' => $bloques]];
+        }
+
+        AiUsageLogger::record($options['_service'] ?? 'unknown', 'anthropic', $payload['model'], $inTok, $outTok);
+
+        $this->ultimasFuentes = self::fuentesDe($contenido);
+
+        // Tras una pausa, el texto final llega en la última respuesta; el de antes es narración intermedia.
+        return self::textoDe(!empty($bloques) && $i > 0 ? $bloques : $contenido);
+    }
+
+    /**
+     * Fuentes web: primero las citadas en el texto; si no hay citas (con dynamic filtering los
+     * resultados llegan anidados en bloques de código), las páginas que devolvió la búsqueda.
+     * Recorre toda la respuesta; solo http(s).
+     */
+    public static function fuentesDe(array $content): array
+    {
+        $citadas = $resultados = [];
+        $recorrer = function ($nodo) use (&$recorrer, &$citadas, &$resultados) {
+            if (!is_array($nodo)) return;
+            foreach ((array) ($nodo['citations'] ?? []) as $c) {
+                if (is_array($c) && !empty($c['url'])) $citadas[$c['url']] ??= $c['title'] ?? $c['url'];
+            }
+            if (($nodo['type'] ?? null) === 'web_search_result' && !empty($nodo['url'])) {
+                $resultados[$nodo['url']] ??= $nodo['title'] ?? $nodo['url'];
+            }
+            foreach ($nodo as $k => $v) {
+                if ($k !== 'citations' && is_array($v)) $recorrer($v);
+            }
+        };
+        $recorrer($content);
+        $f = [];
+        foreach (($citadas ?: $resultados) as $url => $title) {
+            if (preg_match('#^https?://#i', $url)) $f[] = ['url' => $url, 'title' => $title];
+        }
+        return $f;
     }
 
     /** temperature solo en modelos anteriores a la generación 5 (la 5.x lo rechaza). */

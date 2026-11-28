@@ -112,7 +112,7 @@
     <div class="card" style="margin-top:1rem;"><div class="card-body" style="text-align:center; padding:2rem;">
         <div style="font-size:1.4rem;">✦</div>
         <div style="font-weight:600;">Claude está analizando el inmueble…</div>
-        <div style="font-size:.8rem; color:var(--text-muted);">Tarda alrededor de un minuto. Esta página se actualiza sola.</div>
+        <div style="font-size:.8rem; color:var(--text-muted);">Primero investiga el mercado en la web (quién compra o renta en la colonia, incluidos extranjeros) y luego escribe la estrategia. Tarda de 2 a 4 minutos; esta página se actualiza sola.</div>
     </div></div>
     <script>
     (function poll() {
@@ -142,6 +142,33 @@
         <div style="font-size:.8rem; color:#92400e; background:#fef3c7; border-radius:var(--radius); padding:.5rem .75rem; margin-bottom:.6rem;">
             Cambiaste las observaciones después de generar esta versión. Genera una nueva para que Claude las tome en cuenta.
         </div>
+    @endif
+
+    {{-- Investigación de mercado (búsqueda web) --}}
+    @php $inv = $r['investigacion'] ?? null; @endphp
+    @if(!empty($inv['texto']))
+    <div class="card" style="margin-bottom:1rem;">
+        <div class="card-body">
+            <details>
+                <summary style="cursor:pointer; font-weight:600; font-size:.9rem;">🔎 Investigación de mercado en la web
+                    <span style="font-weight:400; color:var(--text-muted); font-size:.78rem;">— {{ $inv['busquedas'] ?? 0 }} búsquedas, {{ count($inv['fuentes'] ?? []) }} fuentes. En esto se basa el público objetivo.</span></summary>
+                <div class="st-box" style="margin-top:.6rem; white-space:pre-line;">{{ $inv['texto'] }}</div>
+                @if(!empty($inv['fuentes']))
+                <div style="font-size:.78rem; margin-top:.6rem;"><strong>Fuentes:</strong>
+                    <ol style="margin:.3rem 0 0 1.2rem; padding:0;">
+                    @foreach($inv['fuentes'] as $f)
+                        <li><a href="{{ $f['url'] }}" target="_blank" rel="noopener noreferrer nofollow">{{ \Illuminate\Support\Str::limit($f['title'], 90) }}</a></li>
+                    @endforeach
+                    </ol>
+                </div>
+                @endif
+            </details>
+        </div>
+    </div>
+    @elseif(!empty($inv['error']))
+    <div style="font-size:.8rem; color:#92400e; background:#fef3c7; border-radius:var(--radius); padding:.5rem .75rem; margin-bottom:.6rem;">
+        La investigación web no se pudo hacer esta vez ({{ $inv['error'] }}); la estrategia se generó solo con los datos del CRM. Puedes generar otra versión.
+    </div>
     @endif
 
     {{-- Posicionamiento + B. Público objetivo --}}
@@ -211,6 +238,58 @@
             <div class="section-label" style="margin-top:1rem;">Puntos clave</div>
             <ul style="font-size:.85rem; margin:.2rem 0 0 1.1rem; padding:0;">@foreach($r['puntos_clave'] as $pk)<li>{{ $pk }}</li>@endforeach</ul>
             <div style="font-size:.85rem; margin-top:.5rem;"><strong>Llamada a la acción:</strong> {{ $r['llamada_accion'] }}</div>
+
+            @if(!empty($r['anuncio_ingles']['aplica']))
+            <div style="margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--border);">
+                <div class="section-label">Anuncio en inglés <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— para el público extranjero (portales y grupos en inglés)</span></div>
+                <div class="st-tit">
+                    <div class="canal">Title</div>
+                    <div class="txt">{{ $r['anuncio_ingles']['titulo'] }} <span style="font-size:.7rem; color:var(--text-muted);">{{ mb_strlen($r['anuncio_ingles']['titulo']) }}/80</span></div>
+                    <button type="button" class="st-copy" data-copy="{{ $r['anuncio_ingles']['titulo'] }}">Copiar</button>
+                </div>
+                <div style="display:flex; justify-content:flex-end;"><button type="button" class="st-copy" data-copy="{{ $r['anuncio_ingles']['descripcion'] }}">Copiar descripción</button></div>
+                <div class="st-box" style="margin-top:.4rem;">{{ $r['anuncio_ingles']['descripcion'] }}</div>
+            </div>
+            @endif
+
+            @if(!empty($r['video']['escenas']))
+            @php $vd = $r['video']; $palabras = count(preg_split('/\s+/u', trim($vd['voz_en_off_completa']), -1, PREG_SPLIT_NO_EMPTY)); @endphp
+            <div style="margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--border);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap;">
+                    <div class="section-label" style="margin:0;">🎬 Video y voz en off <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— {{ $vd['formato'] }} · {{ $vd['duracion_segundos'] }} s · mismo público y mensaje que el anuncio</span></div>
+                    <button type="button" class="st-copy" data-copy="{{ $vd['voz_en_off_completa'] }}">Copiar voz en off</button>
+                </div>
+                <div style="font-size:.85rem; margin:.4rem 0;"><strong>Concepto:</strong> {{ $vd['concepto'] }}</div>
+                <div style="overflow-x:auto;">
+                <table style="width:100%; font-size:.8rem; border-collapse:collapse;">
+                    <thead><tr style="text-align:left; color:var(--text-muted);"><th style="padding:.3rem;">Seg.</th><th style="padding:.3rem;">Qué filmar</th><th style="padding:.3rem;">Voz en off</th><th style="padding:.3rem;">Texto en pantalla</th></tr></thead>
+                    <tbody>
+                    @foreach($vd['escenas'] as $e)
+                        <tr style="border-top:1px solid var(--border); vertical-align:top;">
+                            <td style="padding:.35rem; white-space:nowrap;">{{ $e['segundos'] }}</td>
+                            <td style="padding:.35rem;">{{ $e['toma'] }}</td>
+                            <td style="padding:.35rem;">{{ $e['voz_en_off'] }}</td>
+                            <td style="padding:.35rem; font-weight:600;">{{ $e['texto_en_pantalla'] }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+                </div>
+                <div style="font-size:.8rem; margin-top:.5rem; color:var(--text-muted);"><strong>Música:</strong> {{ $vd['musica'] }} · {{ $palabras }} palabras (~{{ (int) round($palabras / 2.3) }} s de locución)</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                    <div class="section-label" style="margin:0;">Caption para publicarlo</div>
+                    <button type="button" class="st-copy" data-copy="{{ $vd['caption'] }}">Copiar</button>
+                </div>
+                <div class="st-box" style="margin-top:.3rem;">{{ $vd['caption'] }}</div>
+                @if(!empty($vd['voz_en_off_ingles']))
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.6rem;">
+                    <div class="section-label" style="margin:0;">Voice-over en inglés</div>
+                    <button type="button" class="st-copy" data-copy="{{ $vd['voz_en_off_ingles'] }}">Copiar</button>
+                </div>
+                <div class="st-box" style="margin-top:.3rem;">{{ $vd['voz_en_off_ingles'] }}</div>
+                @endif
+            </div>
+            @endif
 
             @if(!empty($r['por_confirmar']))
             <div class="st-sem amarillo" style="margin-top:1rem;"><strong>Por confirmar antes de publicar</strong> (la IA no lo afirmó porque no está capturado):<br>{{ implode(' · ', $r['por_confirmar']) }}</div>

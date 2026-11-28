@@ -136,10 +136,76 @@ class EstrategiaAnuncioTest extends TestCase
         $this->assertStringStartsWith('OBSERVACIONES DEL BROKER', $prompt);
         $this->assertStringContainsString('remodelada al 100%', $prompt);
         $sys = (new \ReflectionMethod($svc, 'system'))->invoke($svc);
-        $this->assertStringContainsString('nunca "nuevo"', $sys);
+        $this->assertStringContainsString('Nunca presentes como obra nueva', $sys);
 
         $sinNotas = (new \ReflectionMethod($svc, 'prompt'))->invoke($svc, $p->fresh(), $svc->diagnostico($p), null);
         $this->assertStringNotContainsString('OBSERVACIONES', $sinNotas);
+    }
+
+    public function test_busqueda_web_reanuda_pause_turn_y_junta_fuentes(): void
+    {
+        config(['services.anthropic.api_key' => 'test']);
+        Http::fakeSequence('api.anthropic.com/*')
+            ->push(['content' => [['type' => 'server_tool_use', 'id' => 's1', 'name' => 'web_search', 'input' => ['query' => 'roma norte']]],
+                    'stop_reason' => 'pause_turn', 'usage' => ['input_tokens' => 5, 'output_tokens' => 1, 'server_tool_use' => ['web_search_requests' => 3]]])
+            ->push(['content' => [
+                        ['type' => 'thinking', 'thinking' => ''],
+                        ['type' => 'text', 'text' => 'Hay demanda extranjera', 'citations' => [['url' => 'https://ejemplo.mx/a', 'title' => 'Nota A']]],
+                        ['type' => 'text', 'text' => ' alta.', 'citations' => [['url' => 'javascript:alert(1)', 'title' => 'x'], ['url' => 'https://ejemplo.mx/a', 'title' => 'Nota A']]],
+                    ], 'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 5, 'output_tokens' => 9, 'server_tool_use' => ['web_search_requests' => 2]]]);
+
+        $prov = new AnthropicProvider();
+        $txt = $prov->complete('investiga', 'sys', ['model' => 'claude-opus-5-5', 'web_search' => ['max_uses' => 8]]);
+
+        $this->assertSame('Hay demanda extranjera alta.', $txt);
+        $this->assertSame(5, $prov->ultimasBusquedas);
+        $this->assertSame([['url' => 'https://ejemplo.mx/a', 'title' => 'Nota A']], $prov->ultimasFuentes);
+        // Sin citas: toma los resultados de búsqueda anidados (dynamic filtering)
+        $anidado = [['type' => 'code_execution_tool_result', 'content' => ['content' => [
+            ['type' => 'web_search_tool_result', 'content' => [['type' => 'web_search_result', 'url' => 'https://portal.mx/x', 'title' => 'X']]],
+        ]]]];
+        $this->assertSame([['url' => 'https://portal.mx/x', 'title' => 'X']], AnthropicProvider::fuentesDe($anidado));
+        $reqs = Http::recorded();
+        $this->assertCount(2, $reqs);
+        $this->assertSame('web_search_20260209', $reqs[0][0]->data()['tools'][0]['type']);
+        // La reanudación reenvía lo recibido como turno del asistente, sin un mensaje "continúa"
+        $msgs = $reqs[1][0]->data()['messages'];
+        $this->assertCount(2, $msgs);
+        $this->assertSame('assistant', $msgs[1]['role']);
+        $this->assertSame('server_tool_use', $msgs[1]['content'][0]['type']);
+    }
+
+    public function test_evidencia_de_visitas_sin_nombres(): void
+    {
+        $this->esquema();
+        Schema::create('clients', function (Blueprint $t) {
+            $t->id(); $t->string('name')->nullable(); $t->string('email')->nullable(); $t->string('phone')->nullable();
+            $t->string('nationality')->nullable(); $t->string('occupation')->nullable(); $t->decimal('budget_max', 14, 2)->nullable();
+            $t->string('lead_source')->nullable(); $t->boolean('is_company')->default(false); $t->timestamps();
+        });
+        Schema::create('interactions', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('property_id')->nullable();
+            $t->string('type'); $t->text('description')->nullable(); $t->timestamp('scheduled_at')->nullable();
+            $t->string('visitor_reaction')->nullable(); $t->text('visitor_comment')->nullable(); $t->string('price_perception')->nullable();
+            $t->timestamps();
+        });
+        $p = Property::forceCreate(['title' => 'Casa', 'colony' => 'Roma Norte', 'status' => 'available', 'property_type' => 'House', 'operation_type' => 'sale']);
+        $otra = Property::forceCreate(['title' => 'Depto', 'colony' => 'Roma Norte', 'status' => 'available', 'property_type' => 'Apartment', 'operation_type' => 'sale']);
+        $c = \DB::table('clients')->insertGetId(['name' => 'John Smith', 'email' => 'john@x.test', 'phone' => '5512345678', 'nationality' => 'estadounidense', 'occupation' => 'desarrollador remoto']);
+        \DB::table('interactions')->insert([
+            ['client_id' => $c, 'property_id' => $p->id, 'type' => 'visit', 'description' => 'Le gustó la terraza', 'scheduled_at' => now()->subDays(3), 'visitor_reaction' => 'le_gusto', 'visitor_comment' => null, 'price_perception' => null],
+            ['client_id' => $c, 'property_id' => $otra->id, 'type' => 'visit', 'description' => null, 'scheduled_at' => now()->subMonth(), 'visitor_reaction' => null, 'visitor_comment' => null, 'price_perception' => null],
+        ]);
+
+        $ev = app(ListingStrategyService::class)->evidenciaCrm($p->fresh());
+
+        $this->assertStringContainsString('estadounidense', $ev);
+        $this->assertStringContainsString('desarrollador remoto', $ev);
+        $this->assertStringContainsString('Le gustó la terraza', $ev);
+        $this->assertStringContainsString('Roma Norte en el último año, por nacionalidad: estadounidense (1)', $ev);
+        foreach (['John', 'Smith', 'john@x.test', '5512345678'] as $privado) {
+            $this->assertStringNotContainsString($privado, $ev);
+        }
     }
 
     private function esquema(): void
