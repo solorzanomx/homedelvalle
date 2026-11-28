@@ -1,4 +1,4 @@
-# Leads: "qué quiere y qué sigue" + seguimiento de intentos (Fases 1 y 2)
+# Leads: "qué quiere y qué sigue" + seguimiento de intentos (Fases 1, 2 y 3)
 
 **Qué resuelve (2026-11-28):** los leads (sobre todo los del blog) dejan solo teléfono, no contestan el WhatsApp y se quedaban ahí. El CRM solo marcaba "contactado" la primera vez que se abría WhatsApp: no había registro de cuántas veces se intentó, ni fecha de próximo seguimiento, ni motivo al darlo por perdido. La ficha mostraba el formulario en crudo (`propiedad local id`, `ai resumen`, IP, UTM) y mensajes/visitas/notas en tarjetas sueltas.
 
@@ -13,18 +13,29 @@
 | `tests/Feature/LeadSeguimientoTest.php`, `LeadContactAndReservationTest` | Protegen lo de abajo |
 | `database/seeders/help-articles/leads-intentos-y-seguimiento.md` | Manual (slug propio; `seguimiento-de-leads` es el procedimiento oficial, no reutilizar) |
 
+### Fase 3: la lista como bandeja de trabajo (2026-11-28)
+| Qué | Dónde |
+|---|---|
+| Píldoras **Por contactar** (nuevo, sin intento, abierto) · **Seguimiento hoy / vencido** (`next_follow_up_at` < mañana, ordenada por la más vencida) · **Sin respuesta** (`unanswered_attempts` > 0) · **Con visita** · **Convertidos** · **Perdidos**, con conteo (en rojo si hay por contactar/hoy). Reemplazan los 10 contadores por tipo | `LeadResumen::BANDEJAS/aplicarBandeja`, `Livewire\Admin\FormSubmissionsTable` |
+| Filtro **Origen** (blog, sitio, portales, cartas, manual) por rutas JSON `payload->origen` / `payload->alta_manual` (no LIKE: en MySQL el JSON se guarda con espacios) | `LeadResumen::aplicarOrigen` |
+| Columnas: lead + **qué quiere** (+ 🔥 si caliente, CLIENTE, **+N duplicados**), **origen · llegó**, **último intento** ("2 sin respuesta · hace 4 días" / "Sin contactar"), **próximo** (rojo si vencido), estado (+ motivo si perdido), 💬 WhatsApp (cuenta como intento) y → Cliente. Fila clicable | `form-submissions-table.blade.php` |
+| Datos de fila en lote: visitas de la página en 1 consulta, duplicados con `duplicadosDe()` (id/phone/email de todos, agrupado en PHP por últimos 10 dígitos) | `FormSubmissionsTable::render` |
+| **Eliminar** ya no está en cada fila: queda en la ficha (con confirmación que sugiere cerrar como Perdido) y en la selección múltiple | `show.blade.php`, tabla |
+| Nombres legibles de todos los tipos (`arrendatario` → Busca rentar, etc.) | `FormSubmission::getFormTypeLabel` |
+
 ## INVARIANTES
 - **Plazos: 1 → 3 → 7 días** según intentos SIN respuesta (`PLAZOS`); al 4.º no se programa y se sugiere correo (si dejó uno real) o cerrar "No responde". **"Contestó" reinicia el contador** y programa +2 días.
 - **Los intentos son `Interaction` con `form_submission_id`** (no tabla aparte): `LeadConversionService` los reasigna al cliente al convertir y aparecen en su ficha como contacto. `user_id` = quien lo registró (o el usuario con sesión).
 - **Abrir "Responder por WhatsApp" = un intento**, salvo que ya haya uno de WhatsApp en los últimos 15 min (doble clic). No se registra en leads cerrados (lost/won).
 - **Cerrar como perdido siempre deja motivo** (`lost_reason`) y quita el seguimiento. Reabrir (cambiar a otro estado) borra el motivo.
 - **"Lo que pidió" nunca muestra técnicos** (ip, user_agent, utm, `ai_*`, `eb_*`, `*_id`, `broker_verification*`): van en "Detalles técnicos". Correos `@example.com`/`sin-correo` cuentan como "no dejó".
+- **Bandejas = mismos criterios que LeadSeguimiento.** "Abierto" = no lost/won y sin cliente. Si cambias cuándo se programa un seguimiento, revisa `aplicarBandeja`.
+- **La lista no consulta por fila** (polling cada 10 s): todo lo de la fila sale en lote; `landingPost` va con `with()`.
 - Duplicados por correo exacto o **últimos 10 dígitos** del teléfono (formatos distintos +52/espacios).
 
 ## Cómo probar
 `php artisan test --filter="LeadSeguimientoTest|LeadContactAndReservationTest"`. Visual: abrir un lead, "Responder por WhatsApp" → Historial muestra el intento y "Próximo: Seguimiento · mañana"; "Llamé, no contestó" ×3 → sugerencia; "Contestó" → contador a 0.
 
 ## Pendientes (plan acordado con Alejandro)
-- **Fase 3:** la lista como bandeja de trabajo (Por contactar / Seguimiento hoy-vencido / Sin respuesta / Con visita / Convertidos / Perdidos; columnas qué quiere, origen, último intento, próximo, estado, responsable; filtros por origen/tipo legibles; sin "Eliminar" por fila).
 - **Fase 4:** "Asignado a" en el lead (campo `assigned_to` ya existe), temperatura unificada con Clientes (Tibio), notas con historial, revisar el alta manual.
 - Secuencia de correos para leads que no contestan (la sugerencia hoy solo apunta al botón de correo de la respuesta IA).

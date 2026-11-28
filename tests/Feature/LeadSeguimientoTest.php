@@ -135,4 +135,35 @@ class LeadSeguimientoTest extends TestCase
         $this->assertSame('5512345678', LeadResumen::tel10('+52 1 55 1234 5678'));
         $this->assertNull(LeadResumen::correoReal('alguien@example.com'));
     }
+
+    public function test_bandejas_origen_y_duplicados(): void
+    {
+        $u = new User(); $u->id = 7;
+        $nuevo = $this->lead(['phone' => '55 0000 2222']);
+        $dup = $this->lead(['phone' => '+52 1 55 0000 2222', 'form_type' => 'contacto']);
+        $sinResp = $this->lead(['phone' => '5500003333']);
+        LeadSeguimiento::registrar($sinResp, 'llamada_sin_respuesta', null, $u, now()->subDays(3));   // seguimiento vencido
+        $perdido = $this->lead(['phone' => '5500004444']);
+        LeadSeguimiento::cerrar($perdido, 'no_responde', $u);
+        $carta = $this->lead(['phone' => '5500005555', 'payload' => ['origen' => 'Carta de prospección (predio #1)']]);
+        $manual = $this->lead(['phone' => '5500006666', 'payload' => ['alta_manual' => true]]);
+        $portal = $this->lead(['phone' => '5500007777', 'form_type' => 'easybroker']);
+
+        $ids = fn (string $b) => LeadResumen::aplicarBandeja(FormSubmission::query(), $b)->pluck('id')->sort()->values()->all();
+        $this->assertSame([$nuevo->id, $dup->id, $carta->id, $manual->id, $portal->id], $ids('por_contactar'));
+        $this->assertSame([$sinResp->id], $ids('hoy'));
+        $this->assertSame([$sinResp->id], $ids('sin_respuesta'));
+        $this->assertSame([$perdido->id], $ids('perdidos'));
+
+        $orig = fn (string $o) => LeadResumen::aplicarOrigen(FormSubmission::query(), $o)->pluck('id')->all();
+        $this->assertSame([$carta->id], $orig('cartas'));
+        $this->assertSame([$manual->id], $orig('manual'));
+        $this->assertSame([$portal->id], $orig('portales'));
+        $this->assertNotContains($carta->id, $orig('sitio'));
+        $this->assertContains($nuevo->id, $orig('sitio'));
+
+        $d = LeadResumen::duplicadosDe(FormSubmission::whereIn('id', [$nuevo->id, $sinResp->id])->get());
+        $this->assertSame(1, $d[$nuevo->id]);    // mismo número con otro formato
+        $this->assertSame(0, $d[$sinResp->id]);
+    }
 }

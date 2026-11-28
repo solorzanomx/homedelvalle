@@ -1,16 +1,23 @@
 <div wire:poll.10s>
+    {{-- Bandeja de leads (Fase 3, docs/funcionalidades/leads-seguimiento.md). Cada fila: qué quiere,
+         de dónde llegó, último intento y próximo seguimiento — datos en lote desde el componente. --}}
     <style>
-        /* Móvil: la tabla muestra solo lo esencial (nombre, tipo, temperatura,
-           estado, acciones) — email y fecha viven en la ficha. Las tarjetas de
-           conteo se compactan para no empujar la tabla fuera de pantalla. */
+        .lb-pills { display: flex; gap: .5rem; margin-bottom: .9rem; overflow-x: auto; padding-bottom: 2px; }
+        .lb-pill { display: flex; align-items: center; gap: .4rem; padding: .45rem .9rem; border-radius: 20px; font-size: .78rem; font-weight: 500;
+            border: 1px solid var(--border); background: var(--card); color: var(--text-muted); white-space: nowrap; cursor: pointer; }
+        .lb-pill:hover { border-color: var(--primary); color: var(--text); }
+        .lb-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .lb-pill .n { font-size: .7rem; background: rgba(0,0,0,.08); padding: 1px 6px; border-radius: 10px; }
+        .lb-pill.active .n { background: rgba(255,255,255,.25); }
+        .lb-pill.urgente:not(.active) .n { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+        .lb-sub { font-size: .74rem; color: var(--text-muted); }
+        .lb-tag { font-size: .62rem; font-weight: 700; letter-spacing: .03em; border-radius: 4px; padding: 1px 5px; border: 1px solid; white-space: nowrap; }
         @media (max-width: 768px) {
-            .fs-table th:nth-child(6), .fs-table td:nth-child(6),
-            .fs-table th:nth-child(7), .fs-table td:nth-child(7) { display: none; }
+            .fs-table th:nth-child(3), .fs-table td:nth-child(3),
+            .fs-table th:nth-child(5), .fs-table td:nth-child(5) { display: none; }
             .fs-table th, .fs-table td { padding: 0.6rem 0.6rem; font-size: 0.8rem; }
-            .fs-stats { grid-template-columns: repeat(3, 1fr) !important; gap: 0.5rem !important; }
-            .fs-stats .card { padding: 0.5rem !important; }
-            .fs-stats .card p:first-child { font-size: 1.1rem !important; }
         }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
     </style>
 
     {{-- Toast flotante --}}
@@ -31,40 +38,36 @@
     </div>
     @endif
 
-    {{-- Stats --}}
-    <div class="fs-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.75rem;margin-bottom:1.5rem">
-        @foreach([
-            ['label'=>'Total',        'val'=>$counts['total'],    'color'=>'#6366f1'],
-            ['label'=>'Sin revisar',  'val'=>$counts['unseen'],   'color'=>'#f59e0b'],
-            ['label'=>'Vendedor',  'val'=>$counts['vendedor'],  'color'=>'#3b82f6'],
-            ['label'=>'Predio',    'val'=>$counts['predio'],    'color'=>'#0ea5e9'],
-            ['label'=>'Comprador', 'val'=>$counts['comprador'], 'color'=>'#10b981'],
-            ['label'=>'B2B',       'val'=>$counts['b2b'],       'color'=>'#8b5cf6'],
-            ['label'=>'Contacto',  'val'=>$counts['contacto'],  'color'=>'#64748b'],
-            ['label'=>'EasyBroker','val'=>$counts['easybroker'],'color'=>'#ec4899'],
-            ['label'=>'Inmuebles24','val'=>$counts['inmuebles24'],'color'=>'#ff5500'],
-            ['label'=>'Brokers',   'val'=>$counts['brokers'],   'color'=>'#86198f'],
-        ] as $s)
-        <div class="card" style="margin:0;padding:0.85rem;text-align:center">
-            <p style="font-size:1.5rem;font-weight:800;color:{{ $s['color'] }};margin:0">{{ $s['val'] }}</p>
-            <p style="font-size:0.72rem;color:var(--text-muted);margin:0.15rem 0 0">{{ $s['label'] }}</p>
-        </div>
+    {{-- Bandejas de trabajo --}}
+    <div class="lb-pills">
+        <button type="button" wire:click="$set('bandeja', '')" class="lb-pill {{ $bandeja === '' ? 'active' : '' }}">Todos <span class="n">{{ $counts[''] }}</span></button>
+        @foreach(\App\Support\LeadResumen::BANDEJAS as $b => $lbl)
+            <button type="button" wire:click="$set('bandeja', '{{ $b }}')"
+                    class="lb-pill {{ $bandeja === $b ? 'active' : '' }} {{ in_array($b, ['por_contactar', 'hoy'], true) && $counts[$b] ? 'urgente' : '' }}">
+                {{ $lbl }} <span class="n">{{ $counts[$b] }}</span>
+            </button>
         @endforeach
     </div>
 
-    {{-- Filters --}}
+    {{-- Filtros --}}
     <div style="display:flex;gap:0.75rem;margin-bottom:0.75rem;flex-wrap:wrap;align-items:center">
         <input wire:model.live.debounce.300ms="search" type="text" placeholder="Buscar nombre, email, teléfono..."
                class="form-input" style="flex:1;min-width:200px">
+        <select wire:model.live="origen" class="form-select" style="width:auto">
+            <option value="">Cualquier origen</option>
+            @foreach(\App\Support\LeadResumen::ORIGENES as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
+        </select>
         <select wire:model.live="type" class="form-select" style="width:auto">
             <option value="">Todos los tipos</option>
-            <option value="vendedor">Vendedor</option>
-            <option value="vendedor_predio">Predio → Desarrolladora</option>
+            <option value="vendedor">Vendedor / valuación</option>
+            <option value="vendedor_predio">Predio → constructora</option>
+            <option value="propietario_renta">Propietario (renta)</option>
             <option value="comprador">Comprador</option>
-            <option value="b2b">B2B</option>
-            <option value="contacto">Contacto</option>
+            <option value="arrendatario">Busca rentar</option>
+            <option value="b2b">Constructora / inversionista</option>
+            <option value="contacto">Contacto general</option>
             <option value="easybroker">EasyBroker (portales)</option>
-            <option value="inmuebles24">Inmuebles24 (correo)</option>
+            <option value="inmuebles24">Inmuebles24</option>
             <option value="brokers">🤝 Brokers (colaboración)</option>
         </select>
         <select wire:model.live="status" class="form-select" style="width:auto">
@@ -75,13 +78,10 @@
             <option value="won">Ganado</option>
             <option value="lost">Perdido</option>
         </select>
-        @if($search || $type || $status)
-        <button wire:click="$set('search',''); $set('type',''); $set('status','')" class="btn btn-outline">
-            Limpiar
-        </button>
+        @if($search || $type || $status || $origen || $bandeja)
+        <button wire:click="limpiar" class="btn btn-outline">Limpiar</button>
         @endif
 
-        {{-- Indicador polling --}}
         <span style="margin-left:auto;font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:0.35rem">
             <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;animation:pulse-dot 2s infinite"></span>
             En vivo · actualiza cada 10s
@@ -92,7 +92,7 @@
     @if(count($selected) > 0)
     <div style="background:#fef9ec;border:1px solid #fde68a;border-radius:var(--radius);padding:0.6rem 1rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.75rem">
         <span style="font-size:0.85rem;font-weight:600;color:#92400e">{{ count($selected) }} seleccionado{{ count($selected) !== 1 ? 's' : '' }}</span>
-        <button wire:click="bulkDelete" wire:confirm="¿Eliminar los {{ count($selected) }} leads seleccionados?" class="btn btn-danger btn-sm">
+        <button wire:click="bulkDelete" wire:confirm="¿Eliminar los {{ count($selected) }} leads seleccionados? No se puede deshacer." class="btn btn-danger btn-sm">
             Eliminar seleccionados
         </button>
         <button wire:click="$set('selected', []); $set('selectAll', false)" class="btn btn-outline btn-sm">
@@ -111,109 +111,98 @@
                         <th style="width:36px">
                             <input type="checkbox" wire:model.live="selectAll" style="cursor:pointer" title="Seleccionar todos">
                         </th>
-                        <th>Nombre</th>
-                        <th>Tipo</th>
-                        <th>Temperatura</th>
+                        <th>Lead</th>
+                        <th>Origen · llegó</th>
+                        <th>Último intento</th>
+                        <th>Próximo</th>
                         <th>Estado</th>
-                        <th>Email / Teléfono</th>
-                        <th>Fecha</th>
-                        <th>Acciones</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($submissions as $sub)
                     @php
-                        $typeColors   = ['vendedor'=>'badge-blue','comprador'=>'badge-green','b2b'=>'badge-yellow','contacto'=>'','easybroker'=>'badge-purple','inmuebles24'=>'badge-blue'];
+                        $f = $filas[$sub->id] ?? [];
+                        $px = $f['proximo'] ?? null;
                         $statusColors = ['new'=>'badge-yellow','contacted'=>'badge-blue','qualified'=>'badge-green','won'=>'badge-green','lost'=>'badge-red'];
                         $statusLabels = ['new'=>'Nuevo','contacted'=>'Contactado','qualified'=>'Calificado','won'=>'Ganado','lost'=>'Perdido'];
-                        $tempMeta = match($sub->lead_temperature) {
-                            'hot'  => ['label'=>'🔥 Caliente', 'bg'=>'#fef2f2', 'color'=>'#b91c1c', 'border'=>'#fca5a5'],
-                            'warm' => ['label'=>'☀ Templado',  'bg'=>'#fffbeb', 'color'=>'#b45309', 'border'=>'#fcd34d'],
-                            'cold' => ['label'=>'❄ Frío',      'bg'=>'#eff6ff', 'color'=>'#1d4ed8', 'border'=>'#93c5fd'],
-                            default=> ['label'=>'—',           'bg'=>'transparent', 'color'=>'var(--text-muted)', 'border'=>'transparent'],
-                        };
+                        $temp = $sub->lead_temperature === 'hot' ? '🔥' : null;   // tibio es el default: marcarlo en todas las filas es ruido
 
-                        // Etapa de verificación de broker — reemplaza el badge de
-                        // estado normal mientras el proceso siga abierto, para que
-                        // se note en la lista general sin entrar a cada ficha.
+                        // Etapa de verificación de broker — reemplaza el estado mientras el proceso siga abierto
                         $brokerStage = null;
                         if ($sub->lead_tag === 'LEAD_BROKER' || !empty($sub->payload['posible_broker'])) {
                             $decidido = $sub->status === 'qualified' || ($sub->payload['broker_verification_decision'] ?? null) === 'rejected';
                             if (!$decidido) {
-                                if (!empty($sub->payload['broker_verification_completed_at'])) {
-                                    $brokerStage = ['label' => '✅ Verificado — revisar', 'bg' => '#fdf4ff', 'color' => '#86198f', 'border' => '#e9d5ff'];
-                                } elseif (!empty($sub->payload['broker_verification_sent_at'])) {
-                                    $brokerStage = ['label' => '✉ Verificación enviada', 'bg' => '#eff6ff', 'color' => '#1d4ed8', 'border' => '#93c5fd'];
-                                } else {
-                                    $brokerStage = ['label' => '🤝 Posible broker', 'bg' => '#fdf4ff', 'color' => '#86198f', 'border' => '#e9d5ff'];
-                                }
+                                $brokerStage = !empty($sub->payload['broker_verification_completed_at']) ? '✅ Verificado — revisar'
+                                    : (!empty($sub->payload['broker_verification_sent_at']) ? '✉ Verificación enviada' : '🤝 Posible broker');
                             }
                         }
+                        $unseen = !$sub->seen_at;
+                        $n = (int) $sub->unanswered_attempts;
                     @endphp
-                    @php $unseen = !$sub->seen_at; @endphp
-                    <tr wire:key="sub-{{ $sub->id }}" style="{{ in_array((string)$sub->id, $selected) ? 'background:rgba(99,102,241,0.06)' : ($unseen ? 'background:rgba(245,158,11,0.04)' : '') }}">
+                    <tr wire:key="sub-{{ $sub->id }}" style="cursor:pointer;{{ in_array((string)$sub->id, $selected) ? 'background:rgba(99,102,241,0.06)' : ($unseen ? 'background:rgba(245,158,11,0.04)' : '') }}"
+                        onclick="if (!event.target.closest('a,button,input')) window.location='{{ route('admin.form-submissions.show', $sub) }}'">
                         <td>
                             <input type="checkbox" wire:model.live="selected" value="{{ $sub->id }}" style="cursor:pointer">
                         </td>
-                        <td style="font-weight:{{ $unseen ? '700' : '600' }}">
-                            <div style="display:flex;align-items:center;gap:0.5rem">
-                                @if($unseen)
-                                <span title="No visto" style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;box-shadow:0 0 0 2px rgba(245,158,11,0.25)"></span>
-                                @endif
-                                {{ $sub->full_name }}
-                                @if($sub->client_id)
-                                <span title="Convertido a cliente" style="font-size:0.65rem;font-weight:700;letter-spacing:0.03em;background:#d1fae5;color:#065f46;border-radius:4px;padding:1px 5px;border:1px solid #a7f3d0">CLI</span>
-                                @endif
+                        <td style="max-width:260px">
+                            <div style="display:flex;align-items:center;gap:0.4rem;font-weight:{{ $unseen ? '700' : '600' }}">
+                                @if($unseen)<span title="No visto" style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;box-shadow:0 0 0 2px rgba(245,158,11,0.25)"></span>@endif
+                                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $sub->full_name }}</span>
+                                @if($temp)<span title="Temperatura">{{ $temp }}</span>@endif
+                                @if($sub->client_id)<span class="lb-tag" title="Ya es cliente" style="background:#d1fae5;color:#065f46;border-color:#a7f3d0">CLIENTE</span>@endif
+                                @if(($dups[$sub->id] ?? 0) > 0)<span class="lb-tag" title="La misma persona dejó {{ $dups[$sub->id] }} lead(s) más" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe">+{{ $dups[$sub->id] }}</span>@endif
                             </div>
+                            <div class="lb-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $f['que_quiere'] ?? $sub->getFormTypeLabel() }}</div>
                         </td>
-                        <td><span class="badge {{ $typeColors[$sub->form_type] ?? '' }}">{{ ucfirst($sub->form_type) }}</span></td>
-                        <td>
-                            <span style="display:inline-flex;align-items:center;font-size:0.78rem;font-weight:600;padding:3px 8px;border-radius:99px;background:{{ $tempMeta['bg'] }};color:{{ $tempMeta['color'] }};border:1px solid {{ $tempMeta['border'] }};white-space:nowrap">
-                                {{ $tempMeta['label'] }}
-                            </span>
+                        <td style="max-width:190px" title="{{ ($f['origen'] ?? '') . ' · ' . $sub->created_at->format('d/m/Y H:i') }}">
+                            <div style="font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $f['origen'] ?? '—' }}</div>
+                            <div class="lb-sub">{{ $sub->created_at->diffForHumans() }}</div>
+                        </td>
+                        <td style="font-size:.8rem;white-space:nowrap">
+                            @if($sub->last_attempt_at)
+                                <div @if($n >= 3) style="color:#b91c1c;font-weight:600" @endif>{{ $n ? $n . ' sin respuesta' : ($sub->responded_at ? 'Contestó' : 'Contactado') }}</div>
+                                <div class="lb-sub">{{ $sub->last_attempt_at->diffForHumans() }}</div>
+                            @elseif($sub->contacted_at)
+                                <div>Contactado</div><div class="lb-sub">{{ $sub->contacted_at->diffForHumans() }}</div>
+                            @else
+                                <span style="color:#b45309;font-weight:600">Sin contactar</span>
+                            @endif
+                        </td>
+                        <td style="font-size:.8rem;white-space:nowrap">
+                            @if($px)
+                                <div @if($px['alerta']) style="color:#dc2626;font-weight:600" @endif>{{ $px['texto'] }}</div>
+                                <div class="lb-sub">{{ $px['fecha']->isToday() ? 'Hoy' : ($px['fecha']->isPast() ? 'Vencido · ' . $px['fecha']->translatedFormat('d M') : $px['fecha']->translatedFormat('D d M')) }}</div>
+                            @else
+                                <span class="lb-sub">—</span>
+                            @endif
                         </td>
                         <td>
                             @if($brokerStage)
-                                <span style="display:inline-flex;align-items:center;font-size:0.78rem;font-weight:600;padding:3px 8px;border-radius:99px;background:{{ $brokerStage['bg'] }};color:{{ $brokerStage['color'] }};border:1px solid {{ $brokerStage['border'] }};white-space:nowrap">{{ $brokerStage['label'] }}</span>
+                                <span class="badge" style="background:#fdf4ff;color:#86198f">{{ $brokerStage }}</span>
                             @else
                                 <span class="badge {{ $statusColors[$sub->status] ?? '' }}">{{ $statusLabels[$sub->status] ?? $sub->status }}</span>
+                                @if($sub->status === 'lost' && $sub->lost_reason)<div class="lb-sub">{{ \App\Support\LeadSeguimiento::MOTIVOS_PERDIDO[$sub->lost_reason] ?? \App\Support\LeadSeguimiento::etiquetaResultado($sub->lost_reason) ?? '' }}</div>@endif
                             @endif
                         </td>
-                        <td style="font-size:0.82rem">
-                            <div>{{ $sub->email }}</div>
-                            <div style="color:var(--text-muted)">{{ $sub->phone }}</div>
-                        </td>
-                        <td style="color:var(--text-muted);font-size:0.82rem;white-space:nowrap">
-                            {{ $sub->created_at->diffForHumans() }}
-                        </td>
                         <td>
-                            <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
-                                <a href="{{ route('admin.form-submissions.show', $sub) }}" class="btn btn-outline btn-sm">Ver</a>
+                            <div style="display:flex;gap:0.4rem;align-items:center">
+                                @if($sub->phone && $sub->phone !== 'sin teléfono' && ! in_array($sub->status, ['lost', 'won'], true))
+                                <a href="{{ route('admin.form-submissions.whatsapp', $sub) }}" target="_blank" class="btn btn-sm" title="Responder por WhatsApp (cuenta como intento)"
+                                   style="background:#ecfdf5;color:#15803d;border:1px solid #bbf7d0;font-size:.78rem">💬</a>
+                                @endif
                                 @if(!$sub->client_id)
                                 <button wire:click="convertToClient({{ $sub->id }})"
                                         wire:confirm="¿Convertir «{{ $sub->full_name }}» a cliente?"
                                         wire:loading.attr="disabled"
                                         wire:target="convertToClient({{ $sub->id }})"
                                         class="btn btn-sm"
-                                        style="background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;font-size:0.78rem"
+                                        style="background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;font-size:0.78rem;white-space:nowrap"
                                         title="Crear registro de cliente a partir de este lead">
                                     <span wire:loading.remove wire:target="convertToClient({{ $sub->id }})">→ Cliente</span>
                                     <span wire:loading wire:target="convertToClient({{ $sub->id }})">...</span>
                                 </button>
-                                @else
-                                <span style="font-size:0.75rem;color:#059669;font-weight:600;display:inline-flex;align-items:center;gap:0.25rem">
-                                    <svg style="width:12px;height:12px" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                                    Cliente
-                                </span>
                                 @endif
-                                <button wire:click="delete({{ $sub->id }})"
-                                        wire:confirm="¿Eliminar este lead?"
-                                        wire:loading.attr="disabled"
-                                        wire:target="delete({{ $sub->id }})"
-                                        class="btn btn-danger btn-sm">
-                                    <span wire:loading.remove wire:target="delete({{ $sub->id }})">Eliminar</span>
-                                    <span wire:loading wire:target="delete({{ $sub->id }})">...</span>
-                                </button>
                             </div>
                         </td>
                     </tr>
@@ -227,7 +216,11 @@
         @else
         <div style="padding:3rem;text-align:center;color:var(--text-muted)">
             <p style="margin:0">
-                @if($search || $type || $status)
+                @if($bandeja === 'hoy')
+                    No hay seguimientos para hoy. 👌
+                @elseif($bandeja === 'por_contactar')
+                    Todos los leads nuevos ya tienen al menos un intento.
+                @elseif($search || $type || $status || $origen || $bandeja)
                     No hay leads con esos filtros.
                 @else
                     Aún no hay envíos. Los leads aparecerán aquí automáticamente.
@@ -236,11 +229,4 @@
         </div>
         @endif
     </div>
-
-    <style>
-        @keyframes pulse-dot {
-            0%, 100% { opacity: 1; }
-            50%       { opacity: .3; }
-        }
-    </style>
 </div>

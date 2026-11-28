@@ -2,6 +2,19 @@
 
 Muchos leads dejan solo su teléfono y no contestan el primer WhatsApp. Ahora el CRM lleva la cuenta de cada intento y te dice cuándo volver a buscarlos. El *cómo* se trabaja un lead (principios, las 3 R, la cadencia) está en **Seguimiento de leads: el procedimiento oficial**; esto es la herramienta para llevarlo.
 
+## La lista de leads: tu bandeja del día
+
+En **Leads web**, las píldoras de arriba te dicen qué atender:
+
+- **Por contactar**: leads nuevos a los que nadie ha escrito. En rojo si hay alguno.
+- **Seguimiento hoy / vencido**: a quién le toca hoy (o ya se pasó), el más atrasado primero.
+- **Sin respuesta**: los que llevan intentos sin contestar.
+- **Con visita**, **Convertidos** y **Perdidos**.
+
+Cada fila dice qué quiere, de dónde llegó y hace cuánto, el **último intento** ("2 sin respuesta · hace 4 días"), el **próximo** seguimiento (en rojo si venció) y el estado. Un **+1** azul junto al nombre significa que esa persona dejó otro lead. El botón 💬 abre WhatsApp y cuenta como intento. Puedes filtrar por **origen** (blog, sitio, portales, cartas, captura manual) y por tipo.
+
+Para borrar un lead, ábrelo (botón **Eliminar lead** abajo de Estado) o selecciónalo en la lista. Casi siempre es mejor cerrarlo como **Perdido** con su motivo: el motivo te dice qué fuentes traen curiosos.
+
 ## Arriba de la ficha del lead
 
 - **Qué quiere**, en lenguaje claro: "Vender casa en Narvarte", "Rentar depto", "Vender su predio (constructora)".

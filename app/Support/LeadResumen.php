@@ -108,6 +108,79 @@ class LeadResumen
         };
     }
 
+    /** Bandejas de trabajo de la lista de leads (Fase 3). */
+    public const BANDEJAS = [
+        'por_contactar' => 'Por contactar',
+        'hoy' => 'Seguimiento hoy / vencido',
+        'sin_respuesta' => 'Sin respuesta',
+        'con_visita' => 'Con visita',
+        'convertidos' => 'Convertidos',
+        'perdidos' => 'Perdidos',
+    ];
+
+    public const ORIGENES = ['blog' => 'Blog', 'sitio' => 'Sitio', 'portales' => 'Portales', 'cartas' => 'Cartas', 'manual' => 'Captura manual'];
+
+    /**
+     * Filtra la consulta a una bandeja. Abiertos = ni ganados, ni perdidos, ni convertidos.
+     * Mismos criterios que LeadSeguimiento (unanswered_attempts, next_follow_up_at).
+     */
+    public static function aplicarBandeja($q, string $bandeja)
+    {
+        $abiertos = fn ($q2) => $q2->whereNotIn('status', ['lost', 'won'])->whereNull('client_id');
+
+        return match ($bandeja) {
+            'por_contactar' => $q->where($abiertos)->where('status', 'new')->whereNull('last_attempt_at'),
+            'hoy' => $q->where($abiertos)->whereNotNull('next_follow_up_at')->where('next_follow_up_at', '<', now()->startOfDay()->addDay()),
+            'sin_respuesta' => $q->where($abiertos)->where('unanswered_attempts', '>', 0),
+            'con_visita' => $q->whereHas('visits'),
+            'convertidos' => $q->whereNotNull('client_id'),
+            'perdidos' => $q->where('status', 'lost'),
+            default => $q,
+        };
+    }
+
+    /**
+     * Mismo criterio que grupoOrigen(), en SQL. Rutas JSON (payload->origen), no LIKE sobre el texto:
+     * en MySQL la columna es JSON y se guarda normalizada ("origen": "…", con espacio).
+     */
+    public static function aplicarOrigen($q, string $origen)
+    {
+        $portales = ['easybroker', 'inmuebles24'];
+
+        return match ($origen) {
+            'cartas' => $q->where('payload->origen', 'like', 'Carta%'),
+            'portales' => $q->whereIn('form_type', $portales),
+            'blog' => $q->whereNotNull('landing_post_id'),
+            'manual' => $q->whereNotNull('payload->alta_manual'),
+            'sitio' => $q->whereNull('landing_post_id')->whereNotIn('form_type', $portales)
+                ->whereNull('payload->alta_manual')
+                ->where(fn ($q2) => $q2->whereNull('payload->origen')->orWhere('payload->origen', 'not like', 'Carta%')),
+            default => $q,
+        };
+    }
+
+    /**
+     * Cuántos OTROS leads dejó la misma persona, para una página de la lista: [id => n]. Una sola
+     * consulta ligera (id, phone, email de todos) agrupada en PHP — el teléfono viene en formatos
+     * distintos, así que se compara por los últimos 10 dígitos.
+     */
+    public static function duplicadosDe(Collection $pagina): array
+    {
+        $todos = FormSubmission::query()->get(['id', 'phone', 'email']);
+        $porTel = $todos->groupBy(fn ($x) => self::tel10($x->phone) ?? 'x' . $x->id);
+        $porCorreo = $todos->groupBy(fn ($x) => self::correoReal($x->email) ?? 'x' . $x->id);
+        $out = [];
+        foreach ($pagina as $s) {
+            $ids = collect()
+                ->concat(($t = self::tel10($s->phone)) ? $porTel->get($t, collect())->pluck('id') : [])
+                ->concat(($c = self::correoReal($s->email)) ? $porCorreo->get($c, collect())->pluck('id') : [])
+                ->unique()->reject(fn ($id) => $id === $s->id);
+            $out[$s->id] = $ids->count();
+        }
+
+        return $out;
+    }
+
     /** Lo que llenó en el formulario, legible. [[etiqueta, valor]] */
     public static function pedido(FormSubmission $s): array
     {

@@ -26,6 +26,9 @@ class FormSubmissionsTable extends Component
     public string $search   = '';
     public string $type     = '';
     public string $status   = '';
+    // Bandeja de trabajo y origen (Fase 3, docs/funcionalidades/leads-seguimiento.md)
+    public string $bandeja  = '';
+    public string $origen   = '';
     public array  $selected = [];
     public bool   $selectAll = false;
 
@@ -33,11 +36,21 @@ class FormSubmissionsTable extends Component
         'search' => ['except' => ''],
         'type'   => ['except' => ''],
         'status' => ['except' => ''],
+        'bandeja' => ['except' => ''],
+        'origen' => ['except' => ''],
     ];
 
     public function updatingSearch(): void  { $this->resetPage(); }
     public function updatingType(): void    { $this->resetPage(); }
     public function updatingStatus(): void  { $this->resetPage(); }
+    public function updatingBandeja(): void { $this->resetPage(); $this->selected = []; $this->selectAll = false; }
+    public function updatingOrigen(): void  { $this->resetPage(); }
+
+    public function limpiar(): void
+    {
+        $this->reset(['search', 'type', 'status', 'bandeja', 'origen']);
+        $this->resetPage();
+    }
 
     public function updatedSelectAll(bool $value): void
     {
@@ -118,6 +131,7 @@ class FormSubmissionsTable extends Component
     private function getQuery()
     {
         return FormSubmission::query()
+            ->with('landingPost:id,title,slug')
             ->when($this->search, fn($q) => $q->where(fn($q2) =>
                 $q2->where('full_name', 'like', "%{$this->search}%")
                    ->orWhere('email',    'like', "%{$this->search}%")
@@ -126,7 +140,10 @@ class FormSubmissionsTable extends Component
             ->when($this->type === 'brokers', fn($q) => $q->where('lead_tag', 'LEAD_BROKER'))
             ->when($this->type && $this->type !== 'brokers', fn($q) => $q->where('form_type', $this->type))
             ->when($this->status, fn($q) => $q->where('status',    $this->status))
-            ->latest();
+            ->when($this->origen, fn($q) => \App\Support\LeadResumen::aplicarOrigen($q, $this->origen))
+            ->when($this->bandeja, fn($q) => \App\Support\LeadResumen::aplicarBandeja($q, $this->bandeja))
+            // "Seguimiento hoy": lo más vencido primero; lo demás, lo más reciente primero
+            ->when($this->bandeja === 'hoy', fn($q) => $q->orderBy('next_follow_up_at'), fn($q) => $q->latest());
     }
 
     public function render()
@@ -142,22 +159,37 @@ class FormSubmissionsTable extends Component
         // en la carga inicial como en los re-renders de Livewire (paginar, buscar, etc.).
         $submissions->withPath(url(\Livewire\Livewire::originalPath()));
 
-        $counts = [
-            'total'     => FormSubmission::count(),
-            'unseen'    => FormSubmission::whereNull('seen_at')->count(),
-            'vendedor'  => FormSubmission::where('form_type', 'vendedor')->count(),
-            'predio'    => FormSubmission::where('form_type', 'vendedor_predio')->count(),
-            'comprador' => FormSubmission::where('form_type', 'comprador')->count(),
-            'b2b'       => FormSubmission::where('form_type', 'b2b')->count(),
-            'contacto'  => FormSubmission::where('form_type', 'contacto')->count(),
-            'easybroker' => FormSubmission::where('form_type', 'easybroker')->count(),
-            'inmuebles24' => FormSubmission::where('form_type', 'inmuebles24')->count(),
-            'brokers'    => FormSubmission::where('lead_tag', 'LEAD_BROKER')->count(),
-        ];
+        // Conteo por bandeja (con los filtros de búsqueda/tipo/origen, sin la bandeja misma)
+        $base = fn () => FormSubmission::query()
+            ->when($this->search, fn($q) => $q->where(fn($q2) =>
+                $q2->where('full_name', 'like', "%{$this->search}%")->orWhere('email', 'like', "%{$this->search}%")->orWhere('phone', 'like', "%{$this->search}%")))
+            ->when($this->type === 'brokers', fn($q) => $q->where('lead_tag', 'LEAD_BROKER'))
+            ->when($this->type && $this->type !== 'brokers', fn($q) => $q->where('form_type', $this->type))
+            ->when($this->origen, fn($q) => \App\Support\LeadResumen::aplicarOrigen($q, $this->origen));
+        $counts = ['' => $base()->count()];
+        foreach (array_keys(\App\Support\LeadResumen::BANDEJAS) as $b) {
+            $counts[$b] = \App\Support\LeadResumen::aplicarBandeja($base(), $b)->count();
+        }
+
+        // Lo de cada fila, en lote: visitas próximas y duplicados (sin consultas por lead)
+        $pagina = $submissions->getCollection();
+        $visitas = \App\Models\Interaction::whereIn('form_submission_id', $pagina->pluck('id'))->where('type', 'visit')
+            ->get(['form_submission_id', 'scheduled_at', 'confirmed_at'])->groupBy('form_submission_id');
+        $filas = [];
+        foreach ($pagina as $sub) {
+            $filas[$sub->id] = [
+                'que_quiere' => \App\Support\LeadResumen::queQuiere($sub),
+                'origen' => \App\Support\LeadResumen::origen($sub)[0],
+                'proximo' => \App\Support\LeadResumen::proximo($sub, $visitas->get($sub->id, collect())),
+            ];
+        }
+        $dups = \App\Support\LeadResumen::duplicadosDe($pagina);
 
         return view('livewire.admin.form-submissions-table', [
             'submissions' => $submissions,
             'counts'      => $counts,
+            'filas'       => $filas,
+            'dups'        => $dups,
         ]);
     }
 }

@@ -155,7 +155,11 @@ class FormSubmission extends Model implements HasMedia
             'b2b' => 'Desarrollador/Inversionista',
             'contacto' => 'Contacto General',
             'propiedad' => 'Consulta de Propiedad',
-            default => ucfirst($this->form_type ?? ''),
+            'arrendatario' => 'Busca rentar',
+            'propietario_renta' => 'Propietario (renta)',
+            'easybroker' => 'EasyBroker (portales)',
+            'inmuebles24' => 'Inmuebles24',
+            default => ucfirst(str_replace('_', ' ', $this->form_type ?? '')),
         };
     }
 

@@ -627,6 +627,13 @@
                     @endforeach
                 </div>
 
+                {{-- Eliminar vive aquí (y en la selección múltiple de la lista), no en cada fila: era muy fácil apretarlo por error --}}
+                <form method="POST" action="{{ route('admin.form-submissions.destroy', $submission) }}" style="margin-top:.75rem"
+                      onsubmit="return confirm('¿Eliminar este lead? No se puede deshacer. Si solo no sirve, mejor ciérralo como Perdido con su motivo.')">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-outline" style="width:100%;justify-content:center;color:var(--danger);border-color:rgba(239,68,68,.35)">Eliminar lead</button>
+                </form>
+
                 @if(!$esPosibleBroker && $submission->form_type === 'easybroker')
                 <form method="POST" action="{{ route('admin.form-submissions.convert-broker', $submission) }}" style="margin-top:0.5rem">
                     @csrf
