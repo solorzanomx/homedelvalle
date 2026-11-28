@@ -18,6 +18,7 @@ Luego afina por **colonia** o **calle** para armar la ruta de la semana.
 - Escribe **calle y número**. No importa si la calle va sin acentos o con una letra mal escrita: basta con que una palabra larga coincida.
 - **Si el número no aparece**, te dice cuáles son los números registrados más cercanos en esa calle. Pasa porque en SEDUVI hay casas **sin número**, con otro número, o registradas **por la calle de la esquina**.
 - En ese caso usa **"Búscala por ubicación"**: pega la liga de Google Maps del inmueble (o las coordenadas) y salen los lotes a unos 150 m, el más cercano primero, con su distancia.
+- **Por cuenta catastral:** si tienes la boleta predial, escribe la cuenta completa (ej. 012-345-06) y sale exactamente ese predio. Con solo región y manzana (ej. 012-345) salen **todos los lotes de esa manzana**. En cada fila, la liga **Manzana** hace lo mismo: los lotes vecinos tienen números de lote consecutivos (05, 06, 07…), así ubicas la casa de al lado aunque esté registrada por otra calle.
 - Cuando encuentres el lote correcto, escribe en **Notas** cómo se conoce la casa (ej. "se conoce como el 1008"). La próxima vez saldrá buscando ese número.
 
 ## Cómo leer cada fila

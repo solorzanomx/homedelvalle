@@ -40,6 +40,10 @@ captado / descartado) y export CSV para cartas/volanteo.
   de 5+ letras; también notas), número exacto o en notas, `numerosVecinos` si no existe, y por ubicación
   (`ubicacion` = liga de Google Maps vía `GoogleMapsLinkService` o "lat, lng" → lotes a ~150 m). Buscando
   una dirección no se ocultan condominios ni descartados; en la lista general sí.
+- **Cuenta catastral**: `cuenta` con 8+ dígitos = el predio (`PredioSeduviService::normalizarCuenta`); con 6 =
+  la manzana completa (`región_manzana_%`, el `_` de LIKE empata el separador; sin ESCAPE por compatibilidad
+  SQLite/MySQL). Liga "Manzana" por fila. La placa de una casa puede no coincidir con el número oficial
+  (esquinas registradas por la otra calle): los lotes de una manzana son consecutivos en la cuenta.
 - **Nunca** escribir en docs, tests ni textos de la vista direcciones reales de predios que Alejandro
   prospecta (repo público): usar ejemplos genéricos/ficticios.
 

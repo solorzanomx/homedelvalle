@@ -166,4 +166,19 @@ class ProspeccionPrediosTest extends TestCase
         // "Un solo dueño" deja fuera el cruce dudoso
         $this->assertFalse($filtrar(['un_dueno' => 1])->pluck('id')->contains($grande->id));
     }
+
+    public function test_busca_por_cuenta_catastral_y_por_manzana(): void
+    {
+        foreach ([['CALLE UNO', '12', '999_111_05'], ['AV ESQUINA', '30', '999_111_06'], ['AV ESQUINA', '26', '999_111_07'], ['OTRA', '5', '999_222_01']] as [$c, $n, $cta]) {
+            ZonificacionPredio::create(['alcaldia' => 'BENITO JUAREZ', 'calle' => $c, 'no_externo' => $n, 'colonia' => 'DEL VALLE NORTE',
+                'superficie' => 300, 'uso_descri' => 'Habitacional', 'densidad_d' => '1 Viv c/50 m2', 'niveles' => '4', 'area_libre' => '20', 'cuenta_catastral' => $cta]);
+        }
+        $this->artisan('predios:prospectos')->assertSuccessful();
+
+        $ctl = app(\App\Http\Controllers\ProspeccionPredioController::class);
+        $filtrar = fn (array $q) => (new \ReflectionMethod($ctl, 'filtrar'))->invoke($ctl, \Illuminate\Http\Request::create('/', 'GET', $q));
+
+        $this->assertSame(['30'], $filtrar(['cuenta' => '999-111-06'])->pluck('numero')->all());                 // boleta predial
+        $this->assertEqualsCanonicalizing(['12', '30', '26'], $filtrar(['cuenta' => '999-111'])->pluck('numero')->all());   // la manzana completa
+    }
 }

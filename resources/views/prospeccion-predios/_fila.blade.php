@@ -9,7 +9,7 @@
     </td>
     <td>
         <strong>{{ $p->calle }} {{ $p->numero ?? 'S/N' }}</strong>
-        <br><span style="font-size:.75rem;color:var(--text-muted)">{{ $p->colonia }}@if($p->numero === null) · sin número en SEDUVI@elseif($p->cuentas > 1) · condominio ({{ $p->cuentas }} cuentas)@elseif($p->cuentas === null) · sin dato de catastro @endif</span>
+        <br><span style="font-size:.75rem;color:var(--text-muted)">@if($p->cuenta_catastral)Cta. {{ str_replace('_', '-', $p->cuenta_catastral) }} · @endif{{ $p->colonia }}@if($p->numero === null) · sin número en SEDUVI@elseif($p->cuentas > 1) · condominio ({{ $p->cuentas }} cuentas)@elseif($p->cuentas === null) · sin dato de catastro @endif</span>
         @if($p->cruce_dudoso)<br><span style="font-size:.72rem;color:#b45309" title="El terreno de catastro no coincide con el de SEDUVI (cubre {{ round($p->cobertura * 100) }}%): la construcción y el × pueden ser de otro predio">⚠ cruce parcial con catastro: revisar</span>@endif
         @if($p->notas)<br><span style="font-size:.72rem;color:#1d4ed8">📝 {{ \Illuminate\Support\Str::limit($p->notas, 80) }}</span>@endif
     </td>
@@ -22,6 +22,7 @@
         @if($p->numero)<a href="{{ route('catastro-bj.index', ['dir_calle' => $p->calle, 'dir_numero' => $p->numero, 'dir_colonia' => $p->colonia]) }}" target="_blank">Ficha</a>@endif
         @if($p->mapa_url)<a href="{{ $p->mapa_url }}" target="_blank" rel="noopener">Mapa</a>@endif
         @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
+        @if($p->cuenta_catastral)<a href="{{ route('prospeccion-predios.index', ['cuenta' => substr($p->cuenta_catastral, 0, 7)]) }}" title="Todos los lotes de la misma manzana (cuenta {{ str_replace('_', '-', substr($p->cuenta_catastral, 0, 7)) }})">Manzana</a>@endif
         @if($p->apareceEnCarta())<a href="{{ route('prospeccion-predios.carta', $p) }}" target="_blank">Carta</a>@endif
     </td>
     <td>

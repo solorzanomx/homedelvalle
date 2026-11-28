@@ -6,6 +6,7 @@ use App\Models\PredioProspecto;
 use App\Services\CartaProspeccionService;
 use App\Services\GoogleMapsLinkService;
 use App\Services\PredioLookupService;
+use App\Services\PredioSeduviService;
 use App\Services\ZonaMapaService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -129,7 +130,16 @@ class ProspeccionPredioController extends Controller
     private function filtrar(Request $r): Builder
     {
         $q = PredioProspecto::query();
-        $buscaDireccion = $r->filled('calle') || $r->filled('numero');
+        $buscaDireccion = $r->filled('calle') || $r->filled('numero') || $r->filled('cuenta');
+
+        // Cuenta catastral (boleta predial): 8 dígitos = el predio; 6 dígitos = TODA la manzana (región-manzana).
+        // Sirve cuando la placa de la casa no coincide con el número oficial (esquinas, lotes sin número).
+        if ($r->filled('cuenta')) {
+            $d = preg_replace('/\D/', '', (string) $r->cuenta);
+            strlen($d) >= 8
+                ? $q->where('cuenta_catastral', PredioSeduviService::normalizarCuenta($d))
+                : $q->where('cuenta_catastral', 'like', substr($d, 0, 3) . '_' . substr($d, 3, 3) . '_%');   // '_' de LIKE también empata el '_' separador
+        }
 
         if ($r->filled('calle')) {
             $this->filtroCalle($q, (string) $r->calle);

@@ -77,6 +77,7 @@ td.num { text-align:right; white-space:nowrap; }
             </select></div>
         <div class="ff"><label>Calle</label><input name="calle" value="{{ request('calle') }}" placeholder="Ej. Pilares"></div>
         <div class="ff"><label>Número</label><input name="numero" value="{{ request('numero') }}" placeholder="Ej. 1008" style="min-width:80px"></div>
+        <div class="ff"><label>Cuenta catastral</label><input name="cuenta" value="{{ request('cuenta') }}" placeholder="012-345-06 o 012-345 (manzana)" style="min-width:170px"></div>
         <div class="ff"><label>Niveles mín.</label><input type="number" name="niveles_min" value="{{ request('niveles_min') }}" style="min-width:80px"></div>
         <div class="ff"><label>Terreno mín. m²</label><input type="number" name="terreno_min" value="{{ request('terreno_min') }}" style="min-width:90px"></div>
         <div class="ff"><label>Terreno máx. m²</label><input type="number" name="terreno_max" value="{{ request('terreno_max') }}" style="min-width:90px"></div>
