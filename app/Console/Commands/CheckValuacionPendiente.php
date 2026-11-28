@@ -75,6 +75,7 @@ class CheckValuacionPendiente extends Command
                     'client_id'   => $captacion->client_id,
                     'operation_id' => $captacion->operation_id,
                     'title'       => $title,
+                    'source' => 'sistema',
                     'description' => 'Lleva ' . $days . ' días sin responder desde que recibió la valuación. '
                         . 'Recomendación: llamar personalmente en vez de mandar otro mensaje — el silencio después '
                         . 'de un precio más bajo de lo esperado casi nunca es un "no", suele ser que el número dolió. '

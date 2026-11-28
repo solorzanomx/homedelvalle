@@ -2,7 +2,6 @@
 @section('title', 'Editar Tarea')
 
 @section('styles')
-<style>
 .task-form-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
     max-width: 720px; overflow: hidden;
@@ -42,7 +41,6 @@
 .task-meta-bar strong { color: var(--text); }
 
 @media (max-width: 640px) { .prio-cards { grid-template-columns: repeat(2, 1fr); } }
-</style>
 @endsection
 
 @section('content')
@@ -58,11 +56,12 @@
                 $statusBadges = ['pending'=>'badge-yellow','in_progress'=>'badge-blue','completed'=>'badge-green','cancelled'=>'badge-red'];
                 $statusLabels = ['pending'=>'Pendiente','in_progress'=>'En progreso','completed'=>'Completada','cancelled'=>'Cancelada'];
             @endphp
-            <span class="badge {{ $statusBadges[$task->status] ?? 'badge-blue' }}">{{ $statusLabels[$task->status] ?? $task->status }}</span>
+            <span class="badge {{ $task->status === 'completed' ? 'badge-green' : 'badge-yellow' }}">{{ $task->status === 'completed' ? 'Hecha' : 'Pendiente' }}</span>
+            @if($task->source)<span class="badge" title="Creada automáticamente">Auto · {{ \App\Models\Task::SOURCES[$task->source] ?? $task->source }}</span>@endif
             <form method="POST" action="{{ route('tasks.toggleComplete', $task) }}" style="display:inline;">
                 @csrf @method('PATCH')
                 <button type="submit" class="btn btn-sm {{ $task->status === 'completed' ? 'btn-outline' : 'btn-primary' }}" style="font-size:0.75rem;">
-                    {{ $task->status === 'completed' ? 'Reabrir' : '&#10003; Completar' }}
+                    {!! $task->status === 'completed' ? 'Reabrir' : '&#10003; Marcar hecha' !!}
                 </button>
             </form>
         </div>
@@ -70,7 +69,7 @@
     <div class="task-form-body">
         {{-- Meta bar --}}
         <div class="task-meta-bar">
-            <div><strong>Asignado:</strong> {{ $task->user->name ?? 'Sin asignar' }}</div>
+            <div><strong>Para:</strong> {{ $task->user->name ?? 'Sin asignar' }}</div>
             <div><strong>Creada:</strong> {{ $task->created_at->format('d/m/Y H:i') }}</div>
             @if($task->completed_at)<div><strong>Completada:</strong> {{ $task->completed_at->format('d/m/Y H:i') }}</div>@endif
         </div>
@@ -84,85 +83,7 @@
         <form id="task-edit-form" action="{{ route('tasks.update', $task) }}" method="POST">
             @csrf @method('PUT')
 
-            <div class="form-group">
-                <label class="form-label">Titulo <span class="required">*</span></label>
-                <input type="text" name="title" value="{{ old('title', $task->title) }}" class="form-input" required>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Descripcion</label>
-                <textarea name="description" class="form-textarea" rows="3">{{ old('description', $task->description) }}</textarea>
-            </div>
-
-            <div class="section-label">Prioridad</div>
-            <div class="prio-cards" style="margin-bottom:1rem;">
-                @foreach(['low'=>['Baja','#94a3b8'], 'medium'=>['Media','#3b82f6'], 'high'=>['Alta','#f59e0b'], 'urgent'=>['Urgente','#ef4444']] as $val => [$label, $color])
-                <label class="prio-card {{ old('priority', $task->priority) === $val ? 'active' : '' }}" onclick="this.closest('.prio-cards').querySelectorAll('.prio-card').forEach(c=>c.classList.remove('active')); this.classList.add('active');">
-                    <input type="radio" name="priority" value="{{ $val }}" {{ old('priority', $task->priority) === $val ? 'checked' : '' }}>
-                    <div class="prio-dot-lg" style="background:{{ $color }};"></div>
-                    <div class="prio-card-label">{{ $label }}</div>
-                </label>
-                @endforeach
-            </div>
-
-            <div class="form-grid">
-                <div class="form-group">
-                    <label class="form-label">Estado</label>
-                    <select name="status" class="form-select">
-                        <option value="pending" {{ old('status', $task->status) === 'pending' ? 'selected' : '' }}>Pendiente</option>
-                        <option value="in_progress" {{ old('status', $task->status) === 'in_progress' ? 'selected' : '' }}>En progreso</option>
-                        <option value="completed" {{ old('status', $task->status) === 'completed' ? 'selected' : '' }}>Completada</option>
-                        <option value="cancelled" {{ old('status', $task->status) === 'cancelled' ? 'selected' : '' }}>Cancelada</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Fecha de vencimiento</label>
-                    <input type="date" name="due_date" value="{{ old('due_date', $task->due_date?->format('Y-m-d')) }}" class="form-input">
-                </div>
-            </div>
-
-            <div class="section-label">Relaciones</div>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label class="form-label">Operacion</label>
-                    <select name="operation_id" class="form-select">
-                        <option value="">Sin operacion</option>
-                        @foreach($operations as $op)
-                            <option value="{{ $op->id }}" {{ old('operation_id', $task->operation_id) == $op->id ? 'selected' : '' }}>
-                                #{{ $op->id }} - {{ $op->type_label }} - {{ $op->property->title ?? $op->client->name ?? '' }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Cliente</label>
-                    <select name="client_id" class="form-select">
-                        <option value="">Sin cliente</option>
-                        @foreach($clients as $client)
-                            <option value="{{ $client->id }}" {{ old('client_id', $task->client_id) == $client->id ? 'selected' : '' }}>{{ $client->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Propiedad</label>
-                    <select name="property_id" class="form-select">
-                        <option value="">Sin propiedad</option>
-                        @foreach($properties as $property)
-                            <option value="{{ $property->id }}" {{ old('property_id', $task->property_id) == $property->id ? 'selected' : '' }}>{{ $property->title }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Negocio</label>
-                    <select name="deal_id" class="form-select">
-                        <option value="">Sin negocio</option>
-                        @foreach($deals as $deal)
-                            <option value="{{ $deal->id }}" {{ old('deal_id', $task->deal_id) == $deal->id ? 'selected' : '' }}>#{{ $deal->id }} - ${{ number_format($deal->amount, 0) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-
+            @include('tasks._form', ['task' => $task])
         </form>
 
         {{-- Fuera del <form> de edición: un <form> anidado es HTML inválido

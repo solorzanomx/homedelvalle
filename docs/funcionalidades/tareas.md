@@ -1,0 +1,22 @@
+# Tareas: por cuándo toca, mías por default
+
+**Qué resolvió (2026-11-29):**
+- **Bug:** las tareas de HOY salían "Vencida" en rojo y contaban como vencidas (`due_date` es fecha a las 00:00 y se comparaba con `isPast()`/`now()`).
+- **Bug:** la incidencia que reporta un inquilino desde el Portal se asignaba (tarea y aviso) a `rental->broker_id` — id de la tabla de **brokers externos**, no de usuarios — o sea, a un usuario cualquiera.
+- Lista ordenada por fecha de **creación**, con hechas/canceladas mezcladas; no se podía **asignar** a otra persona (siempre quien la creaba); contexto ilegible ("Op #12"); formulario con `Client::all()`/`Property::all()`/`Deal::all()` y 4 estados; sin posponer rápido; etiqueta style anidada.
+
+## Cómo queda
+| Qué | Dónde |
+|---|---|
+| Lista **Mis tareas** (o Todo el equipo / de una persona) agrupada **Vencidas · Hoy · Mañana · Esta semana · Más adelante · Sin fecha** + "Hechas esta semana" plegadas, ordenadas por fecha | `TaskController::index`, `tasks/index`, `tasks/_fila` |
+| Cada tarea: cliente, operación (tipo + inmueble), renta o propiedad **con enlace**; marca **Auto** si la creó una automatización/Portal/sistema (`tasks.source`) | `Task::SOURCES`, migración `2026_11_29_180000_add_source_to_tasks` |
+| **Posponer** +1 día / +1 semana sin abrirla (desde su fecha, o desde hoy si ya venció) | `TaskController::posponer`, ruta `tasks.posponer` |
+| **Alta rápida**: qué, Hoy/Mañana/Próx. semana, **para quién** | `tasks/index` |
+| Formulario único (`tasks/_form`): qué, **para quién** (`user_id` = responsable), cuándo, prioridad Normal/Alta/Urgente, "Hecha" al editar, cliente con **buscador** (`api.clients.search`), operación, propiedad. Sin "Deal". Al guardar vuelve a la lista | `tasks/_form`, `create`, `edit` |
+| `Task::vencida` = fecha **antes de hoy** y no hecha | `app/Models/Task.php` |
+
+## INVARIANTES
+- **Vencida = `due_date < today()`** (nunca `isPast()` sobre una fecha).
+- `tasks.user_id` = **responsable** (a quién le toca), no quien la creó. Toda tarea automática pone `source`.
+- Nunca usar `rental->broker_id` como usuario: es un broker externo.
+- Estados en BD siguen siendo pending/in_progress/completed/cancelled; la UI solo muestra Pendiente/Hecha (`in_progress` cuenta como pendiente).

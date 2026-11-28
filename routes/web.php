@@ -425,6 +425,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // Tareas
     Route::resource('tasks', TaskController::class);
     Route::patch('tasks/{task}/toggle-complete', [TaskController::class, 'toggleComplete'])->name('tasks.toggleComplete');
+    Route::patch('tasks/{task}/posponer', [TaskController::class, 'posponer'])->name('tasks.posponer');
 
     // Perfil del usuario
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');

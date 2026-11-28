@@ -173,8 +173,15 @@ class PortalRentalController extends Controller
             'description' => 'required|string|max:1000',
         ]);
 
+        // Responsable = el asesor del CRM a cargo de la renta. broker_id es de la tabla de brokers
+        // EXTERNOS, no un usuario: antes la tarea y el aviso iban a un usuario cualquiera (2026-11-29).
+        $userId = $rental->user_id
+            ?? $rental->operation?->user_id
+            ?? \App\Models\User::whereIn('role', ['super_admin', 'admin'])->where('is_active', true)->value('id');
+
         $task = Task::create([
-            'user_id' => $rental->broker_id ?? $rental->user_id,
+            'user_id' => $userId,
+            'source' => 'portal',
             'rental_process_id' => $rental->id,
             'client_id' => $client->id,
             'property_id' => $rental->property_id,
@@ -184,7 +191,6 @@ class PortalRentalController extends Controller
             'status' => 'pending',
         ]);
 
-        $userId = $rental->broker_id ?? $rental->user_id;
         if ($userId) {
             Notification::create([
                 'user_id' => $userId,

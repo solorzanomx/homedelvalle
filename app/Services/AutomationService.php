@@ -93,6 +93,7 @@ class AutomationService
     {
         $task = Task::create([
             'title' => $config['task_title'] ?? 'Tarea automatica',
+            'source' => 'automatizacion',
             'description' => $config['task_description'] ?? 'Creada por automatizacion',
             'priority' => $config['priority'] ?? 'medium',
             'status' => 'pending',
