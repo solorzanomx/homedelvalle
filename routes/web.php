@@ -554,6 +554,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::get('/email/settings', [EmailSettingsController::class, 'index'])->name('email.settings');
         Route::post('/email/settings', [EmailSettingsController::class, 'update'])->name('email.settings.update');
         Route::post('/email/settings/test', [EmailSettingsController::class, 'test'])->name('email.settings.test-connection');
+        // Modo prueba: activar/detener correos a leads y clientes (App\Support\ModoPrueba)
+        Route::post('/email/envios-externos', [EmailSettingsController::class, 'enviosExternos'])->name('email.envios-externos');
         Route::post('/email/settings/send-test', [EmailSettingsController::class, 'sendTest'])->name('email.settings.send-test');
         Route::post('/email/settings/test-imap', [EmailSettingsController::class, 'testImap'])->name('email.settings.test-imap');
 

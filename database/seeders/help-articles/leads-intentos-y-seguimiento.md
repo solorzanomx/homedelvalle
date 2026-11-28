@@ -33,13 +33,15 @@ Si la misma persona dejó otros leads o ya es cliente, aparece un aviso azul con
   - **Contestó**: reinicia el contador y programa seguimiento en 2 días.
   - **No le interesa** / **Número equivocado**: cierra el lead con ese motivo.
 
-## Los plazos
+## Los plazos (los del procedimiento oficial)
 
-Cada intento sin respuesta programa el siguiente seguimiento: **mañana**, luego **en 3 días**, luego **en 7 días**. Puedes cambiar la fecha en **Próximo seguimiento**.
+Cada intento sin respuesta programa el siguiente, siguiendo la cadencia del procedimiento: primer toque el **día 0**, segundo el **día 3**, el último toque directo el **día 7** ("¿sigues buscando o pauso tu búsqueda?") y el **día 14** toca decidir. Puedes cambiar la fecha en **Próximo seguimiento**.
 
-Después del 4.º intento sin respuesta el CRM ya no programa otro y te sugiere:
-- si dejó correo, **intentar por correo**;
+Al tercer intento sin respuesta el CRM te lo marca. Si al día 14 sigue sin contestar:
+- si dejó correo, **intenta por correo**;
 - si no, **Cerrar: no responde**, para que no se quede en la lista.
+
+> Mientras el CRM esté en **modo prueba**, el botón de correo no le llega a nadie fuera del equipo (ver Correo → Configuración).
 
 ## Lo que pidió e Historial
 

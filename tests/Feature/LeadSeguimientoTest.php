@@ -68,19 +68,19 @@ class LeadSeguimientoTest extends TestCase
         $this->assertSame('contacted', $l->status);
         $this->assertNotNull($l->contacted_at);
         $this->assertSame(1, $l->unanswered_attempts);
-        $this->assertSame('2026-11-29', $l->next_follow_up_at->toDateString());   // +1
+        $this->assertSame('2026-12-01', $l->next_follow_up_at->toDateString());   // día 3
 
         LeadSeguimiento::registrar($l, 'llamada_sin_respuesta', 'Buzón', $u);
-        $this->assertSame('2026-12-01', $l->fresh()->next_follow_up_at->toDateString());   // +3
+        $this->assertSame('2026-12-02', $l->fresh()->next_follow_up_at->toDateString());   // +4 (día 7 si se hizo a tiempo)
+        $this->assertNull(LeadSeguimiento::sugerencia($l->fresh())[1]);                      // avisa: el siguiente es el último
         LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
-        $this->assertSame('2026-12-05', $l->fresh()->next_follow_up_at->toDateString());   // +7
-        $this->assertNull(LeadSeguimiento::sugerencia($l->fresh())[1]);                      // avisa, aún no actúa
+        $this->assertSame('2026-12-05', $l->fresh()->next_follow_up_at->toDateString());   // +7 (día 14: decidir)
+        $this->assertSame('cerrar', LeadSeguimiento::sugerencia($l->fresh())[1]);           // sin correo → cerrar
 
         LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
         $l->refresh();
         $this->assertSame(4, $l->unanswered_attempts);
-        $this->assertNull($l->next_follow_up_at);
-        $this->assertSame('cerrar', LeadSeguimiento::sugerencia($l)[1]);   // sin correo → cerrar
+        $this->assertNull($l->next_follow_up_at);                                            // ya no se programa
 
         $l->update(['email' => 'persona@correo-real.mx']);
         $this->assertSame('correo', LeadSeguimiento::sugerencia($l->fresh())[1]);

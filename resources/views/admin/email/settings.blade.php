@@ -10,6 +10,42 @@
     <a href="{{ route('admin.email.templates.index') }}" class="btn btn-outline">&#9993; Templates</a>
 </div>
 
+{{-- Modo prueba (App\Support\ModoPrueba): ningún correo a leads/clientes hasta activarlo --}}
+@php $mp = \App\Support\ModoPrueba::activo(); $detenidos = \App\Support\ModoPrueba::detenidos(); @endphp
+<div class="card" id="modo-prueba" style="margin-bottom:1.5rem;border-left:4px solid {{ $mp ? '#f59e0b' : '#10b981' }}">
+    <div class="card-body" style="display:flex;gap:1.25rem;align-items:flex-start;justify-content:space-between;flex-wrap:wrap">
+        <div style="flex:1;min-width:280px">
+            <h3 style="margin:0 0 .35rem;font-size:1rem">{{ $mp ? '🧪 Modo prueba: los correos a leads y clientes están DETENIDOS' : '✅ Envíos activos: los correos llegan a leads y clientes' }}</h3>
+            <p style="margin:0;font-size:.84rem;color:var(--text-muted);line-height:1.5">
+                @if($mp)
+                    Nada le llega a un lead ni a un cliente: ni acuses de formularios, ni automatizaciones, ni recordatorios, ni los botones de "Enviar por correo". Los correos al equipo (usuarios del CRM y cuentas @homedelvalle.mx) sí salen, para que puedas probar. WhatsApp no manda nada solo: los botones abren tu WhatsApp.
+                @else
+                    Todos los correos salen normal: automáticos y manuales.
+                @endif
+            </p>
+        </div>
+        <form method="POST" action="{{ route('admin.email.envios-externos') }}"
+              onsubmit="return confirm({{ $mp ? json_encode('¿Activar los envíos? Desde ese momento los correos automáticos y manuales SÍ llegarán a leads y clientes.') : json_encode('¿Volver a modo prueba? Se detienen todos los correos a leads y clientes.') }})">
+            @csrf
+            <input type="hidden" name="activar" value="{{ $mp ? 1 : 0 }}">
+            <button type="submit" class="btn {{ $mp ? 'btn-primary' : 'btn-outline' }}">{{ $mp ? 'Activar envíos' : 'Volver a modo prueba' }}</button>
+        </form>
+    </div>
+    @if($detenidos)
+    <details style="border-top:1px solid var(--border)">
+        <summary style="padding:.6rem 1.25rem;font-size:.8rem;cursor:pointer;color:var(--text-muted)">Correos detenidos recientes ({{ count($detenidos) }})</summary>
+        <div style="padding:0 1.25rem .75rem">
+            @foreach($detenidos as $d)
+            <div style="display:flex;gap:.75rem;font-size:.78rem;padding:.35rem 0;border-bottom:1px dashed var(--border)">
+                <span style="color:var(--text-muted);white-space:nowrap">{{ \Illuminate\Support\Carbon::parse($d['fecha'])->format('d/m H:i') }}</span>
+                <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ $d['para'] }}">{{ $d['asunto'] ?: '(sin asunto)' }} → {{ $d['para'] }}</span>
+            </div>
+            @endforeach
+        </div>
+    </details>
+    @endif
+</div>
+
 <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; align-items:start;">
     {{-- SMTP Config --}}
     <div class="card">

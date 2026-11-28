@@ -13,8 +13,9 @@ use Illuminate\Support\Carbon;
  *
  * Problema real: los leads dejan solo teléfono, no contestan el WhatsApp y se quedan ahí; el CRM solo
  * marcaba "contactado" la primera vez. Cada intento queda como Interaction (form_submission_id) con su
- * `outcome`, así pasa al cliente al convertir. Plazos: 1 → 3 → 7 días; después del 4.º intento sin
- * respuesta ya no se programa: se sugiere cerrarlo (o correo, si tiene).
+ * `outcome`, así pasa al cliente al convertir. Cadencia = el procedimiento oficial del Manual
+ * ("Seguimiento de leads"): toques el día 0, 3 y 7; el día 14 sin señal → Perdido con motivo (o correo).
+ * Ajustada 2026-11-29 a pedido de Alejandro (antes 1 → 3 → 7).
  */
 class LeadSeguimiento
 {
@@ -27,11 +28,14 @@ class LeadSeguimiento
         'numero_equivocado'     => ['Número equivocado', 'note', false],
     ];
 
-    /** Días al siguiente seguimiento según cuántos intentos SIN respuesta lleva (1.º, 2.º, 3.º). */
-    public const PLAZOS = [1 => 1, 2 => 3, 3 => 7];
+    /**
+     * Días al siguiente seguimiento según cuántos intentos SIN respuesta lleva: día 0 → 3 → 7 → 14
+     * (el del día 14 ya no es un toque: es la fecha para decidir si se cierra).
+     */
+    public const PLAZOS = [1 => 3, 2 => 4, 3 => 7];
 
-    /** Después de este número de intentos sin respuesta se sugiere cerrar. */
-    public const INTENTOS_PARA_CERRAR = 4;
+    /** Con este número de intentos sin respuesta (el último toque directo, día 7) se sugiere cerrar. */
+    public const INTENTOS_PARA_CERRAR = 3;
 
     public const DIAS_TRAS_RESPUESTA = 2;
 
@@ -114,12 +118,12 @@ class LeadSeguimiento
         $n = (int) $lead->unanswered_attempts;
         $tieneCorreo = (bool) LeadResumen::correoReal($lead->email);
         if ($n < self::INTENTOS_PARA_CERRAR) {
-            return ["Lleva {$n} intentos sin respuesta. Uno más y conviene cerrarlo.", null];
+            return ["Lleva {$n} intentos sin respuesta. El siguiente es el último toque directo (día 7): \"¿sigues buscando o pauso tu búsqueda?\"", null];
         }
 
         return $tieneCorreo
-            ? ["{$n} intentos sin respuesta por teléfono. Prueba por correo antes de cerrarlo.", 'correo']
-            : ["{$n} intentos sin respuesta y no dejó correo. Ciérralo como \"No responde\" para que no se quede en la lista.", 'cerrar'];
+            ? ["{$n} intentos sin respuesta. Si al día 14 no contestó, prueba por correo o ciérralo como \"No responde\".", 'correo']
+            : ["{$n} intentos sin respuesta y no dejó correo. Si al día 14 no contestó, ciérralo como \"No responde\".", 'cerrar'];
     }
 
     public static function etiquetaResultado(?string $outcome): ?string

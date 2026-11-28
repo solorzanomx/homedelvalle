@@ -42,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
         // ─── Load helper functions ────────────────────────────
         require_once app_path('Helpers/helpers.php');
 
+        // ─── Modo prueba: ningún correo a leads/clientes hasta activarlo (App\Support\ModoPrueba) ──
+        // MessageSending se despacha con until(): devolver false cancela el envío; null deja seguir.
+        Event::listen(\Illuminate\Mail\Events\MessageSending::class,
+            fn ($e) => \App\Support\ModoPrueba::filtrarMensaje($e->message) ? null : false);
+
         // ─── Eventos Google eSignature ────────────────────
         Event::listen(DocumentoFirmadoGoogle::class, ProcesarDocumentoFirmadoGoogle::class);
 

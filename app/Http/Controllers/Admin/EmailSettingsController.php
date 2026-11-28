@@ -16,6 +16,23 @@ class EmailSettingsController extends Controller
         return view('admin.email.settings', compact('emailSettings'));
     }
 
+    /** Modo prueba: activa o detiene los correos a leads y clientes (docs/funcionalidades/modo-prueba-envios.md). */
+    public function enviosExternos(Request $request)
+    {
+        $activar = $request->boolean('activar');
+        $row = \Illuminate\Support\Facades\DB::table('site_settings')->first();
+        if ($row) {
+            \Illuminate\Support\Facades\DB::table('site_settings')->where('id', $row->id)->update(['envios_externos_activos' => $activar]);
+        }
+        cache()->forget('site_settings');
+        \App\Support\ModoPrueba::olvidar();
+        \Illuminate\Support\Facades\Log::info('ModoPrueba: envíos externos ' . ($activar ? 'ACTIVADOS' : 'DETENIDOS') . ' por usuario #' . $request->user()?->id);
+
+        return back()->with('success', $activar
+            ? 'Envíos activados: desde ahora los correos sí llegan a leads y clientes.'
+            : 'Modo prueba: los correos a leads y clientes quedan detenidos.');
+    }
+
     public function update(Request $request)
     {
         $validated = $request->validate([

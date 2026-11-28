@@ -24,7 +24,7 @@
 | Nombres legibles de todos los tipos (`arrendatario` → Busca rentar, etc.) | `FormSubmission::getFormTypeLabel` |
 
 ## INVARIANTES
-- **Plazos: 1 → 3 → 7 días** según intentos SIN respuesta (`PLAZOS`); al 4.º no se programa y se sugiere correo (si dejó uno real) o cerrar "No responde". **"Contestó" reinicia el contador** y programa +2 días.
+- **Cadencia = procedimiento oficial del Manual** (`seguimiento-de-leads`): toques día 0 → 3 → 7, y el día 14 se decide (`PLAZOS` = +3, +4, +7). Al 3.er intento sin respuesta se sugiere correo (si dejó uno real) o cerrar "No responde"; al 4.º ya no se programa. Si cambias uno, cambia el otro (2026-11-29; antes era 1 → 3 → 7). **"Contestó" reinicia el contador** y programa +2 días.
 - **Los intentos son `Interaction` con `form_submission_id`** (no tabla aparte): `LeadConversionService` los reasigna al cliente al convertir y aparecen en su ficha como contacto. `user_id` = quien lo registró (o el usuario con sesión).
 - **Abrir "Responder por WhatsApp" = un intento**, salvo que ya haya uno de WhatsApp en los últimos 15 min (doble clic). No se registra en leads cerrados (lost/won).
 - **Cerrar como perdido siempre deja motivo** (`lost_reason`) y quita el seguimiento. Reabrir (cambiar a otro estado) borra el motivo.

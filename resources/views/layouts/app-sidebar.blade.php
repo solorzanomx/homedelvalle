@@ -892,6 +892,15 @@
             @endif
 
             <div class="content-body">
+                {{-- Aviso de modo prueba (App\Support\ModoPrueba): solo personal, no en el Portal --}}
+                @if(auth()->check() && in_array(auth()->user()->role, \App\Support\ModoPrueba::ROLES_EQUIPO, true) && \App\Support\ModoPrueba::activo())
+                <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:.45rem .85rem;margin-bottom:1rem;font-size:.78rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+                    🧪 <strong>Modo prueba:</strong> los correos a leads y clientes no se envían.
+                    @if(in_array(auth()->user()->role, ['super_admin', 'admin'], true) && \Illuminate\Support\Facades\Route::has('admin.email.settings'))
+                    <a href="{{ route('admin.email.settings') }}#modo-prueba" style="color:#92400e;text-decoration:underline">Activar envíos</a>
+                    @endif
+                </div>
+                @endif
                 @yield('content')
             </div>
         </main>

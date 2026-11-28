@@ -112,6 +112,13 @@ class EmailService
      */
     public function send(string $to, string $subject, string $htmlBody, ?string $toName = null, ?string $textBody = null, ?User $sender = null, array $attachments = [], ?int $messageRowId = null): bool
     {
+        // Modo prueba: solo al equipo hasta que se activen los envíos (App\Support\ModoPrueba).
+        if (! \App\Support\ModoPrueba::permitido($to)) {
+            \App\Support\ModoPrueba::registrar($to, $subject, 'EmailService');
+
+            return false;
+        }
+
         $config = $this->resolveSmtpConfig($sender);
 
         if (!$config) {
