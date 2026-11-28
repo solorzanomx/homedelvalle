@@ -43,9 +43,15 @@ class CreateOperationFromLead
                 ? ['renta_inquilino']
                 : ['renta_propietario'];
 
-            $client = Client::firstOrCreate(
-                ['email' => $sub->email],
-                [
+            // Antes: firstOrCreate(['email' => $sub->email]) — con un lead SIN correo (lo común) eso
+            // buscaba "el primer cliente sin correo" y le colgaba el lead a otra persona (2026-11-29).
+            // Ahora: por correo real, si no por los últimos 10 dígitos del teléfono, si no se crea.
+            $correo = \App\Support\LeadResumen::correoReal($sub->email);
+            $tel = \App\Support\LeadResumen::tel10($sub->phone);
+            $existente = $correo
+                ? Client::where('email', $correo)->first()
+                : ($tel ? Client::where(fn ($q) => $q->where('phone', 'like', '%' . $tel)->orWhere('whatsapp', 'like', '%' . $tel))->first() : null);
+            $client = $existente ?? Client::create(['email' => $correo] + [
                     'name'             => $sub->full_name,
                     'phone'            => $sub->phone,
                     'whatsapp'         => $sub->phone,
@@ -54,7 +60,7 @@ class CreateOperationFromLead
                     // la auditoria 2026-07-04, ahora se deriva del mismo
                     // interest_types que ya se construye correctamente abajo.
                     'client_type'      => $sub->client_type ?? Client::deriveClientType($interestTypes),
-                    'lead_temperature' => $sub->lead_temperature ?? 'warm',
+                    'lead_temperature' => \App\Support\LeadSeguimiento::temperaturaCliente($sub->lead_temperature) ?? 'tibio',
                     'lead_source'      => 'web_form',
                     'utm_source'       => $sub->utm_source,
                     'utm_medium'       => $sub->utm_medium,
@@ -72,7 +78,14 @@ class CreateOperationFromLead
                 ->where('created_at', '>=', now()->subMinutes(5))
                 ->exists();
 
-            if ($alreadyExists) {
+            // Tampoco si ese cliente YA tiene una operación activa del mismo tipo: antes cada formulario
+            // que mandaba creaba otra (misma persona con 5-6 captaciones en "Lead", 2026-11-29).
+            $tipo = $sub->form_type === 'arrendatario' ? 'inquilino' : 'captacion';
+            $yaActiva = Operation::where('client_id', $client->id)->where('type', $tipo)->where('status', 'active')
+                ->when($tipo === 'captacion', fn ($q) => $q->where(fn ($q2) => $q2->where('target_type', 'renta')->orWhereNull('target_type')))
+                ->exists();
+
+            if ($alreadyExists || $yaActiva) {
                 return;
             }
 

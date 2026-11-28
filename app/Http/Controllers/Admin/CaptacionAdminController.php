@@ -426,8 +426,9 @@ class CaptacionAdminController extends Controller
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->user_id);
         }
-        if ($request->filled('q')) {
-            $q = $request->q;
+        // El buscador de la vista manda "search" (antes solo se leía "q" y no filtraba nada, 2026-11-29)
+        if ($request->filled('q') || $request->filled('search')) {
+            $q = $request->input('search', $request->input('q'));
             $query->whereHas('client', fn($cq) => $cq->where('name', 'like', "%{$q}%"));
         }
 
@@ -436,6 +437,17 @@ class CaptacionAdminController extends Controller
         $stages      = array_combine(Operation::CAPTACION_STAGES, array_map(fn($s) => Operation::STAGES[$s] ?? $s, Operation::CAPTACION_STAGES));
         $stageColors = array_intersect_key(Operation::STAGE_COLORS, $stages);
         $byStage     = $operations->groupBy('stage');
+
+        // Días EN LA ETAPA actual = desde el último cambio a esa etapa (antes contaba desde que se creó)
+        $ultimoCambio = \App\Models\OperationStageLog::whereIn('operation_id', $operations->pluck('id'))
+            ->selectRaw('operation_id, to_stage, MAX(created_at) as fecha')->groupBy('operation_id', 'to_stage')->get()
+            ->groupBy('operation_id');
+        $diasEnEtapa = $operations->mapWithKeys(function ($op) use ($ultimoCambio) {
+            $log = ($ultimoCambio[$op->id] ?? collect())->firstWhere('to_stage', $op->stage);
+            $desde = $log ? \Illuminate\Support\Carbon::parse($log->fecha) : $op->created_at;
+
+            return [$op->id => (int) $desde->diffInDays(now())];
+        });
 
         // Captaciones activas para cruzar con operations (mostrar si ya tienen captacion_id)
         $captacionIds = Captacion::whereIn('operation_id', $operations->pluck('id'))
@@ -471,7 +483,7 @@ class CaptacionAdminController extends Controller
         $currentUser = $request->input('user_id');
 
         return view('admin.captaciones.pipeline', compact(
-            'byStage', 'stages', 'stageColors', 'stats', 'users', 'captacionIds', 'currentUser', 'exclusivasTrend'
+            'byStage', 'stages', 'stageColors', 'stats', 'users', 'captacionIds', 'currentUser', 'exclusivasTrend', 'diasEnEtapa'
         ));
     }
 

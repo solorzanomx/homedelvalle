@@ -230,10 +230,11 @@
                 $address    = $property->address ?? (isset($op->notes) ? \Illuminate\Support\Str::limit($op->notes, 45) : '—');
 
                 $intent     = $op->intent ?? $op->target_type ?? null;
-                $intentLabel = match($intent) {
-                    'venta','sale'    => 'Venta',
-                    'renta','rental'  => 'Renta',
-                    default           => $intent ? ucfirst($intent) : null,
+                $intentLabel = match(true) {
+                    in_array($intent, ['venta', 'sale'], true) => 'Venta',
+                    in_array($intent, ['renta', 'rental'], true) => 'Renta',
+                    isset(\App\Models\Captacion::INTENTS[$intent]) => \App\Models\Captacion::INTENTS[$intent],   // antes "Venta_constructor"
+                    default => $intent ? ucfirst(str_replace('_', ' ', $intent)) : null,
                 };
                 $intentColor = match($intent) {
                     'venta','sale'   => '#3b82f6',
@@ -241,7 +242,7 @@
                     default          => '#94a3b8',
                 };
 
-                $daysInStage = (int) \Carbon\Carbon::parse($op->created_at)->diffInDays(now());
+                $daysInStage = $diasEnEtapa[$op->id] ?? (int) \Carbon\Carbon::parse($op->created_at)->diffInDays(now());   // días EN la etapa
                 $isStale     = $daysInStage > 14;
 
                 $assignedUser = $op->user ?? null;

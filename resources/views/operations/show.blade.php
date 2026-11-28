@@ -259,7 +259,7 @@
     <div class="hero-top">
         <div class="hero-temp-bar {{ $temp ?: 'none' }}"></div>
         <div class="hero-avatar" style="background:{{ $avatarBg }}">
-            @if($client->photo)
+            @if($client?->photo)
                 <img src="{{ asset('storage/' . $client->photo) }}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">
             @else
                 {{ $initials }}
