@@ -146,14 +146,13 @@ class RentasKanbanFase1 extends Component
 
     public function render()
     {
-        // Filtro por intent — columna opcional (Fase 1 schema, puede no existir aún)
-        $hasIntent = \Illuminate\Support\Facades\Schema::hasColumn('operations', 'intent');
-
+        // Solo captaciones de RENTA activas (2026-11-29). Antes: intent = 'renta' o NULL (ese valor no existe y casi
+        // todas tienen intent NULL → salían las de venta) y status != cancelled (las completadas = Acuerdo de
+        // representación ya firmado se quedaban para siempre en la última columna). Mismo criterio que
+        // RentalsAdminController::captaciones y el tablero de venta (CaptacionAdminController::pipeline).
         $query = Operation::where('type', 'captacion')
-            ->when($hasIntent, fn($q) => $q->where(function ($q) {
-                $q->where('intent', 'renta')->orWhereNull('intent');
-            }))
-            ->where('status', '!=', 'cancelled')
+            ->where('target_type', 'renta')
+            ->where('status', 'active')
             ->with(['client', 'property', 'user'])
             ->orderBy('updated_at', 'desc');
 
@@ -162,8 +161,9 @@ class RentasKanbanFase1 extends Component
         }
 
         if ($this->filtroColonia) {
-            $query->whereHas('property', fn($q) => $q->where('colony', 'like', "%{$this->filtroColonia}%"))
-                  ->orWhereHas('client', fn($q) => $q->where('zone_of_interest', 'like', "%{$this->filtroColonia}%"));
+            // Agrupado: antes el orWhereHas suelto se saltaba el filtro de tipo y metía operaciones de todo tipo
+            $query->where(fn ($w) => $w->whereHas('property', fn($q) => $q->where('colony', 'like', "%{$this->filtroColonia}%"))
+                  ->orWhereHas('client', fn($q) => $q->where('zone_of_interest', 'like', "%{$this->filtroColonia}%")));
         }
 
         if ($this->filtroRentaMin) {
@@ -181,7 +181,7 @@ class RentasKanbanFase1 extends Component
         foreach (Operation::CAPTACION_STAGES as $stage) {
             $items = $operations->where('stage', $stage)->values();
             $byStage[$stage] = $items->map(function ($op) use ($stage) {
-                $daysInStage = $op->updated_at ? now()->diffInDays($op->updated_at) : 0;
+                $daysInStage = $op->updated_at ? (int) $op->updated_at->diffInDays(now()) : 0;   // Carbon 3: al revés da negativo
                 $slaDays     = self::SLA_DAYS[$stage] ?? 7;
                 $slaPercent  = $slaDays > 0 ? round(($daysInStage / $slaDays) * 100) : 0;
 
@@ -210,7 +210,7 @@ class RentasKanbanFase1 extends Component
             'sin_asig' => $operations->whereNull('user_id')->count(),
             'vencidos' => $operations->filter(function ($o) {
                 $sla = self::SLA_DAYS[$o->stage] ?? 7;
-                return now()->diffInDays($o->updated_at) > $sla;
+                return $o->updated_at && $o->updated_at->diffInDays(now()) > $sla;
             })->count(),
         ];
 
