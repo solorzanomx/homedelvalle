@@ -25,7 +25,13 @@ class ClientController extends Controller
         if (!$user->hasPermission('leads.view') && $user->hasPermission('leads.view.own')) {
             $base->where('assigned_user_id', $user->id);
         }
+        // Obligados solidarios y co-arrendatarios no son prospectos: fuera de "Todos" (salvo al buscar por nombre);
+        // tienen su propia píldora (2026-11-29).
+        $sinTerceros = fn ($q) => $q->where(fn ($w) => $w->whereNull('lead_source')->orWhereNotIn('lead_source', array_keys(Client::FUENTES_TERCERO)));
         $query = (clone $base)->with(['broker', 'marketingChannel', 'assignedUser']);
+        if (! $request->filled('tipo') && ! $request->filled('search')) {
+            $sinTerceros($query);
+        }
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -40,6 +46,8 @@ class ClientController extends Controller
         if ($tipo = $request->input('tipo')) {
             if (isset(\App\Support\ClienteResumen::INTERES[$tipo])) {
                 self::filtrarTipo($query, $tipo);
+            } elseif ($tipo === 'tercero') {
+                $query->whereIn('lead_source', array_keys(Client::FUENTES_TERCERO));
             }
         }
 
@@ -86,7 +94,7 @@ class ClientController extends Controller
         $clients = $query->latest()->paginate(12)->withQueryString();
         $resumenes = \App\Support\ClienteResumen::paraLista($clients->getCollection());
 
-        $conteoTipos = ['' => (clone $base)->count()];
+        $conteoTipos = ['' => $sinTerceros(clone $base)->count(), 'tercero' => (clone $base)->whereIn('lead_source', array_keys(Client::FUENTES_TERCERO))->count()];
         foreach (array_keys(\App\Support\ClienteResumen::INTERES) as $t) {
             $conteoTipos[$t] = self::filtrarTipo(clone $base, $t)->count();
         }

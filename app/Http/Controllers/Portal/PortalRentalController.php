@@ -203,7 +203,7 @@ class PortalRentalController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Listo. Ahora llena los datos de {$os->name} y sube sus documentos desde aquí.");
+        return back()->with('success', "Listo. Ahora llena los datos de {$os->name} y sube sus documentos desde aquí." . ($service->aviso ? ' ' . $service->aviso : ''));
     }
 
     /**
@@ -232,7 +232,7 @@ class PortalRentalController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Listo. Ahora llena los datos de {$ct->name} y sube sus documentos desde aquí.");
+        return back()->with('success', "Listo. Ahora llena los datos de {$ct->name} y sube sus documentos desde aquí." . ($service->aviso ? ' ' . $service->aviso : ''));
     }
 
     /**

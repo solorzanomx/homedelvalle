@@ -356,7 +356,7 @@ class RentalProcessController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Obligado solidario registrado: {$os->name}. El inquilino captura sus datos y documentos desde su Portal (tú también puedes subirlos aquí).");
+        return back()->with('success', "Obligado solidario registrado: {$os->name}. El inquilino captura sus datos y documentos desde su Portal (tú también puedes subirlos aquí)." . ($service->aviso ? ' ' . $service->aviso : ''));
     }
 
     /** El asesor registra o cambia al co-arrendatario (contrato a nombre de dos personas, ej. una pareja que renta junta). */
@@ -372,7 +372,7 @@ class RentalProcessController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Co-arrendatario registrado: {$ct->name}. El inquilino titular captura sus datos y documentos desde su Portal (tú también puedes subirlos aquí).");
+        return back()->with('success', "Co-arrendatario registrado: {$ct->name}. El inquilino titular captura sus datos y documentos desde su Portal (tú también puedes subirlos aquí)." . ($service->aviso ? ' ' . $service->aviso : ''));
     }
 
     /** El asesor rechaza una referencia personal que no sirve (familiar directo, vive en la misma casa, no contesta…). El cliente debe dar otra. */

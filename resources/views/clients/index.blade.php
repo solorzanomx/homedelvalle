@@ -103,7 +103,7 @@
     $R = \App\Support\ClienteResumen::class;
     $tempLabels = ['caliente' => 'Caliente', 'tibio' => 'Tibio', 'frio' => 'Frío'];
     $tempColors = ['caliente' => 'hot', 'tibio' => 'warm', 'frio' => 'cold'];
-    $tipoPills = ['' => 'Todos', 'venta' => 'Venden', 'compra' => 'Compran', 'renta_propietario' => 'Rentan su inmueble', 'renta_inquilino' => 'Buscan rentar'];
+    $tipoPills = ['' => 'Todos', 'venta' => 'Venden', 'compra' => 'Compran', 'renta_propietario' => 'Rentan su inmueble', 'renta_inquilino' => 'Buscan rentar', 'tercero' => 'Obligados y co-arrendatarios'];
     $filtrosAvanzados = ['search','property_type','broker_id','assigned_user_id','marketing_channel_id','priority','lead_temperature','budget_min','budget_max'];
     $hayFiltros = request()->hasAny($filtrosAvanzados);
     $sinContacto = (int) request('sin_contacto');

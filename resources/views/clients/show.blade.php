@@ -235,9 +235,30 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         <a href="{{ route('clients.edit', $client) }}" class="btn btn-outline">&#9998; Editar</a>
         {{-- Antes "Nueva renta" creaba un trato sin inquilino en Captación; el trato nace cuando el inquilino
              quiere apartar (docs/funcionalidades/trato-de-renta.md). Para un propietario: captar en renta. --}}
+@unless($client->esTercero())
         <a href="{{ route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'tipo' => 'renta']) }}" class="btn btn-outline" title="Captación de renta con este propietario: termina al firmar la exclusiva">&#127968; Captar en renta</a>
+        @endunless
         <button type="button" class="btn btn-outline" onclick="document.getElementById('quick-task-form').style.display = (document.getElementById('quick-task-form').style.display === 'none' ? 'block' : 'none');">&#128203; Tarea</button>
     </div>
+
+    {{-- Perfil de obligado solidario / co-arrendatario (2026-11-29): no es un prospecto, es parte del trato de otro cliente --}}
+    @if($client->esTercero())
+    @php
+        $tratosTercero = \App\Models\RentalProcess::with(['tenantClient', 'property'])
+            ->where(fn ($q) => $q->where('obligado_client_id', $client->id)->orWhere('co_tenant_client_id', $client->id))->get();
+    @endphp
+    <div style="margin-top:12px;padding:.75rem 1rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:.84rem;color:#1e3a8a;">
+        <strong>{{ \App\Models\Client::FUENTES_TERCERO[$client->lead_source] }}</strong> — no es un prospecto: es parte del trato de renta de otro cliente.
+        Sus datos y documentos los captura el inquilino desde su Portal (o tú, en el trato).
+        @forelse($tratosTercero as $tr)
+            <div style="margin-top:.3rem;">→ <a href="{{ route('rentals.show', $tr) }}" style="font-weight:600;">Renta #{{ $tr->id }}</a>
+                · {{ $tr->obligado_client_id === $client->id ? 'obligado solidario' : 'co-arrendatario' }} de {{ \App\Support\RentaResumen::inquilino($tr) ?? '—' }}
+                @if($tr->property) · {{ $tr->property->title }}@endif</div>
+        @empty
+            <div style="margin-top:.3rem;color:#92400e;">Ya no está ligado a ningún trato (¿se quitó por error o es una ficha duplicada?).</div>
+        @endforelse
+    </div>
+    @endif
 
     <form id="quick-task-form" action="{{ route('tasks.store') }}" method="POST" style="display:none;margin-top:12px;padding:16px;background:var(--bg,#F6F8FB);border-radius:10px;border:1px solid var(--border,#E6EAF1);">
         @csrf

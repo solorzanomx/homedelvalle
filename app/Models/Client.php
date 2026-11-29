@@ -12,6 +12,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[ObservedBy(ClientObserver::class)]
 class Client extends Model
 {
+    /**
+     * Personas que solo existen como parte de un trato de renta de OTRO cliente: no son prospectos
+     * (2026-11-29). Se reconocen por lead_source, que ponen ObligadoSolidarioService / CoTenantService.
+     */
+    public const FUENTES_TERCERO = ['obligado_solidario' => 'Obligado solidario', 'co_tenant' => 'Co-arrendatario'];
+
+    public function esTercero(): bool
+    {
+        return isset(self::FUENTES_TERCERO[$this->lead_source]) && empty($this->interest_types);
+    }
+
     const CLIENT_TYPES = [
         'owner' => 'Propietario',
         'buyer' => 'Comprador',

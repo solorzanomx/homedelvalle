@@ -83,4 +83,18 @@ class TratoRentaPendientesTest extends TestCase
         $this->assertStringContainsString("'co_tenant_client_id' => null", $cuerpo);
         $this->assertStringNotContainsString('->delete()', $cuerpo);
     }
+
+    public function test_obligado_y_co_arrendatario_tienen_perfil_propio(): void
+    {
+        $c = new Client(['lead_source' => 'obligado_solidario']);
+        $this->assertTrue($c->esTercero());
+        $this->assertSame('Obligado solidario', \App\Support\ClienteResumen::queEs($c));
+        $this->assertFalse((new Client(['lead_source' => 'obligado_solidario', 'interest_types' => ['compra']]))->esTercero());
+        // Registro: ya no descarta el correo en silencio; reutiliza la ficha existente (asesor) o avisa
+        foreach (['ObligadoSolidarioService', 'CoTenantService'] as $svc) {
+            $code = file_get_contents(app_path("Services/{$svc}.php"));
+            $this->assertStringContainsString('public ?string $aviso', $code);
+            $this->assertStringContainsString("se ligó esa misma ficha", $code);
+        }
+    }
 }

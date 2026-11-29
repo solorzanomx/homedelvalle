@@ -78,6 +78,9 @@ class ClienteResumen
             // Sin intereses marcados: lo que es en sus tratos (activos primero).
             $labels = $tratos->pluck('rol')->filter()->unique()->take(2)->values();
         }
+        if ($labels->isEmpty() && isset(Client::FUENTES_TERCERO[$client->lead_source])) {
+            $labels->push(Client::FUENTES_TERCERO[$client->lead_source]);   // obligado / co-arrendatario sin trato vigente
+        }
         if ($client->is_company) {
             $labels->prepend('Empresa');
         }
@@ -161,19 +164,25 @@ class ClienteResumen
         $rentas = RentalProcess::with('property:id,title,address,colony')
             ->where(fn ($q) => $q->whereIn('owner_client_id', $ids)
                 ->orWhereIn('tenant_client_id', $ids)
-                ->orWhereIn('co_tenant_client_id', $ids))
+                ->orWhereIn('co_tenant_client_id', $ids)
+                ->orWhereIn('obligado_client_id', $ids))
             ->where(fn ($q) => $q->whereNull('operation_id')->orWhereNotIn('operation_id', $opIds))
             ->when($soloActivos, fn ($q) => $q->where('status', 'active'))
             ->latest('updated_at')->get();
 
         foreach ($rentas as $r) {
-            foreach (array_unique(array_filter([$r->owner_client_id, $r->tenant_client_id, $r->co_tenant_client_id])) as $cid) {
+            foreach (array_unique(array_filter([$r->owner_client_id, $r->tenant_client_id, $r->co_tenant_client_id, $r->obligado_client_id])) as $cid) {
                 if (! $porCliente->has($cid)) {
                     continue;
                 }
                 $porCliente[$cid]->push([
                     'tipo' => 'Renta',
-                    'rol' => $r->owner_client_id === $cid ? 'Propietario' : ($r->co_tenant_client_id === $cid ? 'Co-arrendatario' : 'Inquilino'),
+                    'rol' => match ($cid) {
+                        $r->owner_client_id => 'Propietario',
+                        $r->tenant_client_id => 'Inquilino',
+                        $r->co_tenant_client_id => 'Co-arrendatario',
+                        default => 'Obligado solidario',
+                    },
                     'etapa' => $r->stage_label,
                     'color' => $r->stage_color,
                     'inmueble' => self::inmueble($r->property),

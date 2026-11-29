@@ -29,6 +29,9 @@ use App\Support\TenantDocumentRows;
  */
 class CoTenantService
 {
+    /** Aviso para quien registró (correo omitido o ficha existente reutilizada). */
+    public ?string $aviso = null;
+
     /** ¿Esta renta ya tiene un co-arrendatario asignado? */
     public function isPresent(RentalProcess $rental): bool
     {
@@ -46,17 +49,40 @@ class CoTenantService
     {
         $rental->loadMissing(['tenantClient', 'ownerClient', 'coTenant']);
         $email = ! empty($data['email']) ? mb_strtolower(trim($data['email'])) : null;
+        $this->aviso = null;
+        $partes = array_filter([mb_strtolower((string) $rental->tenantClient?->email), mb_strtolower((string) $rental->ownerClient?->email)]);
 
-        // El correo del co-arrendatario es OPCIONAL. Si ya existe en el sistema (clients.email es único) o es de
-        // otra parte del trato, se omite: nunca se toca el registro de otra persona.
-        if ($email && (Client::where('email', $email)->exists()
-            || in_array($email, array_filter([mb_strtolower((string) $rental->tenantClient?->email), mb_strtolower((string) $rental->ownerClient?->email)]), true))) {
-            $email = ($rental->coTenant && mb_strtolower((string) $rental->coTenant->email) === $email) ? $email : null;
+        // ¿Ya existe una ficha con ese correo? (clients.email es único) — 2026-11-29: antes el correo se descartaba
+        // sin avisar y quedaba una ficha duplicada sin correo. Ahora:
+        //  - si es del inquilino o del propietario de este trato: no puede ser; se omite y se avisa;
+        //  - si la registra el ASESOR: se reutiliza esa ficha (es la misma persona), sin cambiar sus datos;
+        //  - desde el Portal (inquilino): solo se reutiliza si es una ficha de obligado/co-arrendatario de ESTE trato;
+        //    cualquier otra se omite (nunca se expone la ficha de otra persona) y se avisa.
+        $existente = $email ? Client::where('email', $email)->first() : null;
+        if ($existente && ($rental->coTenant && $existente->id === $rental->coTenant->id)) {
+            $existente = null;   // es la misma persona ya registrada en este rol
+        } elseif ($existente) {
+            $esDeEsteTrato = in_array($existente->id, array_filter([$rental->obligado_client_id, $rental->co_tenant_client_id]), true);
+            if (in_array($email, $partes, true)) {
+                $email = null;
+                $existente = null;
+                $this->aviso = 'Ese correo es del inquilino o del propietario de este trato, así que no se guardó en el co-arrendatario.';
+            } elseif ($by !== 'advisor' && ! $esDeEsteTrato) {
+                $email = null;
+                $existente = null;
+                $this->aviso = 'Ese correo ya está registrado en otra ficha, así que no se guardó; tu asesor lo revisa.';
+            }
         }
 
         $fields = ['name' => trim($data['name']), 'phone' => trim($data['phone']), 'email' => $email];
 
-        if ($by === 'tenant' && $rental->coTenant) {
+        if ($existente) {
+            // Misma persona que ya tenía ficha: se liga esa ficha (no se crea un duplicado ni se cambian sus datos)
+            $rental->update(['co_tenant_client_id' => $existente->id]);
+            $this->aviso = "Ya existía una ficha con ese correo ({$existente->name}): se ligó esa misma ficha en lugar de crear otra.";
+            $this->notifyAdvisor($rental, $existente, $by);
+            $client = $existente;
+        } elseif ($by === 'tenant' && $rental->coTenant) {
             $rental->coTenant->update($fields);
             $client = $rental->coTenant;
         } else {

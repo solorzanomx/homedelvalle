@@ -119,3 +119,14 @@ En la tarjeta del co-arrendatario (pestaña Investigación):
 
 Ambas dejan una nota "Cambio en el trato" en el timeline: `RentalStageLog` con `from_stage = to_stage`, que el timeline muestra como nota y no como cambio de etapa.
 **INVARIANTE:** nunca borrar la ficha (`Client`) al quitarlo.
+
+## Perfil propio y correo (2026-11-29, caso real: la misma persona quedó en dos fichas y una sin correo)
+- **Perfil "tercero"**: `Client::FUENTES_TERCERO` (`lead_source` `obligado_solidario` / `co_tenant`) + `esTercero()` (sin intereses propios).
+  - En la ficha: banner "no es un prospecto" con el trato del que forma parte, y se oculta "Captar en renta".
+  - "Qué es" sale del rol en el trato (`ClienteResumen::tratosDe` ya incluye `obligado_client_id` → "Obligado solidario").
+  - En la lista de clientes **no aparece en "Todos"** (salvo al buscar por nombre); tiene su píldora "Obligados y co-arrendatarios" (`?tipo=tercero`).
+- **Correo**: `clients.email` es único. Antes, si el correo ya existía, se descartaba sin avisar y se creaba una ficha duplicada. Ahora `register()`:
+  - si es el correo del inquilino o del propietario: lo omite y avisa;
+  - si registra el **asesor**: reutiliza la ficha existente (misma persona, sin cambiar sus datos);
+  - si registra el **inquilino desde el Portal**: solo reutiliza una ficha de obligado o co-arrendatario de ESTE trato; cualquier otra la omite y avisa. Nunca se expone la ficha de otra persona.
+  - El aviso viaja en `$service->aviso` hasta el mensaje del CRM y del Portal.
