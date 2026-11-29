@@ -248,6 +248,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('properties/{property}/seduvi/pdf', [\App\Http\Controllers\PropertySeduviController::class, 'upload'])->name('properties.seduvi.upload');
     Route::get('properties/{property}/development-profile', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'edit'])->name('properties.development-profile.edit');
     Route::put('properties/{property}/development-profile', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'update'])->name('properties.development-profile.update');
+    Route::get('properties/{property}/development-profile/accesos', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'accesos'])->name('properties.development-profile.accesos');
     // Enviar a interesados (docs/funcionalidades/enviar-a-interesados.md)
     Route::get('properties/{property}/interesados', [\App\Http\Controllers\PropertyInteresadosController::class, 'index'])->name('properties.interesados');
     Route::post('properties/{property}/interesados', [\App\Http\Controllers\PropertyInteresadosController::class, 'store'])->name('properties.interesados.store');

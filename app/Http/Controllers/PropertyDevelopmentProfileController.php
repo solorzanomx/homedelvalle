@@ -94,4 +94,20 @@ class PropertyDevelopmentProfileController extends Controller
         if ($r['error']) $volver->with('error', $r['error']);
         return $volver;
     }
+
+    /** "Sugerir accesos cercanos": Metro, Metrobús, avenidas y comercio desde OpenStreetMap. Solo sugiere (JSON). */
+    public function accesos(Property $property)
+    {
+        $c = \App\Services\AccesosCercanosService::coordenadas($property);
+        if (! $c) {
+            return response()->json(['error' => 'El inmueble no tiene ubicación. Pega su liga de Google Maps en la propiedad o trae los datos de SEDUVI.'], 422);
+        }
+        @set_time_limit(90);   // hasta 3 servidores de OpenStreetMap × 20 s
+        $r = app(\App\Services\AccesosCercanosService::class)->sugerir($c['lat'], $c['lng']);
+        if (! $r || $r['texto'] === '') {
+            return response()->json(['error' => 'No pude consultar los accesos ahora. Escríbelos a mano o vuelve a intentar en unos minutos.'], 503);
+        }
+
+        return response()->json(['texto' => $r['texto']]);
+    }
 }

@@ -14,7 +14,7 @@ En la propiedad, botón **Perfil técnico**:
 3. Llena el **frente** (y el fondo si lo conoces; si no, se estima con superficie ÷ frente).
 4. En **Presentación a constructoras**:
    - **Ocultar el número exterior** viene marcado. Úsalo en el primer envío: la ficha y el correo muestran solo calle, entre calles y colonia, para que nadie vaya directo con el dueño.
-   - **Entre calles**, **superficie según escritura** (si la llenas, manda sobre SEDUVI y catastro), **esquemas** que acepta el dueño (contado, permuta, asociación) y **ubicación y entorno** (metro, avenidas, desarrollos cercanos).
+   - **Entre calles**, **superficie según escritura** (si la llenas, manda sobre SEDUVI y catastro), **esquemas** que acepta el dueño (contado, permuta, asociación) y **ubicación y entorno** (metro, avenidas, desarrollos cercanos). El botón **📍 Sugerir accesos cercanos** escribe solo el Metro, el Metrobús, las avenidas y el comercio cercanos con minutos a pie aproximados. Revísalo, agrega lo que conoces (por ejemplo "calle tranquila, varios desarrollos nuevos") y guarda. Si el servicio de mapas no responde, vuelve a intentar en unos minutos o escríbelo a mano.
    - **Precio de venta de referencia** de obra nueva: opcional. Si lo dejas vacío se usa el promedio de **obra nueva** de la zona en el Observatorio, el mismo de la página pública de precios, y la ficha muestra también el rango. Si la zona no tiene dato de obra nueva, la ficha no inventa uno.
 
 ### Restricciones, colindancias, servicios y situación legal

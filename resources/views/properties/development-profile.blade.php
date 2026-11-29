@@ -208,8 +208,11 @@
                     </div>
                 </div>
                 <div class="form-group full-width">
-                    <label class="form-label">Ubicación y entorno</label>
-                    <textarea name="entorno" class="form-textarea" rows="3" placeholder="Ej. A 3 cuadras de Metro Etiopía y del Eje 5 Sur; calle residencial de baja circulación; zona con varios desarrollos nuevos.">{{ old('entorno', $profile->entorno ?? '') }}</textarea>
+                    <label class="form-label" style="display:flex; justify-content:space-between; align-items:center; gap:.5rem;">
+                        <span>Ubicación y entorno</span>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnAccesos" onclick="sugerirAccesos()">📍 Sugerir accesos cercanos</button>
+                    </label>
+                    <textarea name="entorno" id="entornoInput" class="form-textarea" rows="4" placeholder="Ej. A 3 cuadras de Metro Etiopía y del Eje 5 Sur; calle residencial de baja circulación; zona con varios desarrollos nuevos.">{{ old('entorno', $profile->entorno ?? '') }}</textarea>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Precio de venta de referencia, obra nueva ($/m²)</label>
@@ -235,6 +238,26 @@
 
 @section('scripts')
 <script>
+// Metro, Metrobús, avenidas y comercio cerca del predio (OpenStreetMap). Solo sugiere: se agrega al texto y se revisa antes de guardar.
+function sugerirAccesos() {
+    var btn = document.getElementById('btnAccesos'), ta = document.getElementById('entornoInput');
+    btn.disabled = true; btn.textContent = 'Buscando… (puede tardar hasta un minuto)';
+    fetch(@json(route('properties.development-profile.accesos', $property)), { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+            if (!x.ok) { alertaAccesos(x.j.error || 'No se pudo consultar.'); return; }
+            ta.value = ta.value.trim() ? ta.value.trim() + '\n' + x.j.texto : x.j.texto;
+            ta.focus();
+            alertaAccesos('Listo. Revisa el texto (sobre todo los minutos) y guarda.', true);
+        })
+        .catch(function () { alertaAccesos('No se pudo consultar. Escríbelo a mano.'); })
+        .finally(function () { btn.disabled = false; btn.textContent = '📍 Sugerir accesos cercanos'; });
+}
+function alertaAccesos(msg, ok) {
+    var el = document.getElementById('accesosMsg');
+    if (!el) { el = document.createElement('div'); el.id = 'accesosMsg'; el.style.cssText = 'font-size:.78rem;margin-top:.35rem;'; document.getElementById('entornoInput').after(el); }
+    el.style.color = ok ? 'var(--success)' : '#b91c1c'; el.textContent = msg;
+}
 function fillFromZonificacion() {
     var select = document.getElementById('zonificacionSelect');
     var opt = select.options[select.selectedIndex];

@@ -20,6 +20,14 @@ La ficha anterior iba a constructoras con **análisis interno** (ROI, veredicto 
 - **Contacto:** "WhatsApp" + teléfono del usuario, con respaldo en `site_settings.whatsapp_number`/`contact_phone`.
 - **INVARIANTE:** la ficha nunca afirma algo verificado (gravamen, servicios, esquemas) sin el dato o documento que lo respalde.
 
+## Sugerir accesos cercanos (2026-11-29)
+Botón **📍 Sugerir accesos cercanos** junto a "Ubicación y entorno" en el Perfil técnico. Consulta OpenStreetMap (Overpass, sin llave) alrededor del predio: Metro (≤1.3 km), Metrobús con su línea, avenidas principales (≤450 m) y supermercados o plazas (≤1 km). **Agrega un texto sugerido** al campo, y el broker lo revisa y guarda. Nunca escribe solo en la ficha.
+- Archivos: `app/Services/AccesosCercanosService.php`, `PropertyDevelopmentProfileController::accesos` (JSON), ruta `properties.development-profile.accesos`, script en `properties/development-profile.blade.php`, prueba `tests/Unit/AccesosCercanosTest.php`.
+- Ubicación: `properties.latitude/longitude` o la liga de mapa de SEDUVI (`seduvi_data.ficha.mapa`). Sin ninguna de las dos responde 422 con el aviso.
+- **INVARIANTE:** minutos a pie en bloques de 5 ("menos de 5 min", "10 min"…), calculados con línea recta × 1.3 ÷ 80 m/min. Minutos exactos a varios puntos permitirían triangular un predio que va sin número exterior.
+- Overpass se satura a ratos: se prueban 3 servidores (20 s cada uno) y el resultado se guarda en caché 30 días por coordenada. Si ninguno responde, el botón pide escribirlo a mano. Los fallos no se guardan.
+- La misma estación con varios nombres en OSM ("Etiopía/Plaza de la Transparencia" y "Etiopía", "L7 - Metro Mixcoac" y "Mixcoac L12") cuenta una vez. Las cadenas Express/Supercenter también.
+
 ## Mapa de archivos
 | Qué | Dónde |
 |---|---|
