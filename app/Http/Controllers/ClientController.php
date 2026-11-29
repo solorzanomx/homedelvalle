@@ -1278,7 +1278,7 @@ class ClientController extends Controller
         $file = $request->file('file');
         $path = \App\Support\SecureFiles::store($file, 'documents/client-' . $client->id);
 
-        \App\Models\Document::create([
+        $doc = \App\Models\Document::create([
             'client_id' => $client->id,
             'uploaded_by' => Auth::id(),
             'category' => $validated['category'],
@@ -1290,7 +1290,10 @@ class ClientController extends Controller
             'status' => 'received',
         ]);
 
-        return back()->with('success', 'Documento subido correctamente.');
+        // INE: la IA lee los datos y detecta si trae frente, vuelta o ambas (y la acomoda) — 2026-11-29
+        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $client);
+
+        return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
     }
 
     public function search(Request $request)

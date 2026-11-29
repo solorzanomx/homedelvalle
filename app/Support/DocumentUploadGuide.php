@@ -21,7 +21,7 @@ class DocumentUploadGuide
     const KIND_GENERIC = 'generic';
 
     const KINDS = [
-        'ine_frente' => self::KIND_ID, 'ine_reverso' => self::KIND_ID, 'pasaporte' => self::KIND_ID,
+        'ine_frente' => self::KIND_ID, 'ine_reverso' => self::KIND_ID, 'ine_ambas' => self::KIND_ID, 'aval_ine_ambas' => self::KIND_ID, 'pasaporte' => self::KIND_ID,
         'identificacion' => self::KIND_ID, 'tenant_id' => self::KIND_ID, 'owner_id' => self::KIND_ID,
         'aval_ine_frente' => self::KIND_ID, 'aval_ine_reverso' => self::KIND_ID, 'aval_id_conyuge' => self::KIND_ID,
 

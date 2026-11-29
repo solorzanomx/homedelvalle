@@ -62,6 +62,10 @@ class Document extends Model
         // Expediente del cliente
         'ine_frente'            => 'INE — Frente',
         'ine_reverso'           => 'INE — Reverso',
+        // Frente y vuelta en UN archivo (2026-11-29): cuenta como identificación completa. La lectura con IA
+        // reacomoda aquí lo que suben como "Frente" con las dos caras (IdDocumentAIVerificationService).
+        'ine_ambas'             => 'INE — Frente y vuelta (un archivo)',
+        'aval_ine_ambas'        => 'INE Aval — Frente y vuelta (un archivo)',
         'pasaporte'             => 'Pasaporte',
         'libertad_gravamen'     => 'Certificado de Libertad de Gravamen',
         'agua'                  => 'Boleta de Agua',
@@ -114,7 +118,7 @@ class Document extends Model
      * hasta que existiera una Operation/Captación nueva.
      */
     const PERSONAL_CATEGORIES = [
-        'identificacion', 'ine_frente', 'ine_reverso', 'pasaporte', 'curp',
+        'identificacion', 'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'curp',
         'comprobante_domicilio', 'acta_matrimonio', 'acta_nacimiento',
         'acta_divorcio', 'convenio_divorcio', 'constancia_situacion_fiscal',
         'estado_cuenta', 'documento_migratorio',

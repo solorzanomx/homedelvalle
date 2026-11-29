@@ -97,6 +97,7 @@ class DocumentUploader extends Component
         return match ($this->allowedCategories[0] ?? '') {
             'ine_frente', 'aval_ine_frente' => 'Frente de la identificación',
             'ine_reverso', 'aval_ine_reverso' => 'Reverso de la identificación',
+            'ine_ambas', 'aval_ine_ambas' => 'Identificación (frente y vuelta)',
             'pasaporte' => 'Página de datos del pasaporte',
             default => 'Identificación',
         };
@@ -238,9 +239,18 @@ class DocumentUploader extends Component
 
         $this->notifyBroker($client, $document);
 
+        $categoriaSubida = $document->category;
+        $avisoCaras = null;
         if (app(IdDocumentAIVerificationService::class)->shouldVerify($document)) {
             app(IdDocumentAIVerificationService::class)->verify($document, $client);
             $document->refresh();
+            $avisoCaras = match (true) {
+                $document->category === $categoriaSubida => null,
+                str_ends_with($document->category, 'ine_ambas') => 'Detectamos el frente y la vuelta en el mismo archivo ✓ — tu identificación ya está completa.',
+                str_ends_with($document->category, 'ine_reverso') => 'Detectamos que es la vuelta de tu INE: la guardamos ahí ✓',
+                str_ends_with($document->category, 'ine_frente') => 'Detectamos que es el frente de tu INE: lo guardamos ahí ✓',
+                default => null,
+            };
 
             // Si la IA logró leer el documento, ofrece llenar el formulario
             // de Datos personales / Identificación con lo que dice la
@@ -276,7 +286,7 @@ class DocumentUploader extends Component
         }
         $this->showForm = false;
         $this->uploading = false;
-        $this->successMsg = 'Documento subido correctamente.';
+        $this->successMsg = $avisoCaras ?? 'Documento subido correctamente.';
         $this->loadDocuments();
     }
 

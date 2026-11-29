@@ -25,6 +25,7 @@ class DocumentEvent extends Model
         'notified' => 'Cliente avisado',
         'reminded' => 'Recordatorio enviado',
         'viewed' => 'Consultado',
+        'reclasificado' => 'Acomodado por la IA',
     ];
 
     public function document() { return $this->belongsTo(Document::class); }

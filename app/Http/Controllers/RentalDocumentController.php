@@ -34,7 +34,7 @@ class RentalDocumentController extends Controller
         $file = $request->file('file');
         $path = \App\Support\SecureFiles::store($file, 'documents/rental-' . $rental->id);
 
-        Document::create([
+        $doc = Document::create([
             'rental_process_id' => $rental->id,
             'client_id' => $validated['client_id'] ?? null,
             'uploaded_by' => Auth::id(),
@@ -47,7 +47,11 @@ class RentalDocumentController extends Controller
             'status' => 'received',
         ]);
 
-        return back()->with('success', 'Documento subido correctamente.');
+        // INE: lectura con IA + detección de caras (frente/vuelta/ambas) — 2026-11-29
+        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)
+            ->leerAlSubir($doc, ! empty($validated['client_id']) ? \App\Models\Client::find($validated['client_id']) : null);
+
+        return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
     }
 
     public function storeForOperation(Request $request, string $operationId)
@@ -63,7 +67,7 @@ class RentalDocumentController extends Controller
         $file = $request->file('file');
         $path = \App\Support\SecureFiles::store($file, 'documents/operation-' . $operation->id);
 
-        Document::create([
+        $doc = Document::create([
             'operation_id' => $operation->id,
             'uploaded_by' => Auth::id(),
             'category' => $validated['category'],
@@ -75,7 +79,10 @@ class RentalDocumentController extends Controller
             'status' => 'received',
         ]);
 
-        return back()->with('success', 'Documento subido correctamente.');
+        // INE: detección de caras (frente/vuelta/ambas); sin comparar (puede ser del vendedor o del comprador)
+        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, null);
+
+        return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
     }
 
     public function updateStatus(Request $request, string $documentId)

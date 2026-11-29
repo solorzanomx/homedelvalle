@@ -20,7 +20,7 @@ class OperationDocumentChecklist
     const CONTRATOS_VENTA = ['contrato_exclusiva', 'adendum_comision', 'commission_contract', 'oferta_compra', 'contrato_compraventa', 'opinion_valor', 'presentation_pdf', 'propuesta_servicios', 'other'];
 
     const COMPRADOR = [
-        'identificacion', 'ine_frente', 'ine_reverso', 'pasaporte', 'curp', 'comprobante_domicilio',
+        'identificacion', 'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'curp', 'comprobante_domicilio',
         'constancia_situacion_fiscal', 'estado_cuenta', 'nomina', 'proof_of_income', 'cfdi_honorarios',
         'carta_preautorizacion', 'acta_matrimonio',
     ];
@@ -33,7 +33,7 @@ class OperationDocumentChecklist
         return match ($op->type) {
             'venta', 'captacion' => [
                 $s('vendedor', 'Vendedor' . ($client ? ' — ' . $client->name : ''), '🧑', array_merge(
-                    ['ine_frente', 'ine_reverso'], // el Portal las pide por separado (además de 'identificacion')
+                    ['ine_frente', 'ine_reverso', 'ine_ambas'], // el Portal las pide por separado (o juntas en un archivo)
                     array_keys(SellerDocumentChecklist::PERSONAL),
                     array_keys(SellerDocumentChecklist::estadoCivilDocs($client?->marital_status)),
                 )),

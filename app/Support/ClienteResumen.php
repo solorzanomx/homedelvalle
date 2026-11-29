@@ -336,7 +336,7 @@ class ClienteResumen
         }
 
         $req = [
-            'Identificación oficial' => ['identificacion', 'identificacion_oficial', 'ine_frente', 'pasaporte'],
+            'Identificación oficial' => ['identificacion', 'identificacion_oficial', 'ine_frente', 'ine_ambas', 'pasaporte'],
             'CURP' => ['curp'],
             'Comprobante de domicilio' => ['comprobante_domicilio'],
         ];

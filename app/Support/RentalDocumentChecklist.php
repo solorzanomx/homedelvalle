@@ -17,14 +17,14 @@ use App\Models\RentalProcess;
 class RentalDocumentChecklist
 {
     const INQUILINO = [
-        'ine_frente', 'ine_reverso', 'pasaporte', 'identificacion', 'tenant_id',
+        'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'identificacion', 'tenant_id',
         'comprobante_domicilio', 'luz', 'agua', 'gas',
         'nomina', 'estado_cuenta', 'cfdi_honorarios', 'proof_of_income',
         'references', 'credit_report',
     ];
 
     const PROPIETARIO = [
-        'ine_frente', 'ine_reverso', 'pasaporte', 'identificacion', 'owner_id',
+        'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'identificacion', 'owner_id',
         'comprobante_domicilio', 'escritura', 'predial', 'libertad_gravamen',
         'acta_matrimonio', 'constancia_situacion_fiscal', 'reglamento_condominio',
     ];

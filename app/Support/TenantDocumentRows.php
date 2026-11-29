@@ -29,7 +29,7 @@ class TenantDocumentRows
     public static function idMode(\Illuminate\Support\Collection $docs, ?string $open = null): ?string
     {
         $cats = $docs->pluck('category');
-        if ($cats->contains('ine_frente') || $cats->contains('ine_reverso')) {
+        if ($cats->contains('ine_frente') || $cats->contains('ine_reverso') || $cats->contains('ine_ambas')) {
             return 'ine';
         }
         if ($cats->contains('pasaporte')) {
@@ -100,13 +100,16 @@ class TenantDocumentRows
 
         $idMode = self::idMode($docs, $open);
         $idRows = match ($idMode) {
-            'ine' => [
-                $row('ine_frente', 'INE — Frente', ['ine_frente'], ['camera' => true]),
-                $row('ine_reverso', 'INE — Vuelta', ['ine_reverso'], ['camera' => true]),
-            ],
+            // Frente y vuelta en un archivo (la IA lo detecta y lo acomoda): una sola fila, ya completa
+            'ine' => $docs->where('category', 'ine_ambas')->reject(fn ($d) => $d->status === 'rejected')->isNotEmpty()
+                ? [$row('ine_ambas', 'INE — Frente y vuelta', ['ine_ambas'], ['camera' => true])]
+                : [
+                    $row('ine_frente', 'INE — Frente', ['ine_frente', 'ine_ambas'], ['camera' => true, 'hint' => 'Si tienes las dos caras en un solo archivo (foto o PDF), súbelo aquí: lo detectamos.']),
+                    $row('ine_reverso', 'INE — Vuelta', ['ine_reverso'], ['camera' => true]),
+                ],
             'pasaporte' => [$row('pasaporte', 'Pasaporte (hoja de datos)', ['pasaporte'], ['camera' => true])],
             // Aún no elige: una sola fila para escoger (INE o pasaporte). Con INE se piden frente y vuelta.
-            default => [$row('identificacion', 'Identificación oficial', ['ine_frente', 'ine_reverso', 'pasaporte'], [
+            default => [$row('identificacion', 'Identificación oficial', ['ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte'], [
                 'hint' => 'Elige una: con INE te pedimos frente y vuelta; con pasaporte, la hoja de datos.',
                 'chips' => [['label' => 'INE (frente y vuelta)', 'open' => 'ine_frente'], ['label' => 'Pasaporte', 'open' => 'pasaporte']],
             ])],
@@ -152,7 +155,8 @@ class TenantDocumentRows
         if (! $forObligado && $route === TenantRoadmap::ROUTE_AVAL) {
             $optional = ['aval_acta_matrimonio', 'aval_id_conyuge'];
             $groups[] = ['title' => 'Documentos de tu aval', 'icon' => '🛡️', 'rows' => collect(TenantDocumentChecklist::AVAL)
-                ->map(fn($label, $cat) => $row($cat, $label, [$cat], ['camera' => in_array($cat, ['aval_ine_frente', 'aval_ine_reverso'], true), 'optional' => in_array($cat, $optional, true)]))
+                // aval_ine_ambas (frente y vuelta en un archivo) cumple las dos filas de la INE del aval
+                ->map(fn($label, $cat) => $row($cat, $label, in_array($cat, ['aval_ine_frente', 'aval_ine_reverso'], true) ? [$cat, 'aval_ine_ambas'] : [$cat], ['camera' => in_array($cat, ['aval_ine_frente', 'aval_ine_reverso'], true), 'optional' => in_array($cat, $optional, true)]))
                 ->values()->all()];
         }
 

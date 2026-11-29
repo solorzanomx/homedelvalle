@@ -16,7 +16,7 @@ class RentalExpedienteStatus
 {
     /** Cada grupo se cumple con AL MENOS UNO de sus alternativas (o todas, si es 'all'). */
     const GROUPS = [
-        'Identificación' => ['any_of' => [['ine_frente', 'ine_reverso'], ['pasaporte'], ['identificacion']]],
+        'Identificación' => ['any_of' => [['ine_frente', 'ine_reverso'], ['ine_ambas'], ['pasaporte'], ['identificacion']]],
         'Comprobante de domicilio' => ['any_of' => [['comprobante_domicilio'], ['luz'], ['agua'], ['gas']]],
         'Comprobante de ingresos' => ['any_of' => [['nomina'], ['estado_cuenta'], ['cfdi_honorarios'], ['proof_of_income']]],
     ];
@@ -38,6 +38,10 @@ class RentalExpedienteStatus
             ->where('status', 'verified')
             ->where(fn($q) => $forObligado ? $q->where('client_id', $tenantId) : $q->whereNull('client_id')->orWhere('client_id', $tenantId))
             ->pluck('category')->unique()->all();
+        // INE del aval con frente y vuelta en un archivo cumple las dos
+        if (in_array('aval_ine_ambas', $verified, true)) {
+            $verified = array_values(array_unique(array_merge($verified, ['aval_ine_frente', 'aval_ine_reverso'])));
+        }
 
         // Comprobantes de ingresos: los ÚLTIMOS 3 (uno por mes) aprobados de un mismo tipo, no basta con uno.
         $verifiedCounts = Document::where('rental_process_id', $rental->id)

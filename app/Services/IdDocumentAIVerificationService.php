@@ -25,20 +25,46 @@ use Illuminate\Support\Facades\Storage;
 class IdDocumentAIVerificationService
 {
     /** Categorías de identificación que vale la pena verificar */
-    public const ID_CATEGORIES = ['ine_frente', 'ine_reverso', 'pasaporte', 'aval_ine_frente', 'aval_ine_reverso'];
+    public const ID_CATEGORIES = ['ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'aval_ine_frente', 'aval_ine_reverso', 'aval_ine_ambas'];
+
+    /** Se lee con IA: imágenes y PDF (antes solo JPG/PNG; la INE con las dos caras suele llegar en PDF). */
+    public const MIMES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
 
     public function shouldVerify(Document $document): bool
     {
         return in_array($document->category, self::ID_CATEGORIES, true);
     }
 
-    public function verify(Document $document, Client $client): void
+    /**
+     * Para subidas del CRM (ficha del cliente, rentas, operaciones): lee la identificación, reacomoda las
+     * caras y regresa un aviso para el asesor (o null). Sin cliente: detecta caras y lee datos, sin comparar.
+     */
+    public function leerAlSubir(Document $document, ?Client $client): ?string
+    {
+        if (! $this->shouldVerify($document)) {
+            return null;
+        }
+        $antes = $document->category;
+        $this->verify($document, $client);
+        $document->refresh();
+        if ($document->category === $antes) {
+            return null;
+        }
+
+        return match (true) {
+            str_ends_with($document->category, 'ine_ambas') => 'La IA detectó frente y vuelta en el mismo archivo: se guardó como identificación completa.',
+            str_ends_with($document->category, 'ine_reverso') => 'La IA detectó que es la vuelta de la INE: se guardó como "Vuelta".',
+            default => 'La IA detectó que es el frente de la INE: se guardó como "Frente".',
+        };
+    }
+
+    public function verify(Document $document, ?Client $client): void
     {
         try {
-            if (! in_array($document->mime_type, ['image/jpeg', 'image/jpg', 'image/png'], true)) {
+            if (! in_array($document->mime_type, self::MIMES, true)) {
                 $document->update([
                     'ai_verification_status' => 'unreadable',
-                    'ai_verification_notes'  => 'Solo se puede leer automáticamente en formato JPG o PNG (este archivo es ' . ($document->mime_type ?: 'de otro tipo') . ').',
+                    'ai_verification_notes'  => 'Solo se puede leer automáticamente en JPG, PNG o PDF (este archivo es ' . ($document->mime_type ?: 'de otro tipo') . ').',
                 ]);
                 return;
             }
@@ -54,6 +80,20 @@ class IdDocumentAIVerificationService
 
             $extracted = $this->extract($bytes, $document->mime_type);
 
+            // ¿Qué caras trae? Frente y vuelta en un archivo → cuenta como identificación completa;
+            // la vuelta subida en la casilla del frente (o al revés) se reacomoda (2026-11-29).
+            $this->acomodarCaras($document, $extracted['caras'] ?? null);
+
+            // La vuelta de la INE no trae nombre ni CURP: no se compara contra el cliente (antes salía "no coincide")
+            if (($extracted['caras'] ?? null) === 'reverso') {
+                $document->update([
+                    'ai_extracted_data'      => $extracted,
+                    'ai_verification_status' => null,
+                    'ai_verification_notes'  => 'Vuelta de la INE: los datos se verifican con el frente.',
+                ]);
+                return;
+            }
+
             if (! $extracted || empty($extracted['legible'])) {
                 $document->update([
                     'ai_extracted_data'       => $extracted,
@@ -68,7 +108,9 @@ class IdDocumentAIVerificationService
             // confianza que una foto encuadrada. Se marca para que el
             // asesor lo sepa, en vez de dar por buena una lectura al
             // límite de lo legible.
-            if (array_key_exists('documento_ocupa_mayoria_imagen', $extracted) && $extracted['documento_ocupa_mayoria_imagen'] === false) {
+            // (No aplica a PDF ni a frente y vuelta juntos: ahí las credenciales ocupan una parte de la hoja a propósito.)
+            if (array_key_exists('documento_ocupa_mayoria_imagen', $extracted) && $extracted['documento_ocupa_mayoria_imagen'] === false
+                && $document->mime_type !== 'application/pdf' && ($extracted['caras'] ?? null) !== 'ambas') {
                 $document->update([
                     'ai_extracted_data'      => $extracted,
                     'ai_verification_status' => 'unreadable',
@@ -77,7 +119,8 @@ class IdDocumentAIVerificationService
                 return;
             }
 
-            [$status, $notes] = $this->compare($extracted, $client);
+            // Sin cliente (documento de una operación): se leen los datos, sin comparar contra nadie
+            [$status, $notes] = $client ? $this->compare($extracted, $client) : [null, 'Leída por la IA (sin cliente para comparar).'];
 
             $document->update([
                 'ai_extracted_data'      => $extracted,
@@ -96,6 +139,48 @@ class IdDocumentAIVerificationService
         }
     }
 
+    /**
+     * Reacomoda la categoría según las caras que detectó la IA. Solo INE (frente/vuelta/ambas); el pasaporte
+     * y la categoría genérica "identificacion" no se tocan. Nunca pisa una cara que ya existe en el mismo
+     * expediente: si ya hay una "Vuelta", una segunda vuelta subida como "Frente" se deja donde está.
+     */
+    public function acomodarCaras(Document $document, ?string $caras): ?string
+    {
+        $aval = str_starts_with((string) $document->category, 'aval_');
+        $pre = $aval ? 'aval_' : '';
+        if (! in_array($document->category, [$pre . 'ine_frente', $pre . 'ine_reverso'], true)) {
+            return null;
+        }
+        $nueva = match ($caras) {
+            'ambas' => $pre . 'ine_ambas',
+            'reverso' => $pre . 'ine_reverso',
+            'frente' => $pre . 'ine_frente',
+            default => null,
+        };
+        if (! $nueva || $nueva === $document->category) {
+            return null;
+        }
+        if ($caras !== 'ambas') {
+            $yaExiste = Document::where('id', '!=', $document->id)->where('category', $nueva)
+                ->where('client_id', $document->client_id)
+                ->when($document->rental_process_id, fn ($q) => $q->where('rental_process_id', $document->rental_process_id))
+                ->where('status', '!=', 'rejected')->exists();
+            if ($yaExiste) {
+                return null;
+            }
+        }
+        $antes = $document->category;
+        $document->update([
+            'category' => $nueva,
+            'label' => ($document->label === (Document::CATEGORIES[$antes] ?? null)) ? Document::CATEGORIES[$nueva] : $document->label,
+        ]);
+        \App\Models\DocumentEvent::log($document, 'reclasificado',
+            'La IA detectó ' . ($caras === 'ambas' ? 'frente y vuelta en el mismo archivo' : 'la ' . ($caras === 'reverso' ? 'vuelta' : 'cara del frente'))
+            . ': ' . (Document::CATEGORIES[$antes] ?? $antes) . ' → ' . Document::CATEGORIES[$nueva]);
+
+        return $nueva;
+    }
+
     private function readFile(string $path): ?string
     {
         return \App\Support\SecureFiles::get($path);
@@ -104,12 +189,13 @@ class IdDocumentAIVerificationService
     private function extract(string $bytes, string $mimeType): ?array
     {
         $prompt = <<<'PROMPT'
-Esta imagen es una identificación oficial mexicana (INE/IFE, pasaporte, o cédula profesional). Extrae estos datos y responde ÚNICAMENTE con un JSON válido, sin texto adicional, con esta forma exacta:
+Esta imagen o PDF es una identificación oficial mexicana (INE/IFE, pasaporte, o cédula profesional). Extrae estos datos y responde ÚNICAMENTE con un JSON válido, sin texto adicional, con esta forma exacta:
 
 {
   "legible": true|false,
   "documento_ocupa_mayoria_imagen": true|false,
   "tipo_documento": "INE" | "pasaporte" | "cedula_profesional" | "otro" | null,
+  "caras": "frente" | "reverso" | "ambas" | "no_aplica",
   "nombre_completo": "string o null",
   "curp": "string (18 caracteres) o null",
   "fecha_nacimiento": "YYYY-MM-DD o null",
@@ -120,6 +206,7 @@ Esta imagen es una identificación oficial mexicana (INE/IFE, pasaporte, o cédu
 Reglas:
 - "legible" es false si la imagen está borrosa, incompleta, o no es una identificación oficial — en ese caso los demás campos van null.
 - "documento_ocupa_mayoria_imagen" es false si la identificación se ve chica dentro de la foto (por ejemplo, una hoja tamaño carta fotografiada completa con la credencial en el centro, dejando mucho fondo/mesa/mano alrededor). Es true solo si la identificación llena la mayor parte del encuadre, con poco margen alrededor.
+- "caras" (solo INE/IFE): "frente" si se ve solo el lado con foto y nombre; "reverso" si se ve solo el lado de atrás (código de barras/QR, huella); "ambas" si en la imagen o en el PDF (en una o en varias páginas) aparecen los dos lados. Para pasaporte u otros documentos: "no_aplica". Si es "reverso", nombre_completo y curp pueden ir null.
 - El INE normalmente solo muestra mes y año de vigencia (no día) — usa exactamente eso.
 - Si el documento es una identificación mexicana pero no trae CURP visible (ej. pasaporte), deja curp en null, no lo inventes.
 - No agregues explicación, comentarios ni texto fuera del JSON.
