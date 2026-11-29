@@ -33,18 +33,18 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <input type="text" wire:model="nombre" placeholder="Tu nombre"
+                            <input type="text" wire:model="nombre" placeholder="Tu nombre" autocomplete="name"
                                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 transition-all" required />
                             @error('nombre')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <input type="tel" wire:model="whatsapp" placeholder="WhatsApp (10 dígitos)"
+                            <input type="tel" wire:model="whatsapp" placeholder="WhatsApp (10 dígitos)" autocomplete="tel-national" inputmode="tel"
                                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 transition-all" required />
                             @error('whatsapp')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <input type="email" wire:model="email" placeholder="tu@email.com"
-                                   class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 transition-all" required />
+                            <input type="email" wire:model="email" placeholder="Correo (opcional)" autocomplete="email"
+                                   class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 transition-all" />
                             @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
@@ -54,13 +54,9 @@
                         </div>
                     </div>
 
-                    <div class="flex items-start gap-2 pt-1">
-                        <input type="checkbox" wire:model="aviso" id="bqv_aviso"
-                               class="mt-0.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500 transition-colors" required />
-                        <label for="bqv_aviso" class="text-xs text-gray-500 flex-1 leading-relaxed">
-                            Acepto la <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="text-brand-500 hover:text-brand-600 font-medium">política de privacidad</a> y el contacto por WhatsApp o email.
-                        </label>
-                    </div>
+                    <p class="text-xs text-gray-500 leading-relaxed pt-1">
+                        Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="text-brand-500 hover:text-brand-600 font-medium underline">aviso de privacidad</a> y que te contactemos por WhatsApp o correo.
+                    </p>
                     @error('aviso')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
 
                     <button type="submit" wire:loading.attr="disabled"

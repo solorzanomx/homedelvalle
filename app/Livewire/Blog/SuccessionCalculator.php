@@ -48,7 +48,10 @@ class SuccessionCalculator extends Component
     // Juárez)" — obligatoria: hallazgo 2026-09-30, sin esto no había forma de saber de un
     // vistazo si un lead era un prospecto real de la zona o no.
     public string $colonia = '';
-    public bool $aviso = false;
+    // Consentimiento al enviar: el form muestra "Al enviar aceptas el aviso de privacidad" con liga (la casilla
+    // de 13 px estorbaba en celular). Sigue validado como 'accepted' y se registra en LegalAcceptance.
+    // docs/funcionalidades/blog-movil-conversion.md
+    public bool $aviso = true;
 
     public bool $started = false;
     public bool $calculated = false;
@@ -97,6 +100,8 @@ class SuccessionCalculator extends Component
     /** Calcula Y captura el lead en un solo paso — ver el porqué en el docblock de la clase. */
     public function calculate(SpamProtectionService $spam): void
     {
+        // En celular se escribe "3,500,000" (teclado numérico + separador de miles): solo dígitos.
+        $this->valorInmueble = preg_replace('/\D/', '', $this->valorInmueble);
         $data = $this->validate();
         if ($this->isProcessing) {
             return;

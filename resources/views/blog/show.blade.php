@@ -62,11 +62,9 @@
         };
     </script>
 
-    {{-- Se oculta el botón flotante genérico en móvil cuando este post ya trae su propio sticky
-         de WhatsApp con mensaje del artículo (ver blog/_cta-sticky-whatsapp.blade.php). --}}
-    @if(\App\Support\BlogCluster::forPost($post))
-        @section('hideWhatsappFloatMobile', '1')
-    @endif
+    {{-- En celular, todo post trae su barra fija (acción + WhatsApp con mensaje del artículo,
+         blog/_cta-sticky-whatsapp.blade.php): se oculta el botón flotante genérico para no encimarlos. --}}
+    @section('hideWhatsappFloatMobile', '1')
 @endsection
 
 @section('content')
@@ -74,6 +72,26 @@
         .prose ul, .prose ol { margin-top: 0.5rem; margin-bottom: 0.5rem; }
         .prose li { margin-top: 0.15rem; margin-bottom: 0.15rem; line-height: 1.5; }
         .prose li p { margin: 0; }
+        /* Celular (docs/funcionalidades/blog-movil-conversion.md): iOS hace zoom al tocar un campo con
+           letra < 16px — en los formularios del blog eso desacomodaba la página a media captura. */
+        @media (max-width: 639px) {
+            .hdv-blog input:not([type=checkbox]):not([type=radio]), .hdv-blog select, .hdv-blog textarea { font-size: 16px !important; }
+        }
+        .hdv-mbar, .hdv-atajo { display: none; }
+        @media (max-width: 639px) {
+            .hdv-atajo { display: block; margin: 1.25rem 0 0.5rem; }
+            .hdv-atajo a { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .8rem 1rem; border-radius: .9rem;
+                background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-weight: 700; font-size: .95rem; text-decoration: none; }
+            .hdv-mbar { display: flex; gap: .5rem; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+                padding: .6rem .75rem calc(.6rem + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97);
+                box-shadow: 0 -4px 18px rgba(15,23,42,.10); transform: translateY(115%); transition: transform .25s ease; }
+            .hdv-mbar.on { transform: none; }
+            .hdv-mbar-go { flex: 1; display: flex; align-items: center; justify-content: center; padding: .8rem 1rem; border-radius: .8rem;
+                background: var(--color-primary, #3B82C4); color: #fff; font-weight: 700; font-size: .95rem; text-decoration: none; text-align: center; }
+            .hdv-mbar-wa { display: flex; align-items: center; justify-content: center; gap: .4rem; min-width: 3.1rem; padding: .8rem; border-radius: .8rem;
+                background: #25D366; color: #fff; font-weight: 700; text-decoration: none; }
+            .hdv-mbar-wa.solo { flex: 1; }
+        }
     </style>
     {{-- Hero --}}
     @if($post->featured_image)
@@ -87,8 +105,9 @@
         <div class="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/40"></div>
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(59,130,196,0.12)_0%,_transparent_60%)]"></div>
 
-        <div class="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-24 pb-16 sm:pt-32 sm:pb-20 text-center" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
-            <div class="flex items-center justify-center gap-3 mb-5">
+        <div class="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-32 sm:pb-20 text-center" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
+            {{-- En celular la categoría/fecha/autor ya salen justo abajo (barra de datos): aquí solo en escritorio --}}
+            <div class="hidden sm:flex items-center justify-center gap-3 mb-5">
                 @if($post->category)
                 <span class="inline-flex px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-500/20 text-brand-200 border border-brand-400/20">{{ $post->category->name }}</span>
                 @endif
@@ -100,7 +119,7 @@
             <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">{{ $post->title }}</h1>
 
             {{-- Breadcrumbs --}}
-            <nav class="mt-6 flex items-center justify-center gap-2 text-sm text-brand-300/60" aria-label="Breadcrumb">
+            <nav class="mt-6 hidden sm:flex items-center justify-center gap-2 text-sm text-brand-300/60" aria-label="Breadcrumb">
                 <a href="{{ url('/') }}" class="hover:text-white transition-colors duration-200">Inicio</a>
                 <x-icon name="chevron-right" class="w-3.5 h-3.5" />
                 <a href="{{ url('/blog') }}" class="hover:text-white transition-colors duration-200">Blog</a>
@@ -117,11 +136,11 @@
     @endif
 
     {{-- Article --}}
-    <section class="py-16 sm:py-20 bg-white">
+    <section class="hdv-blog pt-6 pb-24 sm:py-20 bg-white">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
 
             {{-- Meta bar --}}
-            <div class="flex flex-wrap items-center gap-4 mb-8 pb-8 border-b border-gray-100" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-5 pb-5 sm:gap-4 sm:mb-8 sm:pb-8 border-b border-gray-100" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                 @if($post->category)
                 <a href="{{ url('/blog?category=' . $post->category->slug) }}" class="inline-flex px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-600 hover:bg-brand-100 transition-colors duration-200">{{ $post->category->name }}</a>
                 @endif
@@ -133,8 +152,9 @@
             </div>
 
             {{-- Tags --}}
+            {{-- En celular las etiquetas van al final del artículo: arriba empujaban el texto a la 2.ª pantalla --}}
             @if($post->tags->count())
-            <div class="flex flex-wrap gap-2 mb-8" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
+            <div class="hidden sm:flex flex-wrap gap-2 mb-8" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                 @foreach($post->tags as $tag)
                 <a href="{{ url('/blog?tag=' . $tag->slug) }}"
                    class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-gray-50 text-gray-500 border border-gray-200/60 hover:border-brand-200 hover:text-brand-600 hover:bg-brand-50/50 transition-colors duration-200">{{ $tag->name }}</a>
@@ -196,6 +216,14 @@
                     default => '',
                 };
 
+                // Celular: la acción del post (calculadora o valuación) quedaba a 6–7 pantallas. Un atajo
+                // antes del primer subtítulo + la barra fija abajo (docs/funcionalidades/blog-movil-conversion.md).
+                $accionMovil = $post->show_succession_calculator
+                    ? 'Calcula el costo de tu caso'
+                    : ($isHerencia ? 'Calcula tu ISR gratis' : '¿Cuánto vale tu propiedad?');
+                $respuestaCortaHtml .= '<div class="hdv-atajo not-prose"><a href="#hdv-form" data-track-location="cta_atajo_movil">'
+                    . e($accionMovil) . ' →</a></div>';
+
                 // Solo en herencias: el bloque predio→desarrolladora se mueve
                 // justo después de "Ejemplo práctico" (el heredero de casa
                 // vieja es el prospecto exacto de ese funnel) en vez de ir al
@@ -216,6 +244,7 @@
                 {!! $enhanced['first'] !!}
             </article>
 
+            <div id="hdv-form" data-hdv-form="medio" style="scroll-margin-top: 84px;">
             @if($post->show_succession_calculator)
                 {{-- Calculadora de costo de sucesión (Fase 4) justo antes del form de valuación:
                      quien llegó hasta aquí ya leyó la respuesta corta, este es el momento de más
@@ -228,6 +257,7 @@
                      "en 24h". Mostrar los dos aquí, uno tras otro, pedía lo mismo dos veces. --}}
                 <livewire:forms.blog-quick-valuation-form :source-page="'/blog/' . $post->slug" :is-herencia="$isHerencia" />
             @endif
+            </div>
 
             @if($enhanced['second'] !== '')
             <article class="{{ $proseClasses }}">
@@ -272,7 +302,9 @@
             {{-- CTA final por cluster (Fase 3): reemplaza al automático por categoría de abajo — es
                  el mismo lugar, ahora con copy editable y un form real que crea el lead. Se muestra
                  siempre que haya cluster, sin importar $bodyEndsWithCta — ver comentario arriba. --}}
+            <div data-hdv-form="final" style="scroll-margin-top: 84px;">
             <livewire:blog.cta-capture :post-id="$post->id" location="final" :key="'cta-final-'.$post->id" />
+            </div>
             @elseif(!$bodyEndsWithCta)
             <div class="mt-10 not-prose" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                 <div class="relative rounded-2xl overflow-hidden bg-gradient-to-br from-brand-50 to-white border border-brand-100">
@@ -300,9 +332,33 @@
             </div>
             @endif
 
-            @if($cluster)
-                @include('blog._cta-sticky-whatsapp', ['post' => $post, 'cluster' => $cluster, 'copy' => $ctaConfig?->copyFor($decided)])
+            {{-- Etiquetas en celular (arriba solo en escritorio) --}}
+            @if($post->tags->count())
+            <div class="flex sm:hidden flex-wrap gap-2 mt-8">
+                @foreach($post->tags as $tag)
+                <a href="{{ url('/blog?tag=' . $tag->slug) }}" class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-gray-50 text-gray-500 border border-gray-200/60">{{ $tag->name }}</a>
+                @endforeach
+            </div>
             @endif
+
+            {{-- Barra fija de celular en TODO post (antes solo con cluster, y era un botón que tapaba los formularios) --}}
+            @include('blog._cta-sticky-whatsapp', ['post' => $post, 'cluster' => $cluster, 'copy' => $ctaConfig?->copyFor($decided), 'accion' => $accionMovil])
+
+            {{-- Hasta dónde leen (GA4): 25/50/75/100 % del artículo, una vez cada uno. form_start ya lo manda el layout. --}}
+            <script>
+            (function () {
+                // Medido contra el ARTÍCULO (no la página: relacionados y pie inflaban el 100 %)
+                var marcas = [25, 50, 75, 100], enviadas = {}, art = document.querySelector('.hdv-blog');
+                if (!art) return;
+                window.addEventListener('scroll', function () {
+                    var r = art.getBoundingClientRect();
+                    var p = Math.round(100 * (innerHeight - r.top) / Math.max(1, r.height));
+                    marcas.forEach(function (m) {
+                        if (p >= m && !enviadas[m] && window.hdvTrack) { enviadas[m] = 1; window.hdvTrack('blog_scroll', { percent: m }); }
+                    });
+                }, { passive: true });
+            })();
+            </script>
 
             {{-- Caja de autor — señal E-E-A-T para contenido de dinero/legal:
                  Google premia que un artículo de precios o herencias lo firme

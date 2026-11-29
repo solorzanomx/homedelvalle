@@ -122,7 +122,7 @@ class BlogLeadOptimizationsTest extends TestCase
         $view = file_get_contents(resource_path('views/blog/show.blade.php'));
 
         $this->assertMatchesRegularExpression(
-            '/@if\(\$cluster\)\s*\{\{--.*?--\}\}\s*<livewire:blog\.cta-capture/s',
+            '/@if\(\$cluster\)\s*\{\{--.*?--\}\}\s*(<div data-hdv-form[^>]*>\s*)?<livewire:blog\.cta-capture/s',
             $view,
             'El cta-capture final debe mostrarse siempre que haya cluster, sin condicionarlo a $bodyEndsWithCta.'
         );

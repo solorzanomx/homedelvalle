@@ -156,6 +156,40 @@ class BlogSuccessionCalculatorTest extends TestCase
     }
 
     /**
+     * Celular (2026-11-30, docs/funcionalidades/blog-movil-conversion.md): el valor se escribe con
+     * separador de miles y la casilla de privacidad se cambió por una leyenda (aviso = true por defecto).
+     */
+    public function test_celular_valor_con_comas_y_sin_casilla_de_aviso(): void
+    {
+        Mail::fake();
+        $post = $this->makePost(['slug' => 'post-calc-movil']);
+
+        Livewire::test(SuccessionCalculator::class, ['postId' => $post->id])
+            ->set('valorInmueble', '3,500,000')
+            ->set('conTestamento', 'si')->set('numHerederos', 1)->set('tieneEscrituras', 'si')
+            ->set('whatsapp', '5511117777')->set('colonia', 'Del Valle Centro')
+            ->call('calculate')
+            ->assertHasNoErrors()
+            ->assertSet('calculated', true);
+
+        $this->assertEquals(3500000, FormSubmission::where('phone', '5511117777')->first()->payload['valor_inmueble']);
+    }
+
+    public function test_celular_form_rapido_sin_correo(): void
+    {
+        Mail::fake();
+        Livewire::test(\App\Livewire\Forms\BlogQuickValuationForm::class, ['sourcePage' => '/blog/post-ficticio'])
+            ->set('nombre', 'Persona Ficticia')->set('whatsapp', '5511118888')->set('colonia', 'Del Valle')
+            ->call('submit')
+            ->assertHasNoErrors()
+            ->assertSet('submitted', true);
+
+        $lead = FormSubmission::where('phone', '5511118888')->first();
+        $this->assertNotNull($lead);
+        $this->assertNull($lead->email);
+    }
+
+    /**
      * Hallazgo 2026-09-30: leads con teléfonos obviamente falsos (ej. "1111111111") y sin ninguna
      * forma de saber si eran de Benito Juárez o no. La colonia es obligatoria (catálogo real de
      * MarketZone/MarketColonia, + "Otra colonia (fuera de Benito Juárez)" como catch-all) y el

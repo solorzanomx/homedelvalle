@@ -35,7 +35,10 @@ class BlogQuickValuationForm extends Component
     public string $email = '';
     public string $whatsapp = '';
     public string $colonia = '';
-    public bool $aviso = false;
+    // Consentimiento al enviar: el form muestra "Al enviar aceptas el aviso de privacidad" con liga (la casilla
+    // de 13 px estorbaba en celular). Sigue validado como 'accepted' y se registra en LegalAcceptance.
+    // docs/funcionalidades/blog-movil-conversion.md
+    public bool $aviso = true;
 
     public bool $submitted = false;
     public bool $isProcessing = false;
@@ -45,7 +48,7 @@ class BlogQuickValuationForm extends Component
     {
         return [
             'nombre' => 'required|string|max:120',
-            'email' => 'required|email',
+            'email' => 'nullable|email|max:150',   // opcional (celular): el contacto real es por WhatsApp
             'whatsapp' => ['required', 'regex:/^(\+?52)?\s?[0-9]{10}$/'],
             'colonia' => 'required|string|max:160',
             'aviso' => 'accepted',
@@ -77,14 +80,14 @@ class BlogQuickValuationForm extends Component
             return;
         }
 
-        $lockKey = 'form_submit_blog_quick_' . md5($data['email']);
+        $lockKey = 'form_submit_blog_quick_' . md5($data['whatsapp']);
         if (! Cache::lock($lockKey, 30)->get()) return;
 
         FormSubmission::create([
             'form_type'   => 'vendedor',
             'source_page' => $this->sourcePage,
             'full_name'   => $data['nombre'],
-            'email'       => $data['email'],
+            'email'       => $data['email'] ?: null,
             'phone'       => $data['whatsapp'],
             'payload'     => ['colonia' => $data['colonia'], 'origen' => 'blog_quick_form', 'lead_variant' => $this->isHerencia ? 'isr' : 'default'],
             'lead_tag'    => 'LEAD_VENDEDOR',
@@ -95,7 +98,8 @@ class BlogQuickValuationForm extends Component
             'user_agent'  => request()->userAgent(),
         ]);
 
-        $engine->processFormSubmitted([
+        // AutomationEngine::processFormSubmitted() exige correo (igual que CtaCapture).
+        if ($data['email']) $engine->processFormSubmitted([
             'name' => $data['nombre'],
             'email' => $data['email'],
             'phone' => $data['whatsapp'],
@@ -103,7 +107,7 @@ class BlogQuickValuationForm extends Component
         ], 'vendedor', notifyAdmins: false);
 
         $privacyDoc = LegalDocument::where('type', 'aviso_privacidad')->where('status', 'published')->first();
-        if ($privacyDoc && $privacyDoc->current_version_id) {
+        if ($privacyDoc && $privacyDoc->current_version_id && $data['email']) {
             LegalAcceptance::record(
                 $privacyDoc->id,
                 $privacyDoc->current_version_id,

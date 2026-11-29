@@ -11,13 +11,14 @@
             <div class="grid sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-gray-500 mb-1">Valor aproximado del inmueble</label>
-                    <input type="number" wire:model="valorInmueble" placeholder="Ej. 3500000" min="100000"
+                    <input type="text" inputmode="numeric" wire:model="valorInmueble" placeholder="Ej. 3,500,000"
+                           x-data x-on:input="let d = $el.value.replace(/\D/g, ''); $el.value = d ? Number(d).toLocaleString('es-MX') : ''"
                            class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
                     @error('valorInmueble')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-500 mb-1">Número de herederos</label>
-                    <input type="number" wire:model="numHerederos" min="1" max="20"
+                    <input type="number" inputmode="numeric" wire:model="numHerederos" min="1" max="20"
                            class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
                 </div>
                 <div>
@@ -41,9 +42,9 @@
             <div class="mt-5 pt-5 border-t border-gray-200">
                 <p class="text-xs font-bold text-gray-500 mb-2">¿A dónde te mandamos el resultado? (además de mostrártelo aquí)</p>
                 <div class="grid sm:grid-cols-2 gap-3">
-                    <input type="text" wire:model="name" placeholder="Tu nombre (opcional)"
+                    <input type="text" wire:model="name" placeholder="Tu nombre (opcional)" autocomplete="name"
                            class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none">
-                    <input type="tel" wire:model="whatsapp" placeholder="Tu WhatsApp (10 dígitos)" required
+                    <input type="tel" wire:model="whatsapp" placeholder="Tu WhatsApp (10 dígitos)" autocomplete="tel-national" inputmode="tel" required
                            class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none">
                 </div>
                 @error('whatsapp')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
@@ -66,7 +67,7 @@
 
                 <details class="mt-2">
                     <summary class="text-xs font-bold text-brand-600 cursor-pointer">¿Quieres tu estimado también por correo? (opcional)</summary>
-                    <input type="email" wire:model="email" placeholder="tu@correo.com"
+                    <input type="email" wire:model="email" placeholder="tu@correo.com" autocomplete="email"
                            class="mt-2 w-full sm:w-64 rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none">
                     @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </details>
@@ -79,10 +80,9 @@
                 <span wire:loading wire:target="calculate">Calculando…</span>
             </button>
 
-            <label class="mt-3 flex items-start gap-2 text-xs text-gray-400 leading-relaxed">
-                <input type="checkbox" wire:model="aviso" class="mt-0.5">
-                Acepto el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>.
-            </label>
+            <p class="mt-3 text-xs text-gray-400 leading-relaxed">
+                Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>.
+            </p>
             @error('aviso')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
         </form>
     @else
