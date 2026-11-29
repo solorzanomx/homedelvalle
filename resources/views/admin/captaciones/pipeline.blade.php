@@ -1,5 +1,5 @@
 @extends('layouts.app-sidebar')
-@section('title', 'Pipeline de Captación')
+@section('title', 'Captaciones de venta')
 
 @section('styles')
 {{-- @yield('styles') ya está DENTRO del <style> global del layout.
@@ -32,6 +32,7 @@
     font-size: 0.82rem; padding: 0.35rem 0.65rem;
 }
 .filter-bar .search-input { min-width: 200px; flex: 1; max-width: 320px; }
+.filter-bar .form-select { width: auto; }
 
 /* ===== KANBAN ===== */
 .kanban-wrap { display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
@@ -130,6 +131,9 @@
 <div class="alert alert-error" style="margin-bottom:1rem;">{{ session('error') }}</div>
 @endif
 
+{{-- Números y gráfica plegados: el tablero se ve de entrada (2026-11-29) --}}
+<details class="card" style="margin-bottom:1rem;padding:.2rem .9rem">
+    <summary style="cursor:pointer;font-size:.8rem;color:var(--text-muted);padding:.5rem 0">Números y acuerdos firmados por mes · {{ $stats['total'] }} en captación · {{ $stats['converted_this_month'] }} firmados este mes</summary>
 {{-- ===== STATS STRIP ===== --}}
 <div class="stats-strip">
     <div class="mini-stat">
@@ -143,7 +147,7 @@
         <div class="mini-stat-icon" style="background:rgba(34,197,94,.1);color:#22c55e;">&#10003;</div>
         <div>
             <div class="mini-stat-val" style="color:#22c55e;">{{ $stats['converted_this_month'] }}</div>
-            <div class="mini-stat-label">Convertidos este mes</div>
+            <div class="mini-stat-label">Acuerdos firmados este mes</div>
         </div>
     </div>
     <div class="mini-stat" style="border-color:rgba(239,68,68,.3);">
@@ -174,6 +178,8 @@
         <div style="height:140px;"><canvas id="exclusivasChart"></canvas></div>
     </div>
 </div>
+
+</details>
 
 {{-- ===== FILTER BAR ===== --}}
 <form method="GET" action="{{ request()->url() }}" class="filter-bar" id="filterForm">
@@ -270,6 +276,21 @@
                 <div class="kanban-card-address" title="{{ $address }}">{{ $address }}</div>
                 @endif
 
+                {{-- Qué sigue: el primer pendiente del checklist de su etapa (o el paso típico de la etapa) --}}
+                @php
+                    $pendiente = $op->checklistItems->where('stage', $op->stage)->where('is_completed', false)
+                        ->sortBy(fn ($i) => [$i->template?->sort_order ?? 999, $i->id])->first();
+                    $pasoTipico = ['lead' => 'Llamar y calificar', 'contacto' => 'Mandar la presentación', 'visita' => 'Visitar el inmueble',
+                        'revision_docs' => 'Revisar documentos', 'avaluo' => 'Entregar la opinión de valor', 'exclusiva' => 'Firmar el acuerdo'][$stageKey] ?? null;
+                    $sigue = $pendiente?->template?->title ?? $pasoTipico;
+                    $nCaps = $porCliente[$op->client_id] ?? 0;
+                @endphp
+                @if($sigue)
+                <div style="font-size:.72rem;color:var(--text);margin:.25rem 0;line-height:1.35"><span style="color:var(--text-muted)">Sigue:</span> {{ \Illuminate\Support\Str::limit($sigue, 60) }}</div>
+                @endif
+                @if($nCaps > 1)
+                <div style="font-size:.68rem;color:#b45309;margin-bottom:.2rem" title="Esta persona tiene {{ $nCaps }} captaciones abiertas: revisa si son duplicadas">⚠ {{ $nCaps }} captaciones de esta persona</div>
+                @endif
                 {{-- Meta row: intent badge + days + user avatar --}}
                 <div class="kanban-card-meta">
                     <div style="display:flex;align-items:center;gap:.3rem;">
@@ -278,7 +299,7 @@
                             {{ $intentLabel }}
                         </span>
                         @endif
-                        <span class="days-badge {{ $isStale ? 'stale' : '' }}" title="Días en etapa">
+                        <span class="days-badge {{ $isStale ? 'stale' : '' }}" title="Días en esta etapa{{ $isStale ? ' — más de 14: ¿qué la detiene?' : '' }}">
                             {{ $daysInStage }}d
                         </span>
                     </div>
@@ -296,8 +317,9 @@
                         @if($captacionId)
                         <a href="{{ route('admin.captaciones.show', $captacionId) }}" class="btn btn-sm btn-primary">Ver captación</a>
                         @else
-                        <a href="{{ route('admin.captaciones.create-from-call') }}{{ $client ? '?client_id='.$client->id : '' }}"
-                           class="btn btn-sm btn-primary">Crear captación</a>
+                        {{-- Completa la ficha de ESTA operación (no crea otra: CaptacionIntakeService la reutiliza) --}}
+                        <a href="{{ route('admin.captaciones.create-from-call', array_filter(['client_id' => $client?->id, 'operation_id' => $op->id])) }}"
+                           class="btn btn-sm btn-primary" title="Esta captación no tiene ficha todavía">Completar ficha</a>
                         @endif
 
                     @elseif($stageKey === 'contacto')

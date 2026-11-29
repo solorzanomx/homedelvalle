@@ -363,7 +363,7 @@
 
         {{-- Tabs --}}
         <div class="tab-bar">
-            <button class="tab-btn active" onclick="switchTab('timeline', this)">Timeline</button>
+            <button class="tab-btn active" onclick="switchTab('timeline', this)">Historial</button>
             <button class="tab-btn" onclick="switchTab('checklist', this)">Checklist <span class="tab-count">{{ $progress['completed'] ?? 0 }}/{{ $progress['total'] ?? 0 }}</span></button>
             <button class="tab-btn" onclick="switchTab('documents', this)">Docs <span class="tab-count">{{ $operation->documents->count() }}</span></button>
             <button class="tab-btn" onclick="switchTab('contracts', this)">Contratos <span class="tab-count">{{ $operation->contracts->count() }}</span></button>
@@ -1237,10 +1237,14 @@
         <div class="card" style="margin-bottom:0.75rem;">
             <div class="card-body" style="padding:0.85rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
-                    <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Checklist: {{ $operation->stage_label }}</span>
-                    <span style="font-size:0.72rem; color:var(--text-muted);">{{ $clCompleted }}/{{ $clTotal }}</span>
+                    {{-- "En qué va y qué sigue" (2026-11-29): lo que falta para la siguiente etapa, pendientes primero --}}
+                    @php $faltan = $clTotal - $clCompleted; @endphp
+                    <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">
+                        @if($nextStage){{ $faltan ? 'Para pasar a ' . (\App\Models\Operation::STAGES[$nextStage] ?? $nextStage) . ' te falta' : 'Listo para pasar a ' . (\App\Models\Operation::STAGES[$nextStage] ?? $nextStage) }}@else{{ 'Pendientes de ' . $operation->stage_label }}@endif
+                    </span>
+                    <span style="font-size:0.72rem; font-weight:700; color:{{ $faltan ? '#b45309' : 'var(--success)' }};">{{ $faltan ? $faltan . ' de ' . $clTotal : '✓ ' . $clTotal . '/' . $clTotal }}</span>
                 </div>
-                @foreach($currentItems as $item)
+                @foreach($currentItems->sortBy(fn ($i) => $i->is_completed ? 1 : 0) as $item)
                 <div class="checklist-item {{ $item->is_completed ? 'completed' : '' }}">
                     <form method="POST" action="{{ route('operations.checklist.toggle', [$operation->id, $item->id]) }}">@csrf @method('PATCH')
                         <input type="checkbox" onchange="this.form.submit()" {{ $item->is_completed ? 'checked' : '' }}>

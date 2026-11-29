@@ -418,7 +418,7 @@ class CaptacionAdminController extends Controller
     {
         // Solo captaciones de VENTA (2026-11-29): las de renta viven en Rentas → Captar
         // (RentalsAdminController::captaciones). target_type null = registros viejos → aquí.
-        $query = Operation::with(['client', 'property', 'user'])
+        $query = Operation::with(['client', 'property', 'user', 'checklistItems.template:id,title,sort_order'])
             ->where('type', 'captacion')
             ->where('status', 'active')
             ->where(fn ($q) => $q->whereNull('target_type')->orWhere('target_type', '!=', 'renta'));
@@ -442,6 +442,9 @@ class CaptacionAdminController extends Controller
         $ultimoCambio = \App\Models\OperationStageLog::whereIn('operation_id', $operations->pluck('id'))
             ->selectRaw('operation_id, to_stage, MAX(created_at) as fecha')->groupBy('operation_id', 'to_stage')->get()
             ->groupBy('operation_id');
+        // Misma persona con más de una captación abierta → aviso en la tarjeta
+        $porCliente = $operations->whereNotNull('client_id')->countBy('client_id');
+
         $diasEnEtapa = $operations->mapWithKeys(function ($op) use ($ultimoCambio) {
             $log = ($ultimoCambio[$op->id] ?? collect())->firstWhere('to_stage', $op->stage);
             $desde = $log ? \Illuminate\Support\Carbon::parse($log->fecha) : $op->created_at;
@@ -483,7 +486,7 @@ class CaptacionAdminController extends Controller
         $currentUser = $request->input('user_id');
 
         return view('admin.captaciones.pipeline', compact(
-            'byStage', 'stages', 'stageColors', 'stats', 'users', 'captacionIds', 'currentUser', 'exclusivasTrend', 'diasEnEtapa'
+            'byStage', 'stages', 'stageColors', 'stats', 'users', 'captacionIds', 'currentUser', 'exclusivasTrend', 'diasEnEtapa', 'porCliente'
         ));
     }
 

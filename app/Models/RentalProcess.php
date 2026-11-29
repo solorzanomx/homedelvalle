@@ -34,15 +34,15 @@ class RentalProcess extends Model
         'fixed' => 'Porcentaje fijo',
     ];
     const STAGES = [
-        'captacion' => 'Captacion',
-        'verificacion' => 'Verificacion de Documentos',
-        'publicacion' => 'Publicacion',
-        'busqueda' => 'Busqueda de Arrendatario',
-        'investigacion' => 'Investigacion / Poliza',
+        'captacion' => 'Captación',
+        'verificacion' => 'Verificación de documentos',
+        'publicacion' => 'Publicación',
+        'busqueda' => 'Búsqueda de inquilino',
+        'investigacion' => 'Investigación / póliza',
         'contrato' => 'Contrato',
         'entrega' => 'Entrega',
         'activo' => 'Activo',
-        'renovacion' => 'Renovacion / Cierre',
+        'renovacion' => 'Renovación / cierre',
         'cerrado' => 'Cerrado',
     ];
 

@@ -28,5 +28,11 @@ class CaptarFixesTest extends TestCase
         $this->assertStringContainsString('LeadResumen::tel10', $l);
         $this->assertStringContainsString('$yaActiva', $l);                     // no otra captación si ya hay una activa
         $this->assertStringContainsString('temperaturaCliente', $l);
+
+        // Completar ficha reutiliza la operación (no crea otra)
+        $i = file_get_contents(app_path('Services/CaptacionIntakeService.php'));
+        $this->assertStringContainsString('operacionReutilizable(', $i);
+        $this->assertStringContainsString("'operation_id' => \$op->id", file_get_contents(resource_path('views/admin/captaciones/pipeline.blade.php')));
+        $this->assertStringContainsString('te falta', file_get_contents(resource_path('views/operations/show.blade.php')));
     }
 }

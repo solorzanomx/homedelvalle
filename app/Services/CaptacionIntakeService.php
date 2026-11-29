@@ -21,8 +21,14 @@ class CaptacionIntakeService
     {
         $captacion = DB::transaction(function () use ($data, $agent) {
             $client    = $this->findOrCreateClient($data, $agent);
-            $property  = $this->createProperty($data, $client, $agent);
-            $operation = $this->createOperation($client, $property, $data, $agent);
+            // "Crear ficha" desde una tarjeta de Captar que ya tiene operación (nacida de un lead):
+            // se REUTILIZA esa operación (y su inmueble, si tiene) en vez de crear otra — antes
+            // duplicaba la captación (2026-11-29).
+            $existente = $this->operacionReutilizable($data['operation_id'] ?? null, $client);
+            $property  = $existente?->property ?? $this->createProperty($data, $client, $agent);
+            $operation = $existente
+                ? $this->completarOperacion($existente, $property, $data, $agent)
+                : $this->createOperation($client, $property, $data, $agent);
 
             $captacion = Captacion::create([
                 'client_id'           => $client->id,
@@ -134,6 +140,33 @@ class CaptacionIntakeService
     /**
      * Crea la Operation de captacion en stage='lead'.
      */
+    /** Operación de captación activa, sin ficha de Captación, del mismo cliente (o null). */
+    private function operacionReutilizable($operationId, Client $client): ?Operation
+    {
+        if (! $operationId) {
+            return null;
+        }
+        $op = Operation::with('property')->where('id', $operationId)->where('type', 'captacion')->where('status', 'active')
+            ->where('client_id', $client->id)->first();
+
+        return ($op && ! Captacion::where('operation_id', $op->id)->exists()) ? $op : null;
+    }
+
+    private function completarOperacion(Operation $op, Property $property, array $data, User $agent): Operation
+    {
+        $op->update(array_filter([
+            'property_id' => $op->property_id ?: $property->id,
+            'user_id' => $op->user_id ?: $agent->id,
+            'amount' => $data['price_expected'] ?? $op->amount,
+            'intent' => $data['intent'] ?? $op->intent,
+            'target_type' => $this->intentToTargetType($data['intent'] ?? ($op->intent ?? 'general')),
+            'form_submission_id' => $op->form_submission_id ?: ($data['form_submission_id'] ?? null),
+        ], fn ($v) => $v !== null));
+        app(OperationChecklistService::class)->initializeChecklistForStage($op, $op->stage);   // no re-siembra si ya hay
+
+        return $op->fresh();
+    }
+
     private function createOperation(Client $client, Property $property, array $data, User $agent): Operation
     {
         $operation = Operation::create([

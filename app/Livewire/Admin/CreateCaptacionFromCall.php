@@ -33,6 +33,9 @@ class CreateCaptacionFromCall extends Component
     // así OperationObserver pone target_type=renta y la captación cae en Rentar → Captar.
     #[Url]
     public ?string $tipo = null;
+    // ?operation_id=: completar la ficha de una captación que ya existe como operación (tarjeta de Captar)
+    #[Url]
+    public ?int $operation_id = null;
     public bool $usingExistingClient = false;
     public string $clientSearch = '';
 
@@ -391,6 +394,7 @@ class CreateCaptacionFromCall extends Component
         return [
             'client_id'          => $this->client_id,
             'form_submission_id' => $this->form_submission_id,
+            'operation_id'       => $this->operation_id,
             'name'           => $this->name,
             'phone'          => $this->phone,
             'email'          => $this->email          ?: null,
