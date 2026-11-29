@@ -110,4 +110,18 @@ class IneFrenteYVueltaTest extends TestCase
         $this->assertContains('ine_ambas', Document::PERSONAL_CATEGORIES);
         $this->assertContains('ine_ambas', IdDocumentAIVerificationService::ID_CATEGORIES);
     }
+
+    public function test_expediente_del_vendedor_cuenta_la_ine_como_identificacion_oficial(): void
+    {
+        $C = \App\Support\SellerDocumentChecklist::class;
+        $d = fn ($cat, $st = 'received') => (object) ['category' => $cat, 'status' => $st];
+        $this->assertTrue($C::conIdentificacion(collect([$d('ine_ambas')])->groupBy('category'))->has('identificacion'));
+        $this->assertTrue($C::conIdentificacion(collect([$d('ine_frente'), $d('ine_reverso')])->groupBy('category'))->has('identificacion'));
+        // Solo el frente, o una INE rechazada, no cumplen
+        $this->assertFalse($C::conIdentificacion(collect([$d('ine_frente')])->groupBy('category'))->has('identificacion'));
+        $this->assertFalse($C::conIdentificacion(collect([$d('ine_ambas', 'rejected')])->groupBy('category'))->has('identificacion'));
+        // La ficha de la propiedad y el Portal la usan
+        $this->assertStringContainsString('conIdentificacion', file_get_contents(app_path('Http/Controllers/PropertyController.php')));
+        $this->assertStringContainsString('conIdentificacion', file_get_contents(app_path('Http/Controllers/Portal/PortalExpedienteController.php')));
+    }
 }

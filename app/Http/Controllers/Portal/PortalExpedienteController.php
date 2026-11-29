@@ -85,6 +85,8 @@ class PortalExpedienteController extends Controller
             ->orderByDesc('created_at')
             ->get()
             ->groupBy('category');
+        // La INE (frente/vuelta/ambas) cumple "Identificación Oficial" del vendedor
+        $documents = \App\Support\SellerDocumentChecklist::conIdentificacion($documents);
 
         // Aval del cliente (si es arrendatario)
         $aval = $rentalAsInquilino

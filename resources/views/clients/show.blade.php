@@ -699,7 +699,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 
         @php $otrosDocs = $clientDocsAll->whereNotIn('category', ['presentation_pdf', 'opinion_valor']); @endphp
         @if($otrosDocs->isNotEmpty())
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:.5rem;">Otros documentos</div>
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:.5rem;">Archivos subidos</div>
         <div style="display:flex;flex-direction:column;gap:.4rem;">
             @foreach($otrosDocs as $doc)
             @php
@@ -716,11 +716,29 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                     @if($doc->ai_verification_status)
                     @php $aiColor = match($doc->ai_verification_status) { 'match' => '#10b981', 'mismatch', 'expired' => '#ef4444', default => '#94a3b8' }; @endphp
                     <div style="font-size:.72rem;color:{{ $aiColor }};margin-top:.15rem;" title="{{ $doc->ai_verification_notes }}">
-                        🤖 {{ $doc->ai_verification_status_label }}@if($doc->ai_verification_notes) — {{ Str::limit($doc->ai_verification_notes, 80) }}@endif
+                        🤖 {{ $doc->ai_verification_status_label }}@if($doc->ai_verification_notes) — {{ $doc->ai_verification_notes }}@endif
                     </div>
                     @endif
                 </div>
                 <span class="badge" style="background:{{ $sc }}20;color:{{ $sc }};flex-shrink:0;">{{ $sl }}</span>
+                {{-- Aprobar/rechazar aquí: lo que sube el equipo no llega a "Docs por revisar" (solo lo del Portal) — 2026-11-29 --}}
+                @if(in_array($doc->status, ['received', 'pending'], true))
+                <form method="POST" action="{{ route('documents.update-status', $doc->id) }}" style="margin:0;flex-shrink:0;">
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="status" value="verified">
+                    <button type="submit" class="btn btn-sm btn-outline" style="color:#15803d;border-color:#86efac;" title="Aprobar">✓ Aprobar</button>
+                </form>
+                <details style="flex-shrink:0;position:relative;">
+                    <summary class="btn btn-sm btn-outline" style="color:#dc2626;border-color:#fca5a5;list-style:none;cursor:pointer;" title="Rechazar">✕</summary>
+                    <form method="POST" action="{{ route('documents.update-status', $doc->id) }}" style="position:absolute;right:0;top:110%;z-index:20;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:.6rem;width:240px;display:flex;flex-direction:column;gap:.4rem;box-shadow:0 4px 12px rgba(0,0,0,.08);">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="status" value="rejected">
+                        <input type="hidden" name="notify_client" value="0">
+                        <input type="text" name="rejection_reason" class="form-input" placeholder="Motivo (ej. ilegible, vencida)" required maxlength="500" style="font-size:.8rem;">
+                        <button type="submit" class="btn btn-sm" style="background:#dc2626;color:#fff;">Rechazar</button>
+                    </form>
+                </details>
+                @endif
                 <a href="{{ route('documents.download', $doc->id) }}" class="btn btn-sm btn-outline" style="flex-shrink:0;">&#8615;</a>
             </div>
             @endforeach

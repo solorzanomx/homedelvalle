@@ -59,6 +59,28 @@ class SellerDocumentChecklist
     }
 
     /** Documentos que se le piden subir al cliente vendedor (sin notarial). */
+    /**
+     * Documentos agrupados por categoría + la "Identificación Oficial" cumplida por la INE: frente y vuelta
+     * en un archivo (ine_ambas), las dos caras por separado, o 'identificacion_oficial'. Antes solo contaba
+     * la categoría exacta 'identificacion' y una INE subida como frente/vuelta salía como faltante en el
+     * expediente del vendedor (caso real 2026-11-29). No cuenta las rechazadas.
+     */
+    public static function conIdentificacion(\Illuminate\Support\Collection $porCategoria): \Illuminate\Support\Collection
+    {
+        if ($porCategoria->has('identificacion')) {
+            return $porCategoria;
+        }
+        $vivos = fn (string $cat) => collect($porCategoria->get($cat, []))->reject(fn ($d) => $d->status === 'rejected');
+        $ine = match (true) {
+            $vivos('ine_ambas')->isNotEmpty() => $vivos('ine_ambas'),
+            $vivos('identificacion_oficial')->isNotEmpty() => $vivos('identificacion_oficial'),
+            $vivos('ine_frente')->isNotEmpty() && $vivos('ine_reverso')->isNotEmpty() => $vivos('ine_frente')->merge($vivos('ine_reverso')),
+            default => null,
+        };
+
+        return $ine ? $porCategoria->put('identificacion', $ine) : $porCategoria;
+    }
+
     public static function clientFacing(Client $client): array
     {
         return self::PERSONAL + self::estadoCivilDocs($client->marital_status) + self::INMUEBLE;

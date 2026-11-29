@@ -141,7 +141,8 @@ class PropertyController extends Controller
             ? \App\Support\SellerDocumentChecklist::clientFacing($property->owner) + \App\Support\SellerDocumentChecklist::NOTARIAL
             : [];
         $sellerDocuments = $property->owner
-            ? \App\Models\Document::where('property_id', $property->id)->orWhere('client_id', $property->client_id)->get()->groupBy('category')
+            ? \App\Support\SellerDocumentChecklist::conIdentificacion(
+                \App\Models\Document::where('property_id', $property->id)->orWhere('client_id', $property->client_id)->get()->groupBy('category'))
             : collect();
         $sellerCaptacion = $property->owner
             ? \App\Models\Captacion::where('property_id', $property->id)->latest()->first()
