@@ -33,7 +33,8 @@ class DocumentQualityService
     const MAX_BLOCKS = 2;
 
     /** Modelo rápido y barato: es una revisión visual, no una extracción. */
-    const MODEL = 'claude-haiku-4-5-20251001';
+    // Haiku 5.5 (2026-11-29): 10× más barato que Haiku 4.5. Piensa → max_tokens con espacio (antes 300).
+    const MODEL = 'claude-haiku-5-5';
 
     /**
      * @return array{block:?string, warnings:string[], checked:bool}
@@ -271,7 +272,7 @@ PROMPT;
         try {
             $raw = (new AnthropicProvider())->completeVision(
                 base64_encode($bytes), $mediaType, $prompt, null,
-                ['_service' => 'portal.document_quality', 'model' => self::MODEL, 'max_tokens' => 300],
+                ['_service' => 'portal.document_quality', 'model' => self::MODEL, 'max_tokens' => 1024, 'effort' => 'low'],
             );
             if (preg_match('/\{.*\}/s', $raw, $m)) {
                 $raw = $m[0];

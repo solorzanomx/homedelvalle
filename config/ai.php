@@ -25,6 +25,8 @@ return [
     */
     'anthropic' => [
         'model'       => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+        // Leer documentos (INE, comprobantes, estados de cuenta, calidad de fotos): Haiku 5.5, lo más barato
+        'vision_model' => env('ANTHROPIC_VISION_MODEL', 'claude-haiku-5-5'),
         'max_tokens'  => (int) env('ANTHROPIC_MAX_TOKENS', 4096),
         'temperature' => (float) env('ANTHROPIC_TEMPERATURE', 0.7),
     ],

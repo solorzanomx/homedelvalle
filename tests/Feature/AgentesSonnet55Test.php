@@ -65,4 +65,28 @@ class AgentesSonnet55Test extends TestCase
         $this->assertArrayHasKey('effort', \App\Models\AiAgentConfig::make(['effort' => 'low'])->getAttributes());
         $this->assertStringContainsString('name="effort"', file_get_contents(resource_path('views/admin/settings/ai.blade.php')));
     }
+
+    public function test_leer_documentos_va_en_haiku_5_5_barato(): void
+    {
+        Http::fake(['api.anthropic.com/*' => Http::response($this->respuesta([
+            ['type' => 'thinking', 'thinking' => '', 'signature' => 'x'], ['type' => 'text', 'text' => '{"ok":true}'],
+        ]))]);
+        $txt = (new AnthropicProvider())->completeVision(base64_encode('x'), 'image/jpeg', 'Lee la INE');
+        $this->assertSame('{"ok":true}', $txt);
+        Http::assertSent(fn ($r) => $r->data()['model'] === 'claude-haiku-5-5'
+            && ! array_key_exists('temperature', $r->data())
+            && ($r->data()['output_config']['effort'] ?? null) === 'low'
+            && ! isset($r->data()['fallbacks']));                    // Haiku 5.5 no tiene respaldo del servidor
+    }
+
+    public function test_menor_costo_cableado(): void
+    {
+        $this->assertSame('claude-haiku-5-5', \App\Services\DocumentQualityService::MODEL);
+        $fb = file_get_contents(app_path('Actions/FacebookPost/GenerateFacebookPostAction.php'));
+        $this->assertStringNotContainsString("post('https://api.anthropic.com", $fb);   // ya no llama directo
+        $this->assertStringContainsString("'model' => 'claude-sonnet-5-5'", $fb);
+        $this->assertStringNotContainsString("json('content.0.text'", $fb);   // leía el primer bloque
+        $m = file_get_contents(database_path('migrations/2026_11_29_230000_agentes_ia_menor_costo.php'));
+        $this->assertStringContainsString("'model' => 'claude-haiku-5-5'", $m);
+    }
 }

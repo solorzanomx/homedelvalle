@@ -182,7 +182,8 @@ class AnthropicProvider implements AIProviderContract
         }
 
         $payload = [
-            'model'      => $options['model']     ?? $this->model,
+            // Leer documentos va por defecto en el modelo de visión barato (Haiku 5.5), no en el general
+            'model'      => $options['model']     ?? config('ai.anthropic.vision_model', 'claude-haiku-5-5'),
             'max_tokens' => $options['max_tokens'] ?? $this->maxTokens,
             'messages'   => [[
                 'role'    => 'user',
@@ -199,6 +200,9 @@ class AnthropicProvider implements AIProviderContract
         }
         if (self::aceptaTemperatura($payload['model'])) {
             $payload['temperature'] = $options['temperature'] ?? 0; // determinístico para extracción de datos
+        } elseif (preg_match('/^claude-(sonnet|haiku|opus)-5/', $payload['model'])) {
+            // 5.x: sin temperature; extraer datos no necesita pensar mucho → effort bajo (lo más barato)
+            $payload['output_config'] = ['effort' => $options['effort'] ?? 'low'];
         }
 
         $response = Http::withHeaders([
@@ -209,6 +213,12 @@ class AnthropicProvider implements AIProviderContract
 
         if ($response->failed()) {
             throw new RuntimeException('Anthropic API error: ' . $response->body());
+        }
+        if ($response->json('stop_reason') === 'refusal') {
+            throw new RuntimeException('Claude declinó leer el documento (' . ($response->json('stop_details.category') ?? 'sin categoría') . ').');
+        }
+        if ($response->json('stop_reason') === 'max_tokens' && self::textoDe($response->json('content') ?? []) === '') {
+            throw new RuntimeException('La lectura del documento se cortó (' . ($options['_service'] ?? $payload['model']) . ').');
         }
 
         AiUsageLogger::record(

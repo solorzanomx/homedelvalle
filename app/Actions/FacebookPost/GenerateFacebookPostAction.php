@@ -46,26 +46,16 @@ Reglas:
 - Todo lo demás en español, tono premium pero accesible
 USER;
 
-        $response = Http::withHeaders([
-            'x-api-key'         => $apiKey,
-            'anthropic-version' => '2023-06-01',
-        ])
-        ->timeout(60)
-        ->post('https://api.anthropic.com/v1/messages', [
-            'model'      => 'claude-opus-4-6',
-            'max_tokens' => 1024,
-            'system'     => $systemPrompt,
-            'messages'   => [
-                ['role' => 'user', 'content' => $userPrompt],
-            ],
-        ]);
-
-        if (!$response->successful()) {
-            $error = $response->json('error.message') ?? $response->body();
-            throw new \RuntimeException("Claude API error ({$response->status()}): {$error}");
+        // Antes: llamada directa a claude-opus-4-6 ($5/$25) leyendo content.0.text — con un modelo que
+        // piensa primero eso devolvía vacío. Ahora pasa por el conector: Sonnet 5.5, razonamiento bajo
+        // ($2/$10), lectura por tipo de bloque (2026-11-29, docs/funcionalidades/agentes-ia-sonnet-5-5.md).
+        try {
+            $text = (new \App\Services\AI\Providers\AnthropicProvider())->complete($userPrompt, $systemPrompt, [
+                'model' => 'claude-sonnet-5-5', 'max_tokens' => 3000, 'effort' => 'low', '_service' => 'facebook.post',
+            ]);
+        } catch (\RuntimeException $e) {
+            throw new \RuntimeException('Claude API error: ' . $e->getMessage());
         }
-
-        $text = $response->json('content.0.text', '');
         $text = preg_replace('/^```(?:json)?\s*/i', '', trim($text));
         $text = preg_replace('/\s*```$/', '', $text);
 
