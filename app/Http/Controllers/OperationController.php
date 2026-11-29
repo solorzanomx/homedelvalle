@@ -180,11 +180,19 @@ class OperationController extends Controller
             }
         }
 
+        // Vender Fase 3: desde Oferta aceptada, cuánto falta para escriturar (misma cuenta que la ficha)
+        $faltaEscriturar = [];
+        if ($typeFilter === 'venta') {
+            foreach ($enTablero->filter(fn ($o) => \App\Support\VentaPendientes::aplicaEnTablero($o)) as $opV) {
+                $faltaEscriturar[$opV->id] = \App\Support\VentaPendientes::faltan(\App\Support\VentaPendientes::para($opV));
+            }
+        }
+
         $operations = ($soloCerradas ? $query->with('secondaryClient') : $query->latest())->paginate(20)->withQueryString();
         // Solo personal asignable (antes incluía role 'user'; ver docs/funcionalidades/usuarios-asignables.md)
         $users = \App\Models\User::asignables()->orderBy('name')->get();
 
-        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users', 'soloCerradas', 'numeros', 'diasEnEtapa', 'porInmueble', 'diasEstancado', 'cuadran'));
+        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users', 'soloCerradas', 'numeros', 'diasEnEtapa', 'porInmueble', 'diasEstancado', 'cuadran', 'faltaEscriturar'));
     }
 
     public function create()
@@ -311,6 +319,8 @@ class OperationController extends Controller
         $progress = $this->checklistService->getStageProgress($operation);
         $documentCategories = Document::CATEGORIES;
         $documentChecklist = \App\Support\OperationDocumentChecklist::build($operation);
+        // Vender Fase 3: lo que falta para escriturar, cruzando etapas (docs/funcionalidades/vender-fase3.md)
+        $paraVender = $operation->type === 'venta' && $operation->status === 'active' ? \App\Support\VentaPendientes::para($operation) : null;
         $contractTemplates = ContractTemplate::active()->get();
         $clients = $operation->type === 'venta' ? Client::orderBy('name')->get() : collect();
 
@@ -372,7 +382,7 @@ class OperationController extends Controller
                 ->first()?->signatureRequest?->completed_at?->format('Y-m-d');
         }
 
-        return view('operations.show', compact('operation', 'timeline', 'progress', 'documentCategories', 'documentChecklist', 'contractTemplates', 'clients', 'clientOffers', 'clientDocuments', 'clientRentaOperations', 'providerCompanies', 'users', 'contratoOriginalFecha', 'inmueblesQueCuadran', 'rangoComprador'));
+        return view('operations.show', compact('operation', 'timeline', 'progress', 'documentCategories', 'documentChecklist', 'contractTemplates', 'clients', 'clientOffers', 'clientDocuments', 'clientRentaOperations', 'providerCompanies', 'users', 'contratoOriginalFecha', 'inmueblesQueCuadran', 'rangoComprador', 'paraVender'));
     }
 
     public function edit(string $id)

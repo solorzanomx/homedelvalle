@@ -408,7 +408,11 @@
         @endphp
         <div class="kanban-col" data-stage="{{ $stageKey }}">
             <div class="kanban-col-header">
-                <span class="kanban-col-title">{{ $stageLabels[$stageKey] ?? $stageKey }}</span>
+                @php $bloque = ($typeFilter ?? request('type')) === 'venta' ? \App\Support\VentaPendientes::bloqueDe($stageKey) : null; @endphp
+                <span class="kanban-col-title">
+                    @if($bloque)<span style="display:block;font-size:.62rem;font-weight:600;color:var(--text-muted);letter-spacing:.05em;">{{ array_search($bloque, array_keys(\App\Support\VentaPendientes::BLOQUES)) + 1 }} · {{ \App\Support\VentaPendientes::BLOQUES[$bloque]['label'] }}</span>@endif
+                    {{ $stageLabels[$stageKey] ?? $stageKey }}
+                </span>
                 <span class="kanban-col-count">{{ $ops->count() }}</span>
                 <style>.kanban-col[data-stage="{{ $stageKey }}"] .kanban-col-header::before { background: {{ $color }}; }</style>
             </div>
@@ -481,6 +485,9 @@
                                 ${{ number_format($op->amount ?? 0, 0) }}
                             @endif
                         </div>
+                        @if(isset($faltaEscriturar[$op->id]))
+                        <a href="{{ route('operations.show', $op) }}#para-vender" onclick="event.stopPropagation()" style="display:inline-block;font-size:.72rem;font-weight:600;margin:.15rem 0;color:{{ $faltaEscriturar[$op->id] ? '#b45309' : '#15803d' }};">📋 {{ $faltaEscriturar[$op->id] ? 'Para escriturar faltan ' . $faltaEscriturar[$op->id] : 'Listo para escriturar' }}</a>
+                        @endif
                         @if($sigue)
                         <div style="font-size:.72rem;margin:.2rem 0;line-height:1.35;"><span style="color:var(--text-muted)">Sigue:</span> {{ Str::limit($sigue, 60) }}</div>
                         @endif

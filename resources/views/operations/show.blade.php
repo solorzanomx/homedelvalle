@@ -1231,6 +1231,45 @@
 
     {{-- ===== RIGHT: Info Panel ===== --}}
     <div class="info-panel">
+        {{-- Vender Fase 3: "Para vender te falta" — lo que hace falta para escriturar, sin importar la etapa.
+             Solo lee datos que ya existen (App\Support\VentaPendientes). docs/funcionalidades/vender-fase3.md --}}
+        @if(!empty($paraVender))
+        @php $pvFaltan = \App\Support\VentaPendientes::faltan($paraVender); $pvTotal = \App\Support\VentaPendientes::total($paraVender); @endphp
+        <div class="card" id="para-vender" style="margin-bottom:0.75rem;">
+            <div class="card-body" style="padding:0.85rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                    <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">{{ $pvFaltan ? 'Para escriturar te falta' : 'Listo para escriturar' }}</span>
+                    <span style="font-size:0.72rem; font-weight:700; color:{{ $pvFaltan ? '#b45309' : 'var(--success)' }};">{{ $pvFaltan ? $pvFaltan . ' de ' . $pvTotal : '✓ ' . $pvTotal . '/' . $pvTotal }}</span>
+                </div>
+                @foreach($paraVender as $g)
+                @php $gFaltan = collect($g['items'])->where('ok', false)->count(); @endphp
+                <details {{ $gFaltan ? 'open' : '' }} style="margin-bottom:0.35rem;">
+                    <summary style="cursor:pointer; font-size:0.8rem; font-weight:700; padding:0.2rem 0;">
+                        {{ $g['titulo'] }}
+                        <span style="font-weight:600; font-size:0.72rem; color:{{ $gFaltan ? '#b45309' : 'var(--success)' }};">{{ $gFaltan ? '· faltan ' . $gFaltan : '· ✓' }}</span>
+                    </summary>
+                    @foreach($g['items'] as $it)
+                    <div style="display:flex; gap:0.45rem; align-items:flex-start; font-size:0.8rem; padding:0.18rem 0 0.18rem 0.2rem;">
+                        <span style="flex:none; width:1rem; color:{{ $it['ok'] ? 'var(--success)' : '#cbd5e1' }};">{{ $it['ok'] ? '✓' : '○' }}</span>
+                        <div style="flex:1; min-width:0;">
+                            @if(! $it['ok'] && $it['tab'])
+                                <a href="#" onclick="switchTab('{{ $it['tab'] }}', document.querySelector('.tab-btn[onclick*=\'{{ $it['tab'] }}\']')); return false;" style="color:var(--text);">{{ $it['label'] }}</a>
+                            @else
+                                <span style="{{ $it['ok'] ? 'color:var(--text-muted);' : '' }}">{{ $it['label'] }}</span>
+                            @endif
+                            @if($it['detalle'])<div style="font-size:0.7rem; color:var(--text-muted);">{{ $it['detalle'] }}</div>@endif
+                        </div>
+                    </div>
+                    @endforeach
+                </details>
+                @endforeach
+                <div style="height:4px; background:var(--border); border-radius:2px; margin-top:0.4rem; overflow:hidden;">
+                    <div style="height:100%; width:{{ $pvTotal ? round(($pvTotal - $pvFaltan) / $pvTotal * 100) : 0 }}%; background:var(--success); border-radius:2px;"></div>
+                </div>
+            </div>
+        </div>
+        @endif
+
         {{-- Proceso completado: reemplaza el checklist activo — completar la
              captación vía "Confirmar firma manual" (u otro cierre automático)
              no marca uno por uno los checkboxes restantes, y mostrarlos
