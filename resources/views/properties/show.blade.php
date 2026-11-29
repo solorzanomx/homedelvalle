@@ -2,7 +2,8 @@
 @section('title', $property->title)
 
 @section('styles')
-<style>
+{{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles') en una; anidarla descartaba la
+     primera regla (.prop-layout, las dos columnas). docs/funcionalidades/ficha-propiedad-resumen.md --}}
 .prop-layout { display: grid; grid-template-columns: 1fr 360px; gap: 1.25rem; align-items: start; }
 @media (max-width: 1024px) { .prop-layout { grid-template-columns: 1fr; } }
 
@@ -218,7 +219,17 @@
     .prop-specs-bar { flex-wrap: wrap; }
     .prop-spec-item { flex: 1 1 auto; min-width: 25%; }
 }
-</style>
+.pr-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 10px; background: var(--card); margin: .9rem 1.25rem; }
+.pr-strip > div { padding: .65rem .9rem; border-right: 1px solid var(--border); min-width: 0; }
+.pr-strip > div:last-child { border-right: none; }
+.pr-lbl { font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: .15rem; }
+.pr-val { font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-val a { color: inherit; }
+.pr-sub { font-size: .74rem; color: var(--text-muted); font-weight: 400; }
+.pr-falta { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; margin: -.3rem 1.25rem .9rem; font-size: .76rem; }
+.pr-falta a { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 2px 9px; border-radius: 12px; text-decoration: none; }
+.pr-falta a:hover { border-color: #f59e0b; }
+@media (max-width: 900px) { .pr-strip { grid-template-columns: 1fr 1fr; } .pr-strip > div { border-bottom: 1px solid var(--border); } }
 @endsection
 
 @section('content')
@@ -310,22 +321,41 @@
     <div class="prop-badges-row">
         <span class="badge badge-blue">{{ $types[$property->property_type] ?? $property->property_type }}</span>
         @if($property->operation_type)<span class="badge badge-purple">{{ $opLabels[$property->operation_type] ?? $property->operation_type }}</span>@endif
-        @if($property->status === 'sold')<span class="badge badge-red">Vendida</span>
-        @elseif($property->status === 'rented')<span class="badge badge-yellow">Rentada</span>
-        @elseif($property->status === 'reserved')<span class="badge badge-blue">Reservada</span>
-        @elseif($property->status === 'captacion')<span class="badge" style="background:#ede9fe;color:#5b21b6;">En Captación</span>
-        @else<span class="badge badge-green">Disponible</span>@endif
+        {{-- Estado real (antes todo lo que no fuera vendida/rentada/reservada/captación salía "Disponible": inactivas, archivadas…) --}}
+        <span class="badge" style="background:{{ $resumen['estado_color'] }}1a;color:{{ $resumen['estado_color'] }};">{{ $resumen['estado'] }}</span>
         @if($property->isPublishedToEasyBroker())<span class="badge" style="background:#ecfdf5; color:#065f46;">EasyBroker</span>@endif
     </div>
+
+    {{-- En qué va y qué le falta (App\Support\PropiedadResumen) --}}
+    <div class="pr-strip">
+        <div><div class="pr-lbl">Estado</div><div class="pr-val" style="color:{{ $resumen['estado_color'] }}">{{ $resumen['estado'] }}</div></div>
+        <div><div class="pr-lbl">Propietario</div><div class="pr-val">
+            @if($property->owner)<a href="{{ route('clients.show', $property->owner) }}">{{ $property->owner->name }}</a>@if($property->owner_relation === 'representante') <span class="pr-sub">(representante)</span>@endif
+            @else<span class="pr-sub">Sin ligar</span>@endif
+        </div></div>
+        <div><div class="pr-lbl">Operación activa</div><div class="pr-val">
+            @if($resumen['operacion'])<a href="{{ $resumen['operacion']['url'] }}" style="color:{{ $resumen['operacion']['color'] }}">{{ $resumen['operacion']['texto'] }}</a>@if($resumen['operacion']['mas']) <span class="pr-sub">+{{ $resumen['operacion']['mas'] }}</span>@endif
+            @else<span class="pr-sub">Ninguna</span>@endif
+        </div></div>
+        <div><div class="pr-lbl">Visitas</div><div class="pr-val">
+            {{ $resumen['visitas'] }} @if($resumen['proxima_visita'])<span class="pr-sub">· próxima {{ $resumen['proxima_visita']->translatedFormat('D d M') }}</span>
+            @elseif($resumen['ultima_opinion'])<span class="pr-sub">· {{ $resumen['ultima_opinion']['reaccion'] }}{{ $resumen['ultima_opinion']['precio'] ? ', ' . $resumen['ultima_opinion']['precio'] : '' }}</span>@endif
+        </div></div>
+    </div>
+    @if($resumen['falta'])
+    <div class="pr-falta"><span style="color:var(--text-muted);font-weight:600">Le falta:</span>
+        @foreach($resumen['falta'] as [$txt, $url])<a href="{{ $url }}">{{ $txt }}</a>@endforeach
+    </div>
+    @endif
 
     {{-- Quick Specs --}}
     @if($property->bedrooms !== null || $property->bathrooms !== null || $property->area || $property->parking !== null)
     <div class="prop-specs-bar">
         @if($property->bedrooms !== null)
-        <div class="prop-spec-item"><div class="prop-spec-val">{{ $property->bedrooms }}</div><div class="prop-spec-lbl">Recamaras</div></div>
+        <div class="prop-spec-item"><div class="prop-spec-val">{{ $property->bedrooms }}</div><div class="prop-spec-lbl">Recámaras</div></div>
         @endif
         @if($property->bathrooms !== null)
-        <div class="prop-spec-item"><div class="prop-spec-val">{{ $property->bathrooms }}</div><div class="prop-spec-lbl">Banos</div></div>
+        <div class="prop-spec-item"><div class="prop-spec-val">{{ $property->bathrooms }}</div><div class="prop-spec-lbl">Baños</div></div>
         @endif
         @if($property->area)
         <div class="prop-spec-item"><div class="prop-spec-val">{{ number_format($property->area, 0) }}</div><div class="prop-spec-lbl">m&sup2;</div></div>
@@ -349,7 +379,8 @@
             </button>
         </form>
         @if(in_array($property->operation_type, ['rental', 'temporary_rental']))
-            <a href="{{ route('rentals.create', array_filter(['property' => $property->id, 'owner' => $property->client_id])) }}" class="btn btn-outline">&#127968; Nueva renta</a>
+            {{-- El trato nace cuando el inquilino quiere apartar (docs/funcionalidades/trato-de-renta.md) --}}
+            <a href="{{ route('rentals.create', array_filter(['property' => $property->id, 'owner' => $property->client_id])) }}" class="btn btn-outline" title="Cuando el inquilino quiere formalizar o apartar">&#9997;&#65039; Iniciar trato con inquilino</a>
         @endif
         @if(in_array($property->property_type, ['Land', 'House']) && $property->operation_type === 'sale')
             <a href="{{ route('properties.development-profile.edit', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127959; Perfil técnico</a>
@@ -358,7 +389,7 @@
         @if($property->broker && $property->broker->phone)
             <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $property->broker->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Broker</a>
         @endif
-        <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="btn btn-outline" style="color:#f59e0b;border-color:#f59e0b;">&#128197; Agendar Visita</button>
+        <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="btn btn-outline" style="color:#f59e0b;border-color:#f59e0b;">&#128197; Agendar visita</button>
         <a href="{{ route('properties.index') }}" class="btn btn-outline">Volver</a>
     </div>
 </div>
@@ -391,10 +422,10 @@
                 <div style="font-weight:600; font-size:0.9rem; margin-bottom:0.75rem;">Caracteristicas</div>
                 <div class="feature-cards">
                     @if($property->bedrooms !== null)
-                    <div class="feature-card"><div class="feature-card-val">{{ $property->bedrooms }}</div><div class="feature-card-lbl">Recamaras</div></div>
+                    <div class="feature-card"><div class="feature-card-val">{{ $property->bedrooms }}</div><div class="feature-card-lbl">Recámaras</div></div>
                     @endif
                     @if($property->bathrooms !== null)
-                    <div class="feature-card"><div class="feature-card-val">{{ $property->bathrooms }}</div><div class="feature-card-lbl">Banos</div></div>
+                    <div class="feature-card"><div class="feature-card-val">{{ $property->bathrooms }}</div><div class="feature-card-lbl">Baños</div></div>
                     @endif
                     @if($property->half_bathrooms)
                     <div class="feature-card"><div class="feature-card-val">{{ $property->half_bathrooms }}</div><div class="feature-card-lbl">Medios banos</div></div>
@@ -479,7 +510,7 @@
         {{-- ═══════════════════════════════════════════════════════ --}}
         <div class="crm-section">
             <div class="crm-section-header">
-                <h4>&#128200; Pipeline (Deals)</h4>
+                <h4>&#128200; Clientes interesados</h4>
                 @if($deals->count())
                 <span class="side-card-count">{{ $deals->count() }}</span>
                 @endif
@@ -798,9 +829,9 @@
              (2026-07-07). Solo lectura: la carga real pasa por Captación,
              la Operación de venta, o el Portal del cliente. --}}
         @if($property->owner)
-        <div class="side-card">
+        <div class="side-card" id="expediente">
             <div class="side-card-header">
-                <span>&#128193; Expediente Legal del Vendedor</span>
+                <span>&#128193; Expediente legal del vendedor</span>
                 @if($sellerCaptacion)
                 <a href="{{ route('admin.captaciones.show', $sellerCaptacion) }}" style="font-size:.72rem;font-weight:500;">Ver Captación →</a>
                 @endif
@@ -907,7 +938,7 @@
         {{-- Broker --}}
         @if($property->broker)
         <div class="side-card">
-            <div class="side-card-header">Broker Asignado</div>
+            <div class="side-card-header">Broker asignado</div>
             <div class="side-card-body">
                 <div style="display:flex; align-items:center; gap:0.75rem;">
                     <div style="width:40px; height:40px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:0.9rem;">
@@ -1047,7 +1078,7 @@
 
         {{-- Ubicacion --}}
         <div class="side-card">
-            <div class="side-card-header">Ubicacion</div>
+            <div class="side-card-header">Ubicación</div>
             <div class="side-card-body">
                 <div class="detail-grid">
                     @if($property->address)<div class="detail-item"><div class="detail-label">Direccion</div><div class="detail-value">{{ $property->address }}</div></div>@endif

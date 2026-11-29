@@ -147,8 +147,11 @@ class PropertyController extends Controller
             ? \App\Models\Captacion::where('property_id', $property->id)->latest()->first()
             : null;
 
+        // "En qué va y qué le falta" (docs/funcionalidades/ficha-propiedad-resumen.md)
+        $resumen = \App\Support\PropiedadResumen::para($property, $operations, $interactions, $sellerChecklist, $sellerDocuments);
+
         return view('properties.show', compact(
-            'property', 'deals', 'operations', 'interactions', 'emails', 'interestedClients', 'valuations', 'clients', 'users',
+            'property', 'deals', 'operations', 'interactions', 'emails', 'interestedClients', 'valuations', 'clients', 'users', 'resumen',
             'viewsTotal', 'viewsUnique', 'views7d', 'views30d', 'viewsChartData', 'portalReports',
             'sellerChecklist', 'sellerDocuments', 'sellerCaptacion'
         ));
