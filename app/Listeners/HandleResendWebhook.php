@@ -57,12 +57,22 @@ class HandleResendWebhook
 
     public function handleBounced(EmailBounced $event): void
     {
-        $this->findMessage($event->payload)?->markBounced();
+        $message = $this->findMessage($event->payload);
+        $message?->markBounced();
+        // Correo inválido: deja de usarse en "Enviar a interesados" (docs/funcionalidades/enviar-a-interesados.md)
+        if ($to = $message?->metadata['to'] ?? null) {
+            \App\Models\ContactConsent::registrar('email', 'bounced', $to, null, 'rebote');
+        }
     }
 
     public function handleComplained(EmailComplained $event): void
     {
-        $this->findMessage($event->payload)?->markComplained();
+        $message = $this->findMessage($event->payload);
+        $message?->markComplained();
+        // Lo marcó como spam: equivale a darse de baja del correo.
+        if ($to = $message?->metadata['to'] ?? null) {
+            \App\Models\ContactConsent::registrar('email', 'optout', $to, null, 'spam');
+        }
     }
 
     public function handleFailed(EmailFailed $event): void

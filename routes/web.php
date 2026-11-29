@@ -115,6 +115,10 @@ Route::get('/gracias', [PublicController::class, 'gracias'])->name('contacto.gra
 Route::get('/testimonios', [PublicController::class, 'testimonios'])->name('testimonios');
 Route::post('/newsletter/subscribe', [PublicController::class, 'newsletterSubscribe'])->middleware('throttle:newsletter')->name('newsletter.subscribe');
 Route::get('/newsletter/unsubscribe/{token}', [PublicController::class, 'newsletterUnsubscribe'])->name('newsletter.unsubscribe');
+// Enviar a interesados: liga personal (clic) y baja — docs/funcionalidades/enviar-a-interesados.md
+Route::get('/i/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'abrir'])->middleware('throttle:60,1')->name('interesados.abrir');
+Route::get('/baja/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'baja'])->middleware('throttle:60,1')->name('interesados.baja');
+Route::post('/baja/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'confirmarBaja'])->middleware('throttle:20,1')->name('interesados.baja.confirmar');
 
 // SEO
 Route::get('/sitemap.xml', [App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
@@ -241,6 +245,11 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('properties/{property}/seduvi/pdf', [\App\Http\Controllers\PropertySeduviController::class, 'upload'])->name('properties.seduvi.upload');
     Route::get('properties/{property}/development-profile', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'edit'])->name('properties.development-profile.edit');
     Route::put('properties/{property}/development-profile', [\App\Http\Controllers\PropertyDevelopmentProfileController::class, 'update'])->name('properties.development-profile.update');
+    // Enviar a interesados (docs/funcionalidades/enviar-a-interesados.md)
+    Route::get('properties/{property}/interesados', [\App\Http\Controllers\PropertyInteresadosController::class, 'index'])->name('properties.interesados');
+    Route::post('properties/{property}/interesados', [\App\Http\Controllers\PropertyInteresadosController::class, 'store'])->name('properties.interesados.store');
+    Route::get('interesados/{recipient}/whatsapp', [\App\Http\Controllers\PropertyInteresadosController::class, 'whatsapp'])->name('interesados.whatsapp');
+    Route::post('interesados/{recipient}/no-whatsapp', [\App\Http\Controllers\PropertyInteresadosController::class, 'noWhatsapp'])->name('interesados.no-whatsapp');
     Route::get('properties/{property}/ficha-tecnica.pdf', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'pdf'])->name('properties.ficha-tecnica.pdf');
     Route::get('properties/{property}/send-ficha-tecnica', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'showSend'])->name('properties.ficha-tecnica.send-form');
     Route::post('properties/{property}/send-ficha-tecnica', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'send'])->name('properties.ficha-tecnica.send');

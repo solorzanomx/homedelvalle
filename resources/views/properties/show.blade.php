@@ -370,6 +370,8 @@
         <a href="{{ route('properties.edit', $property) }}" class="btn btn-primary">&#9998; Editar</a>
         <a href="{{ route('properties.pdf', $property) }}" target="_blank" class="btn btn-outline">&#128196; Ficha PDF</a>
         <button type="button" onclick="document.getElementById('fichaModal').style.display='flex'" class="btn btn-outline">&#9993; Enviar ficha</button>
+        {{-- Leads y clientes que cuadran (docs/funcionalidades/enviar-a-interesados.md) --}}
+        <a href="{{ route('properties.interesados', $property) }}" class="btn btn-outline" style="color:#0f766e;border-color:#0f766e;">&#128227; Enviar a interesados</a>
         {{-- Toggle Destacada --}}
         <form method="POST" action="{{ route('properties.toggle-featured', $property) }}" style="display:contents;">
             @csrf @method('PATCH')
