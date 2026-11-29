@@ -50,4 +50,15 @@ class ObservatorioValuacionTest extends TestCase
         // Los botones del Observatorio ya no mandan a una cola que nadie procesa
         $this->assertStringNotContainsString('UpdateZonePricesJob::dispatch', file_get_contents(app_path('Livewire/Admin/MarketPricesMonitor.php')));
     }
+
+    public function test_valor_por_terreno_en_casas_viejas_y_terrenos(): void
+    {
+        $motor = file_get_contents(app_path('Services/Valuation/ValuationEngine.php'));
+        $this->assertSame(40, \App\Services\Valuation\ValuationEngine::ANIOS_PISO_TERRENO);
+        $this->assertStringContainsString('function valorTerreno', $motor);
+        // En condominio solo se informa: un dueño no puede vender el predio completo solo
+        $this->assertStringContainsString("'aplica_piso' => ! \$condominio", $motor);
+        // Terreno: sin ajustes de vivienda (baños, cajones…)
+        $this->assertStringContainsString('$esTerrenoResidual ? [] : $this->buildPipeline', $motor);
+    }
 }

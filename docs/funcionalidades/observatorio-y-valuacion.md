@@ -38,7 +38,14 @@
 ## Probar
 `php artisan test --filter=ObservatorioValuacionTest` · `php artisan market:refresh --dry-run`
 
+## Fase 3: valor por terreno (2026-11-29)
+`ValuationEngine::valorTerreno()` aplica en casas de **40 años o más** (`ANIOS_PISO_TERRENO`) y en **terrenos**, con la zonificación SEDUVI guardada en la valuación (`seduvi_data.ficha`: terreno, niveles, área libre, viviendas).
+- Usa el residual de `ConstructorValuationService::calculate()` (ROI objetivo 22%, precio de obra nueva de la zona) → `oferta` = residual × 0.88.
+- **Casa sola**: si la oferta por terreno supera el valor por comparables, **manda el terreno** (`base_meta.manda = 'terreno'`) y el valor medio sube a ese piso.
+- **Condominio**: solo informativo. Se calcula la parte del indiviso (`unidad.terreno / terreno`), porque un dueño no puede vender el predio completo solo.
+- **Terreno** (`input_type = 'land'`): la base es la oferta por m² de terreno, **sin ajustes de vivienda**. Antes salía "datos insuficientes".
+- En pantalla, "Cómo se calculó la base" explica viviendas, m² vendibles, precio de obra nueva y cuál de los dos manda.
+
 ## Pendiente
-- **Fase 3**: piso por valor de terreno en casas de más de 40 años y terrenos (indiviso × precio de terreno / residual de constructora).
 - La PDF todavía no tiene página de comparables.
 - Recalcular las valuaciones abiertas tras el deploy (botón Recalcular de cada una).

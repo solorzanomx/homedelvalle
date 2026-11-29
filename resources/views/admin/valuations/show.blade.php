@@ -138,11 +138,33 @@
                     mediana de su precio por m² = <strong>${{ number_format($bm['base']) }}/m²</strong>
                     (la mitad está entre ${{ number_format($bm['p25']) }} y ${{ number_format($bm['p75']) }}). A los anuncios se les quita
                     {{ (int) (\App\Services\Valuation\ValuationEngine::DESCUENTO_OFERTA * 100) }}% (precio de oferta → cierre).
+                @elseif(($bm['metodo'] ?? '') === 'terreno')
+                    <strong>Valor por terreno</strong>: lo que una constructora puede pagar por m² de terreno con su uso de suelo (ver abajo).
                 @elseif(($bm['metodo'] ?? '') === 'manual')
                     Precio base fijado a mano para esta valuación.
                 @else
                     <strong>Promedio de la zona</strong> para su antigüedad
                     @if(! empty($bm['zona_n'])) ({{ $bm['zona_n'] }} anuncios)@endif — hay {{ $bm['n'] ?? 0 }} comparables cercanos, se necesitan 5 para usarlos.
+                @endif
+                @if(! empty($bm['terreno']))
+                @php $tr = $bm['terreno']; @endphp
+                <div style="margin-top:.6rem;padding:.6rem .75rem;border:1px solid var(--border);border-radius:8px;background:#f8fafc;">
+                    <strong>Valor por terreno</strong> (casa de {{ \App\Services\Valuation\ValuationEngine::ANIOS_PISO_TERRENO }}+ años o terreno):
+                    con {{ number_format($tr['terreno_m2']) }} m² de terreno y {{ $tr['niveles'] }} niveles, una constructora haría
+                    ~{{ $tr['viviendas'] }} viviendas ({{ number_format($tr['m2_vendibles']) }} m² vendibles a ${{ number_format($tr['precio_venta_nuevo_m2']) }}/m² de obra nueva)
+                    y podría ofrecer por el predio <strong>${{ number_format($tr['oferta']) }}</strong>
+                    @if($tr['condominio'] && $tr['parte']) (la parte de su indiviso, {{ round($tr['parte'] * 100) }}%)@endif
+                    — ${{ number_format($tr['oferta_m2_terreno']) }} por m² de terreno.
+                    <div style="margin-top:.25rem;color:var(--text-muted);font-size:.8rem;">
+                        @if(($bm['manda'] ?? null) === 'terreno')
+                            <strong style="color:#166534;">Manda el terreno:</strong> vale más que por comparables, así que el valor medio se subió a este piso.
+                        @elseif($tr['condominio'])
+                            Solo como referencia: en condominio se necesita que todos los dueños vendan para que una constructora compre el predio.
+                        @elseif($tr['aplica_piso'])
+                            Los comparables dan más que el terreno, así que manda el valor por comparables.
+                        @endif
+                    </div>
+                </div>
                 @endif
                 @if(isset($bm['dias_datos']))
                 <div style="margin-top:.35rem;color:{{ $bm['dias_datos'] > 45 ? '#b45309' : 'var(--text-muted)' }};">

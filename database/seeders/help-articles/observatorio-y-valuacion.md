@@ -14,3 +14,9 @@
 - **El rango** es más estrecho cuando la confianza es alta y más amplio cuando es baja.
 - **Si el precio por m² sale absurdo**, la valuación avisa y no deja marcarla como Final ni Entregada hasta revisarla.
 - **Las valuaciones de prueba** se archivan con **Archivar**: no se borran y quedan en el filtro "Archivadas".
+
+## Casas viejas y terrenos: valor por terreno
+- En **casas de 40 años o más** y en **terrenos**, la Opinión de Valor calcula también **cuánto pagaría una constructora por el predio**. Usa el uso de suelo de SEDUVI (niveles, área libre, viviendas permitidas) y el precio de obra nueva de la zona.
+- Si eso vale **más** que lo que dan los comparables, **manda el terreno** y la valuación lo dice.
+- En **condominio** solo se muestra como referencia, la parte de su indiviso, porque para vender a una constructora tendrían que vender todos los dueños.
+- Para que funcione, la valuación necesita los **datos oficiales del predio** (calle y número que encuentren en SEDUVI).

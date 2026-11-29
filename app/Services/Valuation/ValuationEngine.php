@@ -49,6 +49,14 @@ class ValuationEngine
             $baseMeta['metodo'] = 'manual';
         }
 
+        // Terreno: su base es lo que paga una constructora por m² de terreno (residual), sin ajustes de vivienda
+        $esTerrenoResidual = false;
+        if ($valuation->input_type === 'land' && ! $valuation->input_base_price_override && ($tr = $this->valorTerreno($valuation))) {
+            $basePrice = (float) $tr['oferta_m2_terreno'];
+            $baseMeta = ['metodo' => 'terreno', 'n' => $comps['n'] ?? 0];
+            $esTerrenoResidual = true;
+        }
+
         if ($basePrice === 0.0) {
             // Limpiar adjustments obsoletos para no mostrar labels con valores de un cálculo anterior
             $valuation->adjustments()->delete();
@@ -56,7 +64,7 @@ class ValuationEngine
         }
 
         // 2. Construir y aplicar pipeline de ajustes
-        $factors     = $this->buildPipeline($valuation);
+        $factors     = $esTerrenoResidual ? [] : $this->buildPipeline($valuation);
         $adjusted    = $basePrice;
         $adjustments = [];
         $order       = 1;
@@ -78,10 +86,14 @@ class ValuationEngine
         }
 
         // 3. Calcular totales (usando m² de construcción, o total si no hay)
-        $m2  = (float) ($valuation->input_m2_const ?? $valuation->input_m2_total);
+        $m2  = $esTerrenoResidual ? (float) $tr['terreno_m2'] : (float) ($valuation->input_m2_const ?? $valuation->input_m2_total);
         $mid = (int) round($adjusted * $m2);
         // Rango según la confianza (antes ±8% fijo, aunque la confianza fuera baja)
-        $confidence = $baseMeta['metodo'] === 'comparables' ? $baseMeta['confianza'] : ($snapshot ? $snapshot->confidence : 'low');
+        $confidence = match ($baseMeta['metodo']) {
+            'comparables' => $baseMeta['confianza'],
+            'terreno' => 'medium',   // residual con SEDUVI + precio de obra nueva de la zona
+            default => $snapshot ? $snapshot->confidence : 'low',
+        };
         $margen = ['high' => 0.06, 'medium' => 0.09, 'low' => 0.12][$confidence] ?? 0.12;
         $low = (int) round($mid * (1 - $margen));
         $hig = (int) round($mid * (1 + $margen));
@@ -91,6 +103,20 @@ class ValuationEngine
         // no contra el precio base combinado (que ya incluye el techo de obra
         // nueva y por eso jala casi cualquier inmueble usado hacia "oportunidad"
         // aunque esté a precio o caro frente a sus verdaderos comparables).
+        // Valor por TERRENO (2026-11-29, Fase 3): en casas de 40+ años y terrenos, lo que una constructora puede
+        // pagar por el predio (método residual de ConstructorValuationService con SEDUVI) es el piso del valor.
+        // En condominio solo se informa (un dueño no puede vender el predio completo solo).
+        $terreno = $this->valorTerreno($valuation);
+        if ($terreno) {
+            $baseMeta['terreno'] = $terreno;
+            if ($terreno['aplica_piso'] && $terreno['oferta'] > $mid) {
+                $mid = (int) $terreno['oferta'];
+                $low = (int) round($mid * (1 - $margen));
+                $hig = (int) round($mid * (1 + $margen));
+                $baseMeta['manda'] = 'terreno';
+            }
+        }
+
         $diagnosis     = $this->diagnose($adjusted, $basePrice);
         $suggested     = $this->suggestListPrice($mid, $diagnosis);
 
@@ -147,6 +173,53 @@ class ValuationEngine
         $valuation->update(['ai_narrative' => null, 'narrative_status' => 'pending', 'narrative_error' => null]);
 
         return $result;
+    }
+
+    /** Desde qué antigüedad una casa se valúa también por terreno. */
+    public const ANIOS_PISO_TERRENO = 40;
+
+    /**
+     * Valor del predio para una constructora (residual a ROI objetivo, precio de oferta = residual × 0.88),
+     * con la zonificación SEDUVI guardada en la valuación. Null si no aplica o faltan datos.
+     */
+    protected function valorTerreno(PropertyValuation $v): ?array
+    {
+        $tipo = $v->input_type;
+        $esCasaVieja = in_array($tipo, ['house', 'condo_house'], true) && (int) $v->input_age_years >= self::ANIOS_PISO_TERRENO;
+        if (! $esCasaVieja && $tipo !== 'land') {
+            return null;
+        }
+        $sd = $v->seduvi_data;
+        $f = ($sd['encontrado'] ?? false) ? ($sd['ficha'] ?? []) : [];
+        $t = (float) ($f['terreno'] ?? 0);
+        $niveles = (int) ($f['niveles'] ?? 0);
+        if ($t < 60 || $niveles < 1 || ! $v->input_colonia_id) {
+            return null;
+        }
+        $libre = (float) ($f['area_libre'] ?? 20) / 100;
+        $svc = app(\App\Services\ConstructorValuationService::class);
+        $r = $svc->calculate(
+            m2Terreno: $t, cos: 1 - $libre, cus: (1 - $libre) * $niveles, pisos: $niveles, precioTerreno: 0,
+            coloniaId: (int) $v->input_colonia_id, viviendasMax: isset($f['viviendas']) ? (int) $f['viviendas'] : null,
+        );
+        if (empty($r['available']) || ($r['valor_residual'] ?? 0) <= 0) {
+            return null;
+        }
+        // Condominio: la parte del dueño = su indiviso / terreno total. Solo informativo.
+        $condominio = (bool) ($f['es_condominio'] ?? false) || $tipo === 'condo_house';
+        $indiviso = (float) ($sd['unidad']['terreno'] ?? 0);
+        $parte = $condominio ? ($indiviso > 0 && $indiviso < $t ? $indiviso / $t : null) : 1.0;
+
+        return [
+            'terreno_m2' => $t, 'niveles' => $niveles, 'viviendas' => $r['deptos_estimados'], 'm2_vendibles' => $r['m2_vendibles'],
+            'precio_venta_nuevo_m2' => $r['precio_venta_m2'],
+            'residual' => (int) round($r['valor_residual'] * ($parte ?? 1)),
+            'oferta' => (int) round($r['precio_oferta'] * ($parte ?? 1)),
+            'oferta_m2_terreno' => (int) $r['precio_oferta_m2'],
+            'parte' => $parte, 'condominio' => $condominio,
+            // Piso solo si el dueño puede vender el predio completo (no condominio) y se conoce su parte
+            'aplica_piso' => ! $condominio,
+        ];
     }
 
     /** Rango de cordura del precio/m² de venta en BJ (MXN). */
