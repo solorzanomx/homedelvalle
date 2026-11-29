@@ -14,6 +14,17 @@
 
 return [
 
+    'ficha_inmueble' => [
+        'nombre' => 'Ficha del inmueble',
+        'descripcion' => 'PDF de la propiedad para compradores e inquilinos: fotos, precio, datos clave, ubicación aproximada y contacto del asesor. Sin número exterior.',
+        'archivo_fuente' => 'resources/views/pdf/ficha-inmueble.blade.php',
+        'donde_generarlo' => 'Ficha de la propiedad → Ficha PDF (también desde la página pública de la propiedad y "Enviar ficha" por correo)',
+        'preview_route' => null,
+        'changelog' => [
+            ['fecha' => '2026-11-29', 'resumen' => 'Rehecha con la identidad de marca (franja navy con logo claro, pie y tarjetas de la Opinión de Valor, colores de _brand_data.php). Sin número exterior y con ubicación aproximada (círculo desplazado sobre OpenStreetMap). Precio sin moneda repetida, letrero Reservada/Vendida/Rentada coherente con la operación, títulos y direcciones con mayúsculas correctas, fotos comprimidas (de ~4.5 MB a <1 MB), contacto del asesor con QR. El correo ahora manda la ficha en PDF adjunta.'],
+        ],
+    ],
+
     'presentacion' => [
         'nombre' => 'Presentación Inicial',
         'descripcion' => 'Documento de bienvenida enviado al propietario tras la primera llamada — portada, comparables de mercado, servicios y comisión.',

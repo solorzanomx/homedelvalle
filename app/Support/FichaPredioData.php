@@ -164,7 +164,7 @@ class FichaPredioData
         $p = PredioLookupService::parsearDireccion($direccion);
         if (!$p) return null;
         $segmento = trim(preg_split('/[,;]/', (string) $direccion)[0]);
-        if (preg_match('/^(.*?)\s*(?:#|No\.?|N[uú]m\.?|N[uú]mero)?\s*' . preg_quote($p[1], '/') . '\b/iu', $segmento, $m) && trim($m[1]) !== '') {
+        if (preg_match('/^(.*?)\s*(?:#|\bNo\.?|\bN[uú]m\.?|\bN[uú]mero)?\s*' . preg_quote($p[1], '/') . '\b/iu', $segmento, $m) && trim($m[1]) !== '') {
             return trim($m[1], " \t-");
         }
         return $p[0];
