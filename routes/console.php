@@ -107,3 +107,7 @@ Schedule::command('ai:rollup-usage')->dailyAt('00:10')->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('ai:rollup-usage scheduled run failed'));
 Schedule::command('rentals:close-after-entrega')->dailyAt('08:30')->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('rentals:close-after-entrega scheduled run failed'));
+
+// Cartera con permiso: "¿Te aviso de opciones parecidas?" a leads de compra/renta ya contactados
+// (docs/funcionalidades/cartera-con-permiso.md). Pasa por EmailService (modo prueba).
+Schedule::command('cartera:invitar --max=30')->dailyAt('10:30')->withoutOverlapping();

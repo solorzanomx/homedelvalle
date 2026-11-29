@@ -49,7 +49,7 @@ class EnviarAInteresadosTest extends TestCase
             $t->text('payload')->nullable(); $t->string('status')->default('new'); $t->string('client_type')->nullable(); $t->string('lead_temperature')->default('warm');
             $t->decimal('budget_min', 14, 2)->nullable(); $t->decimal('budget_max', 14, 2)->nullable(); $t->string('property_type')->nullable();
             $t->text('interest_types')->nullable(); $t->string('utm_source')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
-            $t->unsignedBigInteger('assigned_to')->nullable(); $t->string('lost_reason')->nullable(); $t->string('zona')->nullable(); $t->timestamps();
+            $t->unsignedBigInteger('assigned_to')->nullable(); $t->string('lost_reason')->nullable(); $t->string('zona')->nullable(); $t->timestamp('contacted_at')->nullable(); $t->timestamps();
         });
         Schema::create('messages', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('user_id')->nullable(); $t->string('channel')->nullable();
@@ -72,6 +72,7 @@ class EnviarAInteresadosTest extends TestCase
             $t->string('currency')->nullable(); $t->text('notes')->nullable(); $t->timestamp('cancelled_at')->nullable(); $t->timestamps();
         });
         (require database_path('migrations/2026_11_30_100000_interesados_y_permisos_contacto.php'))->up();
+        (require database_path('migrations/2026_11_30_130000_cartera_invitaciones.php'))->up();
     }
 
     private function depa(): Property
@@ -217,5 +218,41 @@ class EnviarAInteresadosTest extends TestCase
         // un inquilino no
         $r = $this->lead(['email' => 'renta@example.com', 'client_type' => 'renter']);
         $this->assertNull($svc->asegurarBusquedaComprador($r, $c));
+    }
+
+    /** Cartera con permiso (docs/funcionalidades/cartera-con-permiso.md). */
+    public function test_cartera_con_permiso(): void
+    {
+        $svc = app(\App\Services\CarteraService::class);
+        $ok = $this->lead(['full_name' => 'Laura Ficticia', 'email' => 'laura@example.com', 'phone' => '5512341111', 'client_type' => 'buyer', 'contacted_at' => now()->subDays(2)]);
+        $this->lead(['email' => 'dueno@example.com', 'form_type' => 'vendedor', 'client_type' => 'owner', 'contacted_at' => now()->subDays(2)]);   // dueño
+        $this->lead(['email' => 'i24-9@sin-correo.inmuebles24', 'client_type' => 'buyer', 'contacted_at' => now()->subDays(2)]);               // sin correo real
+        $this->lead(['email' => 'nuevo@example.com', 'client_type' => 'buyer', 'contacted_at' => now()]);                                       // contactado hoy
+        $this->lead(['email' => 'nadie@example.com', 'client_type' => 'buyer']);                                                                // sin contactar
+
+        $this->assertSame([$ok->id], $svc->pendientesAutomaticos()->pluck('id')->all());
+
+        $inv = $svc->invitar($ok, null, 'whatsapp');
+        $this->assertSame($inv->id, $svc->invitar($ok, null, 'whatsapp')->id);   // una vigente
+        $this->assertCount(0, $svc->pendientesAutomaticos());                       // ya invitado
+        $this->assertStringContainsString('/cartera/' . $inv->token, $svc->mensajeWhatsApp($inv, null));
+
+        $svc->confirmar($inv, ['operacion' => 'comprar', 'tipo' => 'Departamento', 'desde' => '4,000,000', 'hasta' => '4,800,000', 'recamaras' => '2', 'colonias' => 'Del Valle, Narvarte', 'correo' => true, 'whatsapp' => true]);
+        $l = $ok->fresh();
+        $this->assertEquals(4800000, (float) $l->budget_max);
+        $this->assertSame(['Del Valle', 'Narvarte'], $l->payload['busca_zonas']);
+        $this->assertSame('optin', ContactConsent::estado('laura@example.com', '5512341111')['whatsapp']);
+
+        // En "Enviar a interesados" sale primero, con su etiqueta
+        $fila = collect((new InteresadosService)->candidatos($this->depa()))->firstWhere('key', 'lead:' . $ok->id);
+        $this->assertSame('Pidió que le avisemos', $fila['motivos'][0]);
+
+        // "No, gracias" = baja de los dos canales
+        $svc->declinar($inv);
+        $this->assertSame(['email' => 'optout', 'whatsapp' => 'optout'], ContactConsent::estado('laura@example.com', '5512341111'));
+
+        // Un GET nunca cambia nada (los antivirus abren las ligas)
+        $c = file_get_contents(app_path('Http/Controllers/CarteraController.php'));
+        $this->assertStringNotContainsString('confirmar', substr($c, strpos($c, 'public function show('), 300));
     }
 }

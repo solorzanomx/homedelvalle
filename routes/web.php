@@ -115,6 +115,9 @@ Route::get('/gracias', [PublicController::class, 'gracias'])->name('contacto.gra
 Route::get('/testimonios', [PublicController::class, 'testimonios'])->name('testimonios');
 Route::post('/newsletter/subscribe', [PublicController::class, 'newsletterSubscribe'])->middleware('throttle:newsletter')->name('newsletter.subscribe');
 Route::get('/newsletter/unsubscribe/{token}', [PublicController::class, 'newsletterUnsubscribe'])->name('newsletter.unsubscribe');
+// Cartera con permiso: GET muestra, solo POST da el permiso o la baja (docs/funcionalidades/cartera-con-permiso.md)
+Route::get('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'show'])->middleware('throttle:60,1')->name('cartera.show');
+Route::post('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'guardar'])->middleware('throttle:20,1')->name('cartera.guardar');
 // Enviar a interesados: liga personal (clic) y baja — docs/funcionalidades/enviar-a-interesados.md
 Route::get('/i/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'abrir'])->middleware('throttle:60,1')->name('interesados.abrir');
 Route::get('/baja/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'baja'])->middleware('throttle:60,1')->name('interesados.baja');
@@ -530,6 +533,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::post('/form-submissions/{formSubmission}/reject-broker', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'rejectBroker'])->name('form-submissions.reject-broker');
     Route::post('/form-submissions/{formSubmission}/ai-suggest', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'aiSuggest'])->name('form-submissions.ai-suggest');
     Route::post('/form-submissions/{formSubmission}/send-email', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'sendEmail'])->name('form-submissions.send-email');
+    Route::post('/form-submissions/{formSubmission}/cartera', [\App\Http\Controllers\CarteraController::class, 'invitar'])->name('form-submissions.cartera');
     Route::get('/form-submissions/{formSubmission}/whatsapp', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'whatsappRedirect'])->name('form-submissions.whatsapp');
     Route::delete('/form-submissions/{formSubmission}', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'destroy'])->name('form-submissions.destroy');
     Route::delete('/form-submissions', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'bulkDestroy'])->name('form-submissions.bulk-destroy');

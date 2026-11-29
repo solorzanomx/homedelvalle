@@ -371,6 +371,12 @@ class InteresadosService
         $puedeEmail = $email && ! in_array($permiso['email'], ['optout', 'bounced'], true);
         $puedeWa = $tel && $permiso['whatsapp'] !== 'optout';
 
+        // Cartera con permiso: pidió que le avisemos → primero y con su etiqueta
+        if (in_array('optin', [$permiso['email'], $permiso['whatsapp']], true)) {
+            $puntos += 2;
+            array_unshift($motivos, 'Pidió que le avisemos');
+        }
+
         $excluido = null;
         $previo = $yaRecibieron->first(fn ($r) => ($email && $r->email === $email) || ($tel && $r->phone === $tel));
         if ($previo) {

@@ -621,6 +621,44 @@
         <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 1rem;line-height:1.4">Lo convierte a cliente (si aún no lo es) y abre el trato con él como inquilino: apartado, investigación, póliza y contrato.</p>
         @endif
 
+        {{-- Cartera con permiso (docs/funcionalidades/cartera-con-permiso.md) --}}
+        @php
+            $invCartera = \App\Models\CarteraInvitacion::where('form_submission_id', $submission->id)->latest()->first();
+            $esDueno = in_array($submission->form_type, ['vendedor', 'vendedor_predio', 'propietario_renta', 'b2b'], true) || $submission->client_type === 'owner';
+        @endphp
+        @if(! $esDueno)
+        <div class="card" style="margin-bottom:1rem">
+            <div class="card-body" style="padding:.85rem 1rem">
+                <div style="font-size:.82rem;font-weight:700;margin-bottom:.25rem">¿Le avisamos de opciones parecidas?</div>
+                @if($invCartera?->confirmed_at)
+                    <p style="font-size:.78rem;color:#065f46;margin:0">✅ En tu cartera desde el {{ $invCartera->confirmed_at->format('d/m/Y') }}
+                        @if(!empty($invCartera->data['hasta'])) · hasta {{ \App\Services\InteresadosService::dinero($invCartera->data['hasta']) }}@endif
+                        @if(!empty($invCartera->data['recamaras'])) · {{ $invCartera->data['recamaras'] }}+ rec.@endif
+                    </p>
+                @elseif($invCartera?->declined_at)
+                    <p style="font-size:.78rem;color:var(--text-muted);margin:0">Dijo que no el {{ $invCartera->declined_at->format('d/m/Y') }}.</p>
+                @else
+                    @if($invCartera)<p style="font-size:.72rem;color:var(--text-muted);margin:0 0 .4rem">Invitado el {{ $invCartera->created_at->format('d/m/Y') }}{{ $invCartera->email_status === 'detenido' ? ' (correo detenido: modo prueba)' : '' }}; aún no responde.</p>@endif
+                    <div style="display:flex;gap:.4rem">
+                        @if(\App\Models\ContactConsent::telefono($submission->phone))
+                        <form method="POST" action="{{ route('admin.form-submissions.cartera', $submission) }}" target="_blank" style="flex:1">
+                            @csrf <input type="hidden" name="canal" value="whatsapp">
+                            <button class="btn btn-sm" style="width:100%;justify-content:center;background:#25d366;color:#fff">Invitar por WhatsApp</button>
+                        </form>
+                        @endif
+                        @if(\App\Models\ContactConsent::correo($submission->email))
+                        <form method="POST" action="{{ route('admin.form-submissions.cartera', $submission) }}" style="flex:1">
+                            @csrf <input type="hidden" name="canal" value="email">
+                            <button class="btn btn-sm btn-outline" style="width:100%;justify-content:center">Por correo</button>
+                        </form>
+                        @endif
+                    </div>
+                    <p style="font-size:.7rem;color:var(--text-muted);margin:.4rem 0 0;line-height:1.35">Le pregunta qué busca (rango, recámaras, colonias) y por dónde avisarle. A los leads ya contactados con correo les llega solo al día siguiente.</p>
+                @endif
+            </div>
+        </div>
+        @endif
+
         {{-- Convertir a cliente --}}
         @if(!$submission->client_id)
         <form method="POST" action="{{ route('admin.form-submissions.convert-client', $submission) }}" style="margin-bottom:1rem"
