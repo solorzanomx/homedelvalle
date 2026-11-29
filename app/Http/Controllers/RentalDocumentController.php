@@ -48,8 +48,11 @@ class RentalDocumentController extends Controller
         ]);
 
         // INE: lectura con IA + detección de caras (frente/vuelta/ambas) — 2026-11-29
-        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)
-            ->leerAlSubir($doc, ! empty($validated['client_id']) ? \App\Models\Client::find($validated['client_id']) : null);
+        $cliente = ! empty($validated['client_id']) ? \App\Models\Client::find($validated['client_id']) : null;
+        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente);
+        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
+            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
+        }
 
         return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
     }
@@ -81,6 +84,9 @@ class RentalDocumentController extends Controller
 
         // INE: detección de caras (frente/vuelta/ambas); sin comparar (puede ser del vendedor o del comprador)
         $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, null);
+        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
+            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, null);
+        }
 
         return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
     }

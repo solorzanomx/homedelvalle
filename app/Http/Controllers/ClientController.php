@@ -1292,6 +1292,10 @@ class ClientController extends Controller
 
         // INE: la IA lee los datos y detecta si trae frente, vuelta o ambas (y la acomoda) — 2026-11-29
         $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $client);
+        // Constancia de CURP: la IA lee el CURP, lo compara y lo guarda si la ficha no lo tenía
+        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
+            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $client);
+        }
 
         return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
     }

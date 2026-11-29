@@ -691,6 +691,9 @@
                         <span style="color:var(--text-muted);">○</span>
                         @endif
                         {{ $label }}
+                        @if($cat === 'curp' && ! $documents->has('curp'))
+                        <br><span style="font-size:.72rem;color:var(--text-muted);">Descárgala gratis en <a href="https://www.gob.mx/curp/" target="_blank" rel="noopener">gob.mx/curp</a>@if($client->curp) con tu CURP {{ $client->curp }}@endif y súbela aquí.</span>
+                        @endif
                     </span>
                     @if($documents->has($cat))
                     <span style="font-size:.72rem;color:var(--text-muted);">Subido</span>

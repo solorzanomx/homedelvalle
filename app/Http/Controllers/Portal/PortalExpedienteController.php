@@ -497,6 +497,11 @@ class PortalExpedienteController extends Controller
 
         $quality->record($document, $gate);
 
+        // Constancia de CURP: lee el CURP y lo guarda en la ficha si no lo tenía (2026-11-29)
+        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($document)) {
+            app(\App\Services\CurpDocumentAIExtractionService::class)->extract($document, $client);
+        }
+
         // Antes nada avisaba al broker de un documento nuevo — se enteraba
         // solo si entraba manualmente a revisar (auditoria 2026-07-06).
         $assignedUserId = $client->assigned_user_id;

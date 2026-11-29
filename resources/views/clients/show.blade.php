@@ -571,6 +571,47 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         </div>
         @endif
 
+        {{-- Constancia de CURP (2026-11-29, docs/funcionalidades/constancia-curp.md): gob.mx tiene captcha, así que
+             la descarga la hace una persona; el botón abre la página y copia el CURP, y al subir la constancia la IA
+             lee el CURP, lo compara y lo guarda si la ficha no lo tenía. --}}
+        @php
+            $curpDoc = $clientDocsAll->where('category', 'curp')->reject(fn ($d) => $d->status === 'rejected')->sortByDesc('created_at')->first();
+        @endphp
+        <div class="side-card" style="margin-bottom:1rem;">
+            <div class="side-card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Constancia de CURP</span>
+                <span style="font-size:.72rem;font-weight:600;color:{{ $curpDoc ? '#15803d' : '#b45309' }};">{{ $curpDoc ? ($curpDoc->status === 'verified' ? 'Aprobada' : 'Subida') : 'Falta' }}</span>
+            </div>
+            <div class="side-card-body" style="display:flex;flex-direction:column;gap:.55rem;font-size:.82rem;">
+                <div>CURP en la ficha: <strong style="font-family:monospace;letter-spacing:.03em;">{{ $client->curp ?: '—' }}</strong>
+                    @if(!$client->curp)<span style="color:var(--text-muted);font-size:.74rem;"> (se llena solo al subir la INE o la constancia)</span>@endif
+                </div>
+                @if(!$curpDoc)
+                <ol style="margin:0;padding-left:1.1rem;color:var(--text-muted);font-size:.78rem;line-height:1.5;">
+                    <li>Abre gob.mx/curp{{ $client->curp ? ' (el CURP se copia solo: pégalo)' : ' y busca con nombre y fecha de nacimiento' }}.</li>
+                    <li>Resuelve el captcha y descarga el PDF.</li>
+                    <li>Súbelo aquí abajo: la IA lo lee y lo compara con la ficha.</li>
+                </ol>
+                @endif
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+                    <a href="https://www.gob.mx/curp/" target="_blank" rel="noopener" class="btn btn-sm btn-outline"
+                       @if($client->curp) onclick="try{navigator.clipboard.writeText('{{ $client->curp }}');this.textContent='CURP copiado ✓ — abriendo gob.mx…';}catch(e){}" @endif>
+                        Obtener constancia en gob.mx ↗
+                    </a>
+                    <form action="{{ route('clients.documents.store', $client) }}" method="POST" enctype="multipart/form-data" style="display:flex;gap:.4rem;align-items:center;margin:0;">
+                        @csrf
+                        <input type="hidden" name="category" value="curp">
+                        <input type="hidden" name="label" value="Constancia de CURP">
+                        <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png" style="font-size:.76rem;max-width:200px;">
+                        <button type="submit" class="btn btn-sm btn-primary">{{ $curpDoc ? 'Reemplazar' : 'Subir constancia' }}</button>
+                    </form>
+                </div>
+                @if($curpDoc?->ai_verification_notes)
+                <div style="font-size:.74rem;color:{{ $curpDoc->ai_verification_status === 'mismatch' ? '#dc2626' : 'var(--text-muted)' }};">🤖 {{ $curpDoc->ai_verification_notes }}</div>
+                @endif
+            </div>
+        </div>
+
         {{-- Subir documento de identidad directo al expediente del cliente — no
              depende de que exista ya un trato (Operation/Captación). Útil para
              un cliente antiguo al que se le va a armar un trato nuevo y ya

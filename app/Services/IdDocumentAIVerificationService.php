@@ -227,7 +227,7 @@ PROMPT;
     }
 
     /** @return array{0: string, 1: string} [status, notes] */
-    private function compare(array $extracted, Client $client): array
+    public function compare(array $extracted, Client $client): array
     {
         $notes = [];
         $hasMismatch = false;

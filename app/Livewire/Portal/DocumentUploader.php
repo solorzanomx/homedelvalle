@@ -274,6 +274,12 @@ class DocumentUploader extends Component
             }
         }
 
+        // Constancia de CURP: lee el CURP y lo guarda en la ficha si no lo tenía (2026-11-29)
+        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($document)) {
+            app(\App\Services\CurpDocumentAIExtractionService::class)->extract($document, $client);
+            $document->refresh();
+        }
+
         // Estados de cuenta y nóminas: se valida por contenido (titular, periodo reciente, tipo correcto).
         if (app(\App\Services\StatementDocumentAIExtractionService::class)->shouldExtract($document)) {
             app(\App\Services\StatementDocumentAIExtractionService::class)->extract($document, $client);
