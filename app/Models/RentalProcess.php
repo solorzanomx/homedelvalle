@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class RentalProcess extends Model
 {
-    protected $fillable = ['operation_id', 'property_id', 'owner_client_id', 'tenant_client_id', 'broker_id', 'user_id', 'stage', 'monthly_rent', 'currency', 'deposit_amount', 'commission_amount', 'commission_percentage', 'broker_commission_amount', 'guarantee_type', 'aval_nombre', 'lease_start_date', 'lease_end_date', 'lease_duration_months', 'payment_frequency', 'payment_day', 'annual_increase_type', 'annual_increase_percentage', 'notes', 'status', 'completed_at', 'cancelled_at', 'proposed_tenant_at', 'tenant_approved_at', 'poliza_aseguradora', 'poliza_number', 'poliza_expiry', 'apartado_amount', 'apartado_paid_at', 'apartado_deadline', 'apartado_payment_method', 'apartado_notes', 'investigacion_amount', 'investigacion_paid_at', 'investigacion_payment_method', 'investigacion_notes', 'tenant_has_aval', 'guarantee_declared_at', 'poliza_plan_id', 'poliza_plan_selected_at', 'poliza_tenant_share', 'poliza_decided_by', 'poliza_quote_amount', 'poliza_emission_fee', 'poliza_tariff_sheet_id', 'poliza_payment_mode', 'poliza_tenant_paid_at', 'poliza_owner_paid_at', 'obligado_client_id', 'obligado_required', 'obligado_invited_at', 'co_tenant_client_id', 'management_contracted', 'management_contracted_at'];
+    protected $fillable = ['operation_id', 'property_id', 'owner_client_id', 'tenant_client_id', 'broker_id', 'user_id', 'stage', 'monthly_rent', 'currency', 'deposit_amount', 'deposit_months', 'commission_amount', 'commission_percentage', 'broker_commission_amount', 'guarantee_type', 'aval_nombre', 'lease_start_date', 'lease_end_date', 'lease_duration_months', 'payment_frequency', 'payment_day', 'annual_increase_type', 'annual_increase_percentage', 'notes', 'status', 'completed_at', 'cancelled_at', 'proposed_tenant_at', 'tenant_approved_at', 'poliza_aseguradora', 'poliza_number', 'poliza_expiry', 'apartado_amount', 'apartado_paid_at', 'apartado_deadline', 'apartado_payment_method', 'apartado_notes', 'investigacion_amount', 'investigacion_paid_at', 'investigacion_payment_method', 'investigacion_notes', 'tenant_has_aval', 'guarantee_declared_at', 'poliza_plan_id', 'poliza_plan_selected_at', 'poliza_tenant_share', 'poliza_decided_by', 'poliza_quote_amount', 'poliza_emission_fee', 'poliza_tariff_sheet_id', 'poliza_payment_mode', 'poliza_tenant_paid_at', 'poliza_owner_paid_at', 'obligado_client_id', 'obligado_required', 'obligado_invited_at', 'co_tenant_client_id', 'management_contracted', 'management_contracted_at'];
 
     const APARTADO_PAYMENT_METHODS = [
         'efectivo' => 'Efectivo',
@@ -60,7 +60,8 @@ class RentalProcess extends Model
     ];
 
     const GUARANTEE_TYPES = [
-        'deposito'       => 'Depósito',
+        'deposito'       => 'Depósito',            // default de la columna: NO es una decisión (TenantRoadmap lo trata como "sin definir")
+        'deposito_garantia' => 'Depósito en garantía', // decisión explícita: sin póliza ni aval (2026-11-29)
         'aval'           => 'Aval',
         'pagares'        => 'Pagarés',
         'aval_pagares'   => 'Aval + Pagarés',
@@ -111,6 +112,7 @@ class RentalProcess extends Model
     public function property() { return $this->belongsTo(Property::class); }
     public function ownerClient() { return $this->belongsTo(Client::class, 'owner_client_id'); }
     public function inventories() { return $this->hasMany(RentalInventory::class); }
+    public function cobros() { return $this->hasMany(RentalCobro::class)->orderBy('fecha')->orderBy('id'); }
     public function tenantClient() { return $this->belongsTo(Client::class, 'tenant_client_id'); }
     public function broker() { return $this->belongsTo(Broker::class); }
     public function user() { return $this->belongsTo(User::class); }

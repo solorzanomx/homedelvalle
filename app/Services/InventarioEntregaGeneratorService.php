@@ -51,9 +51,47 @@ Persianas instaladas en todo el departamento, funcionando.
 Plafones de luz en todo el departamento con luminarias y funcionando.
 TXT;
 
-    public static function defaultItemsText(): string
+    /** Oficinas (2026-11-29: el inventario de unas oficinas salía con recámaras y closets). */
+    const DEFAULT_ITEMS_OFICINA = <<<'TXT'
+Cristales, canceles y puertas de vidrio sin fracturas y completos.
+Puertas de acceso, privados y baños con chapas y herrajes funcionando.
+Muros y plafones en buen estado, sin manchas, rayones ni grietas.
+Pisos y alfombras en buen estado, sin golpes, manchas ni desgaste.
+Iluminación (lámparas y luminarias) completa y funcionando.
+Contactos, apagadores y centro de carga funcionando.
+Instalación de voz y datos (nodos, rack/site) en buen estado.
+Aire acondicionado / ventilación funcionando.
+Baños: muebles, mezcladoras, llaves de paso y accesorios completos y funcionando.
+Cocineta: tarja, mezcladora y gabinetes en buen estado.
+Persianas o cortinas completas y funcionando.
+Señalización y extintores en su lugar.
+Cajones de estacionamiento asignados identificados.
+TXT;
+
+    /** Local comercial o bodega. */
+    const DEFAULT_ITEMS_LOCAL = <<<'TXT'
+Cortina metálica / puerta de acceso funcionando, con chapas y llaves.
+Cristales y aparadores sin fracturas.
+Muros y plafones en buen estado, sin manchas ni grietas.
+Pisos en buen estado, sin golpes ni desgaste.
+Iluminación completa y funcionando.
+Contactos, apagadores y centro de carga funcionando.
+Baño: muebles, mezcladoras y accesorios completos y funcionando.
+Instalación hidráulica y drenaje funcionando.
+Área de carga / patio de maniobras en buen estado.
+TXT;
+
+    /**
+     * Renglones por defecto según el tipo de inmueble. Casa/depa: los de DocumentClause (editables en
+     * /admin/documentos); oficina y local: los de arriba (editables también, con su propia clave).
+     */
+    public static function defaultItemsText(?string $propertyType = null): string
     {
-        return DocumentClause::text('inventario_entrega', 'items_default', self::DEFAULT_ITEMS);
+        return match (true) {
+            $propertyType === 'Office' => DocumentClause::text('inventario_entrega', 'items_default_oficina', self::DEFAULT_ITEMS_OFICINA),
+            in_array($propertyType, ['Commercial', 'Warehouse'], true) => DocumentClause::text('inventario_entrega', 'items_default_local', self::DEFAULT_ITEMS_LOCAL),
+            default => DocumentClause::text('inventario_entrega', 'items_default', self::DEFAULT_ITEMS),
+        };
     }
 
     /**

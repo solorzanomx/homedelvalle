@@ -168,7 +168,7 @@ class RentalProcessController extends Controller
             'property', 'ownerClient', 'tenantClient', 'broker', 'user',
             'documents.uploader', 'documents.events.user', 'documents.client', 'tenantClient.references', 'stageLogs.user', 'tasks.user',
             'poliza.events.user', 'contracts.template', 'contracts.signer',
-            'investigation.tenantClient',
+            'investigation.tenantClient', 'cobros',
         ])->findOrFail($id);
 
         // Build timeline from stage logs + documents + tasks
@@ -230,7 +230,8 @@ class RentalProcessController extends Controller
         $documentCategories = \App\Models\Document::CATEGORIES;
         $documentChecklist = \App\Support\RentalDocumentChecklist::build($rental);
 
-        $contractTemplates = ContractTemplate::active()->get();
+        // Solo plantillas de arrendamiento/renovación (antes salían presentaciones y compraventas, 2026-11-29)
+        $contractTemplates = ContractTemplate::active()->whereIn('type', ['rental', 'renewal'])->get();
         $providerCompanies = \App\Models\ProviderCompany::where('status', 'active')->with('contacts')->orderBy('name')->get();
 
         return view('rentals.show', compact('rental', 'timeline', 'documentCategories', 'documentChecklist', 'contractTemplates', 'providerCompanies'));
@@ -240,9 +241,18 @@ class RentalProcessController extends Controller
     public function setGuaranteeRoute(Request $request, string $id)
     {
         $rental = RentalProcess::findOrFail($id);
-        $request->validate(['route' => 'required|in:poliza,aval']);
+        $request->validate(['route' => 'required|in:poliza,aval,deposito', 'deposit_months' => 'nullable|numeric|min:0.5|max:12']);
 
-        if ($request->input('route') === 'poliza') {
+        if ($request->input('route') === 'deposito') {
+            // Depósito en garantía pactado (sin póliza ni aval): monto = meses × renta (2026-11-29)
+            $meses = (float) ($request->input('deposit_months') ?: 1);
+            $rental->update([
+                'tenant_has_aval' => null, 'guarantee_type' => 'deposito_garantia', 'guarantee_declared_at' => now(),
+                'deposit_months' => $meses,
+                'deposit_amount' => $rental->monthly_rent ? round($meses * (float) $rental->monthly_rent, 2) : $rental->deposit_amount,
+            ]);
+            $msg = 'Garantía: depósito de ' . rtrim(rtrim(number_format($meses, 1), '0'), '.') . ' meses ($' . number_format((float) $rental->deposit_amount) . '). Regístralo en "Cobros de la entrega" cuando llegue.';
+        } elseif ($request->input('route') === 'poliza') {
             $rental->update(['tenant_has_aval' => false, 'guarantee_type' => 'poliza_juridica', 'guarantee_declared_at' => now()]);
             $msg = 'Ruta de garantía: póliza jurídica. El inquilino verá los planes en su Portal.';
         } else {

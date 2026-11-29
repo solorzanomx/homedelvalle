@@ -50,6 +50,7 @@
                 @endif
             </div>
         @elseif($route === 'aval')<span class="badge badge-blue">Aval + investigación</span>
+        @elseif($route === 'deposito')<span class="badge badge-green">Depósito en garantía</span>
             @else<span class="badge badge-yellow">Sin definir</span>@endif
             @if($rental->guarantee_declared_at)
                 <span style="font-size:.72rem;color:var(--text-muted);">definida el {{ $rental->guarantee_declared_at->format('d/m/Y') }}</span>
@@ -139,6 +140,10 @@
             <span style="margin-left:auto;display:flex;gap:.35rem;">
                 <form method="POST" action="{{ route('rentals.guarantee-route', $rental->id) }}" onsubmit="return confirm('¿Cambiar la ruta a póliza jurídica?')">@csrf<input type="hidden" name="route" value="poliza"><button class="btn btn-sm btn-outline" {{ $route === 'poliza' ? 'disabled' : '' }}>Fijar: póliza</button></form>
                 <form method="POST" action="{{ route('rentals.guarantee-route', $rental->id) }}" onsubmit="return confirm('¿Cambiar la ruta a aval + investigación?')">@csrf<input type="hidden" name="route" value="aval"><button class="btn btn-sm btn-outline" {{ $route === 'aval' ? 'disabled' : '' }}>Fijar: aval</button></form>
+                {{-- Depósito en garantía (sin póliza ni aval): meses × renta --}}
+                <form method="POST" action="{{ route('rentals.guarantee-route', $rental->id) }}" style="display:flex;gap:.25rem;align-items:center;">@csrf<input type="hidden" name="route" value="deposito">
+                    <input type="number" name="deposit_months" value="{{ $rental->deposit_months ? rtrim(rtrim($rental->deposit_months, '0'), '.') : 2 }}" min="0.5" max="12" step="0.5" style="width:52px;padding:.2rem .3rem;font-size:.78rem;" title="Meses de depósito">
+                    <button class="btn btn-sm btn-outline">{{ $route === 'deposito' ? 'Actualizar depósito' : 'Fijar: depósito' }}</button></form>
             </span>
         </div>
     </div>

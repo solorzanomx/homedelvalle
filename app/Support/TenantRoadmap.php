@@ -31,10 +31,15 @@ class TenantRoadmap
     const ROUTE_POLIZA = 'poliza';
     const ROUTE_AVAL = 'aval';
     const ROUTE_UNDECIDED = 'undecided';
+    /** Depósito en garantía pactado (sin póliza ni aval) — guarantee_type 'deposito_garantia' (2026-11-29). */
+    const ROUTE_DEPOSITO = 'deposito';
 
     /** Ruta de garantía: la declaración del inquilino manda; si no, lo que fijó el asesor. */
     public static function route(RentalProcess $r): string
     {
+        if ($r->guarantee_type === 'deposito_garantia') {
+            return self::ROUTE_DEPOSITO;   // lo fija el asesor; no pasa por la declaración del inquilino
+        }
         if ($r->tenant_has_aval === false) {
             return self::ROUTE_POLIZA; // sin aval en CDMX: es póliza, definitivamente
         }
@@ -284,6 +289,17 @@ class TenantRoadmap
         if ($route === self::ROUTE_UNDECIDED) {
             return $base + ['done' => false, 'action' => 'declare',
                 'summary' => 'Cuéntanos cómo respaldarás tu renta: con un aval que tenga propiedad en CDMX, o con una póliza jurídica.'];
+        }
+
+        if ($route === self::ROUTE_DEPOSITO) {
+            $c = RentaResumen::cobros($r);
+            $monto = '$' . number_format((float) $r->deposit_amount) . ' MXN';
+            $meses = $r->deposit_months ? ' (' . rtrim(rtrim(number_format((float) $r->deposit_months, 1), '0'), '.') . ' meses de renta)' : '';
+
+            return $base + ['done' => $c['deposito_cubierto'],
+                'summary' => $c['deposito_cubierto']
+                    ? "Tu depósito en garantía de {$monto}{$meses} quedó cubierto. ✅"
+                    : "Tu garantía es un depósito de {$monto}{$meses}, que se paga antes de la entrega junto con el primer mes de renta."];
         }
 
         if ($route === self::ROUTE_POLIZA) {

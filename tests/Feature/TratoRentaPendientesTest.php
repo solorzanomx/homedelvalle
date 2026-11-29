@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Client;
+use App\Models\RentalCobro;
+use App\Models\RentalProcess;
+use App\Support\RentaResumen;
+use App\Support\TenantRoadmap;
+use Tests\TestCase;
+
+/** Trato de renta, Fase 1 (2026-11-29, docs/funcionalidades/trato-renta-pendientes-y-cobros.md). Datos ficticios. */
+class TratoRentaPendientesTest extends TestCase
+{
+    private function renta(array $attrs, array $cobros = []): RentalProcess
+    {
+        $r = new RentalProcess($attrs);
+        $r->setRelation('cobros', collect(array_map(fn ($c) => new RentalCobro($c), $cobros)));
+
+        return $r;
+    }
+
+    public function test_cobros_toma_el_apartado_a_cuenta(): void
+    {
+        // Caso típico: depósito 2 meses + primer mes, apartado de 10 mil ya pagado
+        $r = $this->renta(['monthly_rent' => 26500, 'deposit_amount' => 53000, 'deposit_months' => 2,
+            'apartado_amount' => 10000, 'apartado_paid_at' => now()]);
+        $c = RentaResumen::cobros($r);
+        $this->assertSame(79500.0, $c['pactado']);
+        $this->assertSame(69500.0, $c['falta']);
+        $this->assertFalse($c['deposito_cubierto']);
+
+        $r = $this->renta($r->getAttributes(), [['concepto' => 'deposito', 'monto' => 43000], ['concepto' => 'primer_mes', 'monto' => 26500]]);
+        $c = RentaResumen::cobros($r);
+        $this->assertSame(0.0, (float) $c['falta']);
+        $this->assertTrue($c['deposito_cubierto']);       // 43k + 10k de apartado = 53k
+    }
+
+    public function test_deposito_en_garantia_es_una_ruta_explicita(): void
+    {
+        $this->assertSame(TenantRoadmap::ROUTE_DEPOSITO, TenantRoadmap::route(new RentalProcess(['guarantee_type' => 'deposito_garantia'])));
+        // 'deposito' es el default de la columna: sigue siendo "sin definir"
+        $this->assertSame(TenantRoadmap::ROUTE_UNDECIDED, TenantRoadmap::route(new RentalProcess(['guarantee_type' => 'deposito'])));
+        $this->assertArrayHasKey('deposito_garantia', RentalProcess::GUARANTEE_TYPES);
+    }
+
+    public function test_inquilino_empresa_se_muestra_con_su_representante(): void
+    {
+        $r = new RentalProcess();
+        $r->setRelation('tenantClient', new Client(['name' => 'Persona Ficticia', 'is_company' => true, 'company_name' => 'Empresa Ficticia SA de CV']));
+        $this->assertSame('Empresa Ficticia SA de CV · rep. Persona Ficticia', RentaResumen::inquilino($r));
+    }
+
+    public function test_pantalla_sin_style_anidado_y_plantillas_solo_de_arrendamiento(): void
+    {
+        $vista = file_get_contents(resource_path('views/rentals/show.blade.php'));
+        $this->assertStringNotContainsString('<style>', $vista);   // el layout ya lo envuelve: anidarlo tiraba las 2 columnas
+        $this->assertStringContainsString("whereIn('type', ['rental', 'renewal'])", file_get_contents(app_path('Http/Controllers/RentalProcessController.php')));
+        $this->assertStringContainsString('Instalación de voz y datos', \App\Services\InventarioEntregaGeneratorService::DEFAULT_ITEMS_OFICINA);
+        $this->assertStringNotContainsString('recámaras', \App\Services\InventarioEntregaGeneratorService::DEFAULT_ITEMS_OFICINA);
+    }
+}

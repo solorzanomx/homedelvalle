@@ -1,0 +1,42 @@
+# Trato de renta: "para entregar te falta", depósito en garantía y cobros (Fase 1)
+
+**Qué resuelve (2026-11-29, revisión de un trato real de oficinas en etapa Contrato a 3 días de la entrega):**
+- la pantalla había perdido sus 2 columnas (`<style>` anidado en `@section('styles')`);
+- el inquilino-empresa salía con el nombre de la representante;
+- el "depósito" tenía capturado el apartado;
+- la garantía decía "Depósito" en la ficha pero "Sin definir" en Investigación;
+- no había dónde llevar el dinero pendiente;
+- la plantilla de contrato ofrecía presentaciones y compraventas;
+- el inventario escrito de unas oficinas traía recámaras y closets.
+
+## Qué hay ahora
+- **Franja** arriba (`RentaResumen`): inquilino real ("Empresa · rep. Nombre"), etapa, días para la entrega y dinero recibido/pactado. Debajo, **"Para entregar te falta"** con chips que abren la pestaña (`switchTab` ya funciona sin clic):
+  - garantía sin definir, póliza o aval sin aprobar;
+  - documentos del inquilino (empresa: identificación del representante, acta, poder, CSF, domicilio fiscal);
+  - dinero pendiente;
+  - fecha de inicio;
+  - contrato sin generar o sin firmar;
+  - inventario.
+  Solo en etapas antes de "activo".
+- **Depósito en garantía** como ruta explícita: `guarantee_type = 'deposito_garantia'` + `deposit_months`. En Investigación: "Fijar: depósito [N meses]" → `deposit_amount = N × renta`. `'deposito'` sigue siendo el default de la columna y significa "sin definir". El Portal no deja que el inquilino la cambie. En su camino, la garantía queda ✓ cuando el depósito (más el apartado a cuenta) está cubierto.
+- **Cobros de la entrega** (`rental_cobros`, modelo `RentalCobro`; ≠ `rental_payments`, que es el calendario de rentas de la renta activa):
+  - conceptos: depósito, primer mes y otro; fecha, forma de pago, quién recibe (propietario o Home del Valle);
+  - pactado = depósito + primer mes; el **apartado cuenta a cuenta**;
+  - cada cobro genera su **recibo PDF** (`pdf/recibo-pago-renta`, folio `RPR-00000-NN`) como `Document` `recibo_pago_renta` del trato sin `client_id` (lo ven ambas partes).
+- Plantillas de contrato: solo `rental` y `renewal`.
+- Inventario de Entrega escrito: renglones por tipo (`defaultItemsText($propertyType)`): oficina (`items_default_oficina`), local/bodega (`items_default_local`), casa/depa (`items_default`). Todos son editables en `document_clauses`.
+
+## Mapa de archivos
+`app/Support/RentaResumen.php`, `app/Models/RentalCobro.php`, `app/Http/Controllers/RentalCobroController.php` (rutas `rentals.cobros.*`), migración `2026_11_29_280000_cobros_y_deposito_renta`, `TenantRoadmap` (`ROUTE_DEPOSITO`), `RentalProcessController::setGuaranteeRoute/show`, `rentals/_guarantee_route`, `rentals/show` (franja, tarjeta `#cobros`, `switchTab`), `InventarioEntregaGeneratorService`.
+
+## INVARIANTES
+- `rentals/show` nunca lleva `<style>` dentro de `@section('styles')`.
+- `'deposito'` ≠ decisión; solo `'deposito_garantia'` es "depósito en garantía".
+- Los cobros de la entrega van en `rental_cobros`, nunca en `rental_payments`.
+- Ningún comentario, test ni doc lleva nombres o razones sociales reales de clientes (repo público).
+
+## Probar
+`php artisan test --filter=TratoRentaPendientesTest`
+
+## Fase 2 (pendiente)
+Reducir las etapas visibles a Investigación → Contrato → Entrega → Activo → Renovación; datos de facturación (RFC, razón social, requiere factura); fecha límite del apartado por defecto unos días después del pago; aviso al pasar a Contrato si falta el expediente.

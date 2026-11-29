@@ -2,7 +2,16 @@
 @section('title', 'Renta #' . $rental->id)
 
 @section('styles')
-<style>
+.rr-franja { display:grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap:0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:.75rem; }
+.rr-col { padding:.65rem .9rem; border-right:1px solid var(--border); }
+.rr-col:last-child { border-right:none; }
+.rr-lbl { font-size:.66rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); font-weight:700; }
+.rr-val { font-size:.86rem; font-weight:600; margin-top:.1rem; }
+.rr-falta { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; background:#fffbeb; border:1px solid #fde68a; border-radius:var(--radius); padding:.6rem .8rem; margin-bottom:1rem; font-size:.82rem; }
+.rr-chip { font-size:.76rem; font-weight:600; padding:.2rem .6rem; border-radius:999px; text-decoration:none; }
+.rr-chip.rojo { background:#fee2e2; color:#991b1b; }
+.rr-chip.ambar { background:#fef3c7; color:#92400e; }
+@media (max-width: 900px) { .rr-franja { grid-template-columns: 1fr 1fr; } .rr-col:nth-child(2) { border-right:none; } }
 .rental-layout { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; }
 .rental-sidebar .card { position: sticky; top: 72px; }
 
@@ -73,7 +82,7 @@
 .stage-change-form .form-group { margin-bottom: 0; flex: 1; }
 
 @media (max-width: 1024px) { .rental-layout { grid-template-columns: 1fr; } .rental-sidebar .card { position: static; } }
-</style>
+
 @endsection
 
 @section('content')
@@ -87,6 +96,48 @@
         <a href="{{ route('rentals.index') }}" class="btn btn-outline">&#8592; Rentas</a>
     </div>
 </div>
+
+{{-- Franja "qué le falta para entregar" + cobros (docs/funcionalidades/trato-renta-pendientes-y-cobros.md) --}}
+@php
+    $RR = \App\Support\RentaResumen::class;
+    $pend = $RR::pendientes($rental);
+    $dias = $RR::diasParaEntrega($rental);
+    $cob = $RR::cobros($rental);
+@endphp
+<div class="rr-franja">
+    <div class="rr-col">
+        <div class="rr-lbl">Inquilino</div>
+        <div class="rr-val">{{ $RR::inquilino($rental) ?? 'Sin inquilino' }}</div>
+    </div>
+    <div class="rr-col">
+        <div class="rr-lbl">Etapa</div>
+        <div class="rr-val">{{ \App\Models\RentalProcess::STAGES[$rental->stage] ?? $rental->stage }}</div>
+    </div>
+    <div class="rr-col">
+        <div class="rr-lbl">Entrega</div>
+        <div class="rr-val" style="{{ $dias !== null && $dias <= 7 && $pend ? 'color:#b45309;' : '' }}">
+            @if($dias === null) Sin fecha @elseif($dias > 0) {{ $rental->lease_start_date->format('d/m/Y') }} · en {{ $dias }} {{ $dias == 1 ? 'día' : 'días' }} @elseif($dias === 0) Hoy @else {{ $rental->lease_start_date->format('d/m/Y') }} @endif
+        </div>
+    </div>
+    <div class="rr-col">
+        <div class="rr-lbl">Dinero de la entrega</div>
+        <div class="rr-val">@if($cob['pactado'] > 0)${{ number_format($cob['recibido'], 0) }} de ${{ number_format($cob['pactado'], 0) }}@if($cob['falta'] > 0) · <span style="color:#dc2626;">faltan ${{ number_format($cob['falta'], 0) }}</span>@else · <span style="color:#15803d;">completo</span>@endif @else — @endif</div>
+    </div>
+</div>
+@if($pend)
+<div class="rr-falta">
+    <strong>Para entregar te falta:</strong>
+    @foreach($pend as [$txt, $dest, $tono])
+        @if(str_starts_with($dest, '#tab-'))
+        <a href="javascript:void(0)" onclick="switchTab('{{ substr($dest, 5) }}'); document.querySelector('.tab-bar').scrollIntoView({behavior:'smooth'});" class="rr-chip {{ $tono }}">{{ $txt }}</a>
+        @else
+        <a href="{{ $dest }}" class="rr-chip {{ $tono }}">{{ $txt }}</a>
+        @endif
+    @endforeach
+</div>
+@elseif(in_array($rental->stage, \App\Support\RentaResumen::ANTES_DE_ENTREGAR, true))
+<div class="rr-falta" style="background:#f0fdf4;border-color:#bbf7d0;"><strong style="color:#166534;">✓ Todo listo para entregar.</strong></div>
+@endif
 
 <div class="rental-layout">
     {{-- LEFT: Sidebar --}}
@@ -153,7 +204,7 @@
                     @if($rental->tenantClient)
                     <div class="detail-row">
                         <span class="label">Inquilino</span>
-                        <span class="value"><a href="{{ route('clients.show', $rental->tenant_client_id) }}" style="color:var(--primary);">{{ $rental->tenantClient->name }}</a></span>
+                        <span class="value"><a href="{{ route('clients.show', $rental->tenant_client_id) }}" style="color:var(--primary);">{{ \App\Support\RentaResumen::inquilino($rental) }}</a></span>
                     </div>
                     @endif
                     @if($rental->broker)
@@ -250,6 +301,56 @@
 
     {{-- RIGHT: Tabs --}}
     <div>
+        {{-- Cobros de la entrega --}}
+        <div class="card" id="cobros" style="margin-bottom:1rem;">
+            <div class="card-body" style="padding:.9rem 1rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem;">
+                    <strong style="font-size:.88rem;">💵 Cobros de la entrega</strong>
+                    <span style="font-size:.75rem;color:var(--text-muted);">Depósito y primer mes; el apartado se toma a cuenta. Cada cobro genera su recibo (lo ven ambas partes en su Portal).</span>
+                </div>
+                @if($cob['pactado'] > 0)
+                <table style="width:100%;font-size:.8rem;border-collapse:collapse;">
+                    <tr style="color:var(--text-muted);font-size:.7rem;text-transform:uppercase;"><td>Concepto</td><td style="text-align:right;">Pactado</td><td style="text-align:right;">Recibido</td></tr>
+                    @foreach($cob['lineas'] as [$c, $pac, $rec])
+                    <tr style="border-top:1px solid var(--border);"><td style="padding:.3rem 0;">{{ $c }}</td><td style="text-align:right;">{{ $pac > 0 ? '$' . number_format($pac, 0) : '' }}</td><td style="text-align:right;">${{ number_format($rec, 0) }}</td></tr>
+                    @endforeach
+                    @if($cob['apartado'] > 0)
+                    <tr style="border-top:1px solid var(--border);"><td style="padding:.3rem 0;">Apartado (a cuenta)</td><td></td><td style="text-align:right;">${{ number_format($cob['apartado'], 0) }}</td></tr>
+                    @endif
+                    <tr style="border-top:2px solid var(--border);font-weight:700;"><td style="padding:.35rem 0;">Total</td><td style="text-align:right;">${{ number_format($cob['pactado'], 0) }}</td><td style="text-align:right;">${{ number_format($cob['recibido'], 0) }}</td></tr>
+                </table>
+                <div style="font-size:.82rem;font-weight:700;margin-top:.35rem;color:{{ $cob['falta'] > 0 ? '#dc2626' : '#15803d' }};">{{ $cob['falta'] > 0 ? 'Faltan $' . number_format($cob['falta'], 0) . ' por recibir' : '✓ Completo' }}</div>
+                @else
+                <div style="font-size:.8rem;color:#92400e;">Captura la renta mensual y el depósito (✎ Editar) o fija la garantía como depósito en la pestaña Investigación.</div>
+                @endif
+
+                @if($rental->cobros->isNotEmpty())
+                <div style="margin-top:.6rem;display:flex;flex-direction:column;gap:.3rem;">
+                    @foreach($rental->cobros as $co)
+                    <div style="display:flex;align-items:center;gap:.5rem;font-size:.78rem;padding:.35rem .5rem;border:1px solid var(--border);border-radius:6px;">
+                        <span style="flex:1;">{{ $co->fecha->format('d/m/Y') }} · <strong>${{ number_format((float) $co->monto, 0) }}</strong> · {{ \App\Models\RentalCobro::CONCEPTOS[$co->concepto] ?? $co->concepto }} · {{ \App\Models\RentalCobro::METODOS[$co->metodo] ?? $co->metodo }} · recibe {{ mb_strtolower(\App\Models\RentalCobro::RECIBE[$co->recibe] ?? $co->recibe) }}@if($co->nota) · {{ $co->nota }}@endif</span>
+                        <a href="{{ route('rentals.cobros.recibo', [$rental, $co]) }}" target="_blank" class="btn btn-sm btn-outline" style="font-size:.7rem;">Recibo</a>
+                        <form method="POST" action="{{ route('rentals.cobros.destroy', [$rental, $co]) }}" onsubmit="return confirm('¿Eliminar este cobro y su recibo?');" style="margin:0;">@csrf @method('DELETE')<button class="btn btn-sm btn-outline" style="font-size:.7rem;color:#dc2626;">✕</button></form>
+                    </div>
+                    @endforeach
+                </div>
+                @endif
+
+                <details style="margin-top:.6rem;" {{ $cob['falta'] > 0 && $rental->cobros->isEmpty() ? '' : '' }}>
+                    <summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:var(--primary);">+ Registrar cobro</summary>
+                    <form method="POST" action="{{ route('rentals.cobros.store', $rental) }}" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin-top:.5rem;">
+                        @csrf
+                        <label style="font-size:.72rem;">Concepto<br><select name="concepto" class="form-input" style="font-size:.8rem;">@foreach(\App\Models\RentalCobro::CONCEPTOS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
+                        <label style="font-size:.72rem;">Monto<br><input type="number" name="monto" step="0.01" min="1" required class="form-input" style="width:120px;font-size:.8rem;" value="{{ $cob['falta'] > 0 ? $cob['falta'] : '' }}"></label>
+                        <label style="font-size:.72rem;">Fecha<br><input type="date" name="fecha" required class="form-input" style="font-size:.8rem;" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}"></label>
+                        <label style="font-size:.72rem;">Forma de pago<br><select name="metodo" class="form-input" style="font-size:.8rem;">@foreach(\App\Models\RentalCobro::METODOS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
+                        <label style="font-size:.72rem;">Lo recibe<br><select name="recibe" class="form-input" style="font-size:.8rem;">@foreach(\App\Models\RentalCobro::RECIBE as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
+                        <label style="font-size:.72rem;flex:1;min-width:160px;">Nota (opcional)<br><input type="text" name="nota" maxlength="255" class="form-input" style="font-size:.8rem;" placeholder="Ej. referencia de la transferencia"></label>
+                        <button class="btn btn-sm btn-primary">Registrar y generar recibo</button>
+                    </form>
+                </details>
+            </div>
+        </div>
         <div class="tab-bar">
             <button class="tab-btn active" onclick="switchTab('timeline')">Timeline</button>
             <button class="tab-btn" onclick="switchTab('documents')">Documentos ({{ $rental->documents->count() }})</button>
@@ -731,7 +832,7 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label" style="font-size:0.72rem;">Estado del inmueble (un renglón por línea — edítalo según lo que encuentres en el recorrido)</label>
-                            <textarea name="items_detalle" class="form-input" rows="10" style="font-family:inherit;font-size:.78rem;">{{ \App\Services\InventarioEntregaGeneratorService::defaultItemsText() }}</textarea>
+                            <textarea name="items_detalle" class="form-input" rows="10" style="font-family:inherit;font-size:.78rem;">{{ \App\Services\InventarioEntregaGeneratorService::defaultItemsText($rental->property?->property_type) }}</textarea>
                         </div>
                         <div class="form-grid">
                             <div class="form-group">
@@ -1445,8 +1546,11 @@
 function switchTab(tabName) {
     document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
-    document.getElementById('tab-' + tabName).classList.add('active');
-    event.target.classList.add('active');
+    var panel = document.getElementById('tab-' + tabName);
+    if (panel) panel.classList.add('active');
+    // También se llama desde la franja de pendientes (sin evento de clic en el botón)
+    var btn = document.querySelector('.tab-btn[onclick*="switchTab(\'' + tabName + '\')"]');
+    if (btn) btn.classList.add('active');
 }
 </script>
 @endsection

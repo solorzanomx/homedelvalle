@@ -353,6 +353,10 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('rentals/{rental}/documents', [RentalDocumentController::class, 'store'])->name('rentals.documents.store');
     Route::post('rentals/{rental}/inventario-entrega/generar', [\App\Http\Controllers\InventarioEntregaController::class, 'generar'])->name('rentals.inventario-entrega.generar');
     Route::get('rentals/{rental}/inventario-entrega/pdf', [\App\Http\Controllers\InventarioEntregaController::class, 'pdf'])->name('rentals.inventario-entrega.pdf');
+    // Cobros de la entrega (depósito, primer mes…) con recibo — docs/funcionalidades/trato-renta-pendientes-y-cobros.md
+    Route::post('rentals/{rental}/cobros', [\App\Http\Controllers\RentalCobroController::class, 'store'])->name('rentals.cobros.store');
+    Route::delete('rentals/{rental}/cobros/{cobro}', [\App\Http\Controllers\RentalCobroController::class, 'destroy'])->name('rentals.cobros.destroy');
+    Route::get('rentals/{rental}/cobros/{cobro}/recibo', [\App\Http\Controllers\RentalCobroController::class, 'recibo'])->name('rentals.cobros.recibo');
     // Inventario fotográfico de entrega (docs/funcionalidades/inventario-fotografico.md)
     Route::get('rentals/{rental}/inventario-fotografico', [\App\Http\Controllers\InventarioFotograficoController::class, 'show'])->name('rentals.inventario-foto.show');
     Route::post('rentals/{rental}/inventario-fotografico', [\App\Http\Controllers\InventarioFotograficoController::class, 'crear'])->name('rentals.inventario-foto.crear');
