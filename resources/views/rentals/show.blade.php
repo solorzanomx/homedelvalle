@@ -675,6 +675,21 @@
         {{-- TAB: Documents --}}
         <div class="tab-content" id="tab-documents">
             @php $invDocs = $rental->documents->where('category', 'inventario_entrega')->sortByDesc('created_at'); @endphp
+            {{-- Inventario fotográfico (docs/funcionalidades/inventario-fotografico.md) --}}
+            @php $invFoto = \App\Models\RentalInventory::withCount('photos')->where('rental_process_id', $rental->id)->where('tipo', 'entrada')->first(); @endphp
+            <div class="card" style="margin-bottom:1rem;">
+                <div class="card-body" style="padding:0.85rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;">
+                    <div>
+                        <span style="font-size:0.82rem;font-weight:600;">&#128247; Inventario fotográfico de entrega</span>
+                        <div style="font-size:.74rem;color:var(--text-muted);">
+                            @if(!$invFoto) Fotos por espacio del estado en que se entrega; PDF imprimible y visible para ambas partes en su Portal.
+                            @elseif($invFoto->cerrado()) Cerrado el {{ $invFoto->closed_at->format('d/m/Y') }} · {{ $invFoto->photos_count }} fotos @if($invFoto->reviewed_at)· Inquilino: {{ \App\Models\RentalInventory::REVIEW[$invFoto->review_status] ?? '' }}@else· Inquilino aún no lo revisa @endif
+                            @else Borrador · {{ $invFoto->photos_count }} fotos @endif
+                        </div>
+                    </div>
+                    <a href="{{ route('rentals.inventario-foto.show', $rental) }}" class="btn btn-sm {{ $invFoto ? 'btn-outline' : 'btn-primary' }}">{{ $invFoto ? 'Abrir' : '+ Empezar' }}</a>
+                </div>
+            </div>
             <div class="card" style="margin-bottom:1rem;">
                 <div class="card-body" style="padding:0.85rem;">
                     <div style="display:flex;justify-content:space-between;align-items:center;{{ $invDocs->isEmpty() ? '' : 'margin-bottom:.75rem;' }}">

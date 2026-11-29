@@ -353,6 +353,19 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('rentals/{rental}/documents', [RentalDocumentController::class, 'store'])->name('rentals.documents.store');
     Route::post('rentals/{rental}/inventario-entrega/generar', [\App\Http\Controllers\InventarioEntregaController::class, 'generar'])->name('rentals.inventario-entrega.generar');
     Route::get('rentals/{rental}/inventario-entrega/pdf', [\App\Http\Controllers\InventarioEntregaController::class, 'pdf'])->name('rentals.inventario-entrega.pdf');
+    // Inventario fotográfico de entrega (docs/funcionalidades/inventario-fotografico.md)
+    Route::get('rentals/{rental}/inventario-fotografico', [\App\Http\Controllers\InventarioFotograficoController::class, 'show'])->name('rentals.inventario-foto.show');
+    Route::post('rentals/{rental}/inventario-fotografico', [\App\Http\Controllers\InventarioFotograficoController::class, 'crear'])->name('rentals.inventario-foto.crear');
+    Route::post('rentals/{rental}/inventario-fotografico/espacios', [\App\Http\Controllers\InventarioFotograficoController::class, 'agregarEspacio'])->name('rentals.inventario-foto.espacio');
+    Route::patch('rentals/{rental}/inventario-fotografico/espacios/{space}', [\App\Http\Controllers\InventarioFotograficoController::class, 'actualizarEspacio'])->name('rentals.inventario-foto.espacio.update');
+    Route::delete('rentals/{rental}/inventario-fotografico/espacios/{space}', [\App\Http\Controllers\InventarioFotograficoController::class, 'borrarEspacio'])->name('rentals.inventario-foto.espacio.delete');
+    Route::post('rentals/{rental}/inventario-fotografico/fotos', [\App\Http\Controllers\InventarioFotograficoController::class, 'subirFotos'])->name('rentals.inventario-foto.fotos');
+    Route::patch('rentals/{rental}/inventario-fotografico/fotos/{photo}', [\App\Http\Controllers\InventarioFotograficoController::class, 'notaFoto'])->name('rentals.inventario-foto.foto.nota');
+    Route::delete('rentals/{rental}/inventario-fotografico/fotos/{photo}', [\App\Http\Controllers\InventarioFotograficoController::class, 'borrarFoto'])->name('rentals.inventario-foto.foto.delete');
+    Route::get('rentals/{rental}/inventario-fotografico/fotos/{photo}', [\App\Http\Controllers\InventarioFotograficoController::class, 'foto'])->name('rentals.inventario-foto.foto');
+    Route::post('rentals/{rental}/inventario-fotografico/cerrar', [\App\Http\Controllers\InventarioFotograficoController::class, 'cerrar'])->name('rentals.inventario-foto.cerrar');
+    Route::post('rentals/{rental}/inventario-fotografico/actualizar-pdf', [\App\Http\Controllers\InventarioFotograficoController::class, 'actualizarPdf'])->name('rentals.inventario-foto.actualizar-pdf');
+    Route::get('rentals/{rental}/inventario-fotografico/pdf', [\App\Http\Controllers\InventarioFotograficoController::class, 'pdf'])->name('rentals.inventario-foto.pdf');
     Route::post('rentals/{rental}/recibo-comision/generar', [\App\Http\Controllers\ReciboComisionController::class, 'generar'])->name('rentals.recibo-comision.generar');
     Route::get('rentals/{rental}/recibo-comision/{document}/pdf', [\App\Http\Controllers\ReciboComisionController::class, 'pdf'])->name('rentals.recibo-comision.pdf');
     Route::post('rentals/{rental}/pagares/generar', [\App\Http\Controllers\PagaresController::class, 'generar'])->name('rentals.pagares.generar');

@@ -258,6 +258,21 @@
 </div>
 @endif
 
+{{-- Inventario fotográfico de entrega (solo cuando ya está cerrado) — docs/funcionalidades/inventario-fotografico.md --}}
+@php $invFoto = \App\Models\RentalInventory::withCount('photos')->where('rental_process_id', $rental->id)->where('tipo', 'entrada')->where('status', 'cerrado')->first(); @endphp
+@if($invFoto)
+<a href="{{ route('portal.rentals.inventario', $rental->id) }}" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;background:#fff;border:1px solid #e2e8f0;border-left:4px solid #1D4ED8;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem;text-decoration:none;color:inherit;">
+    <div>
+        <div style="font-weight:700;color:#0C1A2E;">📷 Inventario fotográfico de entrega</div>
+        <div style="font-size:.82rem;color:#64748b;">{{ $invFoto->photos_count }} fotos del estado del inmueble al {{ $invFoto->closed_at->format('d/m/Y') }}
+            @if($role === 'inquilino' && ! $invFoto->reviewed_at) · <strong style="color:#b45309;">Revísalo antes del {{ $invFoto->limiteRevision()->format('d/m/Y') }}</strong>@endif
+            @if($invFoto->reviewed_at) · Revisado por el inquilino ({{ \App\Models\RentalInventory::REVIEW[$invFoto->review_status] ?? '' }})@endif
+        </div>
+    </div>
+    <span style="font-weight:600;color:#1D4ED8;white-space:nowrap;">Ver →</span>
+</a>
+@endif
+
 {{-- Documentos Livewire --}}
 <div class="section-wrap">
     <div class="section-hd"><span class="section-hd-title">📎 Documentos</span></div>

@@ -58,6 +58,11 @@ Route::middleware(['auth', 'client', 'portal.legal'])->name('portal.')->group(fu
     // Rentas
     Route::get('/mi-renta',                        [PortalRentalController::class, 'index'])->name('rentals.index');
     Route::get('/mi-renta/{id}',                   [PortalRentalController::class, 'show'])->name('rentals.show');
+    // Inventario fotográfico de entrega (solo cerrado; propietario e inquilino) — docs/funcionalidades/inventario-fotografico.md
+    Route::get('/mi-renta/{id}/inventario',               [PortalRentalController::class, 'inventario'])->name('rentals.inventario');
+    Route::get('/mi-renta/{id}/inventario/foto/{photo}',  [PortalRentalController::class, 'inventarioFoto'])->middleware('throttle:600,1')->name('rentals.inventario.foto');
+    Route::get('/mi-renta/{id}/inventario/pdf',           [PortalRentalController::class, 'inventarioPdf'])->name('rentals.inventario.pdf');
+    Route::post('/mi-renta/{id}/inventario/revision',     [PortalRentalController::class, 'inventarioRevision'])->name('rentals.inventario.revision');
     Route::post('/mi-renta/{id}/garantia',         [PortalRentalController::class, 'declareGuarantee'])->name('rentals.guarantee.declare');
     Route::post('/mi-renta/{id}/poliza',           [PortalRentalController::class, 'decidePolicy'])->name('rentals.poliza.decide');
     Route::post('/mi-renta/{id}/obligado',         [PortalRentalController::class, 'storeObligado'])->name('rentals.obligado.store');

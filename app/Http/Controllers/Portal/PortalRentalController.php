@@ -46,6 +46,77 @@ class PortalRentalController extends Controller
         return view('portal.rentals.show', compact('rental', 'client', 'role'));
     }
 
+    /**
+     * Inventario fotográfico cerrado del trato, solo para propietario o inquilino (2026-11-29).
+     * @return array{0:\App\Models\Client,1:RentalProcess,2:\App\Models\RentalInventory,3:string}
+     */
+    private function inventarioDe(string $id): array
+    {
+        $client = $this->portalService->getClientForUser(Auth::user());
+        $rental = RentalProcess::with(['property', 'ownerClient', 'tenantClient'])->findOrFail($id);
+        $rol = \App\Services\InventarioFotograficoService::rolEnTrato($rental, $client);
+        abort_unless($rol, 403, 'No tienes acceso a este proceso.');
+        $inv = \App\Models\RentalInventory::with(['spaces.photos', 'document'])
+            ->where('rental_process_id', $rental->id)->where('tipo', 'entrada')->where('status', 'cerrado')->firstOrFail();
+
+        return [$client, $rental, $inv, $rol];
+    }
+
+    public function inventario(string $id)
+    {
+        [$client, $rental, $inv, $rol] = $this->inventarioDe($id);
+
+        return view('portal.rentals.inventario', compact('client', 'rental', 'inv', 'rol'));
+    }
+
+    public function inventarioFoto(string $id, int $photo)
+    {
+        [, , $inv] = $this->inventarioDe($id);
+        $foto = $inv->photos()->whereKey($photo)->firstOrFail();
+        $path = \App\Support\SecureFiles::locate($foto->file_path);
+        abort_unless($path, 404);
+
+        return response()->file($path, ['Cache-Control' => 'private, max-age=86400']);
+    }
+
+    public function inventarioPdf(string $id)
+    {
+        [, , $inv] = $this->inventarioDe($id);
+        $path = $inv->document ? \App\Support\SecureFiles::locate($inv->document->file_path) : null;
+        abort_unless($path, 404, 'El PDF aún no está listo. Pídeselo a tu asesor.');
+        \App\Models\DocumentEvent::logAccess($inv->document, 'download');
+
+        return response()->file($path, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="' . $inv->folio() . '.pdf"']);
+    }
+
+    /** El inquilino da su conformidad u observaciones (una vez). */
+    public function inventarioRevision(Request $request, string $id)
+    {
+        [$client, $rental, $inv, $rol] = $this->inventarioDe($id);
+        abort_unless($rol === 'inquilino', 403, 'Solo el inquilino revisa el inventario.');
+        if ($inv->reviewed_at) {
+            return back()->with('info', 'Ya habías enviado tu revisión.');
+        }
+        $data = $request->validate([
+            'review_status' => 'required|in:conforme,observaciones',
+            'review_notes' => 'required_if:review_status,observaciones|nullable|string|max:2000',
+        ]);
+        $inv->update($data + ['reviewed_at' => now(), 'reviewed_by_client_id' => $client->id]);
+        $this->notifyBroker($rental, 'Inventario fotográfico revisado',
+            ($client->company_name ?: $client->name) . ' revisó el inventario: ' . (\App\Models\RentalInventory::REVIEW[$data['review_status']])
+            . (! empty($data['review_notes']) ? ' — ' . \Illuminate\Support\Str::limit($data['review_notes'], 160) : '') . '.');
+        // El PDF de resguardo incluye la revisión
+        try {
+            app(\App\Services\InventarioFotograficoService::class)->guardarPdf($inv->fresh());
+        } catch (\Throwable $e) {
+            Log::warning('Inventario fotográfico: no se regeneró el PDF tras la revisión', ['inv' => $inv->id, 'error' => $e->getMessage()]);
+        }
+
+        return back()->with('success', $data['review_status'] === 'conforme'
+            ? 'Gracias: quedó registrado que estás de acuerdo con el inventario.'
+            : 'Gracias: tus observaciones quedaron registradas y le llegaron a tu asesor.');
+    }
+
     /** Resuelve el trato del que el cliente autenticado es el INQUILINO (nunca el propietario). */
     private function tenantRental(string $id): array
     {

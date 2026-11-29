@@ -110,6 +110,7 @@ class RentalProcess extends Model
     public function providerCharges() { return $this->hasMany(ProviderCharge::class); }
     public function property() { return $this->belongsTo(Property::class); }
     public function ownerClient() { return $this->belongsTo(Client::class, 'owner_client_id'); }
+    public function inventories() { return $this->hasMany(RentalInventory::class); }
     public function tenantClient() { return $this->belongsTo(Client::class, 'tenant_client_id'); }
     public function broker() { return $this->belongsTo(Broker::class); }
     public function user() { return $this->belongsTo(User::class); }
