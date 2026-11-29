@@ -23,7 +23,7 @@ class AnthropicProvider implements AIProviderContract
     public function __construct()
     {
         $this->apiKey      = config('services.anthropic.api_key') ?? '';
-        $this->model       = config('ai.anthropic.model', 'claude-sonnet-4-6');
+        $this->model       = config('ai.anthropic.model', 'claude-sonnet-5-5');
         $this->maxTokens   = config('ai.anthropic.max_tokens', 4096);
         $this->temperature = config('ai.anthropic.temperature', 0.7);
     }
@@ -55,6 +55,10 @@ class AnthropicProvider implements AIProviderContract
         $outputConfig = [];
         if (!empty($options['effort'])) {
             $outputConfig['effort'] = $options['effort'];
+        } elseif (preg_match('/^claude-(sonnet|haiku)-5/', $payload['model'])) {
+            // Sonnet/Haiku 5.x piensan por default (effort high) y eso cuenta en max_tokens: sin effort
+            // explícito se usa "low" (redacción/extracción), como recomienda la guía de migración.
+            $outputConfig['effort'] = 'low';
         }
         if (!empty($options['json_schema'])) {
             $outputConfig['format'] = ['type' => 'json_schema', 'schema' => $options['json_schema']];
@@ -96,6 +100,11 @@ class AnthropicProvider implements AIProviderContract
             }
             if ($response->json('stop_reason') === 'refusal') {
                 throw new RuntimeException('Claude declinó la solicitud (' . ($response->json('stop_details.category') ?? 'sin categoría') . ').');
+            }
+            // Con razonamiento, un max_tokens chico puede acabarse antes de escribir la respuesta:
+            // mejor un error claro que devolver texto vacío o cortado sin aviso.
+            if ($response->json('stop_reason') === 'max_tokens' && self::textoDe($response->json('content') ?? []) === '') {
+                throw new RuntimeException('La respuesta de Claude se cortó: sube "Máx. tokens" del agente o baja su "Razonamiento" (' . ($options['_service'] ?? $payload['model']) . ').');
             }
 
             $inTok  += (int) $response->json('usage.input_tokens', 0);

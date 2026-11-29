@@ -205,6 +205,17 @@ textarea.prompt-input:focus { outline:2px solid var(--primary); border-color:tra
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label">Temperatura <span style="font-weight:400;color:var(--text-muted);">(0 exacto · 1 creativo)</span></label>
                         <input type="number" name="temperature" value="{{ $agent->temperature }}" min="0" max="2" step="0.05" class="form-input">
+                        <div class="agent-form-note">Los modelos Claude 5.x la ignoran: usan "Razonamiento"</div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Razonamiento <span style="font-weight:400;color:var(--text-muted);">(Claude 5.x)</span></label>
+                        <select name="effort" class="form-select">
+                            <option value="">Del modelo (alto)</option>
+                            @foreach(\App\Models\AiAgentConfig::EFFORTS as $v => $l)
+                            <option value="{{ $v }}" {{ $agent->effort === $v ? 'selected' : '' }}>{{ $l }}</option>
+                            @endforeach
+                        </select>
+                        <div class="agent-form-note">Más razonamiento = mejor en lo difícil, pero más lento y caro</div>
                     </div>
                     @else
                     <input type="hidden" name="max_tokens"  value="{{ $agent->max_tokens }}">

@@ -18,7 +18,7 @@ class AiConfigController extends Controller
 
         MarketPromptTemplate::seedDefaults();
         $prompts = MarketPromptTemplate::orderByRaw(
-            "FIELD(`key`, 'sale.search', 'sale.analysis', 'rent.search', 'rent.analysis')"
+            "CASE `key` WHEN 'sale.search' THEN 1 WHEN 'sale.analysis' THEN 2 WHEN 'rent.search' THEN 3 WHEN 'rent.analysis' THEN 4 ELSE 5 END"
         )->get()->keyBy('key');
 
         return view('admin.settings.ai', compact('agents', 'prompts', 'activeTab'));
@@ -31,6 +31,7 @@ class AiConfigController extends Controller
             'model'       => 'required|string|max:100',
             'max_tokens'  => 'required|integer|min:64|max:32000',
             'temperature' => 'required|numeric|min:0|max:2',
+            'effort'      => 'nullable|in:' . implode(',', array_keys(\App\Models\AiAgentConfig::EFFORTS)),
             'is_active'   => 'boolean',
         ]);
 

@@ -10,6 +10,15 @@ class AiAgentConfig extends Model
     protected $fillable = [
         'key', 'label', 'description',
         'provider', 'model', 'max_tokens', 'temperature', 'is_active',
+        // Esfuerzo de razonamiento (Claude 5.x: low|medium|high|xhigh|max). null = default del modelo (high).
+        'effort',
+    ];
+
+    public const EFFORTS = [
+        'low' => 'Bajo — rápido y barato (redacción, clasificación)',
+        'medium' => 'Medio — tareas con varios pasos',
+        'high' => 'Alto — razonamiento profundo (más costo)',
+        'xhigh' => 'Muy alto — lo más difícil (mucho más costo)',
     ];
 
     protected $casts = [
@@ -55,7 +64,7 @@ class AiAgentConfig extends Model
             'model'       => $model->model,
             'max_tokens'  => $model->max_tokens,
             'temperature' => $model->temperature,
-        ];
+        ] + ($model->effort ? ['effort' => $model->effort] : []);
     }
 
     /** Flush legacy cache keys from previous versions */
