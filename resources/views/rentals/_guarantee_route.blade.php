@@ -10,7 +10,18 @@
         <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.6rem;">
             <h4 style="font-size:.9rem;font-weight:700;margin:0;">🛡️ Garantía del inquilino</h4>
             @if($route === 'poliza')<span class="badge badge-purple">Póliza jurídica</span>
-                {{-- Obligado solidario: se pide cuando la garantía es póliza (sin aval); mismos datos y documentos que el inquilino --}}
+        @elseif($route === 'aval')<span class="badge badge-blue">Aval + investigación</span>
+        @elseif($route === 'deposito')<span class="badge badge-green">Depósito en garantía</span>
+        @elseif($route === 'obligado')<span class="badge badge-blue">Obligado solidario + pagarés</span>
+            @else<span class="badge badge-yellow">Sin definir</span>@endif
+            @if($rental->guarantee_declared_at)
+                <span style="font-size:.72rem;color:var(--text-muted);">definida el {{ $rental->guarantee_declared_at->format('d/m/Y') }}</span>
+            @endif
+        </div>
+
+        <p style="font-size:.82rem;margin:0 0 .6rem;color:var(--text);">{{ $garantia['summary'] }}</p>
+        @if(in_array($route, ['poliza', 'obligado'], true))
+                {{-- Obligado solidario: con póliza (sin aval, exentable) o con la garantía "Obligado solidario + pagarés" (siempre); mismos datos y documentos que el inquilino --}}
             @php
                 $osSvc = app(\App\Services\ObligadoSolidarioService::class);
                 $osReq = $osSvc->isRequired($rental);
@@ -23,8 +34,8 @@
                     @elseif($osSt['complete'])<span class="badge badge-green">Completo y aprobado</span>
                     @elseif($osSt['registered'])<span class="badge badge-yellow">En proceso</span>
                     @else<span class="badge badge-red">Falta registrarlo</span>@endif
-                    <form method="POST" action="{{ route('rentals.obligado.toggle', $rental->id) }}" style="margin-left:auto;" onsubmit="return confirm('{{ $osReq ? '¿Exentar al obligado solidario en este trato?' : '¿Volver a requerirlo?' }}')">@csrf
-                        <input type="hidden" name="required" value="{{ $osReq ? 0 : 1 }}"><button class="btn btn-sm btn-outline">{{ $osReq ? 'No requerido en este trato' : 'Volver a requerirlo' }}</button></form>
+                    @if($route === 'poliza')<form method="POST" action="{{ route('rentals.obligado.toggle', $rental->id) }}" style="margin-left:auto;" onsubmit="return confirm('{{ $osReq ? '¿Exentar al obligado solidario en este trato?' : '¿Volver a requerirlo?' }}')">@csrf
+                        <input type="hidden" name="required" value="{{ $osReq ? 0 : 1 }}"><button class="btn btn-sm btn-outline">{{ $osReq ? 'No requerido en este trato' : 'Volver a requerirlo' }}</button></form>@endif
                 </div>
                 @if($osReq)
                     @if($osSt['registered'])
@@ -49,15 +60,7 @@
                     </details>
                 @endif
             </div>
-        @elseif($route === 'aval')<span class="badge badge-blue">Aval + investigación</span>
-        @elseif($route === 'deposito')<span class="badge badge-green">Depósito en garantía</span>
-            @else<span class="badge badge-yellow">Sin definir</span>@endif
-            @if($rental->guarantee_declared_at)
-                <span style="font-size:.72rem;color:var(--text-muted);">definida el {{ $rental->guarantee_declared_at->format('d/m/Y') }}</span>
-            @endif
-        </div>
-
-        <p style="font-size:.82rem;margin:0 0 .6rem;color:var(--text);">{{ $garantia['summary'] }}</p>
+        @endif
 
         @if($route === 'poliza')
         @php
@@ -144,6 +147,7 @@
                 <form method="POST" action="{{ route('rentals.guarantee-route', $rental->id) }}" style="display:flex;gap:.25rem;align-items:center;">@csrf<input type="hidden" name="route" value="deposito">
                     <input type="number" name="deposit_months" value="{{ $rental->deposit_months ? rtrim(rtrim($rental->deposit_months, '0'), '.') : 2 }}" min="0.5" max="12" step="0.5" style="width:52px;padding:.2rem .3rem;font-size:.78rem;" title="Meses de depósito">
                     <button class="btn btn-sm btn-outline">{{ $route === 'deposito' ? 'Actualizar depósito' : 'Fijar: depósito' }}</button></form>
+                <form method="POST" action="{{ route('rentals.guarantee-route', $rental->id) }}" onsubmit="return confirm('¿Garantía con obligado solidario + pagarés (sin póliza ni aval)?')">@csrf<input type="hidden" name="route" value="obligado"><button class="btn btn-sm btn-outline" {{ $route === 'obligado' ? 'disabled' : '' }}>Fijar: obligado + pagarés</button></form>
             </span>
         </div>
     </div>

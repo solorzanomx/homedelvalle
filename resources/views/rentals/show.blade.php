@@ -918,7 +918,7 @@
                 </div>
             </div>
 
-            @if(in_array($rental->guarantee_type, ['pagares', 'aval_pagares'], true))
+            @if(in_array($rental->guarantee_type, ['pagares', 'aval_pagares', 'obligado_pagares'], true))
             @php $pagDocs = $rental->documents->where('category', 'pagare')->sortByDesc('created_at'); @endphp
             <div class="card" style="margin-bottom:1rem;">
                 <div class="card-body" style="padding:0.85rem;">

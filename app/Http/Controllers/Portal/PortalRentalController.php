@@ -150,8 +150,8 @@ class PortalRentalController extends Controller
     {
         [$client, $rental] = $this->tenantRental($id);
         // Depósito en garantía pactado por el asesor: no se cambia desde el Portal
-        if ($rental->guarantee_type === 'deposito_garantia') {
-            return back()->with('info', 'Tu garantía ya quedó pactada como depósito. Si necesitas cambiarla, habla con tu asesor.');
+        if (in_array($rental->guarantee_type, ['deposito_garantia', 'obligado_pagares'], true)) {
+            return back()->with('info', 'Tu garantía ya quedó pactada con tu asesor. Si necesitas cambiarla, habla con él.');
         }
         $request->validate(['has_aval' => 'required|in:0,1']);
 

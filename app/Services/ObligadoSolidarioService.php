@@ -25,10 +25,17 @@ use App\Support\TenantRoadmap;
  */
 class ObligadoSolidarioService
 {
-    /** ¿Este trato exige obligado solidario? Póliza (sin aval) y no exentado por el asesor. */
+    /**
+     * ¿Este trato exige obligado solidario?
+     *  - Garantía "Obligado solidario + pagarés": siempre (es la garantía misma; no se puede exentar).
+     *  - Póliza (sin aval): sí, salvo que el asesor lo exente en el trato.
+     */
     public function isRequired(RentalProcess $rental): bool
     {
-        return TenantRoadmap::route($rental) === TenantRoadmap::ROUTE_POLIZA && $rental->obligado_required !== false;
+        $route = TenantRoadmap::route($rental);
+
+        return $route === TenantRoadmap::ROUTE_OBLIGADO
+            || ($route === TenantRoadmap::ROUTE_POLIZA && $rental->obligado_required !== false);
     }
 
     /**

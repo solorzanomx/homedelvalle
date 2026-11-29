@@ -43,3 +43,6 @@ Datos: nombre, celular, teléfono fijo, correo, **dirección del inmueble que re
 2. Autorización de consulta de Buró del obligado.
 3. Que el propietario vea que el obligado ya está completo.
 4. Marca "verificada" por referencia.
+
+## Actualización 2026-11-29: también con la garantía "Obligado solidario + pagarés"
+`isRequired()` ya no es solo póliza: con `guarantee_type = 'obligado_pagares'` (`TenantRoadmap::ROUTE_OBLIGADO`) el obligado se exige **siempre** y no se puede exentar. Firma los pagarés como aval. Ver `trato-renta-pendientes-y-cobros.md`.

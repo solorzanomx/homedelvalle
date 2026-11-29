@@ -77,6 +77,16 @@ class RentaResumen
             $f[] = ['Póliza jurídica sin aprobar', '#tab-poliza', 'ambar'];
         } elseif ($ruta === TenantRoadmap::ROUTE_AVAL && $r->investigation?->owner_decision !== 'approved') {
             $f[] = ['Investigación del aval sin aprobar', '#tab-investigacion', 'ambar'];
+        } elseif ($ruta === TenantRoadmap::ROUTE_OBLIGADO) {
+            $os = app(\App\Services\ObligadoSolidarioService::class)->status($r);
+            if (! $os['registered']) {
+                $f[] = ['Obligado solidario sin registrar', '#tab-investigacion', 'rojo'];
+            } elseif (! $os['complete']) {
+                $f[] = ['Obligado solidario: faltan datos o documentos', '#tab-investigacion', 'ambar'];
+            }
+            if ($r->documents->where('category', 'pagare')->isEmpty()) {
+                $f[] = ['Pagarés sin generar', '#tab-documents', 'ambar'];
+            }
         }
 
         $faltanDocs = self::documentosFaltantes($r);

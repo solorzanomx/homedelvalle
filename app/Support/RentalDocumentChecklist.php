@@ -57,6 +57,7 @@ class RentalDocumentChecklist
             'aval' => TenantDocumentChecklist::AVAL,
             'pagares' => TenantDocumentChecklist::PAGARE,
             'aval_pagares' => TenantDocumentChecklist::AVAL + TenantDocumentChecklist::PAGARE,
+            'obligado_pagares' => TenantDocumentChecklist::PAGARE,
             default => [],
         };
         if ($garantia) {

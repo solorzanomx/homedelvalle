@@ -77,7 +77,7 @@ class RentalExpedienteStatus
                 $missing[] = Document::CATEGORIES[$cat] ?? $cat;
             }
         }
-        if (! $forObligado && in_array($rental->guarantee_type, ['pagares', 'aval_pagares'], true) && ! in_array('pagare', $verified, true)) {
+        if (! $forObligado && in_array($rental->guarantee_type, ['pagares', 'aval_pagares', 'obligado_pagares'], true) && ! in_array('pagare', $verified, true)) {
             $missing[] = Document::CATEGORIES['pagare'];
         }
 

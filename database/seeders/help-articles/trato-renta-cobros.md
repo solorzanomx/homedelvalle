@@ -7,6 +7,12 @@ Debajo aparece **"Para entregar te falta"**: garantía, documentos del inquilino
 ## Depósito en garantía (sin póliza ni aval)
 En la pestaña **Investigación** → Garantía del inquilino, escribe los meses (por ejemplo 2) y da **Fijar: depósito**. El depósito se calcula solo (meses × renta). El inquilino lo ve en su Portal como su garantía.
 
+## Obligado solidario + pagarés (sin póliza ni aval)
+En **Investigación** → Garantía del inquilino → **Fijar: obligado + pagarés**. Entonces:
+- se pide un **obligado solidario**: el inquilino registra sus datos y sube sus documentos desde su Portal, o lo registras tú en la misma tarjeta;
+- en **Documentos** aparece **"+ Generar Pagarés"**: uno por mes de la renta, y el obligado firma como **aval**;
+- la garantía queda lista cuando el obligado está aprobado y los pagarés generados.
+
 ## Cobros de la entrega
 En la tarjeta **Cobros de la entrega** ves lo pactado (depósito + primer mes), lo recibido y lo que falta. **El apartado se toma a cuenta.**
 

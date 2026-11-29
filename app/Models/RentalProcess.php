@@ -62,6 +62,7 @@ class RentalProcess extends Model
     const GUARANTEE_TYPES = [
         'deposito'       => 'Depósito',            // default de la columna: NO es una decisión (TenantRoadmap lo trata como "sin definir")
         'deposito_garantia' => 'Depósito en garantía', // decisión explícita: sin póliza ni aval (2026-11-29)
+        'obligado_pagares' => 'Obligado solidario + pagarés', // sin póliza ni aval: firma un obligado solidario y el inquilino firma pagarés (2026-11-29)
         'aval'           => 'Aval',
         'pagares'        => 'Pagarés',
         'aval_pagares'   => 'Aval + Pagarés',

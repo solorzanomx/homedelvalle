@@ -33,12 +33,17 @@ class TenantRoadmap
     const ROUTE_UNDECIDED = 'undecided';
     /** Depósito en garantía pactado (sin póliza ni aval) — guarantee_type 'deposito_garantia' (2026-11-29). */
     const ROUTE_DEPOSITO = 'deposito';
+    /** Obligado solidario + pagarés (sin póliza ni aval) — guarantee_type 'obligado_pagares' (2026-11-29). */
+    const ROUTE_OBLIGADO = 'obligado';
 
     /** Ruta de garantía: la declaración del inquilino manda; si no, lo que fijó el asesor. */
     public static function route(RentalProcess $r): string
     {
         if ($r->guarantee_type === 'deposito_garantia') {
             return self::ROUTE_DEPOSITO;   // lo fija el asesor; no pasa por la declaración del inquilino
+        }
+        if ($r->guarantee_type === 'obligado_pagares') {
+            return self::ROUTE_OBLIGADO;   // ídem
         }
         if ($r->tenant_has_aval === false) {
             return self::ROUTE_POLIZA; // sin aval en CDMX: es póliza, definitivamente
@@ -233,7 +238,10 @@ class TenantRoadmap
 
         if (! $st['registered']) {
             return $base + ['done' => false, 'action' => 'register_os',
-                'summary' => 'Sin aval en CDMX, la póliza requiere un obligado solidario: una persona que responde junto contigo y aporta los mismos datos y documentos que tú. Regístrala (nombre y celular) y tú capturas sus datos y subes sus documentos desde aquí.'];
+                'summary' => (self::route($r) === self::ROUTE_OBLIGADO
+                        ? 'Tu garantía incluye un obligado solidario: una persona que responde junto contigo y aporta los mismos datos y documentos que tú.'
+                        : 'Sin aval en CDMX, la póliza requiere un obligado solidario: una persona que responde junto contigo y aporta los mismos datos y documentos que tú.')
+                    . ' Regístrala (nombre y celular) y tú capturas sus datos y subes sus documentos desde aquí.'];
         }
 
         $docTotal = array_sum($st['docs']);
@@ -300,6 +308,18 @@ class TenantRoadmap
                 'summary' => $c['deposito_cubierto']
                     ? "Tu depósito en garantía de {$monto}{$meses} quedó cubierto. ✅"
                     : "Tu garantía es un depósito de {$monto}{$meses}, que se paga antes de la entrega junto con el primer mes de renta."];
+        }
+
+        if ($route === self::ROUTE_OBLIGADO) {
+            $os = app(\App\Services\ObligadoSolidarioService::class)->status($r);
+            $pagares = $r->documents->where('category', 'pagare')->isNotEmpty();
+            $done = $os['complete'] && $pagares;
+
+            return $base + ['done' => $done,
+                'summary' => $done
+                    ? 'Tu garantía quedó lista: tu obligado solidario fue aprobado y tus pagarés están generados. ✅'
+                    : 'Tu garantía es un obligado solidario (una persona que responde junto contigo) más pagarés por cada mes de renta, que firmas al formalizar el contrato.'
+                        . ($os['complete'] ? '' : ' Primero completa los datos y documentos de tu obligado solidario.')];
         }
 
         if ($route === self::ROUTE_POLIZA) {

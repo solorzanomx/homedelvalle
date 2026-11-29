@@ -59,4 +59,16 @@ class TratoRentaPendientesTest extends TestCase
         $this->assertStringContainsString('Instalación de voz y datos', \App\Services\InventarioEntregaGeneratorService::DEFAULT_ITEMS_OFICINA);
         $this->assertStringNotContainsString('recámaras', \App\Services\InventarioEntregaGeneratorService::DEFAULT_ITEMS_OFICINA);
     }
+
+    public function test_obligado_solidario_mas_pagares_es_una_garantia_propia(): void
+    {
+        $r = new RentalProcess(['guarantee_type' => 'obligado_pagares', 'obligado_required' => false]);
+        $this->assertSame(TenantRoadmap::ROUTE_OBLIGADO, TenantRoadmap::route($r));
+        // Es la garantía misma: el obligado se exige aunque esté marcado como exento
+        $this->assertTrue(app(\App\Services\ObligadoSolidarioService::class)->isRequired($r));
+        // Póliza exentada sigue sin exigirlo
+        $this->assertFalse(app(\App\Services\ObligadoSolidarioService::class)->isRequired(new RentalProcess(['guarantee_type' => 'poliza_juridica', 'obligado_required' => false])));
+        $this->assertArrayHasKey('obligado_pagares', RentalProcess::GUARANTEE_TYPES);
+        $this->assertStringContainsString("'obligado_pagares'", file_get_contents(app_path('Services/PagaresGeneratorService.php')));
+    }
 }

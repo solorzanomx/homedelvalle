@@ -26,6 +26,15 @@
 - Plantillas de contrato: solo `rental` y `renewal`.
 - Inventario de Entrega escrito: renglones por tipo (`defaultItemsText($propertyType)`): oficina (`items_default_oficina`), local/bodega (`items_default_local`), casa/depa (`items_default`). Todos son editables en `document_clauses`.
 
+## Obligado solidario + pagarés (2026-11-29)
+Otra garantía sin póliza ni aval: `guarantee_type = 'obligado_pagares'` → `TenantRoadmap::ROUTE_OBLIGADO`.
+- En Investigación: **"Fijar: obligado + pagarés"**.
+- El obligado solidario se exige **siempre**: `ObligadoSolidarioService::isRequired` (en póliza sigue siendo exentable). Reutiliza todo el flujo existente: lo captura el inquilino desde su Portal (`?para=obligado`) y el asesor lo ve en la tarjeta de garantía.
+- Tarjeta "Pagarés" en Documentos. En el PDF de pagarés, el obligado firma en la línea de **Aval** si no se capturó `aval_nombre`.
+- La garantía queda ✓ en el camino del inquilino cuando el obligado está completo (datos y documentos aprobados) y los pagarés están generados.
+- Pendientes de la franja: obligado sin registrar o incompleto, pagarés sin generar.
+- El Portal no deja que el inquilino cambie esta garantía.
+
 ## Mapa de archivos
 `app/Support/RentaResumen.php`, `app/Models/RentalCobro.php`, `app/Http/Controllers/RentalCobroController.php` (rutas `rentals.cobros.*`), migración `2026_11_29_280000_cobros_y_deposito_renta`, `TenantRoadmap` (`ROUTE_DEPOSITO`), `RentalProcessController::setGuaranteeRoute/show`, `rentals/_guarantee_route`, `rentals/show` (franja, tarjeta `#cobros`, `switchTab`), `InventarioEntregaGeneratorService`.
 

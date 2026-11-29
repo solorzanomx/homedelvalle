@@ -69,7 +69,7 @@ class PagaresGeneratorService
      */
     public function buildSeries(RentalProcess $rental): array
     {
-        $rental->loadMissing(['property', 'ownerClient', 'tenantClient', 'coTenant']);
+        $rental->loadMissing(['property', 'ownerClient', 'tenantClient', 'coTenant', 'obligado']);
 
         $total = (int) ($rental->lease_duration_months ?: 12);
         $monto = (float) ($rental->monthly_rent ?? 0);
@@ -117,7 +117,11 @@ class PagaresGeneratorService
             // Aval (2026-11-03) — texto libre, rental_processes.aval_nombre, distinto del
             // obligado solidario (ese es solo para la ruta de póliza). Solo se muestra la línea
             // de firma si hay nombre capturado.
-            'avalNombre' => $rental->aval_nombre ?: null,
+            // Con garantía "Obligado solidario + pagarés", el obligado firma como aval si no se capturó otro (2026-11-29)
+            'avalNombre' => $rental->aval_nombre
+                ?: ($rental->guarantee_type === 'obligado_pagares' && $rental->obligado
+                    ? (PurchaseOfferGeneratorService::buyerInfo($rental->obligado)['buyerName'] ?: $rental->obligado->name)
+                    : null),
             'pagares' => $pagares,
         ];
     }

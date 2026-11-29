@@ -241,9 +241,13 @@ class RentalProcessController extends Controller
     public function setGuaranteeRoute(Request $request, string $id)
     {
         $rental = RentalProcess::findOrFail($id);
-        $request->validate(['route' => 'required|in:poliza,aval,deposito', 'deposit_months' => 'nullable|numeric|min:0.5|max:12']);
+        $request->validate(['route' => 'required|in:poliza,aval,deposito,obligado', 'deposit_months' => 'nullable|numeric|min:0.5|max:12']);
 
-        if ($request->input('route') === 'deposito') {
+        if ($request->input('route') === 'obligado') {
+            // Obligado solidario + pagarés (sin póliza ni aval): el inquilino captura al obligado desde su Portal
+            $rental->update(['tenant_has_aval' => null, 'guarantee_type' => 'obligado_pagares', 'guarantee_declared_at' => now(), 'obligado_required' => true]);
+            $msg = 'Garantía: obligado solidario + pagarés. Registra al obligado (o que lo haga el inquilino en su Portal) y genera los pagarés en Documentos.';
+        } elseif ($request->input('route') === 'deposito') {
             // Depósito en garantía pactado (sin póliza ni aval): monto = meses × renta (2026-11-29)
             $meses = (float) ($request->input('deposit_months') ?: 1);
             $rental->update([
