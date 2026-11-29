@@ -91,8 +91,10 @@
 </div>
 
 <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:0.65rem 1rem;font-size:0.8rem;color:#92400e;margin-bottom:1.5rem;">
-    ⚠️ Cada zona usa <strong>Perplexity sonar-pro + Claude Haiku</strong> → ~15–20 listings por zona con clasificación por antigüedad.
-    Costo estimado: <strong>~$0.30–0.60 USD</strong> por zona.
+    Se actualiza solo: cada 10 minutos el sistema toma la zona más atrasada (o la que pidas con los botones) y busca anuncios actuales en portales.
+    <strong>Cada anuncio se guarda</strong> y el precio por m² es la <strong>mediana de los últimos 90 días</strong> sin valores atípicos (lo calcula el sistema, no la IA).
+    Junto a cada precio verás cuántos anuncios lo respaldan (<em>n</em>); con menos de 3 no se publica. Esos anuncios y tus ventas cerradas son los comparables de las Opiniones de Valor.
+    Costo aproximado: ~$0.30 USD por zona al mes.
 </div>
 
 {{-- ═══ GRID DE ZONAS ════════════════════════════════════════════════════════ --}}
@@ -164,6 +166,8 @@
             <span class="zone-period-tag">
                 <span class="conf-dot" style="background:{{ ($confColor)(collect($saleApt)->first()?->confidence) }}"></span>
                 {{ \Carbon\Carbon::parse($lastSalePeriod)->translatedFormat('M Y') }}
+                @php $diasVenta = (int) \Carbon\Carbon::parse($lastSalePeriod)->diffInDays(now()->startOfMonth()); @endphp
+                @if($diasVenta > 31)<strong style="color:#b45309;"> · atrasada</strong>@endif
                 @php $totalListings = collect($saleApt)->sum('sample_size') + collect($saleHouse)->sum('sample_size'); @endphp
                 @if($totalListings > 0) · {{ $totalListings }} listings @endif
             </span>
@@ -184,6 +188,7 @@
                     <span class="price-avg">${{ number_format($s->price_m2_avg) }}</span>
                     ${{ number_format($s->price_m2_high) }}
                 </span>
+                <span style="font-size:.66rem;color:{{ $s->sample_size < 5 ? '#b45309' : 'var(--text-muted)' }};margin-left:.3rem;" title="{{ $s->source === 'portales' ? 'Anuncios reales que respaldan este precio' : 'Dato anterior (calculado por la IA)' }}">n={{ $s->sample_size ?: '?' }}@if($s->source !== 'portales') · viejo @endif</span>
             </div>
             @endif
             @endforeach
@@ -204,6 +209,7 @@
                     <span class="price-avg">${{ number_format($s->price_m2_avg) }}</span>
                     ${{ number_format($s->price_m2_high) }}
                 </span>
+                <span style="font-size:.66rem;color:{{ $s->sample_size < 5 ? '#b45309' : 'var(--text-muted)' }};margin-left:.3rem;" title="{{ $s->source === 'portales' ? 'Anuncios reales que respaldan este precio' : 'Dato anterior (calculado por la IA)' }}">n={{ $s->sample_size ?: '?' }}@if($s->source !== 'portales') · viejo @endif</span>
             </div>
             @endif
             @endforeach
@@ -242,6 +248,7 @@
                     <span class="price-avg">${{ number_format($s->price_m2_avg) }}</span>
                     ${{ number_format($s->price_m2_high) }}
                 </span>
+                <span style="font-size:.66rem;color:{{ $s->sample_size < 5 ? '#b45309' : 'var(--text-muted)' }};margin-left:.3rem;" title="{{ $s->source === 'portales' ? 'Anuncios reales que respaldan este precio' : 'Dato anterior (calculado por la IA)' }}">n={{ $s->sample_size ?: '?' }}@if($s->source !== 'portales') · viejo @endif</span>
             </div>
             @endif
             @endforeach
@@ -261,6 +268,7 @@
                     <span class="price-avg">${{ number_format($s->price_m2_avg) }}</span>
                     ${{ number_format($s->price_m2_high) }}
                 </span>
+                <span style="font-size:.66rem;color:{{ $s->sample_size < 5 ? '#b45309' : 'var(--text-muted)' }};margin-left:.3rem;" title="{{ $s->source === 'portales' ? 'Anuncios reales que respaldan este precio' : 'Dato anterior (calculado por la IA)' }}">n={{ $s->sample_size ?: '?' }}@if($s->source !== 'portales') · viejo @endif</span>
             </div>
             @endif
             @endforeach

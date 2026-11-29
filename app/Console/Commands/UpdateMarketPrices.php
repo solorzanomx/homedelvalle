@@ -57,25 +57,18 @@ class UpdateMarketPrices extends Command
         $delay = 0;
 
         foreach ($zones as $zone) {
-            if (in_array('sale', $ops)) {
-                UpdateZonePricesJob::dispatch($zone, $saleTypes, 'sale')
-                    ->onQueue('default')
-                    ->delay(now()->addSeconds($delay));
-                $delay += 15;
-                $bar->advance();
-            }
-            if (in_array('rent', $ops)) {
-                UpdateZonePricesJob::dispatch($zone, $rentTypes, 'rent')
-                    ->onQueue('default')
-                    ->delay(now()->addSeconds($delay));
-                $delay += 15;
+            // Observatorio v2: se encolan como "pendientes" y market:refresh (cada 10 min) las procesa una por una
+            foreach ($ops as $op) {
+                \App\Models\MarketUpdateRun::create(['market_zone_id' => $zone->id, 'operation_type' => $op,
+                    'property_types' => $op === 'rent' ? $rentTypes : $saleTypes, 'status' => 'pending', 'dispatched_at' => now()]);
+                $delay += 600;
                 $bar->advance();
             }
         }
 
         $bar->finish();
         $this->newLine();
-        $this->info("✓ {$total} jobs despachados. El proceso tardará ~" . round($delay / 60) . " minutos en completarse.");
+        $this->info("✓ {$total} actualizaciones pendientes. market:refresh las procesa una cada 10 min (~" . round($delay / 60) . " min).");
         $this->line('  Monitorea en: /admin/market/prices');
 
         return self::SUCCESS;

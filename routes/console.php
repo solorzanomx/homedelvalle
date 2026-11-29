@@ -95,13 +95,13 @@ Schedule::command('valuations:generate-narratives')->everyTwoMinutes()->withoutO
 Schedule::command('contracts:check-pending-signature')->dailyAt('09:00')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('contracts:check-pending-signature scheduled run failed'));
 
-Schedule::command('market:update-prices')
-    ->monthlyOn(1, '08:00')
-    ->withoutOverlapping()
-    ->runInBackground()
-    ->onFailure(function () {
-        \Illuminate\Support\Facades\Log::error('market:update-prices scheduled run failed');
-    });
+// Observatorio v2 (2026-11-29): antes market:update-prices despachaba jobs a una cola que nadie procesaba en el
+// servidor → zonas con meses distintos. Ahora una zona por corrida, síncrona, cada 10 min (no hace nada si todo
+// está al día). docs/funcionalidades/observatorio-y-valuacion.md
+Schedule::command('market:refresh')
+    ->everyTenMinutes()
+    ->withoutOverlapping(30)
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('market:refresh scheduled run failed'));
 
 Schedule::command('ai:rollup-usage')->dailyAt('00:10')->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('ai:rollup-usage scheduled run failed'));

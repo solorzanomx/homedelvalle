@@ -21,7 +21,8 @@
     </a>
     @endforeach
     <div style="flex:1;"></div>
-    @foreach([''=>'Todos', 'on_market'=>'En mercado', 'above_market'=>'Arriba', 'opportunity'=>'Oportunidad'] as $val => $label)
+    <a href="{{ request()->fullUrlWithQuery(['archivadas' => request()->boolean('archivadas') ? null : 1]) }}" class="btn btn-sm {{ request()->boolean('archivadas') ? 'btn-primary' : 'btn-outline' }}">Archivadas</a>
+    @foreach([''=>'Todos', 'on_market'=>'En mercado', 'above_market'=>'Arriba', 'opportunity'=>'Por debajo'] as $val => $label)
     <a href="{{ request()->fullUrlWithQuery(['diagnosis' => $val]) }}"
        class="btn btn-sm {{ request('diagnosis', '') === $val ? 'btn-primary' : 'btn-outline' }}">
         {{ $label }}
@@ -107,6 +108,8 @@
                         <div class="action-btns">
                             <a href="{{ route('admin.valuations.show', $v) }}" class="btn btn-sm btn-outline">Ver</a>
                             <a href="{{ route('admin.valuations.edit', $v) }}" class="btn btn-sm btn-outline">Editar</a>
+                            <form method="POST" action="{{ route('admin.valuations.archivar', $v) }}" style="display:inline;margin:0;">@csrf @method('PATCH')
+                                <button class="btn btn-sm btn-outline" title="{{ $v->archived_at ? 'Regresar a la lista' : 'Archivar (pruebas o duplicados; no se borra)' }}">{{ $v->archived_at ? 'Desarchivar' : 'Archivar' }}</button></form>
                         </div>
                     </td>
                 </tr>

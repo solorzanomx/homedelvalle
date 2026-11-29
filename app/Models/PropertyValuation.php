@@ -28,7 +28,7 @@ class PropertyValuation extends Model
         'base_price_m2', 'adjusted_price_m2',
         'total_value_low', 'total_value_mid', 'total_value_high', 'suggested_list_price',
         'price_override', 'price_override_notes', 'price_override_by', 'price_override_at', 'price_override_authorized',
-        'market_trend', 'diagnosis', 'confidence',
+        'market_trend', 'diagnosis', 'confidence', 'base_meta', 'archived_at',
         'snapshot_id', 'zone_snapshot_id', 'snapshot_source',
         'used_perplexity', 'perplexity_query', 'perplexity_response',
         'status', 'delivered_at', 'pdf_path',
@@ -37,6 +37,13 @@ class PropertyValuation extends Model
     ];
 
     protected $casts = [
+        // Tipos reales (2026-11-29): al recalcular desde el formulario los números llegaban como TEXTO y el motor
+        // compara con === (p. ej. "1" === 1 es falso → 1 cajón caía en "3+ cajones: +10%").
+        'input_m2_total' => 'float', 'input_m2_const' => 'float', 'input_age_years' => 'integer',
+        'input_bedrooms' => 'integer', 'input_bathrooms' => 'integer', 'input_half_bathrooms' => 'integer',
+        'input_parking' => 'integer', 'input_floor' => 'integer', 'input_renovation_year' => 'integer',
+        'input_maintenance_fee' => 'float',
+        'base_meta' => 'array', 'archived_at' => 'datetime',
         'seduvi_data'                  => 'array',
         'input_has_elevator'           => 'boolean',
         'input_has_rooftop'            => 'boolean',
@@ -182,7 +189,7 @@ class PropertyValuation extends Model
         return match($this->diagnosis) {
             'on_market'        => 'En línea con el mercado',
             'above_market'     => 'Arriba del mercado',
-            'opportunity'      => 'Oportunidad (debajo del mercado)',
+            'opportunity'      => 'Por debajo de comparables',
             'insufficient_data'=> 'Datos insuficientes',
             default            => '—',
         };

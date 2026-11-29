@@ -39,7 +39,7 @@ class ValuationResult
         return match($this->diagnosis) {
             'on_market'        => 'En línea con el mercado',
             'above_market'     => 'Arriba del mercado',
-            'opportunity'      => 'Oportunidad (debajo del mercado)',
+            'opportunity'      => 'Por debajo de comparables',
             'insufficient_data'=> 'Datos insuficientes',
             default            => '—',
         };

@@ -33,77 +33,11 @@ class UpdateZonePricesJob implements ShouldQueue
         public readonly ?int       $runId          = null,
     ) {}
 
-    public function handle(PerplexityMarketService $service): void
+    /** Observatorio v2: misma ruta que market:refresh (guardar anuncios + estadística en PHP). */
+    public function handle(\App\Services\Market\MercadoEstadistica $mercado): void
     {
-        if ($this->runId) {
-            MarketUpdateRun::where('id', $this->runId)->update(['status' => 'running']);
-        }
-
-        $period = Carbon::now()->startOfMonth()->toDateString();
-
-        foreach ($this->propertyTypes as $type) {
-            $prices = $this->operationType === 'rent'
-                ? $service->fetchZoneRentalPrices($this->zone, $type)
-                : $service->fetchZonePrices($this->zone, $type);
-
-            if (empty($prices)) {
-                Log::error('UpdateZonePricesJob: sin datos guardados', [
-                    'zona'          => $this->zone->name,
-                    'property_type' => $type,
-                    'operation'     => $this->operationType,
-                    'hint'          => 'Perplexity devolvió vacío o Claude análisis falló — revisar log PerplexityMarketService',
-                ]);
-                continue;
-            }
-
-            Log::info('UpdateZonePricesJob: guardando ' . count(array_filter(array_keys($prices), fn($k) => $k !== '_meta')) . ' categorías', [
-                'zona'          => $this->zone->name,
-                'operation'     => $this->operationType,
-                'property_type' => $type,
-                'categorias'    => array_keys(array_diff_key($prices, ['_meta' => true])),
-                'confidence'    => $prices['_meta']['confidence'] ?? '?',
-                'listings'      => $prices['_meta']['listings_analyzed'] ?? 0,
-            ]);
-
-            foreach ($prices as $ageCategory => $range) {
-                if ($ageCategory === '_meta') continue;
-
-                $meta = $prices['_meta'] ?? [];
-
-                MarketZoneSnapshot::updateOrCreate(
-                    [
-                        'market_zone_id' => $this->zone->id,
-                        'operation_type' => $this->operationType,
-                        'property_type'  => $type,
-                        'age_category'   => $ageCategory,
-                        'period'         => $period,
-                    ],
-                    [
-                        'price_m2_low'   => $range['low'],
-                        'price_m2_avg'   => $range['avg'],
-                        'price_m2_high'  => $range['high'],
-                        'sample_size'    => $meta['listings_analyzed'] ?? 0,
-                        'listings_found' => $meta['listings_analyzed'] ?? 0,
-                        'confidence'     => $meta['confidence'] ?? 'low',
-                        'source'         => 'perplexity',
-                        'source_raw'     => $meta['raw_listings'] ?? null,
-                        'notes'          => trim(($meta['reasoning'] ?? '') . "\n\n" . ($meta['market_context'] ?? '')),
-                    ]
-                );
-            }
-
-            Log::info('UpdateZonePricesJob: actualizado', [
-                'zona'          => $this->zone->name,
-                'operation'     => $this->operationType,
-                'property_type' => $type,
-                'categorias'    => array_keys($prices),
-            ]);
-        }
-
-        if ($this->runId) {
-            MarketUpdateRun::where('id', $this->runId)
-                ->update(['status' => 'done', 'completed_at' => now()]);
-        }
+        $run = $this->runId ? MarketUpdateRun::find($this->runId) : null;
+        $mercado->actualizarZona($this->zone, $this->operationType, $run);
     }
 
     public function failed(\Throwable $e): void

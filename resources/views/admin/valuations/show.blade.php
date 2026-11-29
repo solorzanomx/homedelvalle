@@ -121,6 +121,56 @@
         </div>
         @endif
 
+        {{-- De dónde sale la base (2026-11-29, docs/funcionalidades/observatorio-y-valuacion.md) --}}
+        @php
+            $bm = $valuation->base_meta ?? [];
+            $compsBase = ! empty($bm['ids']) ? \App\Models\MarketComparable::with('colonia')->whereIn('id', $bm['ids'])->orderBy('price_m2')->get() : collect();
+        @endphp
+        @if($bm)
+        <div class="card" style="margin-bottom:1rem;">
+            <div class="card-header"><h3 class="card-title">Cómo se calculó la base</h3></div>
+            <div class="card-body" style="font-size:.85rem;line-height:1.6;">
+                @if(! empty($bm['alerta']))
+                <div style="background:#fee2e2;color:#991b1b;padding:.5rem .7rem;border-radius:6px;margin-bottom:.6rem;">⚠ {{ $bm['alerta'] }} No se puede finalizar ni entregar así.</div>
+                @endif
+                @if(($bm['metodo'] ?? '') === 'comparables')
+                    <strong>{{ $bm['n'] }} comparables reales</strong>@if(! empty($bm['propios'])) ({{ $bm['propios'] }} ventas cerradas propias, con doble peso)@endif:
+                    mediana de su precio por m² = <strong>${{ number_format($bm['base']) }}/m²</strong>
+                    (la mitad está entre ${{ number_format($bm['p25']) }} y ${{ number_format($bm['p75']) }}). A los anuncios se les quita
+                    {{ (int) (\App\Services\Valuation\ValuationEngine::DESCUENTO_OFERTA * 100) }}% (precio de oferta → cierre).
+                @elseif(($bm['metodo'] ?? '') === 'manual')
+                    Precio base fijado a mano para esta valuación.
+                @else
+                    <strong>Promedio de la zona</strong> para su antigüedad
+                    @if(! empty($bm['zona_n'])) ({{ $bm['zona_n'] }} anuncios)@endif — hay {{ $bm['n'] ?? 0 }} comparables cercanos, se necesitan 5 para usarlos.
+                @endif
+                @if(isset($bm['dias_datos']))
+                <div style="margin-top:.35rem;color:{{ $bm['dias_datos'] > 45 ? '#b45309' : 'var(--text-muted)' }};">
+                    Datos de mercado de hace {{ $bm['dias_datos'] }} días{{ $bm['dias_datos'] > 45 ? ' — están viejos: revisa el Observatorio de precios.' : '.' }}
+                </div>
+                @endif
+                @if($compsBase->isNotEmpty())
+                <details style="margin-top:.5rem;">
+                    <summary style="cursor:pointer;font-weight:600;color:var(--primary);">Ver los {{ $compsBase->count() }} comparables</summary>
+                    <table style="width:100%;font-size:.78rem;margin-top:.4rem;border-collapse:collapse;">
+                        <tr style="color:var(--text-muted);text-align:left;"><th>Colonia</th><th>m²</th><th>Antig.</th><th style="text-align:right;">Precio</th><th style="text-align:right;">$/m²</th><th>Fuente</th></tr>
+                        @foreach($compsBase as $c)
+                        <tr style="border-top:1px solid var(--border);">
+                            <td>{{ $c->colonia?->name ?? ($c->colonia_raw ?: '—') }}</td>
+                            <td>{{ number_format((float) $c->m2_construction) }}</td>
+                            <td>{{ $c->age_years ?? ['new' => 'nuevo', 'mid' => 'seminuevo', 'old' => 'antiguo'][$c->age_category] ?? '—' }}</td>
+                            <td style="text-align:right;">${{ number_format((float) ($c->sale_price ?: $c->list_price)) }}</td>
+                            <td style="text-align:right;">${{ number_format((float) $c->price_m2) }}</td>
+                            <td>@if($c->source === 'own')<strong>Venta cerrada propia</strong>@elseif($c->source_url)<a href="{{ $c->source_url }}" target="_blank" rel="noopener">{{ $c->address_hint ?: 'anuncio' }} ↗</a>@else{{ $c->address_hint ?: 'anuncio' }}@endif</td>
+                        </tr>
+                        @endforeach
+                    </table>
+                </details>
+                @endif
+            </div>
+        </div>
+        @endif
+
         {{-- Waterfall de ajustes --}}
         @if($valuation->adjustments->isNotEmpty())
         <div class="card">

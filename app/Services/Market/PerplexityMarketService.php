@@ -278,6 +278,12 @@ class PerplexityMarketService
         return $this->analyzeRentalPrices($rawListings, $zoneColonia, $propertyType);
     }
 
+    /** Anuncios crudos (JSON) de una zona — Observatorio v2 los guarda y calcula en PHP (MercadoEstadistica). */
+    public function zoneListingsRaw(MarketZone $zone, string $propertyType, string $operationType): string
+    {
+        return $this->fetchZoneListings($zone, $propertyType, $operationType);
+    }
+
     /**
      * Llama a Perplexity con un prompt de zona (todas las colonias de la zona).
      */
@@ -305,6 +311,10 @@ class PerplexityMarketService
                        . ($isRent ? "- \"recamaras\": número de recámaras\n" : "- \"recamaras\": número de recámaras\n- \"piso\": número de piso o null\n")
                        . "- \"condicion\": nuevo / seminuevo / usado / a remodelar";
         }
+
+        // Observatorio v2: cada anuncio se guarda como comparable → colonia y liga; y que traiga todos los que encuentre
+        $fields .= "\n- \"colonia\": colonia del anuncio\n- \"url\": liga directa al anuncio (si la hay)"
+                 . "\n(Incluye la mayor cantidad posible de anuncios DISTINTOS y actuales, hasta 30.)";
 
         $templateKey = $isRent ? 'rent.search.zone' : 'sale.search.zone';
         $template    = MarketPromptTemplate::getPrompt($templateKey);

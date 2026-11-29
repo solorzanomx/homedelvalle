@@ -13,6 +13,8 @@ class MarketComparable extends Model
         'bedrooms', 'bathrooms', 'parking', 'age_years', 'floor',
         'list_price', 'sale_price', 'price_m2',
         'transaction_date', 'source', 'source_url', 'is_verified',
+        // Observatorio v2 (2026-11-29): cada anuncio de la búsqueda mensual
+        'market_zone_id', 'operation_type', 'age_category', 'colonia_raw', 'period',
     ];
 
     protected $casts = [
@@ -20,6 +22,7 @@ class MarketComparable extends Model
         'sale_price'       => 'decimal:2',
         'price_m2'         => 'decimal:2',
         'transaction_date' => 'date',
+        'period'           => 'date',
         'is_verified'      => 'boolean',
     ];
 

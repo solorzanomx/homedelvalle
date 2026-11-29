@@ -24,6 +24,8 @@ class ValuationController extends Controller
     public function index(Request $request): View
     {
         $valuations = PropertyValuation::with(['property', 'creator', 'colonia.zone'])
+            // Las archivadas (pruebas, duplicados) no estorban: solo con ?archivadas=1 (2026-11-29)
+            ->when($request->boolean('archivadas'), fn ($q) => $q->whereNotNull('archived_at'), fn ($q) => $q->whereNull('archived_at'))
             ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
             ->when($request->filled('diagnosis'), fn($q) => $q->where('diagnosis', $request->diagnosis))
             ->latest()
@@ -356,6 +358,10 @@ class ValuationController extends Controller
     public function updateStatus(Request $request, PropertyValuation $valuation): RedirectResponse
     {
         $request->validate(['status' => 'required|in:draft,final,delivered']);
+        // Cifras fuera de lo razonable: no se finaliza ni entrega hasta revisarlas (2026-11-29)
+        if ($request->status !== 'draft' && ! empty($valuation->base_meta['alerta'])) {
+            return back()->with('error', $valuation->base_meta['alerta']);
+        }
 
         $valuation->update([
             'status'       => $request->status,
@@ -363,6 +369,14 @@ class ValuationController extends Controller
         ]);
 
         return back()->with('success', 'Estado actualizado.');
+    }
+
+    /** Archivar / desarchivar (pruebas, duplicados): sale de la lista sin borrarse. */
+    public function archivar(PropertyValuation $valuation): RedirectResponse
+    {
+        $valuation->update(['archived_at' => $valuation->archived_at ? null : now()]);
+
+        return back()->with('success', $valuation->archived_at ? 'Valuación archivada (no se borró; está en "Archivadas").' : 'Valuación de vuelta en la lista.');
     }
 
     public function destroy(PropertyValuation $valuation): RedirectResponse

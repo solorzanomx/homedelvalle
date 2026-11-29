@@ -21,20 +21,24 @@ class ValuationEngine
         // (como antes) y el techo de obra nueva de la zona — así el precio base
         // ya refleja "hacia dónde jala" lo nuevo sin dejar de estar anclado a lo
         // que realmente compite contra este inmueble.
+        // 2026-11-29 (docs/funcionalidades/observatorio-y-valuacion.md): la base sale de COMPARABLES reales
+        // (anuncios guardados por el Observatorio + ventas cerradas propias) cuando hay 5 o más; si no, de la
+        // zona de su MISMA antigüedad. Ya no se promedia con el techo de obra nueva (inflaba la base de un
+        // inmueble usado y luego la antigüedad la castigaba: doble manejo).
         $peerSnapshot = $this->resolveSnapshot($valuation);
-        $newSnapshot  = $this->resolveSnapshot($valuation, 'new');
-
         $peerAvg = $peerSnapshot ? (float) $peerSnapshot->price_m2_avg : null;
-        $newHigh = $newSnapshot  ? (float) $newSnapshot->price_m2_high : null;
+        $comps = $this->comparables($valuation);
 
-        $basePrice = match(true) {
-            $peerAvg !== null && $newHigh !== null => round(($peerAvg + $newHigh) / 2, 2),
-            $newHigh !== null => $newHigh,
-            $peerAvg !== null => $peerAvg,
-            default => 0.0,
-        };
-
-        $snapshot = $peerSnapshot ?? $newSnapshot;
+        if ($comps['n'] >= 5) {
+            $basePrice = $comps['base'];
+            $baseMeta = ['metodo' => 'comparables'] + $comps;
+        } else {
+            $basePrice = $peerAvg ?? 0.0;
+            $baseMeta = ['metodo' => 'zona', 'n' => $comps['n'],
+                'zona_n' => $peerSnapshot->sample_size ?? null, 'zona_fuente' => $peerSnapshot->source ?? null,
+                'zona_periodo' => isset($peerSnapshot->period) ? \Illuminate\Support\Carbon::parse($peerSnapshot->period)->toDateString() : null];
+        }
+        $snapshot = $peerSnapshot;
 
         // Override manual: para casos donde el dato de zona más reciente no
         // refleja bien el mercado actual (p.ej. volatilidad mes a mes en el
@@ -42,6 +46,7 @@ class ValuationEngine
         // valuación — no cambia el cálculo para las demás.
         if ($valuation->input_base_price_override) {
             $basePrice = (float) $valuation->input_base_price_override;
+            $baseMeta['metodo'] = 'manual';
         }
 
         if ($basePrice === 0.0) {
@@ -75,17 +80,27 @@ class ValuationEngine
         // 3. Calcular totales (usando m² de construcción, o total si no hay)
         $m2  = (float) ($valuation->input_m2_const ?? $valuation->input_m2_total);
         $mid = (int) round($adjusted * $m2);
-        $low = (int) round($mid * 0.92);
-        $hig = (int) round($mid * 1.08);
+        // Rango según la confianza (antes ±8% fijo, aunque la confianza fuera baja)
+        $confidence = $baseMeta['metodo'] === 'comparables' ? $baseMeta['confianza'] : ($snapshot ? $snapshot->confidence : 'low');
+        $margen = ['high' => 0.06, 'medium' => 0.09, 'low' => 0.12][$confidence] ?? 0.12;
+        $low = (int) round($mid * (1 - $margen));
+        $hig = (int) round($mid * (1 + $margen));
 
         // El diagnóstico ("¿está caro o barato?") debe comparar contra lo que
         // realmente compite con este inmueble — comparables de su misma edad —
         // no contra el precio base combinado (que ya incluye el techo de obra
         // nueva y por eso jala casi cualquier inmueble usado hacia "oportunidad"
         // aunque esté a precio o caro frente a sus verdaderos comparables).
-        $diagnosis     = $this->diagnose($adjusted, $peerAvg ?? $basePrice);
+        $diagnosis     = $this->diagnose($adjusted, $basePrice);
         $suggested     = $this->suggestListPrice($mid, $diagnosis);
-        $confidence    = $snapshot ? $snapshot->confidence : 'low';
+
+        // Cordura: un precio/m² fuera de lo razonable en Benito Juárez no se deja finalizar (2026-11-29;
+        // hubo una oficina de 260 m² en $100,000). Antigüedad de los datos para avisar si están viejos.
+        $baseMeta['alerta'] = ($adjusted < self::CORDURA_M2[0] || $adjusted > self::CORDURA_M2[1])
+            ? 'El precio por m² ($' . number_format($adjusted) . ') está fuera de lo razonable para Benito Juárez. Revisa los datos antes de finalizar.'
+            : null;
+        $fechaDatos = $baseMeta['metodo'] === 'comparables' ? ($baseMeta['periodo_reciente'] ?? null) : ($baseMeta['zona_periodo'] ?? null);
+        $baseMeta['dias_datos'] = $fechaDatos ? (int) \Illuminate\Support\Carbon::parse($fechaDatos)->diffInDays(now()) : null;
 
         // 4. Persistir en la valuación
         $isZoneSnap = $snapshot instanceof MarketZoneSnapshot;
@@ -98,6 +113,7 @@ class ValuationEngine
             'suggested_list_price'=> $suggested,
             'diagnosis'           => $diagnosis,
             'confidence'          => $confidence,
+            'base_meta'           => $baseMeta,
             // Guardar en el FK correcto según la fuente
             'snapshot_id'         => $isZoneSnap ? null : $snapshot?->id,
             'zone_snapshot_id'    => $isZoneSnap ? $snapshot->id : null,
@@ -131,6 +147,53 @@ class ValuationEngine
         $valuation->update(['ai_narrative' => null, 'narrative_status' => 'pending', 'narrative_error' => null]);
 
         return $result;
+    }
+
+    /** Rango de cordura del precio/m² de venta en BJ (MXN). */
+    public const CORDURA_M2 = [15000, 200000];
+
+    /** Descuento de precio de oferta (anuncio) a precio de cierre. */
+    public const DESCUENTO_OFERTA = 0.06;
+
+    /**
+     * Comparables reales del Observatorio para esta valuación: misma zona y tipo, superficie ±35%, últimos 180 días,
+     * de preferencia misma antigüedad; ventas cerradas propias (source 'own') pesan doble y sin descuento.
+     * Base = mediana ponderada del precio/m² (anuncios con -6% de oferta a cierre), sin atípicos.
+     */
+    protected function comparables(PropertyValuation $v): array
+    {
+        $vacio = ['n' => 0];
+        $colonia = $v->input_colonia_id ? MarketColonia::find($v->input_colonia_id) : null;
+        $m2 = (float) ($v->input_m2_const ?: $v->input_m2_total);
+        if (! $colonia?->market_zone_id || $m2 <= 0) {
+            return $vacio;
+        }
+        $tipo = $v->input_type === 'condo_house' ? 'house' : $v->input_type;
+        $ids = MarketColonia::where('market_zone_id', $colonia->market_zone_id)->pluck('id')->all();
+        $comps = \App\Services\Market\MercadoEstadistica::comparablesPara($colonia->market_zone_id, $tipo, $m2, $v->age_category, $ids);
+        if ($comps->isEmpty()) {
+            return $vacio;
+        }
+        // Precio/m² ya en términos de cierre; propios pesan doble
+        $puntos = $comps->flatMap(function ($c) {
+            $propio = $c->source === 'own';
+            $pm2 = $propio && $c->sale_price && $c->m2_construction ? (float) $c->sale_price / (float) $c->m2_construction : (float) $c->price_m2 * (1 - self::DESCUENTO_OFERTA);
+            return array_fill(0, $propio ? 2 : 1, $pm2);
+        });
+        $st = \App\Services\Market\MercadoEstadistica::estadisticas(collect($puntos));
+        if ($st['n'] === 0) {
+            return $vacio;
+        }
+
+        return [
+            'n' => $comps->count(),
+            'propios' => $comps->where('source', 'own')->count(),
+            'base' => (float) $st['mediana'],
+            'p25' => $st['p25'], 'p75' => $st['p75'],
+            'confianza' => \App\Services\Market\MercadoEstadistica::confianza(['n' => $comps->count(), 'cv' => $st['cv']]),
+            'periodo_reciente' => optional($comps->max('period'))->toDateString() ?? optional($comps->max('transaction_date'))->toDateString(),
+            'ids' => $comps->pluck('id')->take(30)->all(),
+        ];
     }
 
     // ── Resolución del precio base ─────────────────────────────────────────
@@ -779,10 +842,10 @@ class ValuationEngine
 
     protected function suggestListPrice(int $mid, string $diagnosis): int
     {
+        // Margen de negociación. Antes "opportunity" sumaba 6%: subía el precio justo cuando el inmueble
+        // vale MENOS que sus comparables (2026-11-29).
         $multiplier = match($diagnosis) {
-            'on_market'    => 1.04,
             'above_market' => 1.00,
-            'opportunity'  => 1.06,
             default        => 1.04,
         };
 

@@ -31,8 +31,7 @@ class MarketPricesMonitor extends Component
                     'status'            => 'pending',
                     'dispatched_at'     => now(),
                 ]);
-                UpdateZonePricesJob::dispatch($zone, $saleTypes, 'sale', $run->id)
-                    ->onQueue('default');
+                // market:refresh (cada 10 min) procesa los MarketUpdateRun "pending" — no hay worker de colas
             }
             if (in_array($operationType, ['rent', 'both'])) {
                 $run = MarketUpdateRun::create([
@@ -43,8 +42,7 @@ class MarketPricesMonitor extends Component
                     'status'            => 'pending',
                     'dispatched_at'     => now(),
                 ]);
-                UpdateZonePricesJob::dispatch($zone, $rentTypes, 'rent', $run->id)
-                    ->onQueue('default');
+                // market:refresh (cada 10 min) procesa los MarketUpdateRun "pending" — no hay worker de colas
             }
         } catch (\Throwable $e) {
             session()->flash('error', 'Error al iniciar la actualización: ' . $e->getMessage());
@@ -71,9 +69,7 @@ class MarketPricesMonitor extends Component
                         'status'            => 'pending',
                         'dispatched_at'     => now(),
                     ]);
-                    UpdateZonePricesJob::dispatch($zone, $saleTypes, 'sale', $run->id)
-                        ->onQueue('default')
-                        ->delay(now()->addSeconds($delay));
+                // market:refresh (cada 10 min) procesa los MarketUpdateRun "pending" — no hay worker de colas
                     $delay += 10;
                 }
                 if (in_array($operationType, ['rent', 'both'])) {
@@ -85,9 +81,7 @@ class MarketPricesMonitor extends Component
                         'status'            => 'pending',
                         'dispatched_at'     => now(),
                     ]);
-                    UpdateZonePricesJob::dispatch($zone, $rentTypes, 'rent', $run->id)
-                        ->onQueue('default')
-                        ->delay(now()->addSeconds($delay));
+                // market:refresh (cada 10 min) procesa los MarketUpdateRun "pending" — no hay worker de colas
                     $delay += 10;
                 }
             }
