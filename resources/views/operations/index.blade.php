@@ -446,7 +446,8 @@
 
                     // Client data
                     $client = $op->client;
-                    $temp = $client->lead_temperature ?? '';
+                    // Clientes usan caliente/tibio/frio; leads hot/warm/cold (antes la franja nunca se pintaba)
+                    $temp = ['caliente' => 'hot', 'tibio' => 'warm', 'frio' => 'cold'][$client->lead_temperature ?? ''] ?? ($client->lead_temperature ?? '');
                     $phone = $client?->whatsapp ?: ($client?->phone ?? '');   // operación sin cliente: no tronar
                     $waDig = preg_replace('/\D/', '', (string) $phone); $waLink = strlen($waDig) >= 10 ? 'https://wa.me/' . (strlen($waDig) === 10 ? '52' . $waDig : $waDig) : '';   // sin 52 duplicado
                     $telLink = $phone ? 'tel:' . $phone : '';
@@ -462,9 +463,17 @@
                             <div class="k-card-name"><a href="{{ route('operations.show', $op) }}">{{ $client->name ?? 'Sin cliente' }}</a></div>
                             <span class="k-card-type {{ $op->type }}">{{ $op->type_label }}</span>
                         </div>
+                        @if($op->type === 'comprador')
+                        {{-- Vender Fase 2: la búsqueda es de la persona, no de un inmueble --}}
+                        <div class="k-card-prop">Busca: {{ $cuadran[$op->id]['rango'] ?? 'sin presupuesto' }}</div>
+                        @if(($cuadran[$op->id]['n'] ?? 0) > 0)
+                        <a href="{{ route('operations.show', $op) }}#inmuebles" onclick="event.stopPropagation()" style="display:inline-block;font-size:.72rem;font-weight:600;color:#0f766e;margin:.15rem 0;">🏠 {{ $cuadran[$op->id]['n'] }} {{ $cuadran[$op->id]['n'] == 1 ? 'inmueble le cuadra' : 'inmuebles le cuadran' }}</a>
+                        @endif
+                        @else
                         <div class="k-card-prop" title="{{ $op->property->title ?? '' }}">
                             {{ Str::limit($op->property->title ?? 'Sin propiedad', 30) }}
                         </div>
+                        @endif
                         <div class="k-card-amount">
                             @if($op->type === 'renta')
                                 ${{ number_format($op->monthly_rent ?? 0, 0) }}<span style="font-size:0.7rem; font-weight:500; color:var(--text-muted);">/mes</span>
@@ -474,6 +483,19 @@
                         </div>
                         @if($sigue)
                         <div style="font-size:.72rem;margin:.2rem 0;line-height:1.35;"><span style="color:var(--text-muted)">Sigue:</span> {{ Str::limit($sigue, 60) }}</div>
+                        @endif
+                        {{-- 30+ días sin moverse: ¿seguir o cerrar? (igual que Captar; nunca borra) --}}
+                        @if($dEtapa >= 30 && $op->status === 'active' && in_array($op->type, ['venta', 'comprador']))
+                        <details style="margin:.2rem 0;font-size:.7rem;" onclick="event.stopPropagation()">
+                            <summary style="cursor:pointer;color:#b45309;font-weight:600;">¿Seguir o cerrar?</summary>
+                            <form method="POST" action="{{ route('operations.cerrar', $op->id) }}" style="display:flex;gap:.3rem;margin-top:.3rem;" onsubmit="return confirm('¿Cerrar? Sale del tablero (no se borra).');">
+                                @csrf
+                                <select name="motivo" class="form-select" style="font-size:.7rem;padding:.15rem .3rem;flex:1;min-width:0;">
+                                    @foreach($op->type === 'comprador' ? \App\Http\Controllers\OperationController::MOTIVOS_CIERRE_COMPRADOR : \App\Http\Controllers\OperationController::MOTIVOS_CIERRE as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
+                                </select>
+                                <button class="btn btn-sm" style="font-size:.68rem;color:#dc2626;">Cerrar</button>
+                            </form>
+                        </details>
                         @endif
                         @if($dup)
                         <div style="font-size:.68rem;color:#b45309;margin-bottom:.2rem;">⚠ Este inmueble tiene otra operación abierta: <a href="{{ route('operations.show', $dup) }}" style="color:#b45309;text-decoration:underline;" onclick="event.stopPropagation()">revisar duplicado</a></div>

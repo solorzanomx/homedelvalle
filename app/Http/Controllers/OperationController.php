@@ -38,12 +38,23 @@ class OperationController extends Controller
         'otro' => 'Otro',
     ];
 
+    /** Motivos para cerrar la búsqueda de un comprador (Vender Fase 2). */
+    public const MOTIVOS_CIERRE_COMPRADOR = [
+        'compro_otro' => 'Ya compró (con nosotros u otro)',
+        'dejo_buscar' => 'Dejó de buscar',
+        'no_califica' => 'No califica (crédito o recursos)',
+        'no_contesta' => 'Ya no contesta',
+        'duplicada' => 'Operación duplicada',
+        'otro' => 'Otro',
+    ];
+
     /** Cierra (cancela) una operación que no avanza; sale del tablero sin borrarse. */
     public function cerrar(Request $request, string $id)
     {
         $op = Operation::findOrFail($id);
-        $data = $request->validate(['motivo' => 'required|in:' . implode(',', array_keys(self::MOTIVOS_CIERRE)), 'nota' => 'nullable|string|max:500']);
-        $motivo = self::MOTIVOS_CIERRE[$data['motivo']];
+        $motivos = $op->type === 'comprador' ? self::MOTIVOS_CIERRE_COMPRADOR : self::MOTIVOS_CIERRE;
+        $data = $request->validate(['motivo' => 'required|in:' . implode(',', array_keys($motivos)), 'nota' => 'nullable|string|max:500']);
+        $motivo = $motivos[$data['motivo']];
         $op->update([
             'status' => 'cancelled',
             'cancelled_at' => now(),
@@ -155,11 +166,25 @@ class OperationController extends Controller
             default => null,   // vista general: se queda con los números de siempre
         };
 
+        // Vender Fase 2: en Compradores, qué busca cada uno y cuántos inmuebles en venta le cuadran hoy
+        $cuadran = [];
+        if ($typeFilter === 'comprador') {
+            $svcInt = app(\App\Services\InteresadosService::class);
+            foreach ($enTablero as $opC) {
+                if ($opC->client) {
+                    $cuadran[$opC->id] = [
+                        'rango' => $svcInt->rangoTexto($opC->client),
+                        'n' => collect($svcInt->inmueblesPara($opC->client))->whereNull('excluido')->count(),
+                    ];
+                }
+            }
+        }
+
         $operations = ($soloCerradas ? $query->with('secondaryClient') : $query->latest())->paginate(20)->withQueryString();
         // Solo personal asignable (antes incluía role 'user'; ver docs/funcionalidades/usuarios-asignables.md)
         $users = \App\Models\User::asignables()->orderBy('name')->get();
 
-        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users', 'soloCerradas', 'numeros', 'diasEnEtapa', 'porInmueble', 'diasEstancado'));
+        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users', 'soloCerradas', 'numeros', 'diasEnEtapa', 'porInmueble', 'diasEstancado', 'cuadran'));
     }
 
     public function create()
@@ -296,6 +321,14 @@ class OperationController extends Controller
         // registro" en un solo lugar, sin duplicar dónde vive cada dato.
         $clientOffers = collect();
         $clientDocuments = collect();
+        // Vender Fase 2: inmuebles en venta que le cuadran a este comprador (docs/funcionalidades/vender-fase2.md)
+        $inmueblesQueCuadran = [];
+        $rangoComprador = null;
+        if ($operation->type === 'comprador' && $operation->client) {
+            $svcInt = app(\App\Services\InteresadosService::class);
+            $inmueblesQueCuadran = $svcInt->inmueblesPara($operation->client);
+            $rangoComprador = $svcInt->rangoTexto($operation->client);
+        }
         if ($operation->type === 'comprador') {
             $clientOffers = \App\Models\PurchaseOffer::where('client_id', $operation->client_id)
                 ->where('operation_id', '!=', $operation->id)
@@ -339,7 +372,7 @@ class OperationController extends Controller
                 ->first()?->signatureRequest?->completed_at?->format('Y-m-d');
         }
 
-        return view('operations.show', compact('operation', 'timeline', 'progress', 'documentCategories', 'documentChecklist', 'contractTemplates', 'clients', 'clientOffers', 'clientDocuments', 'clientRentaOperations', 'providerCompanies', 'users', 'contratoOriginalFecha'));
+        return view('operations.show', compact('operation', 'timeline', 'progress', 'documentCategories', 'documentChecklist', 'contractTemplates', 'clients', 'clientOffers', 'clientDocuments', 'clientRentaOperations', 'providerCompanies', 'users', 'contratoOriginalFecha', 'inmueblesQueCuadran', 'rangoComprador'));
     }
 
     public function edit(string $id)

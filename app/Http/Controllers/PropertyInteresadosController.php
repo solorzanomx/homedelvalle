@@ -78,4 +78,35 @@ class PropertyInteresadosController extends Controller
 
         return back()->with('success', 'Listo: ' . ($recipient->name ?: 'esta persona') . ' ya no recibirá opciones por WhatsApp.');
     }
+
+    /**
+     * Desde la ficha del comprador (Vender → Compradores): mandarle UN inmueble que le cuadra.
+     * Pasa por el mismo envío (permisos, sin repetir, liga personal); por WhatsApp abre wa.me al instante.
+     */
+    public function enviarUno(Request $request, Property $property, \App\Models\Client $client)
+    {
+        $canal = $request->input('canal') === 'mail' ? 'mail' : 'wa';
+        if (! Property::publiclyVisible()->whereKey($property->id)->exists()) {
+            return back()->with('error', 'Publica la propiedad en el sitio antes de enviarla.');
+        }
+        $envio = $this->svc->enviar($property, $request->user(), ['client:' . $client->id],
+            $this->svc->asuntoSugerido($property), $this->svc->introSugerida($property), $canal === 'mail');
+        $r = $envio->recipients()->first();
+        if (! $r) {
+            $envio->delete();
+
+            return back()->with('error', 'No se envió: ya lo recibió, se dio de baja o ya no le cuadra.');
+        }
+        if ($canal === 'wa') {
+            if (! $r->phone) {
+                return back()->with('error', 'No tiene WhatsApp o pidió no recibir mensajes.');
+            }
+            $this->svc->marcarWhatsApp($r, $request->user());
+
+            return redirect('https://wa.me/52' . $r->phone . '?text=' . urlencode($this->svc->mensajeWhatsApp($r, $request->user())));
+        }
+
+        return back()->with($r->email_status === 'enviado' ? 'success' : 'error',
+            'Correo: ' . (\App\Models\PropertySendRecipient::ESTADOS_CORREO[$r->email_status] ?? $r->email_status) . '.');
+    }
 }

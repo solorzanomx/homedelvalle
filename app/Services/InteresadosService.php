@@ -110,12 +110,14 @@ class InteresadosService
             ->when($p->client_id, fn ($q) => $q->where('id', '!=', $p->client_id))
             ->get();
 
+        $apoyo = $this->apoyoClientes($clientes->pluck('id')->all());
         foreach ($clientes as $c) {
             if ($c->esTercero()) {
                 continue;
             }
+            $pc = $this->perfilCliente($c, $apoyo);
             $fila = $this->evaluar('client', $c->id, $c->name, $c->email, $c->whatsapp ?: $c->phone,
-                $c->budget_min, $c->budget_max, null, $c->property_type, (string) $c->zone_of_interest, $c->created_at,
+                $pc['min'], $pc['max'], $pc['ref'], $pc['tipo'], $pc['zonas'], $c->created_at,
                 $precio, $familia, $colonia, $yaRecibieron);
             if ($fila) {
                 $this->agregar($filas, $vistos, $fila);
@@ -158,6 +160,106 @@ class InteresadosService
         return $filas;
     }
 
+    /** Leads y búsqueda de compra activa de varios clientes, en dos consultas (para no ir uno por uno). */
+    private function apoyoClientes(array $ids): array
+    {
+        if (! $ids) {
+            return ['leads' => collect(), 'ops' => collect()];
+        }
+
+        return [
+            'leads' => FormSubmission::whereIn('client_id', $ids)->orderByDesc('id')->get()->groupBy('client_id'),
+            'ops' => \App\Models\Operation::whereIn('client_id', $ids)->where('type', 'comprador')->where('status', 'active')
+                ->orderByDesc('id')->get()->groupBy('client_id'),
+        ];
+    }
+
+    /**
+     * Qué busca un cliente: su presupuesto; si no tiene, el monto de su búsqueda de compra (±20%);
+     * si tampoco, el inmueble que consultó en alguno de sus leads (rango estimado).
+     */
+    private function perfilCliente(Client $c, array $apoyo): array
+    {
+        $min = $c->budget_min;
+        $max = $c->budget_max;
+        $ref = null;
+        $tipo = $c->property_type;
+        $zonas = (string) $c->zone_of_interest;
+
+        $op = $apoyo['ops']->get($c->id)?->first();
+        if (! (float) $min && ! (float) $max && $op && (float) $op->amount > 0) {
+            $max = (float) $op->amount;   // min = max → ±20%
+        }
+        foreach ($apoyo['leads']->get($c->id, collect()) as $l) {
+            $pl = is_array($l->payload) ? $l->payload : [];
+            $zonas .= ' ' . ($pl['ubicacion'] ?? '') . ' ' . implode(' ', (array) ($pl['busca_zonas'] ?? [])) . ' ' . ($pl['colonia'] ?? '');
+            if (! $ref) {
+                [$rp, $rt, $rtipo] = $this->inmuebleConsultado($l, $pl);
+                if ($rp) {
+                    $ref = [$rp, $rt];
+                    $tipo = $tipo ?: $rtipo;
+                }
+            }
+        }
+
+        return ['min' => $min, 'max' => $max, 'ref' => $ref, 'tipo' => $tipo, 'zonas' => trim($zonas)];
+    }
+
+    /**
+     * Al revés: los inmuebles en venta (publicados y disponibles) que le cuadran a un comprador. Misma regla que
+     * candidatos() — una sola fuente de verdad. Cada fila: property, motivos, puntos, excluido (ya se lo enviaste).
+     */
+    public function inmueblesPara(Client $c, bool $renta = false): array
+    {
+        if ($c->esTercero()) {
+            return [];
+        }
+        $props = Property::query()->available()
+            ->whereIn('operation_type', $renta ? ['rental', 'temporary_rental'] : ['sale'])
+            ->where(fn ($q) => $q->whereNull('client_id')->orWhere('client_id', '!=', $c->id))
+            ->with('marketColonia')->get();
+        if ($props->isEmpty()) {
+            return [];
+        }
+
+        $pc = $this->perfilCliente($c, $this->apoyoClientes([$c->id]));
+        $email = ContactConsent::correo($c->email);
+        $tel = ContactConsent::telefono($c->whatsapp ?: $c->phone);
+        $enviados = PropertySendRecipient::whereIn('property_id', $props->pluck('id'))
+            ->where(fn ($q) => $q->when($email, fn ($q) => $q->orWhere('email', $email))->when($tel, fn ($q) => $q->orWhere('phone', $tel))->when(! $email && ! $tel, fn ($q) => $q->whereRaw('1 = 0')))
+            ->get(['property_id', 'email', 'phone', 'created_at'])->groupBy('property_id');
+
+        $out = [];
+        foreach ($props as $p) {
+            $fila = $this->evaluar('client', $c->id, $c->name, $c->email, $c->whatsapp ?: $c->phone,
+                $pc['min'], $pc['max'], $pc['ref'], $pc['tipo'], $pc['zonas'], $c->created_at,
+                self::precio($p), self::familia($p->property_type), $this->normalizar($p->marketColonia?->name ?? $p->colony),
+                $enviados->get($p->id, collect()));
+            if ($fila && $fila['con_rango']) {
+                $out[] = $fila + ['property' => $p];
+            }
+        }
+        usort($out, fn ($a, $b) => [$a['excluido'] !== null, -$a['puntos']] <=> [$b['excluido'] !== null, -$b['puntos']]);
+
+        return $out;
+    }
+
+    /** Rango de precio de un comprador para mostrarlo ("Busca: $3.4M–$5M, estimado"), o null. */
+    public function rangoTexto(Client $c): ?string
+    {
+        $pc = $this->perfilCliente($c, $this->apoyoClientes([$c->id]));
+        $min = (float) $pc['min'];
+        $max = (float) $pc['max'];
+        if ($min || $max) {
+            return $min && $max && $min != $max ? self::dinero($min) . '–' . self::dinero($max) : 'hasta ' . self::dinero($max ?: $min);
+        }
+        if ($pc['ref']) {
+            return self::dinero($pc['ref'][0] * (1 - self::MARGEN_ESTIMADO)) . '–' . self::dinero($pc['ref'][0] * (1 + self::MARGEN_ESTIMADO)) . ' (estimado)';
+        }
+
+        return null;
+    }
+
     private function leadEsDeEstaOperacion(FormSubmission $l, bool $esRenta): bool
     {
         if ($l->client_type) {
@@ -178,7 +280,7 @@ class InteresadosService
     }
 
     /** [precio, texto, tipo] del inmueble que el lead consultó (propio en el CRM, o el que trae el aviso). */
-    private function inmuebleConsultado(FormSubmission $l, array $pl): array
+    public function inmuebleConsultado(FormSubmission $l, array $pl): array
     {
         $prop = null;
         if (! empty($pl['propiedad_local_id'])) {

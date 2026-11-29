@@ -250,7 +250,24 @@
     <div></div>
     <div style="display:flex; gap:0.5rem;">
         <a href="{{ route('operations.edit', $operation) }}" class="btn btn-outline btn-sm">&#9998; Editar</a>
-        <a href="{{ route('operations.index') }}" class="btn btn-outline btn-sm">&#8592; Pipeline</a>
+        <a href="{{ route('operations.index', in_array($operation->type, ['venta', 'comprador', 'inquilino', 'renta']) ? ['type' => $operation->type] : []) }}" class="btn btn-outline btn-sm">&#8592; Tablero</a>
+        {{-- Cerrar con motivo (nunca borra) — Vender Fase 2 --}}
+        @if($operation->status === 'active' && in_array($operation->type, ['venta', 'comprador']))
+        @php $motivosCierre = $operation->type === 'comprador' ? \App\Http\Controllers\OperationController::MOTIVOS_CIERRE_COMPRADOR : \App\Http\Controllers\OperationController::MOTIVOS_CIERRE; @endphp
+        <details style="position:relative;">
+            <summary class="btn btn-outline btn-sm" style="color:#dc2626; list-style:none;">Cerrar…</summary>
+            <form method="POST" action="{{ route('operations.cerrar', $operation->id) }}" style="position:absolute; right:0; top:110%; z-index:20; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:.75rem; width:260px; box-shadow:0 8px 24px rgba(0,0,0,.12);"
+                  onsubmit="return confirm('¿Cerrar? Sale del tablero; no se borra.');">
+                @csrf
+                <label class="form-label" style="font-size:.75rem;">¿Por qué se cierra?</label>
+                <select name="motivo" class="form-select" style="width:100%; margin-bottom:.4rem;">
+                    @foreach($motivosCierre as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
+                </select>
+                <input type="text" name="nota" class="form-input" maxlength="500" placeholder="Nota (opcional)" style="width:100%; margin-bottom:.5rem;">
+                <button class="btn btn-sm" style="background:#dc2626; color:#fff; width:100%;">Cerrar {{ $operation->type === 'comprador' ? 'búsqueda' : 'operación' }}</button>
+            </form>
+        </details>
+        @endif
     </div>
 </div>
 
@@ -1263,6 +1280,45 @@
              Operation del vendedor sobre la que ofertó, se consolida aquí
              por client_id para tener "todo el registro" en un solo lugar. --}}
         @if($operation->type === 'comprador')
+        {{-- Vender Fase 2: inmuebles en venta que le cuadran (docs/funcionalidades/vender-fase2.md) --}}
+        <div class="card" id="inmuebles" style="margin-bottom:0.75rem;">
+            <div class="card-body" style="padding:0.85rem;">
+                <div class="info-label" style="margin-bottom:0.2rem;">Inmuebles que le cuadran ({{ collect($inmueblesQueCuadran)->whereNull('excluido')->count() }})</div>
+                <div style="font-size:.74rem; color:var(--text-muted); margin-bottom:.5rem;">
+                    Busca: {{ $rangoComprador ?? 'sin presupuesto ni inmueble consultado — captúralo en su ficha (Editar → Finanzas)' }}
+                </div>
+                @forelse($inmueblesQueCuadran as $m)
+                @php $p = $m['property']; @endphp
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:0.45rem 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
+                    <div style="min-width:0;">
+                        <a href="{{ route('properties.show', $p) }}" style="font-weight:600;">{{ Str::limit($p->title, 45) }}</a>
+                        <div style="color:var(--text-muted); font-size:0.72rem;">{{ \App\Services\InteresadosService::dinero(\App\Services\InteresadosService::precio($p)) }} · {{ implode(' · ', $m['motivos']) }}</div>
+                    </div>
+                    @if($m['excluido'])
+                        <span style="font-size:.72rem; color:var(--text-muted); white-space:nowrap;">{{ $m['excluido'] }}</span>
+                    @else
+                    <div style="display:flex; gap:.3rem; flex-shrink:0;">
+                        @if($m['puede_wa'])
+                        <form method="POST" action="{{ route('interesados.enviar-uno', [$p, $operation->client_id]) }}" target="_blank" onsubmit="setTimeout(() => location.reload(), 1500)">
+                            @csrf <input type="hidden" name="canal" value="wa">
+                            <button class="btn btn-sm" style="background:#25d366; color:#fff;">WhatsApp</button>
+                        </form>
+                        @endif
+                        @if($m['puede_email'])
+                        <form method="POST" action="{{ route('interesados.enviar-uno', [$p, $operation->client_id]) }}">
+                            @csrf <input type="hidden" name="canal" value="mail">
+                            <button class="btn btn-sm btn-outline">Correo</button>
+                        </form>
+                        @endif
+                    </div>
+                    @endif
+                </div>
+                @empty
+                <p style="font-size:0.78rem; color:var(--text-muted);">Ningún inmueble en venta le cuadra hoy. Cuando entre uno, aparecerá aquí (y él en "Enviar a interesados" del inmueble).</p>
+                @endforelse
+            </div>
+        </div>
+
         <div class="card" style="margin-bottom:0.75rem;">
             <div class="card-body" style="padding:0.85rem;">
                 <div class="info-label" style="margin-bottom:0.5rem;">Ofertas realizadas</div>

@@ -50,6 +50,7 @@ class LeadConversionService
         }
 
         $this->asegurarBusquedaInquilino($lead, $client);
+        $this->asegurarBusquedaComprador($lead, $client);
 
         return [
             'client'                   => $client,
@@ -192,6 +193,43 @@ class LeadConversionService
             'form_submission_id' => $lead->id,
             'monthly_rent' => $renta[$p['renta_mensual'] ?? ''] ?? null,
             'notes' => 'Búsqueda creada al convertir el lead #' . $lead->id . (! empty($p['zonas']) && is_array($p['zonas']) ? ' · Zonas: ' . implode(', ', $p['zonas']) : ''),
+        ]);
+    }
+
+    /**
+     * Lead de quien busca comprar → al convertirlo nace su búsqueda en Vender → 3. Compradores
+     * (Operation type=comprador), igual que la del inquilino (Vender Fase 2, 2026-11-30;
+     * docs/funcionalidades/vender-fase2.md). Monto = su presupuesto, o el precio del inmueble que consultó
+     * (estimado). No duplica si ya tiene una activa.
+     */
+    public function asegurarBusquedaComprador(FormSubmission $lead, Client $client): ?\App\Models\Operation
+    {
+        $pl = is_array($lead->payload) ? $lead->payload : [];
+        $esComprador = in_array($lead->form_type, ['comprador'], true)
+            || in_array('compra', $lead->interest_types ?? [], true)
+            || in_array($lead->client_type, ['buyer', 'investor'], true);
+        if (! $esComprador || $lead->client_type === 'renter' || in_array('renta_inquilino', $lead->interest_types ?? [], true)) {
+            return null;
+        }
+        $activa = \App\Models\Operation::where('client_id', $client->id)->where('type', 'comprador')->where('status', 'active')->first();
+        if ($activa) {
+            return $activa;
+        }
+
+        [$refPrecio, $refTexto] = app(InteresadosService::class)->inmuebleConsultado($lead, $pl);
+        $monto = (float) ($lead->budget_max ?: $lead->budget_min) ?: $refPrecio;
+
+        return \App\Models\Operation::create([
+            'type' => 'comprador',
+            'stage' => 'contacto',   // convertir = ya hubo contacto
+            'status' => 'active',
+            'client_id' => $client->id,
+            'user_id' => $lead->assigned_to ?? auth()->id() ?? $client->assigned_user_id,
+            'form_submission_id' => $lead->id,
+            'amount' => $monto ?: null,
+            'currency' => 'MXN',
+            'notes' => 'Búsqueda creada al convertir el lead #' . $lead->id
+                . (! ($lead->budget_max ?: $lead->budget_min) && $refTexto ? ' · Presupuesto estimado: consultó ' . $refTexto : ''),
         ]);
     }
 }

@@ -248,6 +248,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // Enviar a interesados (docs/funcionalidades/enviar-a-interesados.md)
     Route::get('properties/{property}/interesados', [\App\Http\Controllers\PropertyInteresadosController::class, 'index'])->name('properties.interesados');
     Route::post('properties/{property}/interesados', [\App\Http\Controllers\PropertyInteresadosController::class, 'store'])->name('properties.interesados.store');
+    Route::post('properties/{property}/interesados/cliente/{client}', [\App\Http\Controllers\PropertyInteresadosController::class, 'enviarUno'])->name('interesados.enviar-uno');
     Route::get('interesados/{recipient}/whatsapp', [\App\Http\Controllers\PropertyInteresadosController::class, 'whatsapp'])->name('interesados.whatsapp');
     Route::post('interesados/{recipient}/no-whatsapp', [\App\Http\Controllers\PropertyInteresadosController::class, 'noWhatsapp'])->name('interesados.no-whatsapp');
     Route::get('properties/{property}/ficha-tecnica.pdf', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'pdf'])->name('properties.ficha-tecnica.pdf');
