@@ -62,7 +62,10 @@
 @endphp
 {{-- "Qué quiere y qué sigue" (App\Support\LeadResumen) --}}
 <div class="lead-strip">
-    <div><div class="ls-lbl">Qué quiere</div><div class="ls-val" title="{{ $resumen['que_quiere'] }}">{{ $resumen['que_quiere'] }}</div></div>
+    <div><div class="ls-lbl">Qué quiere</div><div class="ls-val" title="{{ $resumen['que_quiere'] }}">{{ $resumen['que_quiere'] }}</div>
+        @if($submission->zona === 'fuera')<span class="badge" style="background:#fee2e2;color:#b91c1c;font-size:.68rem">Fuera de BJ</span>
+        @elseif($submission->zona === 'bj')<span class="badge" style="background:#dcfce7;color:#166534;font-size:.68rem">Benito Juárez</span>@endif
+    </div>
     <div><div class="ls-lbl">De dónde llegó</div><div class="ls-val" title="{{ $origenTxt }}">@if($origenUrl)<a href="{{ $origenUrl }}" target="_blank" rel="noopener" style="color:inherit">{{ $origenTxt }} ↗</a>@else{{ $origenTxt }}@endif</div></div>
     <div><div class="ls-lbl">Llegó</div><div class="ls-val">{{ $submission->created_at->diffForHumans() }}</div></div>
     <div><div class="ls-lbl">Último contacto</div><div class="ls-val">
@@ -395,6 +398,22 @@
                         <button type="submit" name="resultado" value="numero_equivocado" class="btn btn-outline" style="color:#b91c1c;grid-column:1 / -1" onclick="return confirm('¿Cerrar el lead como «Número equivocado»?')">☎️ Número equivocado</button>
                     </div>
                 </form>
+
+                {{-- Fuera de Benito Juárez: cerrarlo o referirlo con un clic (docs/funcionalidades/leads-fuera-de-zona.md) --}}
+                @if($submission->zona === 'fuera')
+                <div style="margin-top:.75rem;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.6rem .7rem;font-size:.78rem;color:#991b1b">
+                    <strong>Es de fuera de Benito Juárez.</strong> Si no vas a atenderlo:
+                    <form method="POST" action="{{ route('admin.form-submissions.status', $submission) }}" style="margin-top:.45rem;display:flex;flex-direction:column;gap:.35rem">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="status" value="lost">
+                        <input type="text" name="nota" class="form-input" maxlength="500" placeholder="¿A quién lo refieres? (opcional)" style="font-size:.78rem">
+                        <div style="display:flex;gap:.35rem">
+                            <button type="submit" name="lost_reason" value="referido" class="btn btn-sm btn-outline" style="flex:1">Referir a un colega</button>
+                            <button type="submit" name="lost_reason" value="fuera_de_zona" class="btn btn-sm btn-outline" style="flex:1;color:#b91c1c">Cerrar: fuera de zona</button>
+                        </div>
+                    </form>
+                </div>
+                @endif
 
                 @if($sug)
                 <div style="margin-top:.75rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.6rem .7rem;font-size:.78rem;color:#92400e">

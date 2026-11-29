@@ -229,9 +229,10 @@ class FormSubmissionController extends Controller
         $request->validate([
             'status' => 'required|in:new,contacted,qualified,won,lost',
             'lost_reason' => 'nullable|in:' . implode(',', array_keys(\App\Support\LeadSeguimiento::MOTIVOS_PERDIDO)),
+            'nota' => 'nullable|string|max:500',
         ]);
         if ($request->status === 'lost') {
-            \App\Support\LeadSeguimiento::cerrar($formSubmission, $request->input('lost_reason', 'otro'), $request->user());
+            \App\Support\LeadSeguimiento::cerrar($formSubmission, $request->input('lost_reason', 'otro'), $request->user(), $request->input('nota'));
 
             return back()->with('success', 'Lead cerrado como perdido');
         }

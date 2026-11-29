@@ -45,6 +45,7 @@ class LeadSeguimiento
         'numero_equivocado' => 'Número equivocado',
         'ya_lo_resolvio' => 'Ya lo resolvió con alguien más',
         'fuera_de_zona' => 'Fuera de nuestra zona',
+        'referido' => 'Referido a un colega',
         'otro' => 'Otro',
     ];
 
@@ -91,7 +92,7 @@ class LeadSeguimiento
     }
 
     /** Cierra el lead como perdido con su motivo (sin seguimiento pendiente). */
-    public static function cerrar(FormSubmission $lead, string $motivo, ?User $user = null): void
+    public static function cerrar(FormSubmission $lead, string $motivo, ?User $user = null, ?string $nota = null): void
     {
         $motivo = isset(self::MOTIVOS_PERDIDO[$motivo]) ? $motivo : 'otro';
         Interaction::create([
@@ -100,7 +101,7 @@ class LeadSeguimiento
             'user_id' => $user?->id ?? auth()->id(),
             'type' => 'note',
             'outcome' => 'cerrado',
-            'description' => 'Lead cerrado: ' . self::MOTIVOS_PERDIDO[$motivo],
+            'description' => 'Lead cerrado: ' . self::MOTIVOS_PERDIDO[$motivo] . ($nota ? ' — ' . trim($nota) : ''),
         ]);
         $lead->update(['status' => 'lost', 'lost_reason' => $motivo, 'next_follow_up_at' => null]);
     }

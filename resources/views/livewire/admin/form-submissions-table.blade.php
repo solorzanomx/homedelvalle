@@ -63,6 +63,12 @@
             <option value="ninguno">Sin asignar</option>
             @foreach($equipo as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach
         </select>
+        <select wire:model.live="zona" class="form-select" style="width:auto">
+            <option value="">Cualquier zona</option>
+            <option value="bj">Benito Juárez</option>
+            <option value="fuera">Fuera de BJ</option>
+            <option value="sin">Sin dato de zona</option>
+        </select>
         <select wire:model.live="type" class="form-select" style="width:auto">
             <option value="">Todos los tipos</option>
             <option value="vendedor">Vendedor / valuación</option>
@@ -84,7 +90,7 @@
             <option value="won">Ganado</option>
             <option value="lost">Perdido</option>
         </select>
-        @if($search || $type || $status || $origen || $bandeja || $responsable)
+        @if($search || $type || $status || $origen || $bandeja || $responsable || $zona)
         <button wire:click="limpiar" class="btn btn-outline">Limpiar</button>
         @endif
 
@@ -157,6 +163,7 @@
                                 <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $sub->full_name }}</span>
                                 @if($temp)<span title="Temperatura">{{ $temp }}</span>@endif
                                 @if($sub->client_id)<span class="lb-tag" title="Ya es cliente" style="background:#d1fae5;color:#065f46;border-color:#a7f3d0">CLIENTE</span>@endif
+                                @if($sub->zona === 'fuera')<span class="lb-tag" title="Su colonia no es de Benito Juárez" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca">FUERA BJ</span>@endif
                                 @if(($dups[$sub->id] ?? 0) > 0)<span class="lb-tag" title="La misma persona dejó {{ $dups[$sub->id] }} lead(s) más" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe">+{{ $dups[$sub->id] }}</span>@endif
                             </div>
                             <div class="lb-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $f['que_quiere'] ?? $sub->getFormTypeLabel() }}</div>

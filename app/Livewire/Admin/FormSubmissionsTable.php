@@ -31,6 +31,8 @@ class FormSubmissionsTable extends Component
     public string $origen   = '';
     // Responsable: '' todos · 'mios' · 'ninguno' · id de usuario (Fase 4)
     public string $responsable = '';
+    // Zona: '' · bj · fuera · sin (sin dato) — LeadZona, form_submissions.zona
+    public string $zona = '';
     public array  $selected = [];
     public bool   $selectAll = false;
 
@@ -41,6 +43,7 @@ class FormSubmissionsTable extends Component
         'bandeja' => ['except' => ''],
         'origen' => ['except' => ''],
         'responsable' => ['except' => ''],
+        'zona' => ['except' => ''],
     ];
 
     public function updatingSearch(): void  { $this->resetPage(); }
@@ -62,7 +65,7 @@ class FormSubmissionsTable extends Component
 
     public function limpiar(): void
     {
-        $this->reset(['search', 'type', 'status', 'bandeja', 'origen', 'responsable']);
+        $this->reset(['search', 'type', 'status', 'bandeja', 'origen', 'responsable', 'zona']);
         $this->resetPage();
     }
 
@@ -154,6 +157,7 @@ class FormSubmissionsTable extends Component
         return FormSubmission::query()
             ->with(['landingPost:id,title,slug', 'assignedUser:id,name'])
             ->when($this->responsable, fn($q) => $this->filtrarResponsable($q))
+            ->when($this->zona, fn($q) => $this->zona === 'sin' ? $q->whereNull('zona') : $q->where('zona', $this->zona))
             ->when($this->search, fn($q) => $q->where(fn($q2) =>
                 $q2->where('full_name', 'like', "%{$this->search}%")
                    ->orWhere('email',    'like', "%{$this->search}%")

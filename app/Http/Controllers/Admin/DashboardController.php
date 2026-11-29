@@ -101,8 +101,10 @@ class DashboardController extends Controller
         $mes = now()->startOfMonth();
         $leadsMes = FormSubmission::where('created_at', '>=', $mes);
         $porOrigen = [];
+        $bjPorOrigen = [];   // cuántos de cada origen son de Benito Juárez (LeadZona)
         foreach (array_keys(LeadResumen::ORIGENES) as $o) {
             $porOrigen[$o] = LeadResumen::aplicarOrigen(clone $leadsMes, $o)->count();
+            $bjPorOrigen[$o] = LeadResumen::aplicarOrigen(clone $leadsMes, $o)->where('zona', 'bj')->count();
         }
         $totalMes = (clone $leadsMes)->count();
         $contactados24 = (clone $leadsMes)->whereNotNull('contacted_at')->get(['created_at', 'contacted_at'])
@@ -110,6 +112,9 @@ class DashboardController extends Controller
         $numeros = [
             'leads' => $totalMes,
             'por_origen' => $porOrigen,
+            'bj_por_origen' => $bjPorOrigen,
+            'en_bj' => (clone $leadsMes)->where('zona', 'bj')->count(),
+            'fuera_bj' => (clone $leadsMes)->where('zona', 'fuera')->count(),
             'contactados_24h' => $contactados24,
             'pct_24h' => $totalMes ? (int) round($contactados24 / $totalMes * 100) : null,
             'convertidos' => (clone $leadsMes)->whereNotNull('client_id')->count(),

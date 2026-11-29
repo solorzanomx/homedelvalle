@@ -44,7 +44,7 @@ class FormSubmission extends Model implements HasMedia
         'notes',
         'client_id',
         // Seguimiento (docs/funcionalidades/leads-seguimiento.md)
-        'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason',
+        'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason', 'zona',
         // Keep legacy fields for backward compatibility
         'form_id',
         'data',
@@ -55,7 +55,7 @@ class FormSubmission extends Model implements HasMedia
     protected function casts(): array
     {
         return [
-            'payload' => 'array',
+            // payload: sin cast 'array' — lo maneja payload() (abajo), que además calcula la zona.
             'data' => 'array',
             'interest_types' => 'array',
             'contacted_at' => 'datetime',
@@ -77,6 +77,43 @@ class FormSubmission extends Model implements HasMedia
         static::created(function (self $submission) {
             FormSubmitted::dispatch($submission);
         });
+
+
+    }
+
+    /**
+     * payload como arreglo (igual que el cast 'array' de antes) y, al asignarlo, la zona del lead
+     * (App\Support\LeadZona: bj | fuera | null). Va aquí y no en un evento "saving" porque el alta
+     * manual y los importadores de portales crean leads con withoutEvents() (2026-11-29).
+     */
+    protected function payload(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::make(
+            get: fn ($v) => is_string($v) ? json_decode($v, true) : $v,
+            set: function ($v) {
+                $arr = is_string($v) ? (json_decode($v, true) ?? []) : $v;
+                $out = ['payload' => $v === null ? null : json_encode($arr)];
+                if (self::tieneColumnaZona()) {
+                    try {
+                        $out['zona'] = \App\Support\LeadZona::dePayload(is_array($arr) ? $arr : []);
+                    } catch (\Throwable) {
+                        // nunca impedir que se guarde un lead por esto
+                    }
+                }
+
+                return $out;
+            },
+        );
+    }
+
+    /** Sin memo estático: en pruebas cambian los esquemas dentro del mismo proceso. */
+    private static function tieneColumnaZona(): bool
+    {
+        try {
+            return \Illuminate\Support\Facades\Schema::hasColumn('form_submissions', 'zona');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

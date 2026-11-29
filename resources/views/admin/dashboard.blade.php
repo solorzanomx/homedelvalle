@@ -79,11 +79,13 @@ a.num-card:hover { border-color: var(--primary); }
 <div class="nums">
     <div class="num-card">
         <div class="num-val">{{ $numeros['leads'] }}</div>
-        <div class="num-lbl">Leads este mes · por origen</div>
+        <div class="num-lbl">Leads este mes · por origen
+            @if($numeros['leads'])· <a href="{{ route('admin.form-submissions.index', ['zona' => 'bj']) }}" style="color:#15803d;font-weight:600" title="Leads de Benito Juárez (los que sí puedes atender)">{{ (int) round($numeros['en_bj'] / $numeros['leads'] * 100) }}% en BJ</a>@endif
+        </div>
         <div class="origenes">
             @foreach(\App\Support\LeadResumen::ORIGENES as $o => $lbl)
                 @if($numeros['por_origen'][$o] ?? 0)
-                <a href="{{ $origenUrl($o) }}" class="origen-chip">{{ $lbl }} <b>{{ $numeros['por_origen'][$o] }}</b></a>
+                <a href="{{ $origenUrl($o) }}" class="origen-chip" title="{{ $numeros['bj_por_origen'][$o] ?? 0 }} de {{ $numeros['por_origen'][$o] }} son de Benito Juárez">{{ $lbl }} <b>{{ $numeros['por_origen'][$o] }}</b> <span style="color:#15803d">· {{ $numeros['bj_por_origen'][$o] ?? 0 }} BJ</span></a>
                 @endif
             @endforeach
             @if(! $numeros['leads'])<span class="origen-chip">Aún ninguno</span>@endif
