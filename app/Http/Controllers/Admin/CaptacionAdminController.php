@@ -435,8 +435,12 @@ class CaptacionAdminController extends Controller
         $operations = $query->latest()->get();
 
         $stages      = array_combine(Operation::CAPTACION_STAGES, array_map(fn($s) => Operation::STAGES[$s] ?? $s, Operation::CAPTACION_STAGES));
-        $stageColors = array_intersect_key(Operation::STAGE_COLORS, $stages);
         $byStage     = $operations->groupBy('stage');
+        // "Lead" casi siempre vacía (los leads viven en la bandeja de Leads): solo se muestra si tiene algo (2026-11-29)
+        if (($byStage['lead'] ?? collect())->isEmpty()) {
+            unset($stages['lead']);
+        }
+        $stageColors = array_intersect_key(Operation::STAGE_COLORS, $stages);
 
         // Días EN LA ETAPA actual = desde el último cambio a esa etapa (antes contaba desde que se creó)
         $ultimoCambio = \App\Models\OperationStageLog::whereIn('operation_id', $operations->pluck('id'))

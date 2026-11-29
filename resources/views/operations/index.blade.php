@@ -2,7 +2,6 @@
 @section('title', request('estado') === 'cerradas' ? 'Vendidas' : (['captacion' => 'Captaciones', 'venta' => 'En venta', 'comprador' => 'Compradores', 'inquilino' => 'Inquilinos', 'renta' => 'En renta'][request('type')] ?? 'Todas las operaciones'))
 
 @section('styles')
-<style>
 /* ===== VIEW TOGGLE ===== */
 .view-toggle {
     display: flex; gap: 0.2rem; background: var(--bg);
@@ -253,7 +252,6 @@
     .type-tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 0.25rem; }
     .stats-strip { display: none; }
 }
-</style>
 @endsection
 
 @section('content')
@@ -288,7 +286,8 @@
     </div>
 </div>
 
-{{-- Type Tabs --}}
+{{-- Type Tabs: solo en la vista general (dentro de Vender confundían: "Renta" no es de Vender) --}}
+@if(empty($numeros))
 <div class="type-tabs">
     <a href="{{ route('operations.index') }}" class="type-tab {{ !$typeFilter ? 'active' : '' }}">
         Todas <span class="tab-count">{{ $stats['total'] }}</span>
@@ -304,7 +303,21 @@
     </a>
 </div>
 
-{{-- Stats Strip --}}
+@endif
+
+{{-- Números de la pantalla (Vender: los de cada rubro; vista general: los de siempre) --}}
+@if(!empty($numeros))
+<div class="stats-strip">
+    @foreach($numeros as $n)
+    <div class="mini-stat" @if(($n[2] ?? null) === 'alerta' && $n[1]) style="border-color: rgba(239,68,68,0.3);" @endif>
+        <div>
+            <div class="mini-stat-val" @if(($n[2] ?? null) === 'alerta' && $n[1]) style="color:#ef4444;" @endif>{{ $n[1] }}</div>
+            <div class="mini-stat-label">{{ $n[0] }}</div>
+        </div>
+    </div>
+    @endforeach
+</div>
+@else
 <div class="stats-strip">
     <div class="mini-stat">
         <div class="mini-stat-icon" style="background:rgba(59,130,246,0.1); color:#3b82f6;"><x-icon name="zap" class="w-4 h-4" /></div>
@@ -354,6 +367,8 @@
     </div>
     @endif
 </div>
+
+@endif
 
 {{-- Filter Bar --}}
 <form method="GET" action="{{ route('operations.index') }}" class="filter-bar" id="filterBar" style="display:none;">
@@ -406,17 +421,28 @@
                 @php
                     // Checklist progress
                     $clTotal = $op->checklistItems->count();
-                    $clDone = $op->checklistItems->where('completed', true)->count();
+                    $clDone = $op->checklistItems->where('is_completed', true)->count();   // antes 'completed' (no existe): la barra siempre salía en 0
                     $pct = $clTotal > 0 ? round(($clDone / $clTotal) * 100) : 0;
 
                     // Stage navigation
                     $currentIdx = array_search($stageKey, $stageList);
                     $nextStage = ($currentIdx !== false && $currentIdx < count($stageList) - 1) ? $stageList[$currentIdx + 1] : null;
 
-                    // Time since last update
-                    $hoursSince = $op->updated_at->diffInHours(now());
-                    $isStale = $hoursSince > 48;
-                    $timeLabel = $hoursSince < 1 ? 'ahora' : ($hoursSince < 24 ? 'hace ' . $hoursSince . 'h' : 'hace ' . floor($hoursSince/24) . 'd');
+                    // Días EN LA ETAPA (desde el último cambio a esta etapa), no "hace X" de cualquier edición
+                    $dEtapa = $diasEnEtapa[$op->id] ?? (int) $op->updated_at->diffInDays(now());
+                    $isStale = $dEtapa >= ($diasEstancado ?? 14);
+                    $timeLabel = $dEtapa === 0 ? 'hoy en la etapa' : $dEtapa . ' ' . ($dEtapa == 1 ? 'día' : 'días') . ' en la etapa';
+                    // Qué sigue: primer pendiente del checklist de su etapa, o el paso típico
+                    $pendiente = $op->checklistItems->where('stage', $op->stage)->where('is_completed', false)
+                        ->sortBy(fn ($i) => [$i->template?->sort_order ?? 999, $i->id])->first();
+                    $pasoTipico = [
+                        'mejoras' => 'Definir y hacer las mejoras', 'fotos_video' => 'Sesión de fotos y video', 'carpeta_lista' => 'Armar la carpeta: ficha, precio y documentos',
+                        'publicacion' => 'Publicar en portales y redes', 'candidatos' => 'Mostrar a candidatos y juntar ofertas', 'oferta_aceptada' => 'Recibir el apartado y preparar la promesa',
+                        'investigacion' => 'Revisar documentos y crédito del comprador', 'contrato' => 'Firmar promesa / escritura', 'entrega' => 'Entregar el inmueble', 'cierre' => 'Cobrar la comisión y cerrar',
+                        'lead' => 'Llamar y calificar', 'contacto' => 'Saber qué busca y su presupuesto', 'visita' => 'Mostrarle inmuebles', 'precalificacion' => 'Confirmar crédito o recursos', 'listo' => 'Presentar la oferta',
+                    ][$op->stage] ?? null;
+                    $sigue = $pendiente?->template?->title ?? $pasoTipico;
+                    $dup = collect($porInmueble[$op->property_id] ?? [])->reject(fn ($id) => $id === $op->id)->first();
 
                     // Client data
                     $client = $op->client;
@@ -446,6 +472,12 @@
                                 ${{ number_format($op->amount ?? 0, 0) }}
                             @endif
                         </div>
+                        @if($sigue)
+                        <div style="font-size:.72rem;margin:.2rem 0;line-height:1.35;"><span style="color:var(--text-muted)">Sigue:</span> {{ Str::limit($sigue, 60) }}</div>
+                        @endif
+                        @if($dup)
+                        <div style="font-size:.68rem;color:#b45309;margin-bottom:.2rem;">⚠ Este inmueble tiene otra operación abierta: <a href="{{ route('operations.show', $dup) }}" style="color:#b45309;text-decoration:underline;" onclick="event.stopPropagation()">revisar duplicado</a></div>
+                        @endif
                         @if($clTotal > 0)
                         <div class="k-progress" title="{{ $clDone }}/{{ $clTotal }}">
                             <div class="k-progress-bar" style="width:{{ $pct }}%; background:{{ $color }};"></div>
@@ -496,6 +528,36 @@
 <div class="card" id="viewTable" style="display:none;">
     <div class="card-body" style="padding:0;">
         <div class="table-wrap">
+            @if($soloCerradas ?? false)
+            {{-- Vendidas (2026-11-29): fecha de venta, comprador y comisión; antes "último contacto" --}}
+            <table class="data-table">
+                <thead><tr><th>Fecha de venta</th><th>Inmueble</th><th>Vendedor</th><th>Comprador</th><th style="text-align:right;">Precio</th><th style="text-align:right;">Comisión</th><th></th></tr></thead>
+                <tbody>
+                    @php $anioPrevio = null; @endphp
+                    @forelse($operations as $op)
+                    @php
+                        $fv = $op->completed_at ?? $op->closed_at ?? $op->updated_at;
+                        $com = (float) ($op->commission_amount ?: (float) $op->amount * 0.05);
+                    @endphp
+                    @if($fv && $fv->year !== $anioPrevio)
+                    @php $anioPrevio = $fv->year; @endphp
+                    <tr><td colspan="7" style="background:var(--bg);font-weight:700;font-size:.78rem;color:var(--text-muted);padding:.4rem 1rem;">{{ $anioPrevio }}</td></tr>
+                    @endif
+                    <tr>
+                        <td style="white-space:nowrap;font-size:.85rem;">{{ $fv?->format('d/m/Y') ?? '—' }}</td>
+                        <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem;" title="{{ $op->property->title ?? '' }}">{{ Str::limit($op->property->title ?? '—', 34) }}</td>
+                        <td style="font-size:.85rem;">@if($op->client)<a href="{{ route('clients.show', $op->client) }}">{{ $op->client->name }}</a>@else — @endif</td>
+                        <td style="font-size:.85rem;">@if($op->secondaryClient)<a href="{{ route('clients.show', $op->secondaryClient) }}">{{ $op->secondaryClient->name }}</a>@else<span style="color:var(--text-muted);">Sin capturar</span>@endif</td>
+                        <td style="text-align:right;font-weight:700;white-space:nowrap;">${{ number_format((float) $op->amount, 0) }}</td>
+                        <td style="text-align:right;white-space:nowrap;font-size:.85rem;" title="{{ $op->commission_amount ? 'Comisión capturada' : 'Estimada al 5%' }}">${{ number_format($com, 0) }}@unless($op->commission_amount)<span style="color:var(--text-muted);font-size:.7rem;"> est.</span>@endunless</td>
+                        <td style="text-align:right;"><a href="{{ route('operations.show', $op) }}" class="t-action" title="Ver"><x-icon name="eye" class="w-3.5 h-3.5" /></a></td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="7" class="text-center text-muted" style="padding:2.5rem;">Aún no hay ventas cerradas.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+            @else
             <table class="data-table">
                 <thead>
                     <tr>
@@ -566,6 +628,7 @@
                     @endforelse
                 </tbody>
             </table>
+            @endif
         </div>
         @if($operations->hasPages())
         <div style="padding:0.75rem 1.25rem; border-top:1px solid var(--border);">{{ $operations->withQueryString()->links() }}</div>

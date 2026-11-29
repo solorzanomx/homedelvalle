@@ -306,6 +306,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // Operaciones (pipeline unificado)
     Route::resource('operations', OperationController::class);
     Route::patch('operations/{operation}/stage', [OperationController::class, 'updateStage'])->name('operations.update-stage');
+    Route::post('operations/{operation}/cerrar', [OperationController::class, 'cerrar'])->name('operations.cerrar');
     Route::patch('operations/{operation}/checklist/{item}', [OperationController::class, 'toggleChecklist'])->name('operations.checklist.toggle');
     Route::post('operations/{operation}/documents', [RentalDocumentController::class, 'storeForOperation'])->name('operations.documents.store');
     Route::post('operations/{operation}/poliza', [PolizaJuridicaController::class, 'storeForOperation'])->name('operations.poliza.store');

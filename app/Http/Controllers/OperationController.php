@@ -27,6 +27,32 @@ class OperationController extends Controller
 {
     public function __construct(protected OperationChecklistService $checklistService) {}
 
+    /** Motivos para cerrar una operación que no avanza (captación o venta), 2026-11-29. */
+    public const MOTIVOS_CIERRE = [
+        'no_contesta' => 'Ya no contesta',
+        'no_vende' => 'Decidió no vender por ahora',
+        'otra_inmobiliaria' => 'Se fue con otra inmobiliaria',
+        'precio' => 'No aceptó el precio de mercado',
+        'vendio_solo' => 'Vendió por su cuenta',
+        'duplicada' => 'Operación duplicada',
+        'otro' => 'Otro',
+    ];
+
+    /** Cierra (cancela) una operación que no avanza; sale del tablero sin borrarse. */
+    public function cerrar(Request $request, string $id)
+    {
+        $op = Operation::findOrFail($id);
+        $data = $request->validate(['motivo' => 'required|in:' . implode(',', array_keys(self::MOTIVOS_CIERRE)), 'nota' => 'nullable|string|max:500']);
+        $motivo = self::MOTIVOS_CIERRE[$data['motivo']];
+        $op->update([
+            'status' => 'cancelled',
+            'cancelled_at' => now(),
+            'notes' => trim(($op->notes ? $op->notes . "\n" : '') . '[' . now()->format('d/m/Y') . '] Cerrada: ' . $motivo . (! empty($data['nota']) ? ' — ' . $data['nota'] : '') . ' (' . (Auth::user()?->name ?? '') . ')'),
+        ]);
+
+        return back()->with('success', 'Operación cerrada: ' . $motivo . '. Ya no aparece en el tablero.');
+    }
+
     public function index(Request $request)
     {
         $query = Operation::with(['property', 'client', 'broker', 'user']);
@@ -66,7 +92,7 @@ class OperationController extends Controller
 
         $operationsByStage = [];
         foreach ($stages as $stageKey) {
-            $stageQuery = Operation::active()->byStage($stageKey)->with(['client', 'property', 'user', 'checklistItems']);
+            $stageQuery = Operation::active()->byStage($stageKey)->with(['client', 'property', 'user', 'checklistItems.template:id,title,sort_order']);
             if ($typeFilter !== 'all') {
                 $stageQuery->byType($typeFilter);
             }
@@ -90,11 +116,50 @@ class OperationController extends Controller
             $stats['costo_invertido'] = \App\Models\OperationExpense::whereIn('operation_id', $ventaOpIds)->sum('amount');
         }
 
-        $operations = ($soloCerradas ? $query : $query->latest())->paginate(20)->withQueryString();
+        // Números propios de cada pantalla del menú Vender (2026-11-29): antes todas mostraban el mismo
+        // "Pipeline" que sumaba rentas y captaciones. docs/funcionalidades/vender-fase1.md
+        $enTablero = collect($operationsByStage)->flatten(1);
+        $ultimoCambio = \App\Models\OperationStageLog::whereIn('operation_id', $enTablero->pluck('id'))
+            ->selectRaw('operation_id, to_stage, MAX(created_at) as fecha')->groupBy('operation_id', 'to_stage')->get()->groupBy('operation_id');
+        $diasEnEtapa = $enTablero->mapWithKeys(function ($op) use ($ultimoCambio) {
+            $log = ($ultimoCambio[$op->id] ?? collect())->firstWhere('to_stage', $op->stage);
+            return [$op->id => (int) ($log ? \Illuminate\Support\Carbon::parse($log->fecha) : $op->created_at)->diffInDays(now())];
+        });
+        // Mismo inmueble con más de una operación abierta del mismo tipo → aviso en la tarjeta
+        $porInmueble = $enTablero->whereNotNull('property_id')->groupBy('property_id')->filter(fn ($g) => $g->count() > 1)->map(fn ($g) => $g->pluck('id'));
+        $diasEstancado = \App\Http\Controllers\Admin\DashboardController::DIAS_ESTANCADO;
+
+        $numeros = match (true) {
+            $soloCerradas => (function () {
+                $vendidas = Operation::where('type', 'venta')->where('status', 'completed')->get(['amount', 'commission_amount', 'completed_at', 'closed_at', 'updated_at']);
+                $anio = $vendidas->filter(fn ($o) => ($o->completed_at ?? $o->closed_at ?? $o->updated_at)?->year === now()->year);
+                $comision = fn ($c) => $c->sum(fn ($o) => (float) ($o->commission_amount ?: (float) $o->amount * 0.05));
+                return [
+                    ['Vendidas en ' . now()->year, $anio->count()],
+                    ['Vendido en ' . now()->year, '$' . number_format($anio->sum('amount') / 1e6, 1) . 'M'],
+                    ['Comisión ' . now()->year . ' (5%)', '$' . number_format($comision($anio), 0)],
+                    ['Vendido histórico', '$' . number_format($vendidas->sum('amount') / 1e6, 1) . 'M · ' . $vendidas->count()],
+                ];
+            })(),
+            $typeFilter === 'venta' => [
+                ['Inmuebles en venta', $enTablero->count()],
+                ['Valor en venta', '$' . number_format($enTablero->sum('amount') / 1e6, 1) . 'M'],
+                ['Ofertas por responder', $stats['interesados_pendientes'] ?? 0],
+                ["Estancados ({$diasEstancado}+ días)", $diasEnEtapa->filter(fn ($d) => $d >= $diasEstancado)->count(), 'alerta'],
+            ],
+            $typeFilter === 'comprador' => [
+                ['Buscando', $enTablero->count()],
+                ['Listos para ofertar', $enTablero->where('stage', 'listo')->count()],
+                ["Estancados ({$diasEstancado}+ días)", $diasEnEtapa->filter(fn ($d) => $d >= $diasEstancado)->count(), 'alerta'],
+            ],
+            default => null,   // vista general: se queda con los números de siempre
+        };
+
+        $operations = ($soloCerradas ? $query->with('secondaryClient') : $query->latest())->paginate(20)->withQueryString();
         // Solo personal asignable (antes incluía role 'user'; ver docs/funcionalidades/usuarios-asignables.md)
         $users = \App\Models\User::asignables()->orderBy('name')->get();
 
-        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users', 'soloCerradas'));
+        return view('operations.index', compact('operations', 'operationsByStage', 'stats', 'stages', 'users', 'soloCerradas', 'numeros', 'diasEnEtapa', 'porInmueble', 'diasEstancado'));
     }
 
     public function create()

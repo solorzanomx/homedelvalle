@@ -36,7 +36,7 @@
 
 /* ===== KANBAN ===== */
 .kanban-wrap { display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
-.kanban-col { min-width: 280px; max-width: 280px; flex-shrink: 0; display: flex; flex-direction: column; max-height: calc(100vh - 260px); }
+.kanban-col { flex: 1 1 0; min-width: 215px; max-width: 340px; display: flex; flex-direction: column; max-height: calc(100vh - 260px); }
 .kanban-col-header { padding: 0.55rem 0.75rem; display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; position: relative; }
 .kanban-col-header::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: var(--radius) var(--radius) 0 0; }
 .kanban-col-title { font-size: 0.78rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; }
@@ -307,6 +307,20 @@
                         {{ $userInitials }}
                     </div>
                 </div>
+
+                {{-- 30+ días sin moverse: ¿seguir o cerrar? (2026-11-29) --}}
+                @if($daysInStage >= 30)
+                <details style="margin:.3rem 0;font-size:.72rem;">
+                    <summary style="cursor:pointer;color:#b45309;font-weight:600;">{{ $daysInStage }} días sin avanzar: ¿seguir o cerrar?</summary>
+                    <form method="POST" action="{{ route('operations.cerrar', $op->id) }}" style="display:flex;gap:.3rem;margin-top:.3rem;" onsubmit="return confirm('¿Cerrar esta captación? Sale del tablero (no se borra).');">
+                        @csrf
+                        <select name="motivo" class="form-select" style="font-size:.72rem;padding:.15rem .3rem;flex:1;">
+                            @foreach(\App\Http\Controllers\OperationController::MOTIVOS_CIERRE as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
+                        </select>
+                        <button class="btn btn-sm" style="font-size:.7rem;color:#dc2626;">Cerrar</button>
+                    </form>
+                </details>
+                @endif
 
                 {{-- Contextual action buttons --}}
                 <div class="kanban-card-actions">
