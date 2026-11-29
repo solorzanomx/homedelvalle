@@ -20,6 +20,13 @@
                 <div style="margin-top:.4rem;display:flex;gap:.4rem;flex-wrap:wrap;">
                     <a class="btn btn-sm btn-outline" href="{{ route('clients.show', $ctSt['client']->id) }}">Ver ficha</a>
                     <a class="btn btn-sm btn-outline" href="javascript:void(0)" onclick="switchTab('documents')">Ver sus documentos</a>
+                    {{-- Corregir un registro equivocado (2026-11-29): moverlo a obligado solidario o quitarlo; la ficha se conserva --}}
+                    @if(! $rental->obligado_client_id || $rental->obligado_client_id === $rental->co_tenant_client_id)
+                    <form method="POST" action="{{ route('rentals.co-tenant.to-obligado', $rental->id) }}" style="margin:0;" onsubmit="return confirm('¿{{ $ctSt['name'] }} es en realidad el OBLIGADO SOLIDARIO? Deja de ser co-arrendatario y pasa a obligado, con sus datos y documentos.');">@csrf
+                        <button class="btn btn-sm btn-outline">Es el obligado solidario (moverlo)</button></form>
+                    @endif
+                    <form method="POST" action="{{ route('rentals.co-tenant.remove', $rental->id) }}" style="margin:0;" onsubmit="return confirm('¿Quitar a {{ $ctSt['name'] }} como co-arrendatario? El contrato y los pagarés quedan solo a nombre del inquilino titular. Su ficha se conserva.');">@csrf @method('DELETE')
+                        <button class="btn btn-sm btn-outline" style="color:#dc2626;border-color:#fca5a5;">Quitar co-arrendatario</button></form>
                 </div>
             </div>
         @else

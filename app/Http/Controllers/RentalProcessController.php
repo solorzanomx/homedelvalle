@@ -175,6 +175,12 @@ class RentalProcessController extends Controller
         $timeline = collect();
 
         foreach ($rental->stageLogs as $log) {
+            // Misma etapa = cambio en el trato sin mover de etapa (p. ej. quitar co-arrendatario): solo la nota
+            if ($log->from_stage && $log->from_stage === $log->to_stage) {
+                $timeline->push(['date' => $log->created_at, 'dot' => 'stage', 'color' => '#64748b', 'type_label' => 'Cambio en el trato',
+                    'body' => MentionHelper::render((string) $log->notes), 'meta' => 'Por ' . e($log->user->name ?? '')]);
+                continue;
+            }
             $fromLabel = RentalProcess::STAGES[$log->from_stage] ?? null;
             $toLabel = RentalProcess::STAGES[$log->to_stage] ?? 'Inicio';
             $body = $fromLabel
@@ -235,6 +241,38 @@ class RentalProcessController extends Controller
         $providerCompanies = \App\Models\ProviderCompany::where('status', 'active')->with('contacts')->orderBy('name')->get();
 
         return view('rentals.show', compact('rental', 'timeline', 'documentCategories', 'documentChecklist', 'contractTemplates', 'providerCompanies'));
+    }
+
+    /**
+     * Quitar al co-arrendatario del trato (p. ej. se registró por error a quien era el obligado solidario).
+     * Solo desvincula: la ficha de la persona y sus documentos se conservan. 2026-11-29.
+     */
+    public function removeCoTenant(string $id)
+    {
+        $rental = RentalProcess::with('coTenant')->findOrFail($id);
+        abort_unless($rental->co_tenant_client_id, 404);
+        $nombre = $rental->coTenant?->name ?? 'la persona';
+        $rental->update(['co_tenant_client_id' => null]);
+        RentalStageLog::create(['rental_process_id' => $rental->id, 'user_id' => Auth::id(), 'from_stage' => $rental->stage, 'to_stage' => $rental->stage,
+            'notes' => "Se quitó a {$nombre} como co-arrendatario (su ficha se conserva)."]);
+
+        return back()->with('success', "{$nombre} ya no es co-arrendatario de este trato. El contrato y los pagarés quedan solo a nombre del inquilino titular.");
+    }
+
+    /** Corrige el error típico: la persona registrada como co-arrendatario en realidad es el obligado solidario. */
+    public function coTenantToObligado(string $id)
+    {
+        $rental = RentalProcess::with(['coTenant', 'obligado'])->findOrFail($id);
+        abort_unless($rental->co_tenant_client_id, 404);
+        if ($rental->obligado_client_id && $rental->obligado_client_id !== $rental->co_tenant_client_id) {
+            return back()->with('error', 'Este trato ya tiene obligado solidario (' . $rental->obligado?->name . '). Quita al co-arrendatario o cambia primero al obligado.');
+        }
+        $nombre = $rental->coTenant?->name ?? 'la persona';
+        $rental->update(['obligado_client_id' => $rental->co_tenant_client_id, 'co_tenant_client_id' => null]);
+        RentalStageLog::create(['rental_process_id' => $rental->id, 'user_id' => Auth::id(), 'from_stage' => $rental->stage, 'to_stage' => $rental->stage,
+            'notes' => "{$nombre} pasó de co-arrendatario a obligado solidario (corrección)."]);
+
+        return back()->with('success', "{$nombre} ahora es el obligado solidario del trato (sus datos y documentos se conservan).");
     }
 
     /** El asesor fija/corrige la ruta de garantía (el inquilino la declara en el Portal, pero el asesor tiene la última palabra). */

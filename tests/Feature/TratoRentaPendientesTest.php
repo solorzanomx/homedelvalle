@@ -71,4 +71,16 @@ class TratoRentaPendientesTest extends TestCase
         $this->assertArrayHasKey('obligado_pagares', RentalProcess::GUARANTEE_TYPES);
         $this->assertStringContainsString("'obligado_pagares'", file_get_contents(app_path('Services/PagaresGeneratorService.php')));
     }
+
+    public function test_se_puede_quitar_o_mover_al_co_arrendatario(): void
+    {
+        $rutas = file_get_contents(base_path('routes/web.php'));
+        $this->assertStringContainsString("name('rentals.co-tenant.remove')", $rutas);
+        $this->assertStringContainsString("name('rentals.co-tenant.to-obligado')", $rutas);
+        $ctrl = file_get_contents(app_path('Http/Controllers/RentalProcessController.php'));
+        // Solo desvincula: nunca borra la ficha de la persona
+        $cuerpo = substr($ctrl, strpos($ctrl, 'function removeCoTenant'), 700);
+        $this->assertStringContainsString("'co_tenant_client_id' => null", $cuerpo);
+        $this->assertStringNotContainsString('->delete()', $cuerpo);
+    }
 }

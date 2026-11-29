@@ -340,6 +340,8 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('rentals/{rental}/poliza-payment', [RentalProcessController::class, 'setPolizaPayment'])->name('rentals.poliza-payment');
     Route::post('rentals/{rental}/obligado', [RentalProcessController::class, 'registerObligado'])->name('rentals.obligado.register');
     Route::post('rentals/{rental}/co-arrendatario', [RentalProcessController::class, 'registerCoTenant'])->name('rentals.co-tenant.register');
+    Route::delete('rentals/{rental}/co-arrendatario', [RentalProcessController::class, 'removeCoTenant'])->name('rentals.co-tenant.remove');
+    Route::post('rentals/{rental}/co-arrendatario/a-obligado', [RentalProcessController::class, 'coTenantToObligado'])->name('rentals.co-tenant.to-obligado');
     Route::post('rentals/{rental}/arrendador-anterior', [RentalProcessController::class, 'savePreviousLandlord'])->name('rentals.previous-landlord.save');
     Route::post('rentals/{rental}/referencias', [RentalProcessController::class, 'saveReference'])->name('rentals.references.save');
     Route::post('rentals/{rental}/referencias/{reference}/rechazar', [RentalProcessController::class, 'rejectReference'])->name('rentals.references.reject');

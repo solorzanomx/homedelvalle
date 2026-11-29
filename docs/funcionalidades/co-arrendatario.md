@@ -111,3 +111,11 @@ Al querer generar el Contrato de Arrendamiento de esta renta se descubrieron dos
    ahora es dinámico (`Arrendador/Arrendatario(a)` vs `Vendedor/Comprador(a)` según `contract->type`). Ya no se usa
    Dompdf en este archivo (import removido). Verificado con un Contract desechable (rollback): PDF de 89KB con
    header/footer de marca, acentos correctos, folio y rúbricas dinámicas.
+
+## Corregir un registro equivocado (2026-11-29, caso real: se registró como co-arrendatario a quien era el obligado solidario)
+En la tarjeta del co-arrendatario (pestaña Investigación):
+- **"Quitar co-arrendatario"** (`rentals.co-tenant.remove`): solo desvincula (`co_tenant_client_id = null`). La ficha de la persona y sus documentos se conservan. El contrato y los pagarés quedan solo a nombre del titular.
+- **"Es el obligado solidario (moverlo)"** (`rentals.co-tenant.to-obligado`): solo si el trato aún no tiene obligado (o es la misma ficha). La persona pasa a `obligado_client_id` con sus datos y documentos.
+
+Ambas dejan una nota "Cambio en el trato" en el timeline: `RentalStageLog` con `from_stage = to_stage`, que el timeline muestra como nota y no como cambio de etapa.
+**INVARIANTE:** nunca borrar la ficha (`Client`) al quitarlo.
