@@ -70,17 +70,15 @@ class FichaPredioData
         $precioM2Terreno = ($precio && $terreno) ? round($precio / $terreno) : null;
         $incidencia = ($precio && $vendibles) ? round($precio / $vendibles) : null;
 
+        // Obra nueva de la zona (2026-11-29): SOLO snapshots age_category = 'new', con rango y periodo, igual que la
+        // página pública /precios. Antes getMarketPriceM2('new') caía a cualquier antigüedad si no había obra nueva
+        // y la ficha lo seguía llamando "obra nueva" (salía más bajo que el sitio y la ficha se contradecía con él).
+        $obraNueva = self::obraNuevaZona($property);
         $precioVentaM2 = $pf?->precio_venta_m2 ? (float) $pf->precio_venta_m2 : null;
         $precioVentaFuente = $precioVentaM2 ? 'referencia de Home del Valle' : null;
-        if (!$precioVentaM2 && $property->market_colonia_id) {
-            try {
-                $obs = app(ConstructorValuationService::class)->getMarketPriceM2((int) $property->market_colonia_id, 'new');
-                if ($obs > 0) {
-                    $precioVentaM2 = round($obs, -2);
-                    $precioVentaFuente = 'Observatorio de Precios HDV (obra nueva)';
-                }
-            } catch (\Throwable) {
-            }
+        if (!$precioVentaM2 && $obraNueva) {
+            $precioVentaM2 = round($obraNueva['avg'], -2);
+            $precioVentaFuente = 'promedio de obra nueva en la zona, Observatorio de Precios HDV' . ($obraNueva['periodo'] ? ', ' . $obraNueva['periodo'] : '');
         }
         $ventas = ($vendibles && $precioVentaM2) ? round($vendibles * $precioVentaM2, -4) : null;
         $incidenciaPct = ($incidencia && $precioVentaM2) ? round($incidencia / $precioVentaM2 * 100, 1) : null;
@@ -89,6 +87,7 @@ class FichaPredioData
         $docs = Document::where('property_id', $property->id)->pluck('category')->all();
         $tieneEscritura = in_array('escritura', $docs, true);
         $tienePredial = in_array('predial', $docs, true);
+        $tieneCertGravamen = in_array('libertad_gravamen', $docs, true);
 
         $titulo = 'Predio' . ($terreno ? ' de ' . number_format($terreno, 0) . ' m²' : '')
             . ($clave ? ' · ' . $clave : '')
@@ -147,15 +146,47 @@ class FichaPredioData
             'restricciones'     => $pf?->restricciones,
             'colindancias'      => $pf?->colindancias,
             'libre_gravamen'    => $pf?->libre_gravamen,
+            'cert_gravamen'     => $tieneCertGravamen,   // "Libre de gravamen" sin certificado = solo dicho del propietario
+            'obra_nueva_rango'  => $obraNueva && $obraNueva['low'] && $obraNueva['high'] ? [round($obraNueva['low'], -3), round($obraNueva['high'], -3)] : null,
             'situacion_legal'   => $pf?->situacion_legal,
             'tiene_escritura'   => $tieneEscritura,
             'tiene_predial'     => $tienePredial,
             'seduvi_fecha'      => $pf?->seduvi_data['consultado_at'] ?? null,
             'tiene_seduvi'      => (bool) $sd,
             'agente_nombre'     => $agente?->full_name ? Str::title(Str::lower($agente->full_name)) : 'Home del Valle',
-            'agente_tel'        => $agente?->phone,
+            // El constructor escribe por WhatsApp: si quien genera la ficha no tiene teléfono, el de la empresa
+            'agente_tel'        => $agente?->phone ?: self::whatsappEmpresa(),
             'agente_email'      => $agente?->email,
         ];
+    }
+
+    /** Último snapshot de VENTA de departamentos de OBRA NUEVA de la zona (nunca otra antigüedad). */
+    public static function obraNuevaZona(Property $property): ?array
+    {
+        if (!$property->market_colonia_id) return null;
+        try {
+            $zoneId = \App\Models\MarketColonia::whereKey($property->market_colonia_id)->value('market_zone_id');
+            $snap = $zoneId ? \App\Models\MarketZoneSnapshot::where('market_zone_id', $zoneId)->where('operation_type', 'sale')
+                ->where('property_type', 'apartment')->where('age_category', 'new')->where('price_m2_avg', '>', 0)
+                ->orderByDesc('period')->first() : null;
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!$snap) return null;
+        $periodo = null;
+        try { $periodo = \Carbon\Carbon::parse($snap->period)->translatedFormat('M Y'); } catch (\Throwable) {}
+
+        return ['avg' => (float) $snap->price_m2_avg, 'low' => (float) $snap->price_m2_low, 'high' => (float) $snap->price_m2_high, 'periodo' => $periodo];
+    }
+
+    private static function whatsappEmpresa(): ?string
+    {
+        try {
+            $s = \App\Models\SiteSetting::select('whatsapp_number', 'contact_phone')->first();
+            return $s?->whatsapp_number ?: $s?->contact_phone;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** "Calle Mérida 120 Int. 2, Roma" → "Calle Mérida" (respeta acentos). */

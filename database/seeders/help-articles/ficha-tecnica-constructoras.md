@@ -15,16 +15,16 @@ En la propiedad, botón **Perfil técnico**:
 4. En **Presentación a constructoras**:
    - **Ocultar el número exterior** viene marcado. Úsalo en el primer envío: la ficha y el correo muestran solo calle, entre calles y colonia, para que nadie vaya directo con el dueño.
    - **Entre calles**, **superficie según escritura** (si la llenas, manda sobre SEDUVI y catastro), **esquemas** que acepta el dueño (contado, permuta, asociación) y **ubicación y entorno** (metro, avenidas, desarrollos cercanos).
-   - **Precio de venta de referencia** de obra nueva: opcional. Si lo dejas vacío se usa el Observatorio de la colonia.
+   - **Precio de venta de referencia** de obra nueva: opcional. Si lo dejas vacío se usa el promedio de **obra nueva** de la zona en el Observatorio, el mismo de la página pública de precios, y la ficha muestra también el rango. Si la zona no tiene dato de obra nueva, la ficha no inventa uno.
 
 ### Restricciones, colindancias, servicios y situación legal
 
 Estos campos **no** salen de SEDUVI ni de catastro: vienen del dueño, de la escritura y de la visita. Cada campo trae en el formulario una guía de dónde sacar el dato. En resumen:
 - **Restricciones:** Constancia de Alineamiento y Número Oficial (restricción al frente o afectación), área de conservación patrimonial en la ficha de SEDUVI, catálogo INBA/INAH (si está catalogada no se puede demoler) y servidumbres en la escritura.
 - **Colindancias:** qué hay a cada lado (casas o edificios y de cuántos niveles), de la visita o de Street View.
-- **Servicios:** boleta de agua, recibo de luz y gas natural. Si lo dejas vacío, la ficha dice "Por confirmar".
+- **Servicios:** boleta de agua, recibo de luz y gas natural. Si lo dejas vacío, la fila no aparece.
 - **Situación legal:** titulares, sociedad conyugal, sucesión pendiente, predial y agua al corriente, juicios.
-- **Libre de gravamen:** "Sí" solo con el certificado del Registro Público en mano.
+- **Libre de gravamen:** la ficha lo marca como verificado solo si subiste el **certificado de libertad de gravámenes** a los documentos del inmueble. Si marcas "Sí" sin certificado, sale "según el propietario; certificado por confirmar".
 
 ## Paso 2 — Revisar y enviar
 
@@ -34,7 +34,7 @@ Estos campos **no** salen de SEDUVI ni de catastro: vienen del dueño, de la esc
 
 ## Qué incluye la ficha (y qué no)
 
-**Incluye:** terreno, frente y fondo, zonificación, desplante, construcción máxima, **viviendas permitidas** (densidad de SEDUVI, con el redondeo de la Norma 11), m² vendibles, proyecto sugerido (ej. "7 departamentos de ~121 m²"), precio, precio por m² de terreno, **incidencia del terreno** (precio ÷ m² vendibles), construcción actual a demoler, documentación disponible, esquemas, y tu contacto.
+**Incluye:** terreno, frente y fondo, zonificación, desplante, construcción máxima, **viviendas permitidas** (densidad de SEDUVI, con el redondeo de la Norma 11), m² vendibles, proyecto sugerido (ej. "7 departamentos de ~121 m²"), precio, precio por m² de terreno, **incidencia del terreno** (precio ÷ m² vendibles), construcción actual a demoler, documentación disponible, esquemas (si no marcas ninguno dice "A platicar con el propietario", no "contado") y tu contacto con WhatsApp (si tu usuario no tiene teléfono, va el WhatsApp de la empresa). El porcentaje de incidencia ya no va en la portada, solo en la tabla del proyecto.
 
 **No incluye, a propósito:** ROI, veredicto, valor residual ni "precio de oferta sugerido". Eso es nuestro análisis interno (está en **Valuación Constructor**). Mandárselo al constructor sería decirle cuánto ofrecer.
 

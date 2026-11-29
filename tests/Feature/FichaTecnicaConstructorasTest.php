@@ -150,9 +150,35 @@ class FichaTecnicaConstructorasTest extends TestCase
             $this->assertStringNotContainsString($prohibido, $html, "La ficha no debe mostrar: {$prohibido}");
         }
         $this->assertStringContainsString('7 departamentos', $html);
-        // Servicios vacío no se afirma: "Por confirmar" (2026-11-27)
-        $this->assertStringContainsString('Por confirmar', $html);
+        // Servicios vacío no se afirma ni deja una fila "Por confirmar" que se ve descuidada (2026-11-29)
+        $this->assertStringNotContainsString('<td>Servicios</td>', $html);
         $this->assertStringNotContainsString('red municipal', $html);
+        // El % de incidencia no va en el indicador de portada (el constructor lo usaba para negociar), solo por m²
+        $this->assertStringNotContainsString('% del precio de venta', $html);
+    }
+
+    public function test_libre_de_gravamen_sin_certificado_queda_por_confirmar(): void
+    {
+        $p = $this->predio();
+        $p->developmentProfile()->update(['libre_gravamen' => true]);
+        $render = fn () => view('properties.partials.ficha-tecnica', [
+            'property' => $p->fresh(), 'd' => FichaPredioData::build($p->fresh()), 'folio' => 'FT-00001', 'fecha' => 'hoy',
+        ])->render();
+
+        $this->assertStringContainsString('Libre de gravamen según el propietario; certificado por confirmar', $render());
+
+        \App\Models\Document::forceCreate(['property_id' => $p->id, 'category' => 'libertad_gravamen']);
+        $this->assertStringContainsString('Libre de gravamen (certificado disponible para revisión)', $render());
+    }
+
+    public function test_sin_esquemas_no_afirma_venta_de_contado(): void
+    {
+        $p = $this->predio();
+        $p->developmentProfile()->update(['esquemas' => null]);
+        $html = view('properties.partials.ficha-tecnica', [
+            'property' => $p->fresh(), 'd' => FichaPredioData::build($p->fresh()), 'folio' => 'FT-00001', 'fecha' => 'hoy',
+        ])->render();
+        $this->assertStringContainsString('A platicar con el propietario', $html);
     }
 
     public function test_calculadora_respeta_densidad(): void

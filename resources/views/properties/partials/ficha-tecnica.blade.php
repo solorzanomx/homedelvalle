@@ -142,7 +142,7 @@ strong { color: #0f172a; }
     <div class="kpi">
         <div class="kpi-l">Incidencia del terreno</div>
         <div class="kpi-v">{{ $d['incidencia'] ? $mxn($d['incidencia']) : '—' }}</div>
-        <div class="kpi-s">Por m² vendible{{ $d['incidencia_pct'] ? ' · ' . $d['incidencia_pct'] . '% del precio de venta' : '' }}</div>
+        <div class="kpi-s">Por m² vendible</div>
     </div>
     <div class="kpi">
         <div class="kpi-l">m² vendibles estimados</div>
@@ -182,7 +182,9 @@ strong { color: #0f172a; }
             <tr><td>Fondo</td><td>{{ $d['fondo'] ? ($d['fondo_aprox'] ? '~' : '') . rtrim(rtrim(number_format($d['fondo'], 1), '0'), '.') . ' m' : '—' }}{!! $d['fondo_aprox'] ? ' <span class="src">(superficie ÷ frente)</span>' : '' !!}</td></tr>
             <tr><td>Forma</td><td>{{ $d['forma'] ?? '—' }}</td></tr>
             <tr><td>Construcción existente</td><td>{{ $m2($d['construccion_existente']) }}{{ $d['anio_existente'] ? ' (' . $d['anio_existente'] . ')' : '' }}</td></tr>
-            <tr><td>Servicios</td><td>{{ $d['servicios'] ?: 'Por confirmar' }}</td></tr>
+            @if($d['servicios'])
+            <tr><td>Servicios</td><td>{{ $d['servicios'] }}</td></tr>
+            @endif
         </table>
     </div>
 </div>
@@ -199,6 +201,9 @@ strong { color: #0f172a; }
     @if($d['ventas'])
     <table class="t" style="margin-top:6px;">
         <tr><td>Precio de venta de referencia (obra nueva)</td><td>{{ $mxn($d['precio_venta_m2']) }}/m² <span class="src">({{ $d['precio_venta_fuente'] }})</span></td></tr>
+        @if($d['obra_nueva_rango'])
+        <tr><td>Obra nueva en la zona</td><td>{{ $mxn($d['obra_nueva_rango'][0]) }} a {{ $mxn($d['obra_nueva_rango'][1]) }}/m²</td></tr>
+        @endif
         <tr><td>Ventas estimadas del proyecto</td><td>{{ $mxn($d['ventas']) }}</td></tr>
         @if($d['incidencia'])
         <tr><td>Incidencia del terreno sobre ventas</td><td>{{ $d['incidencia_pct'] }}% <span class="src">({{ $mxn($d['incidencia']) }} por m² vendible)</span></td></tr>
@@ -228,7 +233,16 @@ strong { color: #0f172a; }
         <div class="section-h">Documentación y situación legal</div>
         <ul class="check">
             <li class="{{ $d['tiene_escritura'] ? '' : 'pend' }}">Escritura {{ $d['tiene_escritura'] ? 'disponible para revisión' : 'por confirmar' }}</li>
-            <li class="{{ $d['libre_gravamen'] ? '' : 'pend' }}">{{ $d['libre_gravamen'] === null ? 'Libertad de gravamen por confirmar' : ($d['libre_gravamen'] ? 'Libre de gravamen' : 'Con gravamen — detalles al solicitarlos') }}</li>
+            {{-- ✓ solo con el certificado subido; sin él, lo que dijo el propietario queda "por confirmar" (2026-11-29) --}}
+            @if($d['cert_gravamen'])
+            <li>Libre de gravamen (certificado disponible para revisión)</li>
+            @elseif($d['libre_gravamen'] === false)
+            <li class="pend">Con gravamen — detalles al solicitarlos</li>
+            @elseif($d['libre_gravamen'])
+            <li class="pend">Libre de gravamen según el propietario; certificado por confirmar</li>
+            @else
+            <li class="pend">Libertad de gravamen por confirmar</li>
+            @endif
             <li class="{{ $d['tiene_predial'] ? '' : 'pend' }}">Predial {{ $d['tiene_predial'] ? 'disponible para revisión' : 'por confirmar' }}</li>
             @if($d['tiene_seduvi'])
             <li>Zonificación verificada en SEDUVI{{ $d['seduvi_fecha'] ? ' (' . \Carbon\Carbon::parse($d['seduvi_fecha'])->format('d/m/Y') . ')' : '' }}</li>
@@ -243,7 +257,7 @@ strong { color: #0f172a; }
 <div class="section-h">Condiciones de la operación</div>
 <table class="t">
     <tr><td>Precio de salida</td><td>{{ $d['precio'] ? $mxn($d['precio']) . ' MXN' : 'A tratar' }}</td></tr>
-    <tr><td>Esquemas que considera el propietario</td><td>{{ $d['esquemas'] ? implode(' · ', $d['esquemas']) : 'Venta de contado' }}</td></tr>
+    <tr><td>Esquemas que considera el propietario</td><td>{{ $d['esquemas'] ? implode(' · ', $d['esquemas']) : 'A platicar con el propietario' }}</td></tr>
     <tr><td>Representación</td><td>Home del Valle, en exclusiva</td></tr>
     <tr><td>Visitas</td><td>Con cita, coordinadas por Home del Valle</td></tr>
 </table>
@@ -251,7 +265,7 @@ strong { color: #0f172a; }
 <div class="contacto">
     <div>
         <div class="contacto-n">{{ $d['agente_nombre'] }}</div>
-        <div class="contacto-d">Home del Valle Bienes Raíces{{ $d['agente_tel'] ? ' · ' . $d['agente_tel'] : '' }}{{ $d['agente_email'] ? ' · ' . $d['agente_email'] : '' }}</div>
+        <div class="contacto-d">Home del Valle Bienes Raíces{{ $d['agente_tel'] ? ' · WhatsApp ' . $d['agente_tel'] : '' }}{{ $d['agente_email'] ? ' · ' . $d['agente_email'] : '' }}</div>
     </div>
     <div class="contacto-cta">Siguiente paso<strong>Agendar visita al predio</strong></div>
 </div>

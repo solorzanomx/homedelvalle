@@ -12,6 +12,14 @@ La ficha anterior iba a constructoras con **análisis interno** (ROI, veredicto 
 - **Valuación Constructor** respeta la densidad (`viviendasMax`): "7 deptos de ~121 m²", no "13 de 65 m²".
 - **Norma 11**: las viviendas permitidas se redondean hacia arriba con fracción ≥ 0.5 (ej. 330/50 = 6.6 → **7**, igual que la ficha oficial). Corregido también en `PredioLookupService`.
 
+## Ajustes 2026-11-29 (revisión de una ficha real)
+- **Precio de referencia de obra nueva:** `FichaPredioData::obraNuevaZona` toma SOLO snapshots `age_category = 'new'` de la zona, igual que `/precios`, y agrega el rango (bajo a alto) y el periodo. Antes `ConstructorValuationService::getMarketPriceM2('new')` caía a cualquier antigüedad y la ficha lo llamaba "obra nueva": salía más bajo que el sitio y la ficha se contradecía con él. Si el broker captura `precio_venta_m2`, ese manda.
+- **Incidencia:** la portada muestra solo $/m² vendible. El % queda en la tabla del proyecto.
+- **Libre de gravamen:** solo se marca verificado con el documento `libertad_gravamen` del inmueble. `libre_gravamen = true` sin certificado sale "según el propietario; certificado por confirmar".
+- **Servicios vacíos:** la fila no aparece. **Esquemas vacíos:** "A platicar con el propietario", nunca "Venta de contado".
+- **Contacto:** "WhatsApp" + teléfono del usuario, con respaldo en `site_settings.whatsapp_number`/`contact_phone`.
+- **INVARIANTE:** la ficha nunca afirma algo verificado (gravamen, servicios, esquemas) sin el dato o documento que lo respalde.
+
 ## Mapa de archivos
 | Qué | Dónde |
 |---|---|
