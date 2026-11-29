@@ -33,7 +33,7 @@ class OperationDocumentChecklist
         return match ($op->type) {
             'venta', 'captacion' => [
                 $s('vendedor', 'Vendedor' . ($client ? ' — ' . $client->name : ''), '🧑', array_merge(
-                    ['ine_frente', 'ine_reverso', 'ine_ambas'], // el Portal las pide por separado (o juntas en un archivo)
+                    ['ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte'], // INE (separadas o juntas) o pasaporte
                     array_keys(SellerDocumentChecklist::PERSONAL),
                     array_keys(SellerDocumentChecklist::estadoCivilDocs($client?->marital_status)),
                 )),

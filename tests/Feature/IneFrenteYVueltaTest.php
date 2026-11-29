@@ -117,6 +117,9 @@ class IneFrenteYVueltaTest extends TestCase
         $d = fn ($cat, $st = 'received') => (object) ['category' => $cat, 'status' => $st];
         $this->assertTrue($C::conIdentificacion(collect([$d('ine_ambas')])->groupBy('category'))->has('identificacion'));
         $this->assertTrue($C::conIdentificacion(collect([$d('ine_frente'), $d('ine_reverso')])->groupBy('category'))->has('identificacion'));
+        // INE o pasaporte: una sola identificación oficial (no hay renglón aparte de pasaporte)
+        $this->assertTrue($C::conIdentificacion(collect([$d('pasaporte')])->groupBy('category'))->has('identificacion'));
+        $this->assertArrayNotHasKey('pasaporte', $C::PERSONAL);
         // Solo el frente, o una INE rechazada, no cumplen
         $this->assertFalse($C::conIdentificacion(collect([$d('ine_frente')])->groupBy('category'))->has('identificacion'));
         $this->assertFalse($C::conIdentificacion(collect([$d('ine_ambas', 'rejected')])->groupBy('category'))->has('identificacion'));

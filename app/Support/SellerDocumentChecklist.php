@@ -20,8 +20,9 @@ use App\Models\Client;
 class SellerDocumentChecklist
 {
     const PERSONAL = [
-        'identificacion' => 'Identificación Oficial',
-        'pasaporte' => 'Pasaporte Vigente',
+        // Una u otra (decisión de Alejandro, 2026-11-29): INE o pasaporte vigente = UNA identificación oficial.
+        // Antes "Pasaporte Vigente" era un renglón aparte y siempre salía pendiente con la INE.
+        'identificacion' => 'Identificación Oficial (INE o pasaporte)',
         'curp' => 'CURP',
         'constancia_situacion_fiscal' => 'Constancia de Situación Fiscal',
         'comprobante_domicilio' => 'Comprobante de Domicilio (no mayor a 3 meses)',
@@ -60,8 +61,8 @@ class SellerDocumentChecklist
 
     /** Documentos que se le piden subir al cliente vendedor (sin notarial). */
     /**
-     * Documentos agrupados por categoría + la "Identificación Oficial" cumplida por la INE: frente y vuelta
-     * en un archivo (ine_ambas), las dos caras por separado, o 'identificacion_oficial'. Antes solo contaba
+     * Documentos agrupados por categoría + la "Identificación Oficial" cumplida por la INE (frente y vuelta
+     * en un archivo, ine_ambas, o las dos caras por separado), el pasaporte o 'identificacion_oficial'. Antes solo contaba
      * la categoría exacta 'identificacion' y una INE subida como frente/vuelta salía como faltante en el
      * expediente del vendedor (caso real 2026-11-29). No cuenta las rechazadas.
      */
@@ -74,6 +75,7 @@ class SellerDocumentChecklist
         $ine = match (true) {
             $vivos('ine_ambas')->isNotEmpty() => $vivos('ine_ambas'),
             $vivos('identificacion_oficial')->isNotEmpty() => $vivos('identificacion_oficial'),
+            $vivos('pasaporte')->isNotEmpty() => $vivos('pasaporte'),
             $vivos('ine_frente')->isNotEmpty() && $vivos('ine_reverso')->isNotEmpty() => $vivos('ine_frente')->merge($vivos('ine_reverso')),
             default => null,
         };

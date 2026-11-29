@@ -17,7 +17,8 @@
 `TenantDocumentRows` (una sola fila "INE — Frente y vuelta"), `RentalExpedienteStatus::GROUPS` y aval (`aval_ine_ambas` cumple frente+vuelta), `OperationDocumentChecklist`, `RentalDocumentChecklist`, `ClienteResumen::documentos`, `Document::PERSONAL_CATEGORIES`, `DocumentUploadGuide` (KIND_ID).
 
 ## Expediente del vendedor y ficha del cliente (fix 2026-11-29, caso real)
-- La ficha de la propiedad (Expediente del Vendedor) y el Portal del vendedor buscaban la categoría EXACTA `identificacion`: una INE subida como frente/vuelta/ambas salía "faltante". Ahora pasan por `SellerDocumentChecklist::conIdentificacion()`: cumple con `ine_ambas`, `identificacion_oficial` o frente **y** vuelta (no rechazadas).
+- La ficha de la propiedad (Expediente del Vendedor) y el Portal del vendedor buscaban la categoría EXACTA `identificacion`: una INE subida como frente/vuelta/ambas salía "faltante". Ahora pasan por `SellerDocumentChecklist::conIdentificacion()`: cumple con `ine_ambas`, frente **y** vuelta, **pasaporte** o `identificacion_oficial` (no rechazadas).
+- **INE o pasaporte = una sola identificación oficial** (decisión de Alejandro): `SellerDocumentChecklist::PERSONAL` ya no tiene renglón aparte de "Pasaporte Vigente"; el renglón es "Identificación Oficial (INE o pasaporte)".
 - Ficha del cliente → Documentos: la lista de archivos se llama "Archivos subidos" (antes "Otros documentos", parecía un duplicado), muestra la nota completa de la IA y tiene **✓ Aprobar / ✕ Rechazar** (vía `documents.update-status` → `DocumentReviewService::apply`). Lo que sube el equipo NO llega a "Docs por revisar" (`DocumentReviewInbox` solo toma lo que sube un cliente), así que sin estos botones se quedaba en "Por revisar" para siempre.
 
 ## INVARIANTES
