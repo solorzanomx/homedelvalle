@@ -676,6 +676,8 @@ class ClientController extends Controller
                 ->when($ownedIds->isNotEmpty(), fn ($q2) => $q2->orWhereIn('property_id', $ownedIds)))
             ->get(['id', 'category', 'status', 'captacion_status']);
         $resumen['documentos'] = \App\Support\ClienteResumen::documentos($client, $docsChecklist, $ownedProperties);
+        // Documentos, tratos y contratos POR INMUEBLE (docs/funcionalidades/documentos-por-inmueble.md)
+        $porInmueble = \App\Support\ClienteInmuebles::para($client);
 
         try {
             // Sin filtrar status: una captación completada sigue mostrando sus
@@ -712,7 +714,7 @@ class ClientController extends Controller
             'client', 'emails', 'interactions', 'emailsSent', 'emailsOpened',
             'timeline', 'ownedProperties', 'dealProperties', 'emailProperties',
             'confidencialidadRequest', 'captacion', 'clientDocs', 'allDocCategories',
-            'allActiveProperties', 'users', 'resumen'
+            'allActiveProperties', 'users', 'resumen', 'porInmueble'
         ));
     }
 
@@ -1277,10 +1279,13 @@ class ClientController extends Controller
      */
     public function storeDocument(Request $request, Client $client)
     {
+        // Personales, o del inmueble si se dice a cuál (solo uno de SUS inmuebles) — 2026-11-30, documentos-por-inmueble.md
+        $conInmueble = $request->filled('property_id');
         $validated = $request->validate([
-            'category' => 'required|in:' . implode(',', \App\Models\Document::PERSONAL_CATEGORIES),
+            'category' => 'required|in:' . implode(',', $conInmueble ? \App\Support\ClienteInmuebles::CATEGORIAS_INMUEBLE : \App\Models\Document::PERSONAL_CATEGORIES),
             'label' => 'nullable|string|max:255',
             'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
+            'property_id' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\ClienteInmuebles::inmueblesPermitidos($client)->all())],
         ]);
 
         $file = $request->file('file');
@@ -1288,6 +1293,7 @@ class ClientController extends Controller
 
         $doc = \App\Models\Document::create([
             'client_id' => $client->id,
+            'property_id' => $validated['property_id'] ?? null,
             'uploaded_by' => Auth::id(),
             'category' => $validated['category'],
             'label' => $validated['label'] ?: (\App\Models\Document::CATEGORIES[$validated['category']] ?? 'Documento'),
@@ -1305,7 +1311,19 @@ class ClientController extends Controller
             $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $client);
         }
 
-        return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
+        return redirect()->to(route('clients.show', $client) . '#documentos')->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
+    }
+
+    /** Liga un documento suyo que quedó sin inmueble a uno de SUS inmuebles (o lo regresa a "sin inmueble"). */
+    public function asignarInmuebleDocumento(Request $request, Client $client, \App\Models\Document $document)
+    {
+        abort_unless($document->client_id == $client->id, 404);
+        $validated = $request->validate([
+            'property_id' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\ClienteInmuebles::inmueblesPermitidos($client)->all())],
+        ]);
+        $document->update(['property_id' => $validated['property_id'] ?? null]);
+
+        return redirect()->to(route('clients.show', $client) . '#documentos')->with('success', 'Documento ligado al inmueble.');
     }
 
     public function search(Request $request)

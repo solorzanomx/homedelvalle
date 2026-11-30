@@ -994,6 +994,12 @@
                                     @if($rental->ownerClient)
                                     <option value="{{ $rental->ownerClient->id }}">Propietario: {{ $rental->ownerClient->name }}</option>
                                     @endif
+                                    @if($rental->coTenant)
+                                    <option value="{{ $rental->coTenant->id }}">Co-arrendatario: {{ $rental->coTenant->name }}</option>
+                                    @endif
+                                    @if($rental->obligado)
+                                    <option value="{{ $rental->obligado->id }}">Obligado solidario: {{ $rental->obligado->name }}</option>
+                                    @endif
                                 </select>
                                 <p class="form-hint" style="font-size:.68rem;">Si es un documento de identidad/domicilio de una de las partes, elígelo aquí para que también se vea en su Portal.</p>
                             </div>
@@ -1048,6 +1054,8 @@
                         <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;">
                             <span>{{ $section['icon'] }}</span>
                             <h4 style="font-size:.9rem;font-weight:700;margin:0;flex:1;">{{ $section['title'] }}</h4>
+                            @php $secCid = \App\Support\RentalDocumentChecklist::persona($section, $rental)[0]; @endphp
+                            @if($secCid)<a href="{{ route('clients.show', $secCid) }}#documentos" style="font-size:.74rem;color:var(--primary);white-space:nowrap;">Ver ficha →</a>@endif
                             @if($sectionPending)<span class="badge badge-blue">{{ $sectionPending }} por revisar</span>@endif
                         </div>
 
@@ -1056,8 +1064,13 @@
                         @endforeach
 
                         @if($section['missing'])
-                        <div style="font-size:.78rem;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:.6rem;margin-top:.4rem;">
-                            <span style="font-weight:600;">Sin subir:</span> {{ implode(' · ', $section['missing']) }}
+                        @php [$secClientId, $secQuien] = \App\Support\RentalDocumentChecklist::persona($section, $rental); @endphp
+                        <div style="font-size:.78rem;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:.6rem;margin-top:.4rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;">
+                            <span style="font-weight:600;">Sin subir:</span>
+                            @foreach($section['missing'] as $mKey => $mLabel)
+                            <button type="button" class="doc-falta-chip" title="Subir {{ $mLabel }}"
+                                onclick="hdvSubir({{ json_encode(["action" => route("rentals.documents.store", $rental->id), "category" => $mKey, "label" => $mLabel, "clientId" => $secClientId, "quien" => $secQuien]) }})">+ {{ $mLabel }}</button>
+                            @endforeach
                         </div>
                         @endif
                     </div>
@@ -1076,6 +1089,7 @@
             @endif
 
             @include('rentals._doc_viewer')
+            @include('documents._quick_upload')
         </div>
 
         {{-- TAB: Poliza Juridica --}}

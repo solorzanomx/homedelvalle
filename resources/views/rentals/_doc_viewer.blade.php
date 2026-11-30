@@ -1,5 +1,14 @@
 {{-- Visor a pantalla completa de documentos + aprobar/rechazar sin recargar --}}
 <style>
+/* Filas de documento (misma regla en rentas, ventas, bandeja y ficha del cliente) */
+.doc-item { display:flex; align-items:center; gap:.75rem; padding:.75rem 1rem; border:1px solid var(--border); border-radius:var(--radius); margin-bottom:.5rem; background:var(--card); }
+.doc-icon { font-size:1.5rem; flex-shrink:0; }
+.doc-info { flex:1; overflow:hidden; }
+.doc-name { font-size:.85rem; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.doc-meta { font-size:.72rem; color:var(--text-muted); }
+.doc-actions { display:flex; gap:.25rem; flex-shrink:0; }
+.doc-falta-chip { border:1px dashed #94a3b8; background:#fff; color:#334155; border-radius:9999px; padding:.15rem .6rem; font-size:.74rem; cursor:pointer; }
+.doc-falta-chip:hover { border-color:var(--primary); color:var(--primary); background:#eef2ff; }
 .doc-thumb { width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--border); flex-shrink:0; cursor:pointer; background:#f1f5f9; }
 .doc-more { position:relative; display:inline-block; }
 .doc-more > summary { list-style:none; cursor:pointer; }

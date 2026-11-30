@@ -22,7 +22,7 @@ class RentalDocumentController extends Controller
         // comprobante de domicilio) no coincidía con lo que busca el Portal
         // del Cliente (Document.client_id) y no se veía ahí — ni al revés
         // (hallazgo 2026-09-24).
-        $validClientIds = array_values(array_filter([$rental->tenant_client_id, $rental->owner_client_id]));
+        $validClientIds = array_values(array_filter([$rental->tenant_client_id, $rental->owner_client_id, $rental->co_tenant_client_id, $rental->obligado_client_id]));
 
         $validated = $request->validate([
             'category' => 'required|in:' . implode(',', array_keys(Document::CATEGORIES)),
@@ -65,6 +65,8 @@ class RentalDocumentController extends Controller
             'category' => 'required|in:' . implode(',', array_keys(Document::CATEGORIES)),
             'label' => 'required|string|max:255',
             'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
+            // De quién es (vendedor/comprador del trato) — 2026-11-30: antes nunca se guardaba y no se veía en su ficha
+            'client_id' => ['nullable', Rule::in(array_values(array_filter([$operation->client_id, $operation->secondary_client_id])))],
         ]);
 
         $file = $request->file('file');
@@ -72,6 +74,7 @@ class RentalDocumentController extends Controller
 
         $doc = Document::create([
             'operation_id' => $operation->id,
+            'client_id' => $validated['client_id'] ?? null,
             'uploaded_by' => Auth::id(),
             'category' => $validated['category'],
             'label' => $validated['label'],
@@ -82,10 +85,11 @@ class RentalDocumentController extends Controller
             'status' => 'received',
         ]);
 
-        // INE: detección de caras (frente/vuelta/ambas); sin comparar (puede ser del vendedor o del comprador)
-        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, null);
+        // INE: detección de caras (frente/vuelta/ambas); compara con la ficha solo si se dijo de quién es
+        $cliente = ! empty($validated['client_id']) ? \App\Models\Client::find($validated['client_id']) : null;
+        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente);
         if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
-            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, null);
+            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
         }
 
         return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));

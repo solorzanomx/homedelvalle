@@ -816,6 +816,16 @@
                     <form method="POST" action="{{ route('operations.documents.store', $operation->id) }}" enctype="multipart/form-data">
                         @csrf
                         <div style="display:flex; gap:0.5rem; align-items:flex-end; flex-wrap:wrap;">
+                            @if($operation->client || $operation->secondaryClient)
+                            <div class="form-group" style="flex:1; min-width:140px; margin:0;">
+                                <label class="form-label" style="font-size:0.72rem;">¿De quién es?</label>
+                                <select name="client_id" class="form-select">
+                                    <option value="">— Del trato / inmueble —</option>
+                                    @if($operation->client)<option value="{{ $operation->client->id }}">{{ \App\Support\OperationDocumentChecklist::persona(['client' => 'principal'], $operation)[1] }}</option>@endif
+                                    @if($operation->secondaryClient)<option value="{{ $operation->secondaryClient->id }}">Comprador: {{ $operation->secondaryClient->name }}</option>@endif
+                                </select>
+                            </div>
+                            @endif
                             <div class="form-group" style="flex:1; min-width:120px; margin:0;">
                                 <label class="form-label" style="font-size:0.72rem;">Categoria</label>
                                 <select name="category" class="form-select" required>
@@ -861,14 +871,20 @@
                     <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;">
                         <span>{{ $section['icon'] }}</span>
                         <h4 style="font-size:.86rem;font-weight:700;margin:0;flex:1;">{{ $section['title'] }}</h4>
+                        @php [$secClientId, $secQuien] = \App\Support\OperationDocumentChecklist::persona($section, $operation); @endphp
+                        @if($secClientId)<a href="{{ route('clients.show', $secClientId) }}#documentos" style="font-size:.74rem;color:var(--primary);white-space:nowrap;">Ver ficha →</a>@endif
                         @if($sectionPending)<span class="badge badge-blue">{{ $sectionPending }} por revisar</span>@endif
                     </div>
                     @foreach($section['present'] as $p)
                         @include('rentals._doc_category', ['catLabel' => $p['label'], 'catKey' => $p['key'], 'catDocs' => $p['docs']])
                     @endforeach
                     @if($section['missing'])
-                    <div style="font-size:.76rem;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:.5rem;margin-top:.3rem;">
-                        <span style="font-weight:600;">Sin subir:</span> {{ implode(' · ', $section['missing']) }}
+                    <div style="font-size:.76rem;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:.5rem;margin-top:.3rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;">
+                        <span style="font-weight:600;">Sin subir:</span>
+                        @foreach($section['missing'] as $mKey => $mLabel)
+                        <button type="button" class="doc-falta-chip" title="Subir {{ $mLabel }}"
+                            onclick="hdvSubir({{ json_encode(["action" => route("operations.documents.store", $operation->id), "category" => $mKey, "label" => $mLabel, "clientId" => $secClientId, "quien" => $secQuien]) }})">+ {{ $mLabel }}</button>
+                        @endforeach
                     </div>
                     @endif
                 </div></div>
@@ -884,6 +900,7 @@
             @endif
 
             @include('rentals._doc_viewer')
+            @include('documents._quick_upload')
         </div>
 
         {{-- TAB: Contracts --}}

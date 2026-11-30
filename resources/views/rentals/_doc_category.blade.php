@@ -11,6 +11,6 @@
     </div>
 
     @foreach($catDocs as $doc)
-        @include('rentals._doc_row', ['doc' => $doc, 'catKey' => $catKey, 'catLabel' => $catLabel, 'rental' => $rental ?? null])
+        @include('rentals._doc_row', ['doc' => $doc, 'catKey' => $catKey, 'catLabel' => $catLabel, 'rental' => $rental ?? null, 'origen' => \App\Support\DocumentoOrigen::enTrato($doc, $rental ?? null, $operation ?? null)])
     @endforeach
 </div>

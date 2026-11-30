@@ -384,7 +384,9 @@ class ClienteResumen
                 $mios->isNotEmpty() => 'rechazado',
                 default => 'falta',
             };
-            $out[] = ['label' => $label, 'estado' => $estado];
+            // Categoría con la que se sube desde la ficha (identificación: INE frente y vuelta; la IA acomoda si es otra cosa)
+            $subir = in_array('ine_ambas', $cats, true) ? 'ine_ambas' : $cats[0];
+            $out[] = ['label' => $label, 'estado' => $estado, 'categoria' => $subir];
         }
 
         return $out;

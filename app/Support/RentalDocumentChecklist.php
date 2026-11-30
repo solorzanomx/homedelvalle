@@ -53,6 +53,12 @@ class RentalDocumentChecklist
                 'icon' => '🤝', 'client' => 'obligado', 'categories' => $pick(self::INQUILINO)];
         }
 
+        // Co-arrendatario (contrato a nombre de dos): sus documentos en su propia sección (2026-11-30; antes caían en "Otros")
+        if ($rental->co_tenant_client_id) {
+            $sections[] = ['key' => 'co_tenant', 'title' => 'Co-arrendatario — ' . ($rental->coTenant?->name ?? '—'),
+                'icon' => '👥', 'client' => 'co_tenant', 'categories' => $pick(self::INQUILINO)];
+        }
+
         $garantia = match ($rental->guarantee_type) {
             'aval' => TenantDocumentChecklist::AVAL,
             'pagares' => TenantDocumentChecklist::PAGARE,
@@ -75,13 +81,26 @@ class RentalDocumentChecklist
         return $sections;
     }
 
+    /** A quién se le sube lo que falta en la sección: [client_id, "Rol: Nombre"] (client_id null = del trato). */
+    public static function persona(array $section, RentalProcess $rental): array
+    {
+        return match ($section['client']) {
+            'tenant' => [$rental->tenant_client_id, 'Inquilino: ' . ($rental->tenantClient?->name ?? '—')],
+            'owner' => [$rental->owner_client_id, 'Propietario: ' . ($rental->ownerClient?->name ?? '—')],
+            'obligado' => [$rental->obligado_client_id, 'Obligado solidario: ' . ($rental->obligado?->name ?? '—')],
+            'co_tenant' => [$rental->co_tenant_client_id, 'Co-arrendatario: ' . ($rental->coTenant?->name ?? '—')],
+            default => [null, 'Documento del trato'],
+        };
+    }
+
     /** ¿El documento pertenece a esta sección (por persona)? */
     public static function belongs(Document $doc, array $section, RentalProcess $rental): bool
     {
         return match ($section['client']) {
-            'tenant' => ! $doc->client_id || ! $rental->tenant_client_id || $doc->client_id === $rental->tenant_client_id,
-            'owner' => ! $doc->client_id || $doc->client_id === $rental->owner_client_id,
-            'obligado' => $doc->client_id && $doc->client_id === $rental->obligado_client_id,
+            'tenant' => ! $doc->client_id || ! $rental->tenant_client_id || $doc->client_id == $rental->tenant_client_id,
+            'owner' => ! $doc->client_id || $doc->client_id == $rental->owner_client_id,
+            'obligado' => $doc->client_id && $doc->client_id == $rental->obligado_client_id,
+            'co_tenant' => $doc->client_id && $doc->client_id == $rental->co_tenant_client_id,
             default => true,
         };
     }
@@ -92,8 +111,14 @@ class RentalDocumentChecklist
      */
     public static function build(RentalProcess $rental): array
     {
+        // + lo que las personas del trato ya tienen en su ficha y la escritura/predial del inmueble (DocumentoOrigen)
+        $docs = $rental->documents->concat(DocumentoOrigen::compartidos(
+            [$rental->tenant_client_id, $rental->owner_client_id, $rental->co_tenant_client_id, $rental->obligado_client_id],
+            $rental->property_id,
+        ))->unique('id')->values();
+
         return DocumentChecklist::assemble(
-            $rental->documents,
+            $docs,
             self::sections($rental),
             fn(Document $d, array $section) => self::belongs($d, $section, $rental),
         );

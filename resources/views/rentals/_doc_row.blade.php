@@ -1,4 +1,5 @@
-{{-- Una fila de documento. Espera: $doc, $catKey, $catLabel. Opcional: $rental, $inbox (bandeja central). Usada por rentals/_doc_category y documents/inbox --}}
+{{-- Una fila de documento. Espera: $doc, $catKey, $catLabel. Opcional: $rental, $inbox (bandeja central), $origen (texto: de dónde viene,
+     p. ej. "📁 De su ficha" o "🏠 Indiana 53 · Renta #12"). Usada por rentals/_doc_category, documents/inbox y la ficha del cliente --}}
 @php
     $isImage = in_array($doc->mime_type, ['image/jpeg', 'image/jpg', 'image/png']);
     $isPdf = $doc->mime_type === 'application/pdf';
@@ -36,6 +37,7 @@
             {{ $doc->file_name }} &middot; {{ $doc->file_size_formatted }}
             &middot; {{ $doc->uploader->name ?? '' }}
             &middot; {{ $doc->created_at->format('d/m/Y') }}
+            @if(! empty($origen)) <span style="display:inline-block;margin-left:.25rem;padding:0 .4rem;border-radius:4px;background:#eef2ff;color:#4338ca;font-weight:600;">{{ $origen }}</span>@endif
         </div>
         @if($doc->ai_verification_status)
         @php $aiColor = match($doc->ai_verification_status) { 'match' => '#10b981', 'mismatch', 'expired' => '#ef4444', default => '#94a3b8' }; @endphp

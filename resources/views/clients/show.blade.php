@@ -175,6 +175,22 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 .portal-mas { margin-top: .6rem; border-top: 1px solid var(--border); padding-top: .5rem; }
 .portal-mas > summary { font-size: .75rem; color: var(--text-muted); cursor: pointer; }
 
+/* Documentos por inmueble (clients/_documentos_por_inmueble, 2026-11-30) */
+.docs-grupo-tit { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); margin:.25rem 0 .5rem; }
+.docs-grupo-tit span { text-transform:none; font-weight:500; letter-spacing:0; }
+.docs-inmueble { border:1px solid var(--border); border-radius:var(--radius); background:#f8fafc; padding:.8rem .9rem; margin-bottom:1rem; }
+.docs-inmueble-head { display:flex; gap:.6rem; align-items:flex-start; }
+.docs-inmueble-tit { font-weight:700; font-size:.9rem; color:var(--text); text-decoration:none; }
+.docs-inmueble-tit:hover { color:var(--primary); }
+.docs-rol { font-size:.68rem; font-weight:600; padding:.05rem .45rem; border-radius:9999px; background:#e0e7ff; color:#3730a3; }
+.docs-trato { font-size:.68rem; font-weight:600; padding:.05rem .45rem; border-radius:9999px; background:#dcfce7; color:#166534; text-decoration:none; }
+.docs-trato.inactivo { background:#f1f5f9; color:#64748b; }
+.docs-subir-otro { gap:.4rem; flex-wrap:wrap; align-items:center; margin-top:.6rem; padding:.6rem; background:var(--card); border:1px dashed var(--border); border-radius:8px; }
+.docs-check { display:flex; flex-wrap:wrap; gap:.4rem .9rem; margin-top:.6rem; font-size:.8rem; }
+.docs-check-item { display:inline-flex; align-items:center; gap:.3rem; }
+.docs-sub { font-size:.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; margin:.75rem 0 .35rem; }
+.docs-contrato { display:flex; align-items:center; gap:.5rem; padding:.5rem .75rem; background:var(--card); border:1px solid var(--border); border-radius:8px; margin-bottom:.4rem; font-size:.82rem; }
+
 @media (max-width: 768px) {
     .cli-hero-body { flex-direction: column; text-align: center; }
     .cli-hero-badges { justify-content: center; }
@@ -562,7 +578,8 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         @if(!empty($docsReq['persona']))
         @php
             $estDoc = ['ok' => ['✓', '#15803d', 'Aprobado'], 'revision' => ['●', '#2563eb', 'Por revisar'], 'rechazado' => ['!', '#dc2626', 'Rechazado'], 'falta' => ['○', '#94a3b8', 'Falta']];
-            $faltan = collect($docsReq['persona'])->merge($docsReq['inmueble'] ?? [])->whereIn('estado', ['falta', 'rechazado'])->count();
+            // Lo del inmueble se cuenta POR inmueble (ClienteInmuebles): antes una escritura marcaba ✓ a todos sus inmuebles
+            $faltan = collect($docsReq['persona'])->whereIn('estado', ['falta', 'rechazado'])->count() + \App\Support\ClienteInmuebles::faltantes($porInmueble);
         @endphp
         <div class="side-card" style="margin-bottom:1rem;">
             <div class="side-card-header" style="display:flex;justify-content:space-between;align-items:center;">
@@ -570,7 +587,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                 <span style="font-size:.72rem;font-weight:600;color:{{ $faltan ? '#b45309' : '#15803d' }};">{{ $faltan ? "Faltan {$faltan}" : 'Completo' }}</span>
             </div>
             <div class="side-card-body doc-req">
-                @foreach(['persona' => 'Personales', 'inmueble' => 'Del inmueble'] as $grp => $tit)
+                @foreach(['persona' => 'Personales'] as $grp => $tit)
                     @if(!empty($docsReq[$grp]))
                     <div class="doc-req-grupo">
                         <div class="cli-resumen-lbl">{{ $tit }}</div>
@@ -580,15 +597,16 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                             <span style="color:{{ $col }};font-weight:700;width:1rem;text-align:center;">{{ $ic }}</span>
                             <span style="flex:1;{{ $d['estado'] === 'falta' ? 'color:var(--text-muted);' : '' }}">{{ $d['label'] }}</span>
                             <span style="font-size:.7rem;color:{{ $col }};">{{ $txt }}</span>
+                            @if(in_array($d['estado'], ['falta', 'rechazado'], true) && in_array($d['categoria'] ?? '', \App\Models\Document::PERSONAL_CATEGORIES, true))
+                            <button type="button" class="doc-falta-chip" onclick="hdvSubir({{ json_encode(["action" => route("clients.documents.store", $client), "category" => $d["categoria"], "label" => $d["label"], "quien" => $client->name]) }})">+ Subir</button>
+                            @endif
                         </div>
                         @endforeach
                     </div>
                     @endif
                 @endforeach
             </div>
-            @if(in_array('renta_inquilino', $client->interest_types ?? [], true))
-            <div style="padding:0 1rem .75rem;font-size:.74rem;color:var(--text-muted);">Los de la renta (ingresos, referencias, garantía) se revisan dentro de su trato de renta.</div>
-            @endif
+            <div style="padding:0 1rem .75rem;font-size:.74rem;color:var(--text-muted);">Se suben una vez y sirven en todos sus tratos.@if(in_array('renta_inquilino', $client->interest_types ?? [], true)) Los de la renta (ingresos, referencias, garantía) se revisan dentro de su trato de renta.@endif</div>
         </div>
         @endif
 
@@ -658,7 +676,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             <button type="submit" class="btn btn-sm btn-primary">Subir</button>
         </form>
 
-        @if($captacionDocs->isEmpty() && $clientDocsAll->isEmpty())
+        @if($captacionDocs->isEmpty() && $clientDocsAll->isEmpty() && empty($porInmueble['inmuebles']))
         <div style="text-align:center;padding:3rem;color:var(--text-muted);">
             <div style="font-size:2rem;opacity:.4;margin-bottom:.5rem;">&#128196;</div>
             Sin documentos cargados aún.
@@ -759,55 +777,11 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         </div>
         @endif
 
-        @php $otrosDocs = $clientDocsAll->whereNotIn('category', ['presentation_pdf', 'opinion_valor']); @endphp
-        @if($otrosDocs->isNotEmpty())
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:.5rem;">Archivos subidos</div>
-        <div style="display:flex;flex-direction:column;gap:.4rem;">
-            @foreach($otrosDocs as $doc)
-            @php
-                $sc = match($doc->status ?? 'pending') { 'verified' => '#10b981', 'rejected' => '#ef4444', 'received' => '#3b82f6', default => '#f59e0b' };
-                $sl = match($doc->status ?? 'pending') { 'verified' => 'Verificado', 'rejected' => 'Rechazado', 'received' => 'Recibido', default => 'Pendiente' };
-            @endphp
-            <div style="display:flex;align-items:center;gap:.6rem;padding:.55rem .85rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);">
-                <div style="flex:1;min-width:0;">
-                    <div style="font-weight:600;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $doc->label ?? $doc->file_name }}</div>
-                    <div style="font-size:.72rem;color:var(--text-muted);">{{ $allDocCategories[$doc->category] ?? $doc->category }} &middot; {{ $doc->created_at->format('d/m/Y') }}@if($doc->uploader) &middot; {{ $doc->uploader->name }}@endif</div>
-                    @if($doc->quality_status === 'warn')
-                    <div style="font-size:.72rem;color:#b45309;margin-top:.15rem;" title="{{ $doc->quality_notes }}">⚠ Calidad dudosa — {{ Str::limit($doc->quality_notes, 80) }}</div>
-                    @endif
-                    @if($doc->ai_verification_status)
-                    @php $aiColor = match($doc->ai_verification_status) { 'match' => '#10b981', 'mismatch', 'expired' => '#ef4444', default => '#94a3b8' }; @endphp
-                    <div style="font-size:.72rem;color:{{ $aiColor }};margin-top:.15rem;" title="{{ $doc->ai_verification_notes }}">
-                        🤖 {{ $doc->ai_verification_status_label }}@if($doc->ai_verification_notes) — {{ $doc->ai_verification_notes }}@endif
-                    </div>
-                    @endif
-                </div>
-                <span class="badge" style="background:{{ $sc }}20;color:{{ $sc }};flex-shrink:0;">{{ $sl }}</span>
-                {{-- Aprobar/rechazar aquí: lo que sube el equipo no llega a "Docs por revisar" (solo lo del Portal) — 2026-11-29 --}}
-                @if(in_array($doc->status, ['received', 'pending'], true))
-                <form method="POST" action="{{ route('documents.update-status', $doc->id) }}" style="margin:0;flex-shrink:0;">
-                    @csrf @method('PATCH')
-                    <input type="hidden" name="status" value="verified">
-                    <button type="submit" class="btn btn-sm btn-outline" style="color:#15803d;border-color:#86efac;" title="Aprobar">✓ Aprobar</button>
-                </form>
-                <details style="flex-shrink:0;position:relative;">
-                    <summary class="btn btn-sm btn-outline" style="color:#dc2626;border-color:#fca5a5;list-style:none;cursor:pointer;" title="Rechazar">✕</summary>
-                    <form method="POST" action="{{ route('documents.update-status', $doc->id) }}" style="position:absolute;right:0;top:110%;z-index:20;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:.6rem;width:240px;display:flex;flex-direction:column;gap:.4rem;box-shadow:0 4px 12px rgba(0,0,0,.08);">
-                        @csrf @method('PATCH')
-                        <input type="hidden" name="status" value="rejected">
-                        <input type="hidden" name="notify_client" value="0">
-                        <input type="text" name="rejection_reason" class="form-input" placeholder="Motivo (ej. ilegible, vencida)" required maxlength="500" style="font-size:.8rem;">
-                        <button type="submit" class="btn btn-sm" style="background:#dc2626;color:#fff;">Rechazar</button>
-                    </form>
-                </details>
-                @endif
-                <a href="{{ route('documents.download', $doc->id) }}" class="btn btn-sm btn-outline" style="flex-shrink:0;">&#8615;</a>
-            </div>
-            @endforeach
-        </div>
-        @endif
+@include('clients._documentos_por_inmueble')
 
         @endif
+        @include('rentals._doc_viewer')
+        @include('documents._quick_upload')
     </div>
     </div>
 
@@ -1100,8 +1074,12 @@ function switchTab(tab) {
     document.querySelectorAll('.cli-tab').forEach(function(t) { t.classList.remove('active'); });
     document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
     document.getElementById('tab-' + tab).classList.add('active');
-    event.currentTarget.classList.add('active');
+    var btn = (window.event && window.event.currentTarget && window.event.currentTarget.classList) ? window.event.currentTarget
+        : document.querySelector(".cli-tab[onclick*=\"'" + tab + "'\"]");
+    if (btn) btn.classList.add('active');
 }
+// Liga "Ver ficha →" desde un trato (…/clients/5#documentos) y regreso tras subir: abre la pestaña Documentos
+if (location.hash === '#documentos' && document.getElementById('tab-documents')) { switchTab('documents'); }
 
 // @mention autocomplete
 var noteInput = document.getElementById('noteInput');
