@@ -49,3 +49,10 @@ Otra garantía sin póliza ni aval: `guarantee_type = 'obligado_pagares'` → `T
 
 ## Fase 2 (pendiente)
 Reducir las etapas visibles a Investigación → Contrato → Entrega → Activo → Renovación; datos de facturación (RFC, razón social, requiere factura); fecha límite del apartado por defecto unos días después del pago; aviso al pasar a Contrato si falta el expediente.
+
+## Renta ya vigente (2026-11-29)
+Una renta que se registra en el CRM cuando ya lleva tiempo (p. ej. contrato desde 2024, trato creado y pasado directo a **Activo**) mostraba en la franja "Dinero de la entrega $0 de $X · faltan $X", que no aplica. Ahora, en cualquier etapa fuera de `RentaResumen::ANTES_DE_ENTREGAR` (activo, renovación, cerrado), la franja muestra **Contrato vence** (`lease_end_date`, en ámbar a 60 días o menos, "vencido" si ya pasó) y **Renta mensual** en lugar de Entrega / Dinero de la entrega.
+
+**Cómo registrar una renta que ya existía:** crear el trato con las fechas del contrato VIGENTE (no del original), renta actual, garantía y co-arrendatario (con su correo se liga su ficha existente), luego Cambiar etapa → **Activo** (nunca Entrega: sin administración se cierra solo a los 3 días). Historia (renta inicial, mantenimiento incluido, cobro por renovación) en Notas; el cobro por renovación va en Comisión.
+
+INVARIANTE: la franja de entrega (días a la entrega, dinero de la entrega, "Para entregar te falta") solo en `ANTES_DE_ENTREGAR`.

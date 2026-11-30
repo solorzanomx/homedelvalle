@@ -113,6 +113,21 @@
         <div class="rr-lbl">Etapa</div>
         <div class="rr-val">{{ \App\Models\RentalProcess::STAGES[$rental->stage] ?? $rental->stage }}</div>
     </div>
+    @php $rrVigente = ! in_array($rental->stage, \App\Support\RentaResumen::ANTES_DE_ENTREGAR, true); @endphp
+    @if($rrVigente)
+    {{-- Renta ya entregada o vigente (p. ej. una renta de años atrás registrada en Activo): la entrega y su dinero ya no aplican, lo que importa es el vencimiento --}}
+    <div class="rr-col">
+        <div class="rr-lbl">Contrato vence</div>
+        @php $rrVence = $rental->lease_end_date ? (int) now()->startOfDay()->diffInDays($rental->lease_end_date, false) : null; @endphp
+        <div class="rr-val" style="{{ $rrVence !== null && $rrVence <= 60 ? 'color:#b45309;' : '' }}">
+            @if($rrVence === null) Sin fecha @elseif($rrVence >= 0) {{ $rental->lease_end_date->format('d/m/Y') }} · en {{ $rrVence }} {{ $rrVence == 1 ? 'día' : 'días' }} @else {{ $rental->lease_end_date->format('d/m/Y') }} · vencido @endif
+        </div>
+    </div>
+    <div class="rr-col">
+        <div class="rr-lbl">Renta mensual</div>
+        <div class="rr-val">{{ $rental->monthly_rent ? '$' . number_format((float) $rental->monthly_rent, 0) : '—' }}</div>
+    </div>
+    @else
     <div class="rr-col">
         <div class="rr-lbl">Entrega</div>
         <div class="rr-val" style="{{ $dias !== null && $dias <= 7 && $pend ? 'color:#b45309;' : '' }}">
@@ -123,6 +138,7 @@
         <div class="rr-lbl">Dinero de la entrega</div>
         <div class="rr-val">@if($cob['pactado'] > 0)${{ number_format($cob['recibido'], 0) }} de ${{ number_format($cob['pactado'], 0) }}@if($cob['falta'] > 0) · <span style="color:#dc2626;">faltan ${{ number_format($cob['falta'], 0) }}</span>@else · <span style="color:#15803d;">completo</span>@endif @else — @endif</div>
     </div>
+    @endif
 </div>
 @if($pend)
 <div class="rr-falta">
