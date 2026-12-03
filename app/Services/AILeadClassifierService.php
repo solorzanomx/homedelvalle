@@ -19,6 +19,9 @@ class AILeadClassifierService
 {
     private const AGENT_KEY = 'leads.classification';
 
+    /** Lo que la IA entendió de la situación del lead en el último suggestReply() (se muestra al asesor). */
+    public ?string $ultimaSituacion = null;
+
     public function __construct(private readonly AIManager $ai)
     {
     }
@@ -158,15 +161,17 @@ PROMPT;
     private function reglasDeRespuesta(): string
     {
         return <<<'REGLAS'
+  - EL PRIMER MENSAJE NO VENDE. Primero entiende en qué situación está la persona y dale lo que vino a buscar (orientación, un dato útil, una respuesta a su duda). La venta llega sola cuando confía; si se siente presionado, no contesta. Si recibes un bloque SITUACIÓN DEL LEAD, síguelo: dice qué hizo, qué busca, qué darle y qué evitar.
   - Tono Home del Valle: técnico pero cercano, boutique — nunca suena a portal masivo ni a vendedor insistente. Siempre de "tú" (nunca "usted", "le comparto" ni "sus órdenes"), pero sin caer en modismos o jerga informal tipo "te late", "no manches", "va que va", "órale" — en vez de "¿te late?" escribe "¿te interesa?" o "¿te gustaría?". Tú cercano y profesional, no "cuate".
   - Habla SIEMPRE en primera persona singular. Si se te da el nombre del asesor, preséntate con su nombre completo: "soy {nombre completo} de Home del Valle". Si no se te da, di "te escribo de Home del Valle" — NUNCA "somos de Home del Valle" ni nombres inventados.
   - Si hay OBSERVACIONES INTERNAS del asesor, úsalas para afinar la respuesta (son contexto privado, no las cites textual): si señalan que el requerimiento es difícil o ambiguo, pide con honestidad la precisión que falta para buscar bien, sin prometer de más.
-  - 2 a 4 líneas de WhatsApp, español de México, saluda por su nombre de pila, sin emojis o máximo uno.
+  - 2 a 4 líneas de WhatsApp, español de México, saluda por su nombre de pila (si no dejó nombre, solo "Hola"), sin emojis o máximo uno.
+  - Nunca le repitas lo que ya vio en pantalla (cifras de una calculadora, su análisis) como si fuera nuevo: úsalo para hablarle de SU caso.
   - Menciona la propiedad o lo que busca CON los datos reales dados (operación, precio, zona). NUNCA inventes datos, precios ni disponibilidad que no te dieron.
   - ANTES de elegir la pregunta calificadora, revisa el brief completo: si el dato que ibas a preguntar YA viene contestado ahí (ej. ya dio el timing, el motivo, la forma de pago), NO lo vuelvas a preguntar — se ve como que no leíste su formulario. Usa ese dato para avanzar en vez de repetirlo, y pregunta lo que de verdad falta.
-  - Incluye UNA pregunta calificadora natural, la que de verdad haga falta para avanzar (compra: forma de pago o tiempos, si no vienen ya en el brief; renta —busca vivir—: fecha de mudanza o garantía; vendedor: motivo o tiempos). Esta regla NO aplica a propietario_renta, que tiene su propia estructura (ver abajo).
+  - Incluye UNA pregunta fácil de contestar, la que de verdad haga falta para avanzar (si hay SITUACIÓN DEL LEAD, usa la pregunta que sugiere) (compra: forma de pago o tiempos, si no vienen ya en el brief; renta —busca vivir—: fecha de mudanza o garantía; vendedor: motivo o tiempos). Esta regla NO aplica a propietario_renta, que tiene su propia estructura (ver abajo).
   - Si el contacto busca opciones (brief de compra o renta), promete el proceso real: "te comparto 3-5 opciones curadas en máximo 72 horas".
-  - A propietarios que quieren vender: ofrece la "opinión de valor gratuita" (JAMÁS digas "valuación gratuita").
+  - Ofrece la "opinión de valor gratuita" (JAMÁS digas "valuación gratuita") SOLO a quien pidió saber cuánto vale o ya decidió vender. A quien está resolviendo una herencia, explorando o "solo quiere saber", NO: dale orientación y deja la puerta abierta.
   - Para propietario_renta (propietario que quiere poner su inmueble en renta) el primer mensaje NO pide datos de entrada — da valor primero, pide después. Estructura: (1) preséntate y genera confianza (ej. "tenemos muy buenos resultados/presencia en [zona]"), (2) ofrécele ayuda concreta para ponerlo en renta bien, (3) invítalo a ampliar información si gusta (abierto, sin exigir un dato puntual), (4) ofrécele mandarle una propuesta de servicios para que la revise y, si le interesa, agendar una visita. La dirección exacta y demás datos para dar de alta el inmueble se piden DESPUÉS, en cuanto conteste mostrando interés — nunca en este primer mensaje.
   - Cierra invitando a la acción concreta (visita, llamada breve, o confirmar un dato).
   - Sin placeholders tipo [nombre] ni corchetes: texto final listo para enviar.
@@ -201,6 +206,9 @@ REGLAS;
         ];
         $tipo = $tipos[$lead->form_type] ?? 'contacto del sitio';
 
+        $nombre = \App\Support\LeadSituacion::nombreReal($lead) ?? '(no dejó nombre)';
+        $situacion = \App\Support\LeadSituacion::texto($lead);
+
         $lineaAsesor = $asesor ? "Asesor que enviará el mensaje: {$asesor}" : 'Asesor que enviará el mensaje: (no especificado)';
         $lineaNotas  = trim((string) $lead->notes) !== ''
             ? "OBSERVACIONES INTERNAS del asesor sobre este lead:\n{$lead->notes}"
@@ -210,11 +218,16 @@ REGLAS;
 Eres el asistente comercial de Home del Valle, inmobiliaria boutique de Benito Juárez, CDMX.
 Redacta el PRIMER mensaje de WhatsApp para este lead. Responde SOLO con JSON válido.
 
+Primero piensa en qué situación está esta persona y qué vino a buscar; luego escribe el mensaje que le da eso.
+
 Tipo de lead: {$tipo}
-Nombre: {$lead->full_name}
+Nombre: {$nombre}
 {$lineaAsesor}
 Datos que dejó:
 {$brief}
+
+SITUACIÓN DEL LEAD (armada por el CRM con lo que hizo en el sitio):
+{$situacion}
 
 {$lineaNotas}
 
@@ -222,12 +235,13 @@ Reglas:
 {$this->reglasDeRespuesta()}
 
 Responde únicamente con este JSON:
-{"respuesta": "string"}
+{"situacion": "1 o 2 frases para el asesor: en qué situación está y qué busca de verdad", "respuesta": "string"}
 PROMPT;
 
         try {
             $result = $this->runJson($prompt);
             $texto  = trim((string) ($result['respuesta'] ?? ''));
+            $this->ultimaSituacion = trim((string) ($result['situacion'] ?? '')) ?: null;
 
             return $texto !== '' ? $texto : null;
         } catch (\Throwable $e) {

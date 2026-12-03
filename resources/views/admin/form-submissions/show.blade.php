@@ -133,6 +133,9 @@
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap">
                     <div style="flex:1;min-width:240px">
                         <p style="margin:0 0 0.35rem;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#047857">💬 Respuesta sugerida</p>
+                        @if(!empty($submission->payload['ai_situacion']))
+                        <p style="margin:0 0 0.5rem;font-size:0.8rem;color:#065f46;background:#d1fae5;border-radius:6px;padding:0.4rem 0.6rem"><strong>🧭 Su situación:</strong> {{ $submission->payload['ai_situacion'] }}</p>
+                        @endif
                         @if(!empty($submission->payload['ai_respuesta']))
                         <p style="margin:0;font-size:0.88rem;color:#064e3b;line-height:1.55;white-space:pre-line">{{ $submission->payload['ai_respuesta'] }}</p>
                         <p style="margin:0.5rem 0 0;font-size:0.72rem;color:#059669">Redactada por IA con el brief y tus notas internas — revísala antes de enviar; el WhatsApp ya la lleva precargada. Tip: escribe una observación en Notas internas y pulsa Regenerar para afinarla (y que salga firmada con tu nombre).</p>
@@ -289,7 +292,7 @@
         <div class="card">
             <div class="card-header"><h3>Lo que pidió</h3></div>
             <div class="card-body" style="padding:0">
-                <div class="kv"><span>Teléfono</span><span>@if($submission->phone && $submission->phone !== 'sin teléfono'){{ $submission->phone }}@else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
+                <div class="kv"><span>Teléfono</span><span>@if($submission->phone && $submission->phone !== 'sin teléfono'){{ $submission->phone }} @if($ladaLead = \App\Support\LeadSituacion::lada($submission->phone))<span style="color:var(--text-muted);font-size:.78rem;">· 📍 {{ $ladaLead }}</span>@endif @else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
                 <div class="kv"><span>Correo</span><span>@if(\App\Support\LeadResumen::correoReal($submission->email))<a href="mailto:{{ $submission->email }}" style="color:var(--primary)">{{ $submission->email }}</a>@else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
                 @foreach($resumen['pedido'] as [$k, $v])
                 <div class="kv"><span>{{ $k }}</span><span>{{ $v }}</span></div>

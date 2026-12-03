@@ -609,6 +609,7 @@ class FormSubmissionController extends Controller
 
         $payload = $formSubmission->payload ?? [];
         $payload['ai_respuesta'] = $respuesta;
+        $payload['ai_situacion'] = $classifier->ultimaSituacion;
 
         FormSubmission::withoutEvents(fn () => $formSubmission->update(['payload' => $payload]));
 

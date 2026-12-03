@@ -1,0 +1,253 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\FormSubmission;
+use App\Models\Post;
+
+/**
+ * Lee en qué situación está un lead ANTES de pedirle a la IA el primer mensaje
+ * (2026-12-02, docs/funcionalidades/ai-respuesta-situacion.md).
+ *
+ * Antes la IA solo recibía "tipo de lead" + datos sueltos: a quien usó la calculadora de sucesión
+ * (5 herederos, sin testamento) le repetía la cifra que ya vio y le ofrecía una opinión de valor —
+ * le quería vender a alguien que todavía no resuelve la herencia. Aquí se arma, sin IA y sin datos
+ * personales: qué hizo en el sitio, qué está viviendo, qué busca de verdad, qué darle y qué evitar.
+ * El teléfono NUNCA sale de aquí: solo el estado probable de su lada.
+ */
+class LeadSituacion
+{
+    /** Nombres de respaldo que ponen los formularios cuando el nombre es opcional. */
+    public const NOMBRES_GENERICOS = ['Lead del blog', 'Sin nombre', 'Lead'];
+
+    /** Ladas → estado (probable: el celular conserva la lada aunque la persona se mude). */
+    private const LADAS = [
+        '55' => 'CDMX / zona metropolitana', '56' => 'CDMX / zona metropolitana', '33' => 'Jalisco (Guadalajara)', '81' => 'Nuevo León (Monterrey)',
+        '222' => 'Puebla', '442' => 'Querétaro', '477' => 'Guanajuato (León)', '461' => 'Guanajuato (Celaya)', '473' => 'Guanajuato',
+        '415' => 'Guanajuato (San Miguel de Allende)', '999' => 'Yucatán (Mérida)', '998' => 'Quintana Roo (Cancún)',
+        '984' => 'Quintana Roo (Riviera Maya)', '983' => 'Quintana Roo (Chetumal)', '981' => 'Campeche', '993' => 'Tabasco',
+        '961' => 'Chiapas', '951' => 'Oaxaca', '228' => 'Veracruz (Xalapa)', '229' => 'Veracruz (puerto)', '744' => 'Guerrero (Acapulco)',
+        '747' => 'Guerrero', '777' => 'Morelos (Cuernavaca)', '735' => 'Morelos', '722' => 'Estado de México (Toluca)',
+        '771' => 'Hidalgo (Pachuca)', '246' => 'Tlaxcala', '443' => 'Michoacán (Morelia)', '449' => 'Aguascalientes',
+        '444' => 'San Luis Potosí', '492' => 'Zacatecas', '618' => 'Durango', '871' => 'Coahuila (Torreón)', '844' => 'Coahuila (Saltillo)',
+        '614' => 'Chihuahua', '656' => 'Chihuahua (Cd. Juárez)', '662' => 'Sonora (Hermosillo)', '667' => 'Sinaloa (Culiacán)',
+        '669' => 'Sinaloa (Mazatlán)', '664' => 'Baja California (Tijuana)', '686' => 'Baja California (Mexicali)',
+        '612' => 'Baja California Sur (La Paz)', '624' => 'Baja California Sur (Los Cabos)', '311' => 'Nayarit', '322' => 'Jalisco (Puerto Vallarta)',
+        '312' => 'Colima', '314' => 'Colima (Manzanillo)', '834' => 'Tamaulipas', '833' => 'Tamaulipas (Tampico)', '899' => 'Tamaulipas (Reynosa)',
+    ];
+
+    /** Estado probable por la lada, o null si no se sabe. */
+    public static function lada(?string $telefono): ?string
+    {
+        $d = preg_replace('/\D/', '', (string) $telefono);
+        if ($d === '') {
+            return null;
+        }
+        if (strlen($d) === 12 && str_starts_with($d, '52')) {
+            $d = substr($d, 2);
+        } elseif (strlen($d) === 13 && str_starts_with($d, '521')) {
+            $d = substr($d, 3);
+        } elseif (strlen($d) !== 10) {
+            return 'posible número del extranjero';
+        }
+
+        return self::LADAS[substr($d, 0, 2)] ?? self::LADAS[substr($d, 0, 3)] ?? null;
+    }
+
+    public static function nombreReal(FormSubmission $lead): ?string
+    {
+        $n = trim((string) $lead->full_name);
+
+        return $n === '' || in_array($n, self::NOMBRES_GENERICOS, true) ? null : $n;
+    }
+
+    /**
+     * @return array{hizo: string, situacion: string[], busca: string, dar: string, evitar: string[], pregunta: string}
+     */
+    public static function para(FormSubmission $lead): array
+    {
+        $p = $lead->payload ?? [];
+        $origen = (string) ($p['origen'] ?? '');
+        $post = self::articulo($lead);
+        $enArticulo = $post ? ' en el artículo «' . $post->title . '»' : '';
+        $cluster = BlogCluster::forPost($post) ?? ($p['cluster'] ?? null);
+
+        $s = match (true) {
+            $origen === 'blog_calculadora_sucesion' => self::sucesion($p, $enArticulo),
+            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' => self::analizaPredio($p, str_contains($origen, 'Carta')),
+            in_array($origen, ['blog_cta', 'blog_quick_form'], true) || $post => self::blog($lead, $cluster, $enArticulo, $p),
+            default => self::porTipo($lead),
+        };
+
+        // Datos que dejó: poco dato = quiere informarse sin comprometerse
+        $sinNombre = self::nombreReal($lead) === null;
+        if ($sinNombre && ! $lead->email) {
+            $s['situacion'][] = 'Solo dejó su WhatsApp (ni nombre ni correo): quiere informarse sin comprometerse. Mensaje corto, sin pedirle datos y sin presión.';
+        } elseif (! $lead->email) {
+            $s['situacion'][] = 'No dejó correo: prefiere WhatsApp y algo ligero.';
+        }
+        if ($ladaTxt = self::lada($lead->phone)) {
+            if (! str_starts_with($ladaTxt, 'CDMX')) {
+                $s['situacion'][] = "Su lada es de {$ladaTxt}: probablemente no vive en la Ciudad. Que sepa que todo se puede llevar a distancia (llamada, videollamada, WhatsApp).";
+            }
+        }
+        if ($lead->lead_tag === 'LEAD_ANALIZA_PREDIO' || $origen === 'blog_calculadora_sucesion' || $cluster === BlogCluster::HERENCIAS) {
+            $s['evitar'][] = 'NUNCA des valores, precios ni rangos en pesos del inmueble.';
+        }
+
+        return $s;
+    }
+
+    /** Bloque de texto para el prompt. */
+    public static function texto(FormSubmission $lead): string
+    {
+        $s = self::para($lead);
+        $l = ['Qué hizo en el sitio: ' . $s['hizo']];
+        foreach ($s['situacion'] as $x) {
+            $l[] = '- ' . $x;
+        }
+        $l[] = 'Lo que de verdad busca: ' . $s['busca'];
+        $l[] = 'Qué darle en este primer mensaje: ' . $s['dar'];
+        $l[] = 'Pregunta que conviene (si no viene ya contestada): ' . $s['pregunta'];
+        foreach ($s['evitar'] as $x) {
+            $l[] = 'Evita: ' . $x;
+        }
+
+        return implode("\n", $l);
+    }
+
+    private static function articulo(FormSubmission $lead): ?Post
+    {
+        if ($lead->landing_post_id && $lead->landingPost) {
+            return $lead->landingPost;
+        }
+        if (preg_match('#^/blog/([^/?\#]+)#', (string) $lead->source_page, $m)) {
+            return Post::where('slug', $m[1])->first();
+        }
+
+        return null;
+    }
+
+    private static function sucesion(array $p, string $enArticulo): array
+    {
+        $sinTestamento = ($p['con_testamento'] ?? '') === 'no';
+        $herederos = (int) ($p['num_herederos'] ?? 0);
+        $escrituras = ($p['tiene_escrituras'] ?? '') === 'si';
+        $sit = [];
+        $sit[] = $sinTestamento
+            ? 'No hay testamento: es un INTESTADO. Si todos los herederos son mayores de edad y están de acuerdo, se puede tramitar ante notario sin juicio (más rápido y barato); si no hay acuerdo, va a juicio.'
+            : 'Hay testamento: la sucesión testamentaria ante notario es el camino corto.';
+        if ($herederos >= 2) {
+            $sit[] = "Son {$herederos} herederos: lo que más frena estas herencias es ponerse de acuerdo entre todos (quién lleva el trámite, quién paga, qué hacer con el inmueble).";
+        }
+        $sit[] = $escrituras
+            ? 'Tiene escrituras: el trámite parte de una base sana.'
+            : 'No tiene escrituras: primero hay que regularizar la propiedad; es lo que más tiempo toma.';
+        $sit[] = 'YA VIO en pantalla cuánto le costaría la sucesión: no se lo repitas.';
+
+        return [
+            'hizo' => 'Usó la calculadora de costo de sucesión' . $enArticulo . '.',
+            'situacion' => $sit,
+            'busca' => 'Entender cómo resolver la herencia: qué camino le toca, cuánto tarda, qué papeles necesita y por dónde empezar. Todavía NO está decidiendo vender.',
+            'dar' => 'Una orientación concreta sobre SU caso (el camino que le toca según testamento/herederos/escrituras, en una frase) y ofrecerle explicarle el paso a paso en una llamada breve, sin costo ni compromiso.',
+            'evitar' => ['Ofrecer opinión de valor, hablar de vender o de compradores/constructoras: aún no es su momento y se siente como venta.', 'Repetir la cifra de la calculadora.'],
+            'pregunta' => $herederos >= 2 ? 'si ya platicaron entre los herederos qué quieren hacer con el inmueble, o si ya iniciaron algún trámite' : 'si ya iniciaron algún trámite',
+        ];
+    }
+
+    private static function analizaPredio(array $p, bool $carta): array
+    {
+        $rel = (string) ($p['relacion'] ?? '');
+        $int = (string) ($p['intencion'] ?? '');
+        $sit = [];
+        if ($carta) {
+            $sit[] = 'Le llegó nuestra carta al propietario y escaneó el QR: no nos buscó él, nosotros lo buscamos. Agradece que se tomó el tiempo.';
+        }
+        if ($rel !== '') {
+            $sit[] = "Dijo: «{$rel}».";
+        }
+        if ($int !== '') {
+            $sit[] = "Sobre vender dijo: «{$int}».";
+        }
+        $soloSaber = str_contains($int, 'solo quiero saber') || str_contains($rel, 'curiosidad');
+        $heredero = str_contains($rel, 'heredero');
+        $pronto = str_contains($int, 'próximos 6 meses');
+        if (($p['encontrado_en_seduvi'] ?? '') !== '' && str_starts_with((string) $p['encontrado_en_seduvi'], 'no')) {
+            $sit[] = 'Su predio no se encontró en SEDUVI: hay que revisarlo a mano, no afirmes nada de su zonificación.';
+        }
+
+        return [
+            'hizo' => 'Usó «Analiza tu predio»: vio en pantalla la zonificación de su predio y cuánto se podría construir.',
+            'situacion' => $sit,
+            'busca' => match (true) {
+                $heredero => 'Entender qué vale la pena hacer con un inmueble heredado; probablemente aún resolviendo la sucesión.',
+                $soloSaber => 'Saber qué tiene en las manos (qué se puede construir), sin intención de vender todavía.',
+                $pronto => 'Saber si a una constructora le interesaría su predio y cómo sería el proceso.',
+                default => 'Entender el potencial de su predio y sus opciones.',
+            },
+            'dar' => match (true) {
+                $pronto => 'Una lectura breve de lo que su análisis significa (con los datos que ya vio, sin pesos) y ofrecerle platicar 15 minutos para explicarle cómo se vende un predio a una constructora.',
+                default => 'Una lectura breve de lo que su análisis significa (sin pesos) y ofrecerle resolver dudas cuando quiera, sin presión.',
+            },
+            'evitar' => $pronto ? [] : ['Hablar de vender o de una cita de valuación: dijo que por ahora no.'],
+            'pregunta' => $heredero ? 'si la sucesión ya está resuelta o en trámite' : ($pronto ? 'qué le haría decidir (precio, tiempos, quedarse con un depto)' : 'qué le gustaría saber de su predio'),
+        ];
+    }
+
+    private static function blog(FormSubmission $lead, ?string $cluster, string $enArticulo, array $p): array
+    {
+        $hizo = 'Dejó su contacto' . $enArticulo . (($p['cta_variant'] ?? '') === 'decidido' ? ' (artículo para quien ya decidió vender)' : '') . '.';
+        $base = ['situacion' => [], 'evitar' => []];
+
+        return array_merge($base, match ($cluster) {
+            BlogCluster::HERENCIAS => [
+                'busca' => 'Resolver un problema de herencia (trámite, impuestos, acuerdo entre herederos). Primero quiere entender, no vender.',
+                'dar' => 'Orientación sobre el tema del artículo aplicado a su caso y ofrecer una llamada breve para explicarle su camino.',
+                'pregunta' => 'en qué punto está la herencia (hay testamento, ya hay trámite, cuántos herederos)',
+                'evitar' => ['Ofrecer opinión de valor o hablar de vender en este primer mensaje.'],
+            ],
+            BlogCluster::TERRENO_DESARROLLADORA => [
+                'busca' => 'Saber si su casa o terreno le interesa a una constructora y cuánto potencial tiene.',
+                'dar' => 'Ofrecerle revisar el potencial de su predio (qué permite construir el uso de suelo) y explicarle cómo es vender a una constructora.',
+                'pregunta' => 'en qué calle está su predio (sin número exterior si no quiere) o de cuántos m² es el terreno',
+            ],
+            BlogCluster::PRECIOS_INVERSION => [
+                'busca' => 'Entender precios de la zona para decidir (comprar, vender o invertir).',
+                'dar' => 'Un dato útil del mercado de la zona que leyó y ofrecer ayudarle con su caso concreto.',
+                'pregunta' => 'si lo pregunta para comprar, vender o invertir',
+            ],
+            BlogCluster::GUIAS_COLONIA => [
+                'busca' => 'Conocer la colonia: posiblemente busca dónde vivir o comprar.',
+                'dar' => 'Ofrecer ayudarle a encontrar opciones en esa colonia o resolver dudas de la zona.',
+                'pregunta' => 'si busca comprar o rentar, y para cuándo',
+            ],
+            BlogCluster::PROCESO_VENTA => ($p['cta_variant'] ?? '') === 'decidido' ? [
+                'busca' => 'Vender su inmueble y entender cómo hacerlo bien.',
+                'dar' => 'Ofrecer la opinión de valor gratuita y explicarle cómo trabajamos.',
+                'pregunta' => 'para cuándo le gustaría vender',
+            ] : [
+                'busca' => 'Entender el proceso de venta (pasos, impuestos, papeles) antes de decidir.',
+                'dar' => 'Orientación sobre la duda del artículo y ofrecer resolver su caso en una llamada breve.',
+                'pregunta' => 'qué es lo que más le preocupa del proceso',
+                'evitar' => ['Presionar con una cita o una valuación en el primer mensaje.'],
+            ],
+            default => self::porTipo($lead),
+        }, ['hizo' => $hizo]);
+    }
+
+    private static function porTipo(FormSubmission $lead): array
+    {
+        $t = $lead->form_type;
+        [$busca, $dar, $pregunta] = match ($t) {
+            'vendedor' => ['Saber cuánto vale su inmueble y si es buen momento para vender.', 'Ofrecer la opinión de valor gratuita.', 'motivo o tiempos de la venta'],
+            'vendedor_predio' => ['Saber si su predio le interesa a una constructora.', 'Ofrecer revisar el potencial de su predio y explicarle cómo es vender a una constructora.', 'ubicación aproximada o tamaño del terreno'],
+            'comprador' => ['Encontrar el inmueble que busca.', 'Prometer 3-5 opciones curadas en máximo 72 horas.', 'forma de pago o tiempos'],
+            'arrendatario' => ['Encontrar dónde rentar.', 'Prometer 3-5 opciones curadas en máximo 72 horas.', 'fecha de mudanza o garantía'],
+            'propietario_renta' => ['Rentar su inmueble bien y sin problemas.', 'Ayuda concreta + propuesta de servicios (ver regla de propietario_renta).', 'ninguna obligatoria'],
+            'b2b' => ['Oportunidades de inversión o terreno.', 'Ofrecer platicar su perfil de inversión.', 'zona y tamaño que busca'],
+            default => ['Resolver una duda inmobiliaria.', 'Respuesta útil a lo que preguntó.', 'qué necesita'],
+        };
+
+        return ['hizo' => 'Llenó el formulario de ' . str_replace('_', ' ', (string) $t) . '.', 'situacion' => [], 'busca' => $busca, 'dar' => $dar, 'evitar' => [], 'pregunta' => $pregunta];
+    }
+}
