@@ -379,7 +379,7 @@
         <span class="step-num">3</span>
         <div class="step-info">
             <div class="step-title">Fotos y anuncio</div>
-            <div class="step-subtitle">Opcional: se puede después</div>
+            <div class="step-subtitle">Se guarda lo básico y subes fotos</div>
         </div>
     </div>
 </div>
@@ -607,16 +607,8 @@
     <div class="step-panel" id="step3">
         <div class="card">
             <div class="card-body">
-                <div class="section-label">Fotografias <span style="font-weight:400; font-size:0.72rem; color:var(--text-muted);">(max 20, la primera sera la principal)</span></div>
-                <div class="photo-upload-zone" id="photoZone" onclick="document.getElementById('photoInput').click()">
-                    <input type="file" id="photoInput" name="photos[]" accept="image/*" multiple style="display:none" onchange="previewPhotos(this)">
-                    <div id="photoPlaceholder">
-                        <div class="photo-upload-icon">&#128247;</div>
-                        <p>Arrastra o haz clic para subir fotos</p>
-                        <p class="hint">JPG, PNG o WebP, hasta 20 fotos. Las del celular se comprimen solas.</p>
-                    </div>
-                </div>
-                <div class="preview-grid" id="previewGrid" style="display:none;"></div>
+                <div class="section-label">Fotografías</div>
+                @include('properties._galeria', ['property' => null])
 
                 <div class="section-label" style="margin-top:1.5rem;">Descripción del anuncio</div>
                 <div class="form-group">
@@ -661,6 +653,7 @@ function goStep(n) {
         }
     }
 
+    if (n === 3 && !creada) { crearBorrador(); return; }
     currentStep = n;
 
     // Update panels
@@ -678,6 +671,36 @@ function goStep(n) {
     // Scroll to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// Alta (2026-12-03): al pasar a Fotos se guarda lo básico (AJAX) y la galería se activa; el botón final actualiza
+// esta misma propiedad (PUT) en vez de crear otra.
+var creada = null;
+function crearBorrador() {
+    var form = document.getElementById('propertyForm');
+    var btn = document.querySelector('#step2 .step-actions .btn-primary');
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); })
+        .then(function (j) {
+            creada = j;
+            form.action = j.update_url;
+            form.insertAdjacentHTML('beforeend', '<input type="hidden" name="_method" value="PUT"><input type="hidden" name="desde_alta" value="1">');
+            var t = form.querySelector('input[name="title"]'); if (t && !t.value) t.value = j.title;
+            var bt = document.getElementById('btnCrear'); if (bt) bt.textContent = 'Terminar';
+            document.querySelectorAll('#step1 button[type="submit"]').forEach(function (b) { b.remove(); });
+            if (window.HDVGaleria) window.HDVGaleria.activar(j.photos_url);
+            goStep(3);
+        })
+        .catch(function (e) {
+            var msg = (e && e.errors) ? Object.values(e.errors).map(function (x) { return x[0]; }).join(' ') : 'No se pudo guardar. Revisa los datos.';
+            if (window.toast) window.toast(msg, 'error'); else alert(msg);
+            if (e && e.errors && (e.errors.price || e.errors.property_type)) goStep(1);
+        })
+        .finally(function () { if (btn) { btn.disabled = false; btn.textContent = 'Siguiente →'; } });
+}
+document.getElementById('propertyForm').addEventListener('submit', function (e) {
+    if (window.HDVGaleria && window.HDVGaleria.pendientes() > 0) { e.preventDefault(); if (window.toast) window.toast('Espera a que terminen de subir las fotos.', 'error'); }
+});
 
 function selectType(card, val) {
     document.querySelectorAll('.type-card').forEach(function(c) { c.classList.remove('selected'); });
@@ -697,96 +720,6 @@ function updateCurrency() {
     document.getElementById('currTag').textContent = sel.value === 'USD' ? 'US$' : '$';
 }
 
-var selectedFiles = [];
-// 2026-12-03: las fotos del celular (5–12 MB) se comprimen aquí, igual que en Editar; antes una sola foto pesada
-// rechazaba todo el formulario y se perdían las fotos elegidas.
-function compressPhoto(file) {
-    return new Promise(function(resolve) {
-        var MAX = 2400;
-        if (!file.type || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 1.5 * 1024 * 1024) {
-            return resolve(file);
-        }
-        var url = URL.createObjectURL(file);
-        var img = new Image();
-        img.onload = function() {
-            var w = img.naturalWidth, h = img.naturalHeight;
-            var scale = Math.min(1, MAX / Math.max(w, h));
-            var canvas = document.createElement('canvas');
-            canvas.width = Math.round(w * scale);
-            canvas.height = Math.round(h * scale);
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            URL.revokeObjectURL(url);
-            canvas.toBlob(function(blob) {
-                if (!blob) return resolve(file);
-                resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
-            }, 'image/jpeg', 0.86);
-        };
-        img.onerror = function() { URL.revokeObjectURL(url); resolve(file); };
-        img.src = url;
-    });
-}
-function agregarFotos(files) {
-    var lista = Array.prototype.slice.call(files, 0, Math.max(0, 20 - selectedFiles.length));
-    var btn = document.getElementById('btnCrear'); if (btn) { btn.disabled = true; btn.textContent = 'Preparando fotos…'; }
-    Promise.all(lista.map(compressPhoto)).then(function(listas) {
-        listas.forEach(function(f) { selectedFiles.push(f); });
-        renderPreviews();
-        if (btn) { btn.disabled = false; btn.textContent = 'Crear propiedad'; }
-    });
-}
-function previewPhotos(input) {
-    if (!input.files || input.files.length === 0) return;
-    agregarFotos(input.files);
-}
-function renderPreviews() {
-    var grid = document.getElementById('previewGrid');
-    var placeholder = document.getElementById('photoPlaceholder');
-    if (selectedFiles.length === 0) {
-        grid.style.display = 'none';
-        placeholder.style.display = '';
-        return;
-    }
-    placeholder.style.display = 'none';
-    grid.style.display = '';
-    grid.innerHTML = '';
-    selectedFiles.forEach(function(file, idx) {
-        var div = document.createElement('div');
-        div.className = 'preview-item' + (idx === 0 ? ' is-primary' : '');
-        var img = document.createElement('img');
-        img.src = URL.createObjectURL(file);
-        div.appendChild(img);
-        if (idx === 0) {
-            div.innerHTML += '<span class="preview-primary-badge">Principal</span>';
-        }
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'preview-remove';
-        btn.innerHTML = '&#10005;';
-        btn.onclick = function() { removePhoto(idx); };
-        div.appendChild(btn);
-        grid.appendChild(div);
-    });
-    // Add "add more" tile
-    if (selectedFiles.length < 20) {
-        var addTile = document.createElement('div');
-        addTile.className = 'preview-item';
-        addTile.style.cssText = 'display:flex; align-items:center; justify-content:center; cursor:pointer; background:var(--bg); border-style:dashed;';
-        addTile.innerHTML = '<span style="font-size:1.5rem; color:var(--text-muted);">+</span>';
-        addTile.onclick = function() { document.getElementById('photoInput').click(); };
-        grid.appendChild(addTile);
-    }
-    rebuildFileInput();
-}
-function removePhoto(idx) {
-    selectedFiles.splice(idx, 1);
-    renderPreviews();
-}
-function rebuildFileInput() {
-    var dt = new DataTransfer();
-    selectedFiles.forEach(function(f) { dt.items.add(f); });
-    document.getElementById('photoInput').files = dt.files;
-}
-
 function previewYoutube() {
     var url = document.getElementById('youtubeInput').value;
     var container = document.getElementById('ytPreviewContainer');
@@ -797,21 +730,6 @@ function previewYoutube() {
         container.innerHTML = '';
     }
 }
-
-// Drag & drop for main photo
-(function() {
-    var zone = document.getElementById('photoZone');
-    if (!zone) return;
-    ['dragenter','dragover'].forEach(function(ev) {
-        zone.addEventListener(ev, function(e) { e.preventDefault(); zone.classList.add('dragover'); });
-    });
-    ['dragleave','drop'].forEach(function(ev) {
-        zone.addEventListener(ev, function(e) { e.preventDefault(); zone.classList.remove('dragover'); });
-    });
-    zone.addEventListener('drop', function(e) {
-        agregarFotos(e.dataTransfer.files);
-    });
-})();
 
 // Init currency tag
 updateCurrency();

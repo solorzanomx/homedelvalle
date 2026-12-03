@@ -37,6 +37,7 @@ class PropertyPhotoUploadTest extends TestCase
             $t->unsignedBigInteger('property_id');
             $t->string('path');
             $t->string('description')->nullable();
+            $t->string('espacio')->nullable(); $t->json('calidad')->nullable(); $t->string('hash')->nullable(); $t->timestamp('analizada_at')->nullable();   // galería 2026-12-03
             $t->boolean('is_primary')->default(false);
             $t->integer('sort_order')->default(0);
             $t->timestamps();

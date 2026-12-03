@@ -304,6 +304,14 @@ class PropertyController extends Controller
             }
         }
 
+        // Alta en 3 pasos (2026-12-03): al llegar a "Fotos" se guarda lo básico por AJAX y la galería se activa;
+        // el último paso actualiza esta misma propiedad. Sin fachada de Street View: van a subir las suyas.
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $property->id, 'title' => $property->title,
+                'update_url' => route('properties.update', $property), 'photos_url' => url('properties/' . $property->id . '/photos'),
+                'show_url' => route('properties.show', $property)]);
+        }
+
         // Auto-fetch Street View if no photo was provided
         if (!$request->hasFile('photo') && !$request->hasFile('photos') && $property->address) {
             try {
@@ -357,6 +365,10 @@ class PropertyController extends Controller
 
         if ($request->ajax()) {
             return response()->json(['success' => true]);
+        }
+
+        if ($request->boolean('desde_alta')) {
+            return redirect()->route('properties.show', $property)->with('success', 'Propiedad creada.');
         }
 
         return redirect()->route('properties.edit', $property)->with('success', 'Propiedad actualizada exitosamente');

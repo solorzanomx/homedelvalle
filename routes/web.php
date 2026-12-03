@@ -106,6 +106,12 @@ Route::get('/propiedades', [PublicController::class, 'propiedades'])->name('prop
 Route::get('/propiedades/{property}/ficha.pdf', [PropertyFichaController::class, 'pdf'])->name('properties.pdf.public');
 Route::get('/propiedades/{id}/{slug?}', [PublicController::class, 'propiedadShow'])->name('propiedades.show');
 
+// Subir fotos de una propiedad desde el celular en la visita (liga firmada de 48 h, sin iniciar sesión — 2026-12-03)
+Route::middleware(['signed:relative', 'throttle:60,1'])->group(function () {
+    Route::get('/subir-fotos/{property}', [PropertyPhotoController::class, 'celular'])->name('fotos-celular');
+    Route::post('/subir-fotos/{property}', [PropertyPhotoController::class, 'celularSubir'])->name('fotos-celular.subir');
+});
+
 // Páginas estáticas públicas
 Route::get('/nosotros', [PublicController::class, 'nosotros'])->name('nosotros');
 Route::get('/servicios', [PublicController::class, 'servicios'])->name('servicios');
@@ -243,6 +249,13 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::patch('properties/{property}/photos/{photo}', [PropertyPhotoController::class, 'update'])->name('properties.photos.update');
     Route::post('properties/{property}/photos/reorder', [PropertyPhotoController::class, 'reorder'])->name('properties.photos.reorder');
     Route::delete('properties/{property}/photos/{photo}', [PropertyPhotoController::class, 'destroy'])->name('properties.photos.destroy');
+    // Galería (2026-12-03, docs/funcionalidades/galeria-fotos.md)
+    Route::get('properties/{property}/photos/lista', [PropertyPhotoController::class, 'lista'])->name('properties.photos.lista');
+    Route::get('properties/{property}/photos/sugerir', [PropertyPhotoController::class, 'sugerir'])->name('properties.photos.sugerir');
+    Route::post('properties/{property}/photos/borrar', [PropertyPhotoController::class, 'borrarVarias'])->name('properties.photos.borrar');
+    Route::post('properties/{property}/photos/{photo}/girar', [PropertyPhotoController::class, 'girar'])->name('properties.photos.girar');
+    Route::post('properties/{property}/photos/{photo}/analizar', [PropertyPhotoController::class, 'analizar'])->name('properties.photos.analizar');
+    Route::get('properties/{property}/photos/liga-celular', [PropertyPhotoController::class, 'ligaCelular'])->name('properties.photos.liga-celular');
     Route::post('properties/{property}/portal-reports', [PropertyController::class, 'uploadPortalReport'])->name('properties.portal-reports.store');
     Route::get('properties/{property}/pdf', [PropertyFichaController::class, 'pdf'])->name('properties.pdf');
     Route::post('properties/{property}/send-ficha', [PropertyFichaController::class, 'email'])->name('properties.send-ficha');

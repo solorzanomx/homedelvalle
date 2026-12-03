@@ -53,9 +53,13 @@ class PropiedadResumen
         $f = [];
         $fotos = (int) $p->photos()->count() + ($p->photo ? 1 : 0);
         if ($fotos === 0) {
-            $f[] = ['Sin fotos', route('properties.edit', $p)];
+            $f[] = ['Sin fotos', route('properties.edit', [$p, 'tab' => 'fotos'])];
         } elseif ($fotos < self::FOTOS_MINIMAS) {
-            $f[] = ["Solo {$fotos} fotos (mínimo " . self::FOTOS_MINIMAS . ')', route('properties.edit', $p)];
+            $f[] = ["Solo {$fotos} fotos (mínimo " . self::FOTOS_MINIMAS . ')', route('properties.edit', [$p, 'tab' => 'fotos'])];
+        }
+        // Galería (2026-12-03): espacios que un comprador espera ver y todavía no tienen foto
+        if ($fotos && ($faltan = \App\Support\FotoInmueble::faltan($p))) {
+            $f[] = ['Faltan fotos de: ' . implode(', ', $faltan), route('properties.edit', [$p, 'tab' => 'fotos'])];
         }
         if (! (float) $p->price) {
             $f[] = ['Sin precio', route('properties.edit', $p)];

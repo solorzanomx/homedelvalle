@@ -17,7 +17,9 @@ class PropiedadesCapturaTest extends TestCase
         // Una sola lista de reglas para alta y edición
         $this->assertSame(2, substr_count($ctl, '$this->reglas('));
         // Fotos del alta comprimidas en el navegador (una foto de celular rechazaba todo el formulario)
-        $this->assertStringContainsString('function compressPhoto', file_get_contents(resource_path('views/properties/create.blade.php')));
+        // (desde la galería 2026-12-03 el alta usa la misma galería que Editar, que comprime en public/js/galeria-fotos.js)
+        $this->assertStringContainsString("@include('properties._galeria'", file_get_contents(resource_path('views/properties/create.blade.php')));
+        $this->assertStringContainsString('function comprimir', file_get_contents(public_path('js/galeria-fotos.js')));
         // Nada de ejemplos de Guadalajara
         foreach (['create', 'edit'] as $v) {
             $this->assertStringNotContainsString('Guadalajara', file_get_contents(resource_path("views/properties/{$v}.blade.php")));
