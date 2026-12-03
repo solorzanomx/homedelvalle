@@ -21,8 +21,15 @@ class PortalesLectorTest extends TestCase
         $this->assertSame(['11111111', 6300000.0, 76.0, 2, 1], [$l[0]['id'], $l[0]['precio'], $l[0]['m2'], $l[0]['recamaras'], $l[0]['estacionamientos']]);
         $this->assertNull($l[1]['url']);   // agrupado: sin liga, cuenta una vez
 
-        $f = (new PropiedadesCom())->leerFicha("2\n\nESTACIONAMIENTOS\n\n1 años\n\nEdad del inmueble\n\n150 m2\n\nÁREA CONSTRUIDA\n");
-        $this->assertSame([1, 150.0, 2], [$f['edad'], $f['m2_construccion'], $f['estacionamientos']]);
+        $f = (new PropiedadesCom())->leerFicha("2\n\nESTACIONAMIENTOS\n\n12 años\n\nEdad del inmueble\n\n150 m2\n\nÁREA CONSTRUIDA\n");
+        $this->assertSame([12, 150.0, 2], [$f['edad'], $f['m2_construccion'], $f['estacionamientos']]);
+
+        // "1 años" es relleno del portal: sin antigüedad salvo que la descripción diga preventa/estrenar
+        $ficha = fn ($desc) => "## Descripción de casa en venta\n\n{$desc}\n\n## Características principales de casa\n\n1 años\n\nEdad del inmueble\n\n905 m2\n\nÁREA CONSTRUIDA\n\nMenú: Nuevos desarrollos · Preventa";
+        $this->assertNull((new PropiedadesCom())->leerFicha($ficha('Casa en tres niveles con elevador y jardín.'))['edad'] ?? null);
+        $this->assertSame(0, (new PropiedadesCom())->leerFicha($ficha('Preventa de departamento, entrega 2027.'))['edad']);
+        $this->assertSame(0, (new PropiedadesCom())->leerFicha($ficha('Edificio nuevo a una cuadra del nuevo centro comercial.'))['edad']);
+        $this->assertNull((new PropiedadesCom())->leerFicha($ficha('A una cuadra del nuevo centro comercial, remodelada.'))['edad'] ?? null);
     }
 
     public function test_casas_y_terrenos_listado_y_ficha_sin_falso_no_disponible(): void

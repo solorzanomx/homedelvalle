@@ -7,6 +7,9 @@ use Illuminate\Support\Str;
 /** Propiedades.com: listado por colonia (~47 anuncios por página, ?pagina=N) y ficha con "Edad del inmueble". */
 class PropiedadesCom implements Portal
 {
+    /** Lo que dice un anunciante de obra nueva en su descripción ("Edificio nuevo…", "Este desarrollo cuenta con…"). */
+    public const DESCRIPCION_NUEVA = '/preventa|pre-venta|estrenar|obra nueva|nueva construcci|edificio (nuevo|boutique)|este desarrollo|nuevo desarrollo|desarrollo (de|con) \d+|departamentos? nuevos?|casa nueva|reci[eé]n (construid|terminad)|totalmente terminad|entrega (en|a partir|inmediata|\d)/iu';
+
     private const TIPOS = ['apartment' => 'departamentos', 'house' => 'casas', 'office' => 'oficinas', 'land' => 'terrenos'];
 
     public function nombre(): string
@@ -67,9 +70,13 @@ class PropiedadesCom implements Portal
     public function leerFicha(string $texto): array
     {
         $f = [];
+        $esNuevo = (bool) preg_match(self::DESCRIPCION_NUEVA, self::descripcion($texto));
         if (preg_match('/(\d+)\s*años?\s*\n+\s*Edad del inmueble/iu', $texto, $a)) {
-            $f['edad'] = (int) $a[1];
-        } elseif (preg_match('/(a estrenar|en preventa|preventa)/iu', $texto)) {
+            // "1 años" es el valor de relleno del portal: sale en casas de 900 m² de los 60 y en deptos viejos de
+            // $40k/m² (revisado 2026-12-03). Solo cuenta si la descripción dice que es obra nueva (preventa, edificio nuevo, este desarrollo…); si no, sin antigüedad.
+            $edad = (int) $a[1];
+            $f['edad'] = $edad === 1 ? ($esNuevo ? 0 : null) : $edad;
+        } elseif ($esNuevo) {
             $f['edad'] = 0;
         }
         if (preg_match('/([\d.,]+)\s*m2\s*\n+\s*ÁREA CONSTRUIDA/iu', $texto, $a)) {
@@ -87,5 +94,17 @@ class PropiedadesCom implements Portal
         $f['disponible'] = ! preg_match('/(este|el) inmueble ya no est[aá] disponible|propiedad ya no est[aá] disponible/iu', $texto);
 
         return $f;
+    }
+
+    /** Solo lo que escribió el anunciante (meta-description + "Descripción"), no menús ni anuncios del sitio. */
+    public static function descripcion(string $texto): string
+    {
+        preg_match_all('/^meta-(?:og:)?description:.*$/mu', $texto, $m);
+        $d = implode("\n", $m[0]);
+        if (preg_match('/##\s*Descripci[oó]n.*?(?=##\s*Caracter[ií]sticas|$)/isu', $texto, $x)) {
+            $d .= "\n" . $x[0];
+        }
+
+        return $d;
     }
 }

@@ -110,6 +110,13 @@ Arreglo:
   fuentes que no usamos, antigüedad 0–5 / 6–20 / +20 en todo el sitio, colonias dicen que es referencia de zona.
 
 ### INVARIANTES (no romper)
+- **Antigüedad de Propiedades.com (2026-12-03):** su "1 años" en "Edad del inmueble" es valor de relleno (salían
+  casas de 900 m² de los 60 como "Nuevo"). `PropiedadesCom::leerFicha` solo lo acepta si la descripción dice obra
+  nueva (`DESCRIPCION_NUEVA`: preventa, edificio nuevo, este desarrollo…) y entonces es 0; si no, sin antigüedad
+  (no entra a ninguna casilla). Datos viejos: `php artisan market:revisar-antiguedad` (reabre fichas y recalcula el mes).
+- **Deptos vs. casas por m² no se comparan directo:** la casa típica de BJ mide ~300 m² y vale sobre todo por el
+  terreno; el depto ~100 m². A igual tamaño y antigüedad cuestan parecido (Del Valle, dic-2026: antiguos $43.8k vs
+  $44.8k; casas de 150–250 m² $55k). La valuación lo corrige con el factor de superficie de la homologación.
 - Todo número de precio público sale de `oficialesDeZona()` (o `latestForZone`/`chartDataForZone`, que usan el
   mismo filtro `publicable()`). Nunca promediar meses ni mezclar fuentes para "suavizar".
 - Nunca publicar un rango que no salió de los datos, ni una fuente que no usamos, ni una fecha que no es la del dato.
