@@ -51,9 +51,9 @@ class MarketPriceSnapshot extends Model
     public function getAgeLabelAttribute(): string
     {
         return match($this->age_category) {
-            'new' => 'Nuevo (0-10 años)',
-            'mid' => 'Seminuevo (10-30 años)',
-            'old' => 'Antiguo (30+ años)',
+            'new' => 'Nuevo (0–5 años)',
+            'mid' => 'Seminuevo (6–20 años)',
+            'old' => 'Antiguo (+20 años)',
             default => $this->age_category,
         };
     }

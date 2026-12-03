@@ -261,37 +261,28 @@ class PresentationGeneratorService
      * - Renta → operation_type = 'rent'
      * Mapea el intent al property_type correcto para el observatorio.
      */
-    public function getMarketSnapshot(Captacion $captacion): ?MarketPriceSnapshot
+    public function getMarketSnapshot(Captacion $captacion): ?MarketZoneSnapshot
     {
+        // Valuación v3 (2026-12-02): el dato PUBLICADO de la zona (el mismo de /precios), con la antigüedad del
+        // inmueble. Antes leía la tabla vieja por colonia (MarketPriceSnapshot), que contradecía el sitio.
         $property = $captacion->property;
-        $intent   = $captacion->intent ?? 'general';
-        $colony   = $property?->colony ?? $captacion->property_address ?? '';
-
-        if (empty($colony)) return null;
-
-        // Determinar operation_type según intent
-        $operationType = str_starts_with($intent, 'renta_') ? 'rent' : 'sale';
-
-        // Mapear property_type del observatorio
-        $propertyType = match(strtolower($property?->property_type ?? '')) {
-            'house'      => 'house',
-            'land'       => 'land',
-            'office', 'commercial', 'warehouse' => $operationType === 'rent' ? 'office' : 'office',
-            default      => 'apartment',
+        $operationType = str_starts_with($captacion->intent ?? 'general', 'renta_') ? 'rent' : 'sale';
+        $propertyType = match (strtolower($property?->property_type ?? '')) {
+            'house', 'condohouse' => 'house',
+            'land' => 'land',
+            'office', 'commercial', 'warehouse' => 'office',
+            default => 'apartment',
         };
+        $colonia = $property?->market_colonia_id ? MarketColonia::find($property->market_colonia_id) : null;
+        if (! $colonia && ($nombre = trim((string) ($property?->colony ?? ''))) !== '') {
+            $colonia = MarketColonia::whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($nombre) . '%'])->first();
+        }
+        if (! $colonia?->market_zone_id) {
+            return null;
+        }
+        $edad = \App\Services\Market\PrecioMercado::categoria($property?->year_built ? max(0, now()->year - (int) $property->year_built) : null);
 
-        // Buscar colonia por nombre aproximado
-        $colonia = MarketColonia::whereRaw('LOWER(name) LIKE ?', ['%' . strtolower(trim($colony)) . '%'])
-            ->first();
-
-        if (!$colonia) return null;
-
-        return MarketPriceSnapshot::latestForColonia(
-            $colonia->id,
-            $operationType,
-            $propertyType,
-            'mid' // categoría representativa
-        );
+        return \App\Services\Market\PrecioMercado::oficial($colonia->market_zone_id, $operationType, $propertyType, $propertyType === 'land' ? 'all' : $edad);
     }
 
     /**
@@ -377,7 +368,7 @@ class PresentationGeneratorService
      * contradicción visible en la misma página. Solo caemos al bracket de zona
      * (nuevo/seminuevo/antiguo) cuando no hay snapshot de colonia.
      */
-    private function computeEstimadoInmueble(?Property $property, ?MarketPriceSnapshot $marketSnapshot, ?array $zonaMercado): ?array
+    private function computeEstimadoInmueble(?Property $property, ?MarketZoneSnapshot $marketSnapshot, ?array $zonaMercado): ?array
     {
         $m2 = (float) ($property?->area ?? 0);
         if ($m2 <= 0) return null;
@@ -392,7 +383,8 @@ class PresentationGeneratorService
 
         if ($zonaMercado) {
             $ageYears = $property?->year_built ? (now()->year - (int) $property->year_built) : null;
-            $bracket  = $ageYears === null ? 'seminuevo' : ($ageYears <= 10 ? 'nuevo' : ($ageYears <= 30 ? 'seminuevo' : 'antiguo'));
+            // Misma clasificación que el Observatorio (0–5 / 6–20 / +20); antes 0–10 / 11–30
+            $bracket  = ['new' => 'nuevo', 'mid' => 'seminuevo', 'old' => 'antiguo'][\App\Services\Market\PrecioMercado::categoria($ageYears) ?? 'mid'];
             $snap     = $zonaMercado[$bracket] ?? null;
             if ($snap) {
                 return [

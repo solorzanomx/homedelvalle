@@ -320,17 +320,8 @@ class ConstructorValuationService
             $zone    = $colonia?->zone;
             if (! $zone) return 0;
 
-            $snap = MarketZoneSnapshot::where('market_zone_id', $zone->id)
-                ->where('operation_type', 'sale')
-                ->where('property_type', 'apartment')
-                ->where('age_category', $ageCategory)
-                ->orderByDesc('period')
-                ->first()
-                ?? MarketZoneSnapshot::where('market_zone_id', $zone->id)
-                    ->where('operation_type', 'sale')
-                    ->where('property_type', 'apartment')
-                    ->orderByDesc('period')
-                    ->first();
+            // Valuación v3: el dato publicado de departamentos de la zona (el mismo de /precios)
+            $snap = \App\Services\Market\PrecioMercado::oficial($zone->id, 'sale', 'apartment', $ageCategory);
 
             return $snap ? (float) $snap->price_m2_avg : 0;
         } catch (\Throwable) {

@@ -394,7 +394,7 @@ strong { color: #1e293b; }
         @if($zm)
         <div class="chart-title">Renta por m²/mes — {{ $zoneLabel }} ({{ now()->year }})</div>
         <div class="bar-chart">
-          @foreach(['nuevo' => 'Nuevo (0–10 años)', 'seminuevo' => 'Seminuevo (10–30 años)', 'antiguo' => 'Antiguo (+30 años)'] as $key => $label)
+          @foreach(['nuevo' => 'Nuevo (0–5 años)', 'seminuevo' => 'Seminuevo (6–20 años)', 'antiguo' => 'Antiguo (+20 años)'] as $key => $label)
             @php $snap = $zm[$key] ?? null; @endphp
             @if($snap)
             @php
@@ -526,7 +526,7 @@ strong { color: #1e293b; }
         @if($zm)
         <div class="chart-title">Precio de venta por m² — {{ $zoneLabel }} ({{ now()->year }})</div>
         <div class="bar-chart">
-          @foreach(['nuevo' => 'Nuevo (0–10 años)', 'seminuevo' => 'Seminuevo (10–30 años)', 'antiguo' => 'Antiguo (+30 años)'] as $key => $label)
+          @foreach(['nuevo' => 'Nuevo (0–5 años)', 'seminuevo' => 'Seminuevo (6–20 años)', 'antiguo' => 'Antiguo (+20 años)'] as $key => $label)
             @php $snap = $zm[$key] ?? null; @endphp
             @if($snap)
             @php

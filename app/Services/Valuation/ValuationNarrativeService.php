@@ -94,9 +94,9 @@ SYSTEM;
         $m2Type   = $valuation->input_m2_const ? 'construcción' : 'total';
         $age      = $valuation->input_age_years;
         $ageCat   = match($valuation->age_category) {
-            'new'  => 'nuevo, 0–10 años',
-            'mid'  => 'seminuevo, 10–30 años',
-            'old'  => 'antiguo, más de 30 años',
+            'new'  => 'nuevo, 0–5 años',
+            'mid'  => 'seminuevo, 6–20 años',
+            'old'  => 'antiguo, más de 20 años',
             default => $valuation->age_category,
         };
         $condition = $valuation->condition_label;

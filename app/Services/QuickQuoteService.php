@@ -280,17 +280,8 @@ class QuickQuoteService
 
     private function snap(int $zoneId, string $op, string $type, string $age): ?MarketZoneSnapshot
     {
-        return MarketZoneSnapshot::where('market_zone_id', $zoneId)
-            ->where('operation_type', $op)
-            ->where('property_type', $type)
-            ->where('age_category', $age)
-            ->orderByDesc('period')
-            ->first()
-            ?? MarketZoneSnapshot::where('market_zone_id', $zoneId)
-                ->where('operation_type', $op)
-                ->where('property_type', $type)
-                ->orderByDesc('period')
-                ->first();
+        // Valuación v3: el dato publicado (el de /precios); otra antigüedad solo del mismo tipo
+        return \App\Services\Market\PrecioMercado::oficial($zoneId, $op, $type, $age);
     }
 
     private function priceRange(

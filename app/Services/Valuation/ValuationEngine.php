@@ -63,7 +63,15 @@ class ValuationEngine
             return ValuationResult::insufficientData($valuation);
         }
 
-        // 2. Construir y aplicar pipeline de ajustes
+        // 2. Construir y aplicar pipeline de ajustes.
+        // Valuación v3 (2026-12-02): antigüedad, tamaño y cajones se ajustan por DIFERENCIA contra la referencia de
+        // la base (los comparables usados, o la edad típica de la categoría de zona). Antes se descontaban completos
+        // aunque la base ya fuera de su misma antigüedad: un depto de 30 años perdía ~15% de más.
+        $this->ref = match ($baseMeta['metodo']) {
+            'comparables' => $comps['ref'],
+            'zona' => ['edad' => $snapshot ? (\App\Services\Market\PrecioMercado::EDAD_MEDIA[$snapshot->age_category] ?? null) : null, 'm2' => null, 'estac' => null],
+            default => null,
+        };
         $factors     = $esTerrenoResidual ? [] : $this->buildPipeline($valuation);
         $adjusted    = $basePrice;
         $adjustments = [];
@@ -83,6 +91,19 @@ class ValuationEngine
                 'price_after'      => $adjusted,
                 'explanation'      => $factor['explanation'],
             ];
+        }
+
+        // Tope: los ajustes juntos no mueven más de ±25% la base (si pasa, se avisa: revisar captura o base)
+        if ($basePrice > 0 && abs($adjusted / $basePrice - 1) > self::TOPE_AJUSTES) {
+            $limite = round($basePrice * (1 + ($adjusted > $basePrice ? self::TOPE_AJUSTES : -self::TOPE_AJUSTES)), 2);
+            $adjustments[] = [
+                'sort_order' => $order++, 'factor_key' => 'tope_ajustes', 'factor_label' => 'Tope de ajustes (±' . (self::TOPE_AJUSTES * 100) . '%)',
+                'adjustment_type' => 'percent', 'adjustment_value' => round($limite / $adjusted - 1, 4),
+                'price_before' => $adjusted, 'price_after' => $limite,
+                'explanation' => 'Los ajustes sumaban ' . round(($adjusted / $basePrice - 1) * 100) . '% contra la base; se limitan a ±' . (self::TOPE_AJUSTES * 100) . '%. Revisa que la captura y la base sean correctas.',
+            ];
+            $baseMeta['tope'] = round(($adjusted / $basePrice - 1) * 100);
+            $adjusted = $limite;
         }
 
         // 3. Calcular totales (usando m² de construcción, o total si no hay)
@@ -228,6 +249,12 @@ class ValuationEngine
     /** Descuento de precio de oferta (anuncio) a precio de cierre. */
     public const DESCUENTO_OFERTA = 0.06;
 
+    /** Los ajustes juntos no mueven la base más de esto (Valuación v3). */
+    public const TOPE_AJUSTES = 0.25;
+
+    /** Referencia de la base para ajustar por diferencia: ['edad','m2','estac'] (null = ajuste absoluto). */
+    protected ?array $ref = null;
+
     /**
      * Comparables reales del Observatorio para esta valuación: misma zona y tipo, superficie ±35%, últimos 180 días,
      * de preferencia misma antigüedad; ventas cerradas propias (source 'own') pesan doble y sin descuento.
@@ -235,15 +262,17 @@ class ValuationEngine
      */
     protected function comparables(PropertyValuation $v): array
     {
-        $vacio = ['n' => 0];
+        $vacio = ['n' => 0, 'ref' => ['edad' => null, 'm2' => null, 'estac' => null]];
         $colonia = $v->input_colonia_id ? MarketColonia::find($v->input_colonia_id) : null;
         $m2 = (float) ($v->input_m2_const ?: $v->input_m2_total);
         if (! $colonia?->market_zone_id || $m2 <= 0) {
             return $vacio;
         }
-        $tipo = $v->input_type === 'condo_house' ? 'house' : $v->input_type;
-        $ids = MarketColonia::where('market_zone_id', $colonia->market_zone_id)->pluck('id')->all();
-        $comps = \App\Services\Market\MercadoEstadistica::comparablesPara($colonia->market_zone_id, $tipo, $m2, $v->age_category, $ids);
+        // Valuación v3: los más parecidos de SU colonia (o de la zona), solo anuncios comprobados y vigentes + ventas propias
+        $r = \App\Services\Market\PrecioMercado::comparables($colonia->market_zone_id, $colonia->id, (string) $v->input_type, $m2,
+            $v->input_age_years !== null ? (int) $v->input_age_years : null, $v->input_bedrooms !== null ? (int) $v->input_bedrooms : null,
+            $v->input_parking !== null ? (int) $v->input_parking : null);
+        $comps = $r['items'];
         if ($comps->isEmpty()) {
             return $vacio;
         }
@@ -261,108 +290,34 @@ class ValuationEngine
         return [
             'n' => $comps->count(),
             'propios' => $comps->where('source', 'own')->count(),
+            'ambito' => $r['ambito'],
+            'ref' => $r['ref'],
             'base' => (float) $st['mediana'],
             'p25' => $st['p25'], 'p75' => $st['p75'],
             'confianza' => \App\Services\Market\MercadoEstadistica::confianza(['n' => $comps->count(), 'cv' => $st['cv']]),
-            'periodo_reciente' => optional($comps->max('period'))->toDateString() ?? optional($comps->max('transaction_date'))->toDateString(),
-            'ids' => $comps->pluck('id')->take(30)->all(),
+            'periodo_reciente' => optional($comps->max('last_seen_at'))->toDateString() ?? optional($comps->max('period'))->toDateString() ?? optional($comps->max('transaction_date'))->toDateString(),
+            'ids' => $comps->pluck('id')->all(),
         ];
     }
 
     // ── Resolución del precio base ─────────────────────────────────────────
 
     /**
-     * Resuelve el snapshot de mercado a usar como precio base.
-     * Devuelve un objeto con price_m2_avg, confidence, id (duck typing).
-     *
-     * Cascada de fuentes:
-     *  1. MarketZoneSnapshot (nueva arq. zona — datos reales, rolling 3 meses)
-     *  2. MarketZoneSnapshot mismo zona, cualquier edad (fallback de edad)
-     *  3. MarketPriceSnapshot colonia exacta (legacy)
-     *  4. MarketPriceSnapshot cualquier colonia de la zona (legacy)
-     *
-     * $ageCategoryOverride permite forzar la categoría de edad consultada (p.ej.
-     * 'new' para obtener el techo de obra nueva) en vez de la propia del inmueble
-     * — se usa para armar el precio base como promedio de ambas referencias.
+     * El dato oficial de mercado para la base cuando no hay 5 comparables: ver PrecioMercado::oficial().
+     * $ageCategoryOverride fuerza la categoría consultada (p. ej. 'new' para el techo de obra nueva).
      */
     protected function resolveSnapshot(PropertyValuation $v, ?string $ageCategoryOverride = null): ?object
     {
+        // Valuación v3 (2026-12-02): el dato PUBLICADO del Observatorio (el mismo de /precios) de su zona, tipo y
+        // antigüedad; si falta, la antigüedad más cercana del MISMO tipo. Ya no cae a otro tipo de inmueble (una
+        // casa no se valúa con precio de departamento) ni a la tabla vieja por colonia.
         if (! $v->input_colonia_id) {
             return null;
         }
+        $zoneId = MarketColonia::whereKey($v->input_colonia_id)->value('market_zone_id');
 
-        // Casa en condominio se compara contra el mercado de casas (no hay snapshots propios) — 2026-11-27
-        $type        = $v->input_type === 'condo_house' ? 'house' : $v->input_type;
-        $ageCategory = $ageCategoryOverride ?? $v->age_category; // accessor del model
-
-        $colonia = MarketColonia::find($v->input_colonia_id);
-        $zoneId  = $colonia?->market_zone_id;
-
-        // ── Prioridad 1: MarketZoneSnapshot, tipo + edad exactos ──────────
-        // "Opinión de Valor" es exclusivamente valuación de VENTA — PropertyValuation
-        // no tiene concepto de renta, así que operation_type siempre debe filtrarse
-        // a 'sale'. Sin este filtro, un snapshot de renta (precio/m²/mes, un orden de
-        // magnitud menor) puede ganarle el orderByDesc('period') a uno de venta si
-        // ambos comparten el mismo período, arrastrando un precio absurdamente bajo.
-        if ($zoneId) {
-            $snap = MarketZoneSnapshot::where('market_zone_id', $zoneId)
-                ->where('operation_type', 'sale')
-                ->where('property_type', $type)
-                ->where('age_category', $ageCategory)
-                ->orderByDesc('period')
-                ->first();
-            if ($snap) return $snap;
-
-            // ── Prioridad 2: MarketZoneSnapshot, tipo, cualquier edad ──────
-            $snap = MarketZoneSnapshot::where('market_zone_id', $zoneId)
-                ->where('operation_type', 'sale')
-                ->where('property_type', $type)
-                ->orderByDesc('period')
-                ->first();
-            if ($snap) return $snap;
-
-            // ── Prioridad 3: MarketZoneSnapshot, zona, cualquier tipo ──────
-            // (útil p. ej. si buscamos 'house' y solo hay 'apartment')
-            $snap = MarketZoneSnapshot::where('market_zone_id', $zoneId)
-                ->where('operation_type', 'sale')
-                ->where('age_category', $ageCategory)
-                ->orderByDesc('period')
-                ->first();
-            if ($snap) return $snap;
-        }
-
-        // ── Prioridad 4: MarketPriceSnapshot legacy, colonia exacta ───────
-        $snap = MarketPriceSnapshot::where('market_colonia_id', $v->input_colonia_id)
-            ->where('operation_type', 'sale')
-            ->where('property_type', $type)
-            ->where('age_category', $ageCategory)
-            ->latest('period')
-            ->first();
-        if ($snap) return $snap;
-
-        $snap = MarketPriceSnapshot::where('market_colonia_id', $v->input_colonia_id)
-            ->where('operation_type', 'sale')
-            ->where('property_type', $type)
-            ->latest('period')
-            ->first();
-        if ($snap) return $snap;
-
-        // ── Prioridad 5: legacy, cualquier colonia de la zona ─────────────
-        if ($zoneId) {
-            $coloniaIds = MarketColonia::where('market_zone_id', $zoneId)->pluck('id');
-            $snap = MarketPriceSnapshot::whereIn('market_colonia_id', $coloniaIds)
-                ->where('operation_type', 'sale')
-                ->where('property_type', $type)
-                ->where('age_category', $ageCategory)
-                ->latest('period')
-                ->first();
-            if ($snap) return $snap;
-        }
-
-        return null;
+        return $zoneId ? \App\Services\Market\PrecioMercado::oficial($zoneId, 'sale', (string) $v->input_type, $ageCategoryOverride ?? $v->age_category) : null;
     }
-
-    // ── Pipeline de factores de ajuste ────────────────────────────────────
 
     protected function buildPipeline(PropertyValuation $v): array
     {
@@ -387,22 +342,34 @@ class ValuationEngine
         ], fn($f) => $f !== null);
     }
 
+    /** Depreciación por antigüedad cronológica, con techo (el estado físico se evalúa aparte). */
+    public static function depreciacion(float $years): float
+    {
+        return match (true) {
+            $years <= 5  => 0.00,
+            $years <= 15 => -0.05,
+            $years <= 25 => -0.10,
+            $years <= 40 => -0.15,
+            default      => -0.18,
+        };
+    }
+
     protected function factorAge(PropertyValuation $v): array
     {
-        $years = $v->input_age_years;
+        $years = (int) $v->input_age_years;
+        $propia = self::depreciacion($years);
+        $refEdad = $this->ref['edad'] ?? null;
 
-        // Curva más suave que la anterior (llegaba a -40% de golpe a partir de 46
-        // años y se quedaba ahí sin importar si el edificio tiene 46 u 80 años —
-        // no se estila un castigo tan fuerte en la práctica). El estado físico ya
-        // se captura aparte en "Estado del edificio"/"Estado del departamento",
-        // así que este factor es solo por antigüedad cronológica, con techo.
-        [$value, $desc] = match(true) {
-            $years <= 5  => [0.00,  'Inmueble nuevo (0–5 años). Sin depreciación.'],
-            $years <= 15 => [-0.05, "Inmueble de {$years} años. Depreciación leve."],
-            $years <= 25 => [-0.10, "Inmueble de {$years} años. Depreciación moderada."],
-            $years <= 40 => [-0.15, "Inmueble de {$years} años. Depreciación considerable."],
-            default      => [-0.18, "Inmueble de {$years} años. Depreciación por antigüedad (con techo — el estado de conservación se evalúa aparte)."],
-        };
+        if ($refEdad !== null) {
+            // Por DIFERENCIA: la base ya es de inmuebles de ~{ref} años (Valuación v3, 2026-12-02)
+            $ref = self::depreciacion($refEdad);
+            $value = round((1 + $propia) / (1 + $ref) - 1, 4);
+            $desc = "Inmueble de {$years} años; la base viene de inmuebles de ~" . round($refEdad) . ' años'
+                . ($value == 0.0 ? ', así que no hay ajuste por antigüedad.' : ($value < 0 ? ': es más antiguo, se descuenta la diferencia.' : ': es más nuevo, se suma la diferencia.'));
+        } else {
+            $value = $propia;
+            $desc = $years <= 5 ? 'Inmueble nuevo (0–5 años). Sin depreciación.' : "Inmueble de {$years} años. Depreciación por antigüedad (con techo — el estado de conservación se evalúa aparte).";
+        }
 
         return [
             'key'         => 'age_depreciation',
@@ -652,12 +619,18 @@ class ValuationEngine
         $parkingType = $v->input_parking_type ?? 'regular';
 
         // Valor base por número de cajones
+        $curva = fn ($n) => match (true) { $n <= 0 => -0.10, $n < 1.5 => 0.00, $n < 2.5 => +0.06, default => +0.10 };
         [$baseValue, $baseDesc] = match(true) {
             $parking === 0 => [-0.10, 'Sin cajón de estacionamiento. Alta penalización en BJ.'],
             $parking === 1 => [0.00,  '1 cajón de estacionamiento. Estándar de mercado.'],
             $parking === 2 => [+0.06, '2 cajones de estacionamiento. Prima por acceso adicional.'],
             default        => [+0.10, "{$parking} cajones de estacionamiento. Prima por oferta amplia."],
         };
+        // Por DIFERENCIA contra los cajones típicos de los comparables (Valuación v3)
+        if (($refEstac = $this->ref['estac'] ?? null) !== null && $parking !== null) {
+            $baseValue = round((1 + $curva((int) $parking)) / (1 + $curva($refEstac)) - 1, 4);
+            $baseDesc = ($parking === 0 ? 'Sin cajón' : "{$parking} cajón(es)") . '; los comparables tienen ~' . round($refEstac, 1) . ($baseValue == 0.0 ? ': sin ajuste.' : '.');
+        }
 
         // Penalización adicional por tipo de estacionamiento
         [$typePenalty, $typeDesc] = match($parkingType) {
@@ -881,16 +854,34 @@ class ValuationEngine
         ];
     }
 
+    /** Prima/castigo por superficie (compactos con más demanda, grandes con menos liquidez). */
+    public static function curvaTamano(float $m2): float
+    {
+        return match (true) {
+            $m2 < 50   => +0.05,
+            $m2 <= 90  => 0.00,
+            $m2 <= 150 => -0.03,
+            default    => -0.06,
+        };
+    }
+
     protected function factorSize(PropertyValuation $v): array
     {
         $m2 = (float) ($v->input_m2_const ?? $v->input_m2_total);
-
-        [$value, $desc] = match(true) {
-            $m2 < 50   => [+0.05, "Superficie de {$m2}m². Inmuebles compactos tienen alta demanda en BJ."],
-            $m2 <= 90  => [0.00,  "Superficie de {$m2}m². Rango estándar de mercado."],
-            $m2 <= 150 => [-0.03, "Superficie de {$m2}m². Menor liquidez por tamaño."],
-            default    => [-0.06, "Superficie de {$m2}m². Mercado más reducido para inmuebles grandes."],
-        };
+        $refM2 = $this->ref['m2'] ?? null;
+        if ($refM2) {
+            // Por DIFERENCIA contra el tamaño típico de los comparables (que ya son de tamaño parecido)
+            $value = round((1 + self::curvaTamano($m2)) / (1 + self::curvaTamano($refM2)) - 1, 4);
+            $desc = "Superficie de {$m2}m²; los comparables rondan " . round($refM2) . 'm²' . ($value == 0.0 ? ': sin ajuste.' : '.');
+        } else {
+            $value = self::curvaTamano($m2);
+            $desc = match (true) {
+                $m2 < 50   => "Superficie de {$m2}m². Inmuebles compactos tienen alta demanda en BJ.",
+                $m2 <= 90  => "Superficie de {$m2}m². Rango estándar de mercado.",
+                $m2 <= 150 => "Superficie de {$m2}m². Menor liquidez por tamaño.",
+                default    => "Superficie de {$m2}m². Mercado más reducido para inmuebles grandes.",
+            };
+        }
 
         return [
             'key'         => 'size',

@@ -166,9 +166,8 @@ class FichaPredioData
         if (!$property->market_colonia_id) return null;
         try {
             $zoneId = \App\Models\MarketColonia::whereKey($property->market_colonia_id)->value('market_zone_id');
-            $snap = $zoneId ? \App\Models\MarketZoneSnapshot::where('market_zone_id', $zoneId)->where('operation_type', 'sale')
-                ->where('property_type', 'apartment')->where('age_category', 'new')->where('price_m2_avg', '>', 0)
-                ->orderByDesc('period')->first() : null;
+            // Valuación v3: el dato PUBLICADO de obra nueva (el de /precios), nunca otra antigüedad
+            $snap = $zoneId ? (\App\Models\MarketZoneSnapshot::oficialesDeZona($zoneId)['sale']['apartment']['new'] ?? null) : null;
         } catch (\Throwable) {
             return null;
         }

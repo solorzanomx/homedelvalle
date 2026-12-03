@@ -130,6 +130,9 @@
         <div class="card" style="margin-bottom:1rem;">
             <div class="card-header"><h3 class="card-title">Cómo se calculó la base</h3></div>
             <div class="card-body" style="font-size:.85rem;line-height:1.6;">
+                @if(isset($bm['tope']))
+                <div style="background:#fef3c7;color:#92400e;padding:.5rem .7rem;border-radius:6px;margin-bottom:.6rem;">Los ajustes sumaban {{ $bm['tope'] > 0 ? '+' : '' }}{{ $bm['tope'] }}% contra la base y se limitaron a ±{{ (int) (\App\Services\Valuation\ValuationEngine::TOPE_AJUSTES * 100) }}%. Revisa la captura y la base.</div>
+                @endif
                 @if(! empty($bm['alerta']))
                 <div style="background:#fee2e2;color:#991b1b;padding:.5rem .7rem;border-radius:6px;margin-bottom:.6rem;">⚠ {{ $bm['alerta'] }} No se puede finalizar ni entregar así.</div>
                 @endif
@@ -138,6 +141,16 @@
                     mediana de su precio por m² = <strong>${{ number_format($bm['base']) }}/m²</strong>
                     (la mitad está entre ${{ number_format($bm['p25']) }} y ${{ number_format($bm['p75']) }}). A los anuncios se les quita
                     {{ (int) (\App\Services\Valuation\ValuationEngine::DESCUENTO_OFERTA * 100) }}% (precio de oferta → cierre).
+                    @if(! empty($bm['ambito']))
+                    <div style="margin-top:.3rem;color:var(--text-muted);">
+                        Los {{ $bm['n'] }} más parecidos (m², antigüedad, recámaras, cajones) de
+                        <strong>{{ str_starts_with($bm['ambito'], 'colonia') ? 'su colonia' : 'su zona' }}</strong>{{ str_contains($bm['ambito'], 'todas') ? ', de todas las antigüedades (no había suficientes de la suya)' : ', de su misma antigüedad' }}.
+                        @if(! empty($bm['ref']['edad']) || ! empty($bm['ref']['m2']))
+                        Los ajustes de antigüedad, tamaño y cajones son solo por la diferencia contra ellos
+                        (~{{ ! empty($bm['ref']['edad']) ? round($bm['ref']['edad']) . ' años' : '' }}{{ ! empty($bm['ref']['m2']) ? ', ' . round($bm['ref']['m2']) . ' m²' : '' }}{{ isset($bm['ref']['estac']) ? ', ' . round($bm['ref']['estac'], 1) . ' cajones' : '' }}).
+                        @endif
+                    </div>
+                    @endif
                 @elseif(($bm['metodo'] ?? '') === 'terreno')
                     <strong>Valor por terreno</strong>: lo que una constructora puede pagar por m² de terreno con su uso de suelo (ver abajo).
                 @elseif(($bm['metodo'] ?? '') === 'manual')

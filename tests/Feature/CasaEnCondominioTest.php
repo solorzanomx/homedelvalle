@@ -45,7 +45,8 @@ class CasaEnCondominioTest extends TestCase
         $src = file_get_contents(app_path('Actions/Valuation/RecordClosedSaleAction.php'));
         $this->assertStringContainsString("=== 'condo_house' ? 'house'", $src);
 
-        $engine = file_get_contents(app_path('Services/Valuation/ValuationEngine.php'));
-        $this->assertStringContainsString("input_type === 'condo_house' ? 'house'", $engine);
+        // Valuación v3 (2026-12-02): la regla vive en PrecioMercado (dato oficial y comparables)
+        $precio = file_get_contents(app_path('Services/Market/PrecioMercado.php'));
+        $this->assertSame(2, substr_count($precio, "\$tipo === 'condo_house' ? 'house'"));
     }
 }

@@ -173,3 +173,31 @@ contra un dato real ya publicado).
   terrenos, metodología y cita. SOLO precios publicados de anuncios reales; zonas sin datos van en una nota.
 - Pendiente (necesita 2–3 meses de historial): precio estimado de cierre (bajadas de precio y anuncios que
   desaparecen, ya se guardan), termómetro por colonia (días publicado), variación trimestral en el reporte.
+
+## 2026-12-02 — Valuación v3: una sola fuente de precio, comparables parecidos, ajustes sin doble conteo
+Hallazgos: (1) la antigüedad se descontaba DOS veces (base de su misma antigüedad + factor −5…−18%; un depto de
+30 años salía ~15% abajo) y lo mismo con tamaño y cajones; (2) valuación clasificaba 0–10/11–30/31+ y el
+Observatorio 0–5/6–20/20+ (un depto de 8 años se comparaba contra obra nueva); (3) seis herramientas leían
+precios cada una a su manera, sin respetar lo publicado y cayendo a otro tipo de inmueble o a la tabla vieja
+por colonia; (4) comparables con anuncios de Perplexity sin verificar, de hasta 180 días y con repetidos.
+
+- **`App\Services\Market\PrecioMercado`** = la fuente de precios del CRM:
+  - `oficial()`: dato PUBLICADO (`oficialesDeZona`) de zona/tipo/antigüedad; si falta, antigüedad más cercana del
+    MISMO tipo (nunca otro tipo). Lo usan ValuationEngine, QuickQuote (Valor Rápido), ConstructorValuation,
+    FichaPredioData (obra nueva), ListingStrategy (Estrategia) y PresentationGenerator (Presentación).
+  - `comparables()`: anuncios v3 comprobados vistos ≤ 90 días + ventas propias (2 años), sin repetidos entre
+    portales; PRIMERO su misma antigüedad (de su colonia si hay ≥ 8, si no de la zona; abre m² a ±50% antes de
+    mezclar antigüedades), luego los 15 más parecidos (m², edad, recámaras, cajones). Devuelve `ref` (edad, m²,
+    cajones típicos) y `ambito`.
+- **ValuationEngine:** antigüedad, tamaño y cajones se ajustan por DIFERENCIA contra `ref` (base zona: edad típica de
+  la categoría, `EDAD_MEDIA`); tope total de ajustes ±25% (`TOPE_AJUSTES`, fila "Tope de ajustes" + aviso).
+  `PropertyValuation::age_category`, PDF, narrativa y Presentación usan 0–5 / 6–20 / +20.
+- Pantalla de la valuación: dice de dónde salieron los comparables (colonia/zona, misma antigüedad o todas) y contra
+  qué se ajustó.
+- Antes/después sin guardar: `php artisan valuaciones:comparar-v3 --limite=30`.
+  Prueba local Del Valle: 65 m² 8 años $4.85M → $3.79M (antes contra obra nueva); 95 m² 45 años $3.23M → $3.88M
+  (antes doble descuento por antigüedad); 120 m² 3 años $9.17M → $9.71M.
+
+INVARIANTES: ninguna herramienta lee `MarketZoneSnapshot`/`MarketPriceSnapshot` directo para precios: siempre
+`PrecioMercado`; nunca ajustar antigüedad/tamaño/cajones en absoluto si la base ya es de inmuebles parecidos.
+Tests: `tests/Unit/ValuacionV3Test.php`, `tests/Feature/CasaEnCondominioTest.php`.

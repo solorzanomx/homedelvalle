@@ -55,10 +55,10 @@ class ListingStrategyService
         };
         $mercado = null;
         if ($p->market_colonia_id && $tipoMercado) {
-            $snap = MarketPriceSnapshot::where('market_colonia_id', $p->market_colonia_id)
-                ->where('operation_type', $renta ? 'rent' : 'sale')
-                ->where('property_type', $tipoMercado)
-                ->latest('period')->first();
+            // Valuación v3: el dato publicado de su zona (antes la tabla vieja por colonia, que contradecía /precios)
+            $zid = \App\Models\MarketColonia::whereKey($p->market_colonia_id)->value('market_zone_id');
+            $snap = $zid ? \App\Services\Market\PrecioMercado::oficial($zid, $renta ? 'rent' : 'sale', $tipoMercado,
+                \App\Services\Market\PrecioMercado::categoria($p->year_built ? max(0, now()->year - (int) $p->year_built) : null)) : null;
             if ($snap && $snap->price_m2_avg > 0) {
                 $mercado = [
                     'bajo' => (float) $snap->price_m2_low, 'promedio' => (float) $snap->price_m2_avg,

@@ -232,10 +232,9 @@ class PropertyValuation extends Model
 
     public function getAgeCategoryAttribute(): string
     {
-        $years = $this->input_age_years;
-        if ($years <= 10)  return 'new';
-        if ($years <= 30)  return 'mid';
-        return 'old';
+        // Misma clasificación que el Observatorio: 0–5 nuevo, 6–20 seminuevo, más de 20 antiguo (2026-12-02).
+        // Antes 0–10 / 11–30 / 31+: un depto de 8 años se comparaba contra obra nueva.
+        return \App\Services\Market\PrecioMercado::categoria((int) $this->input_age_years) ?? 'mid';
     }
 
     public function getStreetTypeLabelAttribute(): string

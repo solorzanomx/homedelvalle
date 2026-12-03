@@ -23,9 +23,9 @@ $colonia    = $valuation->colonia?->name ?? $valuation->input_colonia_raw ?? '�
 $zone       = $valuation->colonia?->zone?->name ?? 'Benito Juárez';
 $typeLabel  = $valuation->type_label;
 $ageLabel   = match($valuation->age_category) {
-    'new'  => 'Nuevo · 0–10 años',
-    'mid'  => 'Seminuevo · 10–30 años',
-    'old'  => 'Antiguo · +30 años',
+    'new'  => 'Nuevo · 0–5 años',
+    'mid'  => 'Seminuevo · 6–20 años',
+    'old'  => 'Antiguo · +20 años',
     default => $valuation->age_category ?? '—',
 };
 
