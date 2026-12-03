@@ -114,3 +114,26 @@ Arreglo:
   mismo filtro `publicable()`). Nunca promediar meses ni mezclar fuentes para "suavizar".
 - Nunca publicar un rango que no salió de los datos, ni una fuente que no usamos, ni una fecha que no es la del dato.
 - Test: `tests/Unit/ObservatorioFuentesTest.php`.
+
+## 2026-12-02 — Observatorio v3, Paso 1: recolector de varios portales (sin guardar todavía)
+`php artisan market:recolectar "Del Valle" --op=sale --tipo=apartment --paginas=2`
+
+- **`Portales\LectorPaginas`**: abre páginas con `web_fetch` de Claude Haiku 5.5 (los portales dan 403 a la
+  descarga directa), 6 en paralelo (`Http::pool`), Claude solo responde "OK". Listados sin copia guardada
+  (`use_cache:false`, precios del día); fichas pueden venir de copia.
+- **`Portales\PropiedadesCom` / `CasasYTerrenos`**: el CRM arma la liga por colonia (`?pagina=N` / `?page=N`) y
+  LEE el texto con reglas fijas (precio, m², recámaras, baños, estacionamientos; ficha: edad, m² construcción y
+  terreno, cuota). **Ningún dato lo interpreta la IA**, así que no puede inventar.
+- **`Portales\RecolectorPortales`**: cada anuncio demuestra su colonia con su liga/título (un portal sin esa colonia
+  muestra resultados generales: "Adolfo López Mateos" traía San Ángel y Las Águilas); filtros (dólares, remates,
+  cesiones, m²/precio absurdos); repetidos dentro del portal y ENTRE portales (m² ±1.5, recámaras, precio ±1.5%);
+  antigüedad por la ficha (o "preventa/estrenar" en el título); estadística sin atípicos por antigüedad.
+
+Resultado Del Valle, deptos venta (2-dic-2026): 514 anuncios limpios (antes ~10 por zona), 333 con antigüedad,
+nuevo $77,419 (n=197), seminuevo $55,732 (n=69), antiguo $44,161 (n=66), los tres con los 2 portales;
+556 páginas, ~$0.64 USD, ~6 min.
+
+Gotchas:
+- Casas y Terrenos: "Esta propiedad ya no está disponible" sale en TODAS las fichas que lee el lector (60/60) →
+  no se usa; vigente = aparece hoy en el listado. "La propiedad ya no se encuentra en oferta" es el menú de reporte.
+- Propiedades.com: los anuncios agrupados ("Ver anunciantes") no traen liga; cuentan una vez y sin ficha.
