@@ -23,6 +23,9 @@ class AnthropicProvider implements AIProviderContract
     /** Todas las ligas que devolvió la búsqueda web (citadas o no): para verificar que un dato venga de una página real. */
     public array $ultimasUrls = [];
 
+    /** Texto de las páginas que se abrieron con web_fetch [url => texto]: para comprobar que un dato esté en la página. */
+    public array $ultimosTextos = [];
+
     /** Tokens de la última llamada [entrada, salida] (para medir costo en pruebas). */
     public array $ultimosTokens = [0, 0];
 
@@ -133,6 +136,7 @@ class AnthropicProvider implements AIProviderContract
 
         $this->ultimasFuentes = self::fuentesDe($contenido);
         $this->ultimasUrls = self::urlsDe($contenido);
+        $this->ultimosTextos = self::textosFetchDe($contenido);
         $this->ultimosTokens = [$inTok, $outTok];
 
         // Tras una pausa, el texto final llega en la última respuesta; el de antes es narración intermedia.
@@ -165,6 +169,29 @@ class AnthropicProvider implements AIProviderContract
             if (preg_match('#^https?://#i', $url)) $f[] = ['url' => $url, 'title' => $title];
         }
         return $f;
+    }
+
+    /** Texto de cada página abierta con web_fetch, en cualquier nivel de la respuesta. */
+    public static function textosFetchDe(array $content): array
+    {
+        $out = [];
+        $recorrer = function ($nodo) use (&$recorrer, &$out) {
+            if (! is_array($nodo)) {
+                return;
+            }
+            if (($nodo['type'] ?? null) === 'web_fetch_result' && ! empty($nodo['url']) && is_string($nodo['content']['source']['data'] ?? null)
+                && ($nodo['content']['source']['type'] ?? null) === 'text') {
+                $out[$nodo['url']] = ($out[$nodo['url']] ?? '') . $nodo['content']['source']['data'];
+            }
+            foreach ($nodo as $v) {
+                if (is_array($v)) {
+                    $recorrer($v);
+                }
+            }
+        };
+        $recorrer($content);
+
+        return $out;
     }
 
     /** Todas las URL http(s) de resultados de búsqueda y citas, en cualquier nivel de la respuesta. */

@@ -80,3 +80,13 @@ una liga que vino de la búsqueda real (`AnthropicProvider::$ultimasUrls`). Resu
 - Lectura directa: **Inmuebles24 y Lamudi bloquean** (`url_not_accessible`); **Propiedades.com sí abre** y
   cada ficha trae ~15 anuncios cercanos con precio y m².
 Siguiente paso posible: Claude buscando en Propiedades.com por colonia y leyendo sus listados.
+
+### Prueba dirigida a Propiedades.com: `market:comparar-fuentes "Del Valle" --fuente=propiedades`
+El CRM arma la liga del listado por colonia (`propiedades.com/{colonia}-df/departamentos-venta`, con
+alternativa sin "del Valle"), Claude Haiku 5.5 SOLO abre esa página (`web_fetch` directo, 1 uso) y extrae;
+**un anuncio vale solo si su id y su precio están en el texto de la página abierta**
+(`AnthropicProvider::$ultimosTextos`). Resultado (2-dic, Del Valle, deptos venta): 7 de 8 colonias abren,
+321 extraídos, **289 comprobados**, mediana $64,579/m² (p25 $48,601 – p75 $82,020), **$0.05 USD**.
+Pendiente: la página de resultados no trae antigüedad (todas las categorías vacías) y la página 1 viene
+ordenada con destacados ("PRIME", sesgo a obra nueva). En el servidor, la misma prueba de "Claude buscando
+libre" entregó 40 anuncios sin ninguna liga real (inventados): la verificación contra la página es obligatoria.

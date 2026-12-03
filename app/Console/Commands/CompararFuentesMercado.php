@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  */
 class CompararFuentesMercado extends Command
 {
-    protected $signature = 'market:comparar-fuentes {zona : id o parte del nombre de la zona} {--op=sale : sale|rent} {--tipo=apartment : apartment|house|office} {--solo= : perplexity|claude} {--sin-fetch : Claude solo busca, no abre páginas}';
+    protected $signature = 'market:comparar-fuentes {zona : id o parte del nombre de la zona} {--op=sale : sale|rent} {--tipo=apartment : apartment|house|office} {--solo= : perplexity|claude} {--sin-fetch : Claude solo busca, no abre páginas} {--fuente= : propiedades = solo la prueba dirigida a Propiedades.com}';
 
     protected $description = 'Compara Perplexity vs Claude (búsqueda web en portales) para una zona, sin guardar nada';
 
@@ -36,6 +36,12 @@ class CompararFuentesMercado extends Command
         $this->info("Zona: {$zone->name} · " . ($op === 'rent' ? 'renta' : 'venta') . " · {$tipo}");
 
         $filas = [];
+        if ($this->option('fuente') === 'propiedades') {
+            $filas[] = $this->propiedades($zone, $op, $tipo);
+            $this->table(['Fuente', 'Trajo', 'Válidos', 'Con liga', 'Sin m²/precio', 'Precio absurdo', 'Fuera de zona', 'No está en la página', 'Mediana $/m² (nuevo/semi/antiguo · todos)', 'Páginas', 'Costo USD', 'Seg.'], $filas);
+
+            return self::SUCCESS;
+        }
         if ($this->option('solo') !== 'claude') {
             $t = microtime(true);
             $raw = $perplexity->zoneListingsRaw($zone, $tipo, $op);
@@ -71,6 +77,100 @@ class CompararFuentesMercado extends Command
         $this->table(['Fuente', 'Trajo', 'Válidos', 'Con liga', 'Sin m²/precio', 'Precio absurdo', 'Fuera de zona', 'Liga no real', 'Mediana $/m² (nuevo/semi/antiguo)', 'Búsquedas', 'Costo USD', 'Seg.'], $filas);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Prueba dirigida: el CRM arma la liga del listado de Propiedades.com por colonia, Claude (Haiku) SOLO abre esa
+     * página y extrae; cada anuncio vale solo si su liga (id) y su precio están en el texto de la página abierta.
+     */
+    private function propiedades(MarketZone $zone, string $op, string $tipo): array
+    {
+        $t = microtime(true);
+        $tipoUrl = ['apartment' => 'departamentos', 'house' => 'casas', 'office' => 'oficinas'][$tipo];
+        $opUrl = $op === 'rent' ? 'renta' : 'venta';
+        $verificados = [];
+        $noEnPagina = 0;
+        $trajo = 0;
+        $paginas = 0;
+        $costo = 0.0;
+        foreach ($zone->colonias as $col) {
+            $slugs = array_unique([Str::slug($col->name), Str::slug(preg_replace('/\s+del valle$/i', '', $col->name))]);
+            $texto = $raw = '';
+            foreach ($slugs as $slug) {
+            $url = "https://propiedades.com/{$slug}-df/{$tipoUrl}-{$opUrl}";
+            $prov = new AnthropicProvider();
+            try {
+                $raw = $prov->complete("Abre esta página con web_fetch: {$url}\n\n" . $this->promptExtraer($op), null, [
+                    'model' => 'claude-haiku-5-5', 'max_tokens' => 16000, 'effort' => 'low', 'timeout' => 240,
+                    '_service' => 'market.fetch.propiedades_prueba',
+                    'web_fetch' => ['max_uses' => 1, 'max_content_tokens' => 40000, 'allowed_callers' => ['direct'], 'allowed_domains' => ['propiedades.com']],
+                ]);
+            } catch (\Throwable $e) {
+                $this->warn("  {$col->name}: error " . Str::limit($e->getMessage(), 120));
+
+                continue;
+            }
+            [$in, $out] = $prov->ultimosTokens;
+            $costo += $in / 1e6 * 0.10 + $out / 1e6 * 0.50;   // Haiku 5.5 (docs, dic-2026)
+            $texto = implode("\n", $prov->ultimosTextos);
+            if ($texto === '') {
+                $this->warn("  {$col->name}: no abrió ({$url})");
+
+                continue;
+            }
+            break;
+            }
+            if ($texto === '') {
+                continue;
+            }
+            $paginas++;
+            $plano = str_replace([',', '.', ' ', "\u{00A0}"], '', $texto);
+            file_put_contents(storage_path('logs/propiedades-' . Str::slug($col->name) . '.txt'), $raw . "\n\n=====PAGINA=====\n" . $texto);
+            $lista = MercadoEstadistica::parsearAnuncios($raw);
+            $ok = 0;
+            foreach ($lista as $a) {
+                $trajo++;
+                $liga = (string) ($a['url'] ?? '');
+                $id = preg_match('/-(\d{5,})(?:[\/?#]|$)/', $liga, $m) ? $m[1] : null;   // la liga trae "#tipos=…&pos=N"
+                $a['url'] = strtok($liga, '#');
+                $precio = (int) round((float) ($a['precio'] ?? $a['precio_renta'] ?? 0));
+                // Anti-invento: la liga (su id) y el precio deben estar en el texto de la página que se abrió
+                if (! $id || ! str_contains($texto, $id) || $precio <= 0 || ! str_contains($plano, (string) $precio)) {
+                    $noEnPagina++;
+
+                    continue;
+                }
+                $a['colonia'] = ($a['colonia'] ?? '') ?: $col->name;
+                $verificados[] = $a;
+                $ok++;
+            }
+            $this->line("  {$col->name}: " . count($lista) . " extraídos, {$ok} comprobados en la página");
+        }
+
+        [$validos, $desc] = MercadoEstadistica::evaluar($zone, $op, json_encode($verificados));
+        $desc['total'] = $trajo;
+        $todos = MercadoEstadistica::estadisticas(collect($validos)->pluck('pm2'));
+        $fila = $this->fila('Propiedades.com (dirigida)', $validos, array_merge($desc, ['liga_no_verificada' => $noEnPagina]), count($validos) . ' comprobados', $paginas, $costo, microtime(true) - $t);
+        $fila[8] .= ' · todos: ' . ($todos['n'] ? '$' . number_format($todos['mediana']) . " (n={$todos['n']}, p25 $" . number_format($todos['p25']) . ' – p75 $' . number_format($todos['p75']) . ')' : '—');
+
+        return $fila;
+    }
+
+    private function promptExtraer(string $op): string
+    {
+        $precio = $op === 'rent' ? '"precio_renta": renta mensual en MXN' : '"precio": precio de lista en MXN';
+
+        return <<<TXT
+Extrae TODOS los anuncios que aparecen en esa página (solo de esa página, no busques otros). Copia los datos tal cual aparecen; nunca inventes ni completes: si un anuncio no muestra precio o m², omítelo. Precios en dólares: omítelos.
+Responde SOLO con un arreglo JSON, sin texto antes ni después. Cada elemento:
+- {$precio} (número, sin comas)
+- "m2": m² de construcción (número)
+- "recamaras": número o null
+- "condicion": "nuevo" si el anuncio dice preventa, estrenar, nuevo o desarrollo nuevo; "usado" si dice remodelado, usado o con años; si no dice, null
+- "antiguedad": años si la muestra, si no null
+- "colonia": colonia del anuncio
+- "url": liga del anuncio tal como aparece en la página
+TXT;
     }
 
     private function fila(string $fuente, array $ok, array $d, string $conLiga, int $busquedas, ?float $costo, float $seg): array
