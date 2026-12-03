@@ -569,8 +569,15 @@ class ClientController extends Controller
                         $feedbackUrl = route('clients.interaction.send-feedback', [$client->id, $interaction->id]);
                         $actionsHtml .= '<form method="POST" action="' . $feedbackUrl . '" style="display:inline-block;margin-top:8px;">'
                             . csrf_field()
-                            . '<button type="submit" style="background:#f5f3ff;border:1px solid #ddd6fe;color:#7c3aed;border-radius:6px;padding:5px 12px;font-size:.75rem;font-weight:600;cursor:pointer;font-family:inherit;">💬 Solicitar opinión</button>'
+                            . '<button type="submit" style="background:#f5f3ff;border:1px solid #ddd6fe;color:#7c3aed;border-radius:6px;padding:5px 12px;font-size:.75rem;font-weight:600;cursor:pointer;font-family:inherit;">✉️ Pedir opinión</button>'
                             . '</form>';
+                        // 2026-12-03: también por WhatsApp; y se ve si ya se pidió sola (visits:pedir-opinion)
+                        if ($waOp = $interaction->whatsappFeedbackUrl()) {
+                            $actionsHtml .= ' <a href="' . e($waOp) . '" target="_blank" rel="noopener" style="display:inline-flex;margin-top:8px;background:#fff;border:1px solid #bbf7d0;color:#166534;border-radius:6px;padding:5px 12px;font-size:.75rem;font-weight:600;text-decoration:none;">💬 Por WhatsApp</a>';
+                        }
+                        if ($interaction->feedback_requested_at) {
+                            $actionsHtml .= ' <span style="font-size:.72rem;color:#94a3b8;">Pedida el ' . $interaction->feedback_requested_at->format('d/m H:i') . '</span>';
+                        }
                     }
                 }
             }

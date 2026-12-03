@@ -205,6 +205,41 @@
 </div>
 @endif
 
+{{-- ── Promoción: embudo completo (2026-12-03, App\Support\PromocionInmueble) ── --}}
+@if($publicado)
+<div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header"><span style="font-size:.82rem;font-weight:700;">La promoción de tu inmueble</span><span style="font-size:.72rem;color:var(--text-muted);margin-left:auto;">desde que se publicó{{ $embudo['desde'] ? ' (' . $embudo['desde']->format('d/m/Y') . ')' : '' }}</span></div>
+    <div class="card-body">
+        @php
+            $pasosEmb = array_filter([
+                ['👀', 'Lo vieron en internet', $embudo['vistas'], $embudo30['vistas'], $embudo['vistas_portales'] ? number_format($embudo['vistas_sitio']) . ' en nuestro sitio · ' . number_format($embudo['vistas_portales']) . ' en portales' : null],
+                $embudo['exposicion'] ? ['📣', 'Apareció en búsquedas de portales', $embudo['exposicion'], $embudo30['exposicion'], null] : null,
+                ['✉️', 'Se lo enviamos a interesados', $embudo['enviado_a'], $embudo30['enviado_a'], 'compradores de nuestra cartera que buscan algo así'],
+                ['💬', 'Preguntaron por él', $embudo['contactos'], $embudo30['contactos'], null],
+                ['🚪', 'Lo visitaron', $embudo['visitas'], $embudo30['visitas'], null],
+                ['⭐', 'Nos dieron su opinión', $embudo['opiniones']['total'], $embudo30['opiniones']['total'], null],
+            ]);
+        @endphp
+        @foreach($pasosEmb as [$ic, $txt, $n, $n30, $det])
+            <div style="display:flex;align-items:center;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--border);">
+                <span style="font-size:1.15rem;width:26px;text-align:center;">{{ $ic }}</span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:.85rem;font-weight:600;">{{ $txt }}</div>
+                    @if($det)<div style="font-size:.72rem;color:var(--text-muted);">{{ $det }}</div>@endif
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:1.1rem;font-weight:800;color:#0E304B;">{{ number_format($n) }}</div>
+                    <div style="font-size:.68rem;color:var(--text-muted);">{{ number_format($n30) }} en 30 días</div>
+                </div>
+            </div>
+        @endforeach
+        @if($embudo['opiniones']['frase'])
+            <div style="margin-top:.9rem;background:#EFF6FF;border-radius:10px;padding:.75rem .9rem;font-size:.85rem;color:#0E304B;"><strong>Lo que dicen quienes lo visitan:</strong> {{ $embudo['opiniones']['frase'] }}</div>
+        @endif
+    </div>
+</div>
+@endif
+
 {{-- ── Stats strip ── --}}
 @if($publicado)
 <div class="mi-inmueble-stats">

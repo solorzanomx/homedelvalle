@@ -3,10 +3,9 @@
 namespace App\Jobs;
 
 use App\Models\Client;
-use App\Models\Interaction;
 use App\Models\PortalNotificationPreference;
 use App\Models\Property;
-use Carbon\Carbon;
+use App\Support\PromocionInmueble;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -15,59 +14,35 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
+/**
+ * Resumen semanal al dueño (lunes 8:00, Schedule::call en routes/console.php). 2026-12-03,
+ * docs/funcionalidades/visitas-opinion-y-promocion.md: antes solo salía si hubo visitas esa semana y si el dueño ya
+ * tenía preferencias guardadas; ahora a todo dueño con Portal e inmueble publicado (salvo que lo apague), con el
+ * embudo de promoción de la semana y el acumulado. Mailer de Laravel → modo prueba.
+ */
 class SendWeeklyPropertySummary implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function handle(): void
     {
-        $lastWeekStart = Carbon::now()->subWeek()->startOfWeek();
-        $lastWeekEnd   = Carbon::now()->subWeek()->endOfWeek();
+        $desde = now()->subDays(7)->startOfDay();
+        $props = Property::with('owner.portalUser', 'marketColonia')->whereIn('status', ['available', 'reserved'])
+            ->whereHas('owner', fn ($q) => $q->whereNotNull('user_id'))->get();
 
-        // Get all portal users who want weekly summary
-        $prefs = PortalNotificationPreference::where('summary_frequency', 'weekly')
-            ->with('user')
-            ->get();
-
-        foreach ($prefs as $pref) {
-            $user = $pref->user;
-            if (!$user) {
+        foreach ($props->groupBy('client_id') as $lista) {
+            $user = $lista->first()->owner?->portalUser;
+            if (! $user?->email || PortalNotificationPreference::forUser($user->id)->summary_frequency !== 'weekly') {
                 continue;
             }
-
-            // Resolve the client linked to this portal user
-            $client = Client::where('user_id', $user->id)->first();
-            if (!$client) {
-                continue;
-            }
-
-            // Get their properties
-            $properties = Property::where('client_id', $client->id)->get();
-            if ($properties->isEmpty()) {
-                continue;
-            }
-
-            // Get last week's visits
-            $visits = Interaction::whereIn('property_id', $properties->pluck('id'))
-                ->where('type', 'visit')
-                ->whereBetween('scheduled_at', [$lastWeekStart, $lastWeekEnd])
-                ->get();
-
-            if ($visits->isEmpty()) {
-                continue; // Don't send if no activity
-            }
-
-            try {
-                Mail::to($user->email)->send(
-                    new \App\Mail\Portal\WeeklyPropertySummaryMail(
-                        $user,
-                        $properties->first(),
-                        $visits,
-                        $lastWeekStart
-                    )
-                );
-            } catch (\Exception $e) {
-                Log::error("Weekly summary failed for user {$user->id}: {$e->getMessage()}");
+            foreach ($lista as $property) {
+                try {
+                    Mail::to($user->email)->send(new \App\Mail\Portal\WeeklyPropertySummaryMail(
+                        $user, $property, PromocionInmueble::embudo($property, $desde), PromocionInmueble::embudo($property, $property->available_since), $desde
+                    ));
+                } catch (\Throwable $e) {
+                    Log::error("Weekly summary failed for user {$user->id}: {$e->getMessage()}");
+                }
             }
         }
     }

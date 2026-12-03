@@ -181,6 +181,9 @@ class VisitResponseController extends Controller
             'feedback_submitted_at' => now(),
         ]);
 
+        // 2026-12-03: el dueño se entera de cada opinión (anónima) y del acumulado para la conversación de precio
+        \App\Support\AvisosDueno::opinionRecibida($interaction);
+
         // Alerta al broker si la calificación pide atención inmediata —
         // sensibilización del dueño no puede esperar a que alguien revise
         // el timeline a mano.

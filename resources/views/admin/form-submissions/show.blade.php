@@ -576,8 +576,13 @@
                             @else
                                 <form method="POST" action="{{ route('admin.form-submissions.visit.send-feedback', [$submission, $visit]) }}">
                                     @csrf
-                                    <button type="submit" class="btn btn-outline" style="font-size:0.78rem;border-color:#ddd6fe;color:#7c3aed">💬 Solicitar opinión</button>
+                                    <button type="submit" class="btn btn-outline" style="font-size:0.78rem;border-color:#ddd6fe;color:#7c3aed" @disabled(! $submission->email) title="{{ $submission->email ? 'Por correo' : 'Sin correo: usa WhatsApp' }}">✉️ Pedir opinión</button>
                                 </form>
+                                {{-- 2026-12-03: también por WhatsApp (muchos leads no dejan correo) --}}
+                                @if($waOp = $visit->whatsappFeedbackUrl())
+                                <a href="{{ $waOp }}" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:0.78rem;border-color:#bbf7d0;color:#166534">💬 Pedir opinión por WhatsApp</a>
+                                @endif
+                                @if($visit->feedback_requested_at)<span style="font-size:.72rem;color:var(--text-muted);">Pedida el {{ $visit->feedback_requested_at->format('d/m H:i') }}</span>@endif
                             @endif
                         @endif
                     </div>

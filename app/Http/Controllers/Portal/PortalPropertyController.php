@@ -56,6 +56,10 @@ class PortalPropertyController extends Controller
             ['Publicado en el sitio y portales', $publicado, null],
         ];
         $vistas30 = $property->views()->where('viewed_at', '>=', now()->subDays(30))->count();
+        // Embudo de promoción completo (desde que se publicó) y últimos 30 días
+        $embudo = \App\Support\PromocionInmueble::embudo($property, $property->available_since);
+        // 30 días, pero nunca antes de que se publicara (si no, "en 30 días" salía mayor que el total)
+        $embudo30 = \App\Support\PromocionInmueble::embudo($property, $property->available_since && $property->available_since->gt(now()->subDays(30)) ? $property->available_since : now()->subDays(30));
         $mercado = \App\Support\PropiedadLista::mercado($property->loadMissing('marketColonia'));
         $anuncioUrl = in_array($property->status, ['available', 'reserved'], true)
             ? rtrim(config('app.url'), '/') . route('propiedades.show', ['id' => $property->id, 'slug' => \Illuminate\Support\Str::slug($property->title)], false) : null;
@@ -109,7 +113,7 @@ class PortalPropertyController extends Controller
             'client', 'property', 'captacion', 'visits',
             'totalVisits', 'confirmedVisits', 'confirmRate', 'daysOnMarket',
             'weeklyData', 'reactionSummary', 'priceSummary', 'comments', 'portalReports',
-            'publicado', 'preparacion', 'vistas30', 'mercado', 'anuncioUrl'
+            'publicado', 'preparacion', 'vistas30', 'mercado', 'anuncioUrl', 'embudo', 'embudo30'
         ));
     }
 }

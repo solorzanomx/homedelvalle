@@ -66,6 +66,9 @@ Schedule::command('google:check-signatures')
 // nota — este archivo es ahora la unica fuente de verdad del schedule.
 Schedule::command('social:publish-scheduled')->everyMinute()->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('social:publish-scheduled scheduled run failed'));
+// 2026-12-03: la opinión de cada visita se pide sola ~2 h después (correo o tarea con WhatsApp)
+Schedule::command('visits:pedir-opinion')->everyThirtyMinutes()->withoutOverlapping()
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('visits:pedir-opinion scheduled run failed'));
 Schedule::command('visits:send-reminders')->dailyAt('07:00')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('visits:send-reminders scheduled run failed'));
 Schedule::command('leads:check-uncontacted')->everyFifteenMinutes()->withoutOverlapping()
