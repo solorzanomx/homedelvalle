@@ -1,0 +1,55 @@
+# Portal del Cliente: vendedor, comprador y propietario que renta — 2026-12-03
+
+El inquilino ya tenía "Mi camino" con menú corto y barra inferior (`portal-inquilino-navegacion.md`). Los otros tres
+tipos de cliente se quedaron atrás; esto los iguala.
+
+## Vendedor (`App\Support\CaminoVendedor`)
+- **Orden que gana la exclusiva:** 1) su Opinión de Valor, 2) precio de salida, 3) documentos **en paralelo desde el
+  inicio** (solo hacen falta para firmar), 4) firma del Acuerdo. Antes la valuación esperaba a que le aprobaran
+  INE/CURP/comprobante.
+- Cada paso se calcula con su dato real (valuación ligada y **finalizada**, `precio_acordado`/`etapa3_completed_at`,
+  `isEtapa1Complete`, firma). Antes salía de `portal_etapa`, que sube al ligar la valuación, y marcaba
+  "Documentación: Completada" sin documentos aprobados. **`portal_etapa`, `recalculateStage` y el kanban no cambian.**
+- La Opinión de Valor solo se ve con `status` final/entregada (`PortalValuacionController`).
+- "Tu siguiente paso" arriba (inicio y Mi camino), menú corto (Mi camino, Mi Opinión de Valor, Mis documentos, En el
+  mercado al firmar) y barra inferior en celular (`portal/_bottom_nav`). Mi Inmueble aparece al firmar; el
+  expediente cuando ya tiene precio; "Mis Documentos" genérico ya no se le muestra (sus documentos van en Mi camino).
+- Expediente: nombre precargado del que ya tenemos; ejemplos con "Ej." (parecían datos capturados).
+
+## Mi Inmueble (vendedor y propietario)
+- Antes de publicar: lista de preparación (fotos ≥ `PropiedadResumen::FOTOS_MINIMAS`, descripción, precio, publicado).
+  Ya no muestra ceros ni "190 días en proceso".
+- Publicado: vistas del anuncio (30 días), **su precio por m² contra el rango del Observatorio de su colonia**
+  (`PropiedadLista::mercado`), "Ver mi anuncio", días **publicado** (`available_since`) y las métricas de visitas.
+
+## Comprador (`App\Support\PortalComprador`, vista `portal/comprador`)
+- Antes, sin oferta en curso: "Tu asesor está configurando tu expediente" y nada más.
+- Ahora: inmuebles que le cuadran (**misma regla que Enviar a interesados**, `InteresadosService::inmueblesPara`,
+  máx. 12, "Nuevo" si tiene < 14 días), sus visitas (confirmar, cambiar fecha, opinar — rutas públicas `visit.*`),
+  su búsqueda editable (`portal.busqueda.guardar`: rango, tipo, colonias) y avisos de opciones nuevas por correo y
+  WhatsApp (`ContactConsent::registrar` optin/optout, fuente `portal`). Su proceso de compra cuando hay oferta.
+- Ligas a fichas públicas en el dominio del sitio (`config('app.url')` + ruta relativa), nunca en el del Portal.
+
+## Propietario que renta (`App\Support\PasoArrendador`)
+- Inicio con su siguiente paso según la etapa del trato y la decisión pendiente sobre el candidato, tarjeta por renta
+  con avance, y su asesor. Barra inferior (Inicio, Mi renta, Mi inmueble, Asesor).
+- Detalle de su renta: datos bien escritos (antes "san borja 908 · del valle · mexico"), colonia del catálogo, CDMX,
+  garantía `deposito` = **"Por definir"** (es el default de la columna), tarjeta del inmueble que no se aprieta en celular.
+
+## General
+- `App\Support\AsesorPortal`: el asesor real (quien lleva la captación/renta, su responsable o el WhatsApp de la
+  empresa). Antes el menú leía `advisor_whatsapp`, que no existe: "Contactar asesor" nunca aparecía.
+- Resumen semanal del Portal: `Schedule::call` (antes `Schedule::job` a la cola de base de datos).
+- Inicio con título "Inicio" (salía "Mi Portal" dos veces), nombre con mayúscula, sin "CDMX · CDMX".
+
+## INVARIANTES
+- El estado de cada paso del vendedor sale de `CaminoVendedor`, nunca de `portal_etapa` en las vistas del Portal.
+- Al cliente nunca se le muestra una valuación en borrador.
+- Recomendaciones al comprador = `InteresadosService::inmueblesPara` (una sola regla para CRM, envíos y Portal).
+- Ligas a páginas públicas desde el Portal: dominio del sitio.
+
+## Probarlo
+Copia de la BD con clientes de prueba de cada tipo; capturas en 390 px (ver la sesión del 2026-12-03).
+
+## Pendientes
+- Que el asesor pueda ver el Portal tal cual desde la ficha del cliente para cada tipo (ya existe vista previa).

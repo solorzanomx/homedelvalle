@@ -43,7 +43,22 @@ class PortalPropertyController extends Controller
         $totalVisits     = $visits->count();
         $confirmedVisits = $visits->whereNotNull('confirmed_at')->count();
         $confirmRate     = $totalVisits > 0 ? round(($confirmedVisits / $totalVisits) * 100) : 0;
-        $daysOnMarket    = $captacion ? (int) ($captacion->created_at->diffInDays(now())) : null;
+        // Días PUBLICADO (desde que pasó a Disponible); antes contaba desde que se abrió la captación ("190 días en proceso" sin publicar)
+        $publicado       = $property->status === 'available' || in_array($property->status, ['reserved'], true);
+        $daysOnMarket    = $publicado && $property->available_since ? (int) $property->available_since->diffInDays(now()) : null;
+
+        // 2026-12-03 (docs/funcionalidades/portal-clientes.md): qué ve el dueño según la etapa
+        $fotos = $property->photos()->count();
+        $preparacion = [
+            ['Fotos profesionales', $fotos >= \App\Support\PropiedadResumen::FOTOS_MINIMAS, $fotos ? "{$fotos} fotos" : 'Pendientes'],
+            ['Descripción del anuncio', mb_strlen(trim(strip_tags((string) $property->description))) >= 80, null],
+            ['Precio de salida', (float) $property->price > 0, (float) $property->price > 0 ? '$' . number_format($property->price) : null],
+            ['Publicado en el sitio y portales', $publicado, null],
+        ];
+        $vistas30 = $property->views()->where('viewed_at', '>=', now()->subDays(30))->count();
+        $mercado = \App\Support\PropiedadLista::mercado($property->loadMissing('marketColonia'));
+        $anuncioUrl = in_array($property->status, ['available', 'reserved'], true)
+            ? rtrim(config('app.url'), '/') . route('propiedades.show', ['id' => $property->id, 'slug' => \Illuminate\Support\Str::slug($property->title)], false) : null;
 
         // Weekly pulse (last 4 weeks)
         $weeklyData = collect(range(3, 0))->map(function ($weeksAgo) use ($visits) {
@@ -93,7 +108,8 @@ class PortalPropertyController extends Controller
         return view('portal.mi-inmueble', compact(
             'client', 'property', 'captacion', 'visits',
             'totalVisits', 'confirmedVisits', 'confirmRate', 'daysOnMarket',
-            'weeklyData', 'reactionSummary', 'priceSummary', 'comments', 'portalReports'
+            'weeklyData', 'reactionSummary', 'priceSummary', 'comments', 'portalReports',
+            'publicado', 'preparacion', 'vistas30', 'mercado', 'anuncioUrl'
         ));
     }
 }

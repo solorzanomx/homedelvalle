@@ -1,5 +1,5 @@
 @extends('layouts.portal')
-@section('title', 'Mi Portal')
+@section('title', 'Inicio')
 
 @section('styles')
 /* ── Tokens ─────────────────────────────────────────────────────── */
@@ -179,7 +179,7 @@
 
 @section('content')
 @php
-    $firstName = explode(' ', Auth::user()->name)[0];
+    $firstName = mb_convert_case(explode(' ', trim(Auth::user()->name))[0], MB_CASE_TITLE);
     $etapa     = $captacion?->portal_etapa ?? 0;
 
     $etapaInfo = [
@@ -420,47 +420,54 @@
 {{-- ESTADO: Cliente de renta --}}
 {{-- ═══════════════════════════════════════════════════════════════ --}}
 @elseif($isRental)
-<div style="margin-bottom:1.5rem;">
+{{-- Propietario que renta (2026-12-03, App\Support\PasoArrendador): su siguiente paso, cada renta y su asesor.
+     Antes: "1 proceso de renta · 0 documentos" y un botón. --}}
+@php
+    $propias = $rentals->filter(fn ($r) => $r->owner_client_id === $client->id)->values();
+    $principal = $propias->first() ?? $rentals->first();
+    $pasoRenta = $principal && $principal->owner_client_id === $client->id ? \App\Support\PasoArrendador::para($principal) : null;
+    $asesorR = \App\Support\AsesorPortal::para($client, $principal?->broker, 'Hola, soy ' . $client->name . '. Tengo una pregunta sobre la renta de mi inmueble.');
+    $tc = fn ($t) => \Illuminate\Support\Str::title(mb_strtolower((string) $t));
+@endphp
+<div style="margin-bottom:1rem;">
     <h2 style="font-size:1.35rem;font-weight:700;">Hola, {{ $firstName }}</h2>
-    <p style="color:var(--text-muted);font-size:.85rem;">Resumen de tus procesos de renta</p>
+    <p style="color:var(--text-muted);font-size:.85rem;">{{ $propias->count() === 1 ? 'Así va la renta de tu inmueble' : 'Así van tus rentas' }}</p>
 </div>
 
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;">
-    <div class="stat-card">
-        <div style="width:44px;height:44px;border-radius:10px;background:rgba(29,78,216,.08);color:var(--hdv-blue);display:flex;align-items:center;justify-content:center;font-size:1.2rem;">🏠</div>
-        <div>
-            <div style="font-size:1.5rem;font-weight:700;">{{ $rentals->count() }}</div>
-            <div style="font-size:.75rem;color:var(--text-muted);">Procesos de renta</div>
-        </div>
-    </div>
-    <div class="stat-card">
-        <div style="width:44px;height:44px;border-radius:10px;background:rgba(16,185,129,.08);color:#10B981;display:flex;align-items:center;justify-content:center;font-size:1.2rem;">📄</div>
-        <div>
-            <div style="font-size:1.5rem;font-weight:700;">{{ $documents->count() }}</div>
-            <div style="font-size:.75rem;color:var(--text-muted);">Documentos</div>
-        </div>
-    </div>
+@if($pasoRenta)
+<div style="background:linear-gradient(135deg,#0E304B,#1D4ED8); color:#fff; border-radius:14px; padding:1.2rem 1.3rem; margin-bottom:1.25rem;">
+    <div style="font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; opacity:.75; font-weight:700;">{{ $pasoRenta['eyebrow'] }}</div>
+    <div style="font-size:1.1rem; font-weight:800; margin:.25rem 0 .35rem;">{{ $pasoRenta['titulo'] }}</div>
+    <div style="font-size:.85rem; opacity:.9; line-height:1.45;">{{ $pasoRenta['texto'] }}</div>
+    @if($pasoRenta['cta'])<a href="{{ $pasoRenta['url'] }}" style="display:inline-block; margin-top:.85rem; background:#fff; color:#1D4ED8; font-weight:700; font-size:.85rem; padding:.6rem 1.1rem; border-radius:9px;">{{ $pasoRenta['cta'] }} →</a>@endif
 </div>
+@endif
 
 @foreach($rentals->take(5) as $rental)
-<div class="section-card" style="margin-bottom:1rem;">
-    <div class="section-hd">
-        <span class="section-hd-title">{{ Str::limit($rental->property->title ?? 'Sin propiedad', 40) }}</span>
-        <a href="{{ route('portal.rentals.show', $rental->id) }}" class="btn-hdv" style="font-size:.75rem;padding:5px 12px;">Ver →</a>
+@php $stages = array_keys(\App\Models\RentalProcess::STAGES); $idx = array_search($rental->stage, $stages); $pct = $idx === false ? 0 : round(($idx + 1) / 8 * 100); @endphp
+<a href="{{ route('portal.rentals.show', $rental->id) }}" class="section-card" style="display:block;margin-bottom:1rem;text-decoration:none;color:inherit;">
+    <div class="section-body" style="padding:1rem 1.25rem;">
+        <div style="display:flex;justify-content:space-between;gap:.75rem;align-items:flex-start;">
+            <div style="min-width:0;">
+                <div style="font-weight:700;font-size:.95rem;">{{ $tc(\Illuminate\Support\Str::limit($rental->property->title ?? 'Tu inmueble', 48)) }}</div>
+                <div style="font-size:.78rem;color:var(--text-muted);margin-top:.15rem;">
+                    {{ $rental->owner_client_id === $client->id ? 'Propietario' : 'Inquilino' }} · {{ $rental->stage_label ?? 'En proceso' }}@if($rental->monthly_rent) · ${{ number_format($rental->monthly_rent, 0) }}/mes @endif
+                </div>
+            </div>
+            <span style="font-size:.8rem;font-weight:700;color:var(--hdv-blue);white-space:nowrap;">Ver →</span>
+        </div>
+        <div style="height:6px;background:#e2e8f0;border-radius:4px;margin-top:.7rem;overflow:hidden;"><div style="height:100%;width:{{ min(100, $pct) }}%;background:#1D4ED8;"></div></div>
     </div>
-    <div class="section-body" style="padding:.75rem 1.25rem;font-size:.82rem;color:var(--text-muted);">
-        @if($rental->owner_client_id === $client->id)
-            <span style="color:var(--hdv-blue);font-weight:600;">Propietario</span>
-        @else
-            <span style="color:#8B5CF6;font-weight:600;">Inquilino</span>
-        @endif
-        &nbsp;·&nbsp; {{ $rental->stage_label ?? 'En proceso' }}
-        @if($rental->monthly_rent)
-            &nbsp;·&nbsp; ${{ number_format($rental->monthly_rent, 0) }}/mes
-        @endif
+</a>
+@endforeach
+
+<div class="section-card" style="margin-bottom:1rem;">
+    <div class="section-body" style="display:flex;align-items:center;gap:.9rem;padding:1rem 1.25rem;">
+        <div style="width:44px;height:44px;border-radius:50%;background:#0E304B;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;">{{ $asesorR['inicial'] }}</div>
+        <div style="flex:1;"><div style="font-weight:700;">{{ $asesorR['nombre'] }}</div><div style="font-size:.75rem;color:var(--text-muted);">Tu asesor · Home del Valle</div></div>
+        @if($asesorR['wa'])<a href="{{ $asesorR['wa'] }}" target="_blank" rel="noopener" class="btn-hdv" style="background:#16a34a;">WhatsApp</a>@endif
     </div>
 </div>
-@endforeach
 
 {{-- ═══════════════════════════════════════════════════════════════ --}}
 {{-- ESTADO: Sin tipo definido todavía --}}

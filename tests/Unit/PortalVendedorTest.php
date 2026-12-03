@@ -21,4 +21,19 @@ class PortalVendedorTest extends TestCase
         // El asesor sale de un campo real (antes advisor_whatsapp, que no existe)
         $this->assertStringNotContainsString('advisor_whatsapp', file_get_contents(resource_path('views/layouts/portal.blade.php')));
     }
+
+    public function test_comprador_y_propietario_tienen_su_inicio(): void
+    {
+        $dash = file_get_contents(app_path('Http/Controllers/Portal/PortalDashboardController.php'));
+        $this->assertStringContainsString("view('portal.comprador'", $dash);
+        // El comprador ve lo que le cuadra con la MISMA regla que Enviar a interesados
+        $this->assertStringContainsString('inmueblesPara', file_get_contents(app_path('Support/PortalComprador.php')));
+        // Ligas a fichas públicas en el dominio del sitio, nunca en el del Portal
+        $this->assertStringContainsString("config('app.url')", file_get_contents(app_path('Support/PortalComprador.php')));
+        $this->assertStringContainsString('PasoArrendador::para', file_get_contents(resource_path('views/portal/dashboard.blade.php')));
+        // "deposito" es el default de la columna: al cliente se le dice "Por definir"
+        $this->assertStringContainsString("'deposito' ? 'Por definir'", file_get_contents(resource_path('views/portal/rentals/show.blade.php')));
+        // El resumen semanal no depende de la cola
+        $this->assertStringNotContainsString('Schedule::job(new \\App\\Jobs\\SendWeeklyPropertySummary', file_get_contents(base_path('routes/console.php')));
+    }
 }

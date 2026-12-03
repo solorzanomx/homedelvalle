@@ -926,6 +926,13 @@
             $portalBuyerOperation ? ['route' => route('portal.mi-compra'), 'on' => $onMiCompra, 'icon' => '🏠', 'label' => 'Mi compra'] : ['route' => route('portal.dashboard') . '#busqueda', 'icon' => '⚙️', 'label' => 'Búsqueda'],
             $asesorPortal['wa'] ? ['route' => $asesorPortal['wa'], 'icon' => '💬', 'label' => 'Asesor', 'external' => true] : ['route' => route('portal.account'), 'on' => $onAccount, 'icon' => '👤', 'label' => 'Cuenta'],
         ]])
+    @elseif(($isArrendador ?? false) && ($activeRental ?? null) && ! ($caminoVenta ?? null))
+        @include('portal._bottom_nav', ['items' => [
+            ['route' => route('portal.dashboard'), 'on' => $onDashboard, 'icon' => '🧭', 'label' => 'Inicio'],
+            ['route' => route('portal.rentals.show', $activeRental->id), 'on' => $onRental, 'icon' => '🔑', 'label' => 'Mi renta'],
+            ['route' => route('portal.mi-inmueble'), 'on' => $onMiInmueble, 'icon' => '🏠', 'label' => 'Mi inmueble'],
+            $asesorPortal['wa'] ? ['route' => $asesorPortal['wa'], 'icon' => '💬', 'label' => 'Asesor', 'external' => true] : ['route' => route('portal.account'), 'on' => $onAccount, 'icon' => '👤', 'label' => 'Cuenta'],
+        ]])
     @elseif($caminoVenta ?? null)
         @include('portal._bottom_nav', ['items' => [
             ['route' => route('portal.captacion'), 'on' => $onCaptacion || $onDashboard, 'icon' => '🧭', 'label' => 'Mi camino'],

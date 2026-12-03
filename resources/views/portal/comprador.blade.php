@@ -6,7 +6,7 @@
      Sin <style> anidado en una sección de estilos: va en el contenido. --}}
 @section('content')
 @php
-    $firstName = explode(' ', trim($client->name))[0];
+    $firstName = mb_convert_case(explode(' ', trim($client->name))[0], MB_CASE_TITLE);
     $tipos = ['Departamento', 'Casa', 'Casa en condominio', 'Terreno', 'Oficina', 'Local'];
 @endphp
 <style>

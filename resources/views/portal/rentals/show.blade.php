@@ -117,12 +117,19 @@
     </a>
 @endif
 
+@php
+    // 2026-12-03: datos capturados en minúsculas ("san borja 908 · del valle · mexico") se muestran bien escritos
+    $tc = fn ($t) => $t ? \Illuminate\Support\Str::title(mb_strtolower((string) $t)) : null;
+    $colRenta = $rental->property?->marketColonia?->name ?? $tc($rental->property?->colony);
+    $ciudadRenta = in_array(\Illuminate\Support\Str::ascii(mb_strtolower(trim((string) $rental->property?->city))), ['', 'mexico', 'cdmx', 'ciudad de mexico', 'df'], true) ? 'CDMX' : $tc($rental->property?->city);
+    $lugarRenta = collect([$colRenta, $ciudadRenta])->filter()->implode(' · ');
+@endphp
 {{-- Hero --}}
 <div class="rental-hero">
     <div class="rental-hero-badge">{{ $role === 'propietario' ? '🏠 Propietario' : '🔑 Inquilino' }}</div>
-    <div class="rental-hero-address">{{ $rental->property?->address ?? 'Renta #' . $rental->id }}</div>
-    @if($rental->property?->colony)
-    <div class="rental-hero-colony">{{ $rental->property->colony }}@if($rental->property?->city) &nbsp;·&nbsp; {{ $rental->property->city }}@endif</div>
+    <div class="rental-hero-address">{{ $tc($rental->property?->address) ?? 'Renta #' . $rental->id }}</div>
+    @if($lugarRenta)
+    <div class="rental-hero-colony">{{ $lugarRenta }}</div>
     @endif
     <div class="rental-hero-stats">
         @if($rental->monthly_rent)
@@ -149,7 +156,7 @@
 {{-- Anuncio del inmueble — para que el inquilino vea fotos y la
      descripción real de lo que está rentando, no solo datos sueltos. --}}
 @if($rental->property)
-<div class="section-wrap" style="display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;">
+<div class="section-wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:1rem 1.25rem;">
     @if($rental->property->cover_photo_url)
     <img src="{{ $rental->property->cover_photo_url }}" alt="{{ $rental->property->address }}"
          style="width:84px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;">
@@ -157,11 +164,12 @@
     <div style="width:84px;height:64px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;">🏠</div>
     @endif
     <div style="flex:1;min-width:0;">
-        <div style="font-size:.85rem;font-weight:700;color:#0f172a;">{{ $rental->property->address ?? 'Inmueble' }}</div>
-        <div style="font-size:.78rem;color:#64748b;">{{ $rental->property->colony }}{{ $rental->property->city ? ' · ' . $rental->property->city : '' }}</div>
+        <div style="font-size:.85rem;font-weight:700;color:#0f172a;">{{ $tc($rental->property->address) ?? 'Inmueble' }}</div>
+        <div style="font-size:.78rem;color:#64748b;">{{ $lugarRenta }}</div>
     </div>
-    <a href="{{ route('propiedades.show', ['id' => $rental->property->id, 'slug' => $rental->property->slug]) }}" target="_blank"
-       style="font-size:.75rem;font-weight:600;padding:.5rem 1rem;flex-shrink:0;background:#1D4ED8;color:#fff;border-radius:8px;text-decoration:none;white-space:nowrap;">Ver anuncio completo →</a>
+    {{-- Ficha pública en el dominio del sitio (no en el del Portal) --}}
+    <a href="{{ rtrim(config('app.url'), '/') . route('propiedades.show', ['id' => $rental->property->id, 'slug' => $rental->property->slug], false) }}" target="_blank" rel="noopener"
+       style="font-size:.75rem;font-weight:600;padding:.5rem 1rem;flex-shrink:0;margin-left:auto;background:#1D4ED8;color:#fff;border-radius:8px;text-decoration:none;white-space:nowrap;">Ver anuncio completo →</a>
 </div>
 @endif
 
@@ -198,8 +206,8 @@
     <div class="info-card">
         <div class="info-card-hd">🏠 Propiedad</div>
         @if($rental->property)
-            @if($rental->property->address)<div class="info-row"><span class="info-lbl">Dirección</span><span class="info-val">{{ $rental->property->address }}</span></div>@endif
-            @if($rental->property->colony)<div class="info-row"><span class="info-lbl">Colonia</span><span class="info-val">{{ $rental->property->colony }}</span></div>@endif
+            @if($rental->property->address)<div class="info-row"><span class="info-lbl">Dirección</span><span class="info-val">{{ $tc($rental->property->address) }}{{ $rental->property->interior_number ? ' int. ' . $rental->property->interior_number : '' }}</span></div>@endif
+            @if($rental->property->colony)<div class="info-row"><span class="info-lbl">Colonia</span><span class="info-val">{{ $colRenta }}</span></div>@endif
             @if($rental->property->bedrooms)<div class="info-row"><span class="info-lbl">Recámaras</span><span class="info-val">{{ $rental->property->bedrooms }}</span></div>@endif
             @if($rental->property->bathrooms)<div class="info-row"><span class="info-lbl">Baños</span><span class="info-val">{{ $rental->property->bathrooms }}</span></div>@endif
         @else
@@ -210,7 +218,7 @@
         <div class="info-card-hd">📄 Contrato</div>
         @if($rental->monthly_rent)<div class="info-row"><span class="info-lbl">Renta</span><span class="info-val" style="color:var(--hdv-blue);font-weight:700;">${{ number_format($rental->monthly_rent, 0) }} {{ $rental->currency ?? 'MXN' }}/mes</span></div>@endif
         @if($rental->deposit_amount)<div class="info-row"><span class="info-lbl">Depósito</span><span class="info-val">${{ number_format($rental->deposit_amount, 0) }}</span></div>@endif
-        @if($rental->guarantee_type)<div class="info-row"><span class="info-lbl">Garantía</span><span class="info-val">{{ $rental->guarantee_type_label }}</span></div>@endif
+        @if($rental->guarantee_type)<div class="info-row"><span class="info-lbl">Garantía</span><span class="info-val">{{ $rental->guarantee_type === 'deposito' ? 'Por definir' : $rental->guarantee_type_label }}</span></div>@endif
         @if($rental->lease_start_date)<div class="info-row"><span class="info-lbl">Inicio</span><span class="info-val">{{ $rental->lease_start_date->format('d/m/Y') }}</span></div>@endif
         @if($rental->lease_end_date)
         <div class="info-row">

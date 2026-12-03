@@ -82,7 +82,8 @@ Schedule::command('documents:remind-reupload')->dailyAt('10:30')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('documents:remind-reupload scheduled run failed'));
 Schedule::command('documents:check-pending-review')->dailyAt('09:30')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('documents:check-pending-review scheduled run failed'));
-Schedule::job(new \App\Jobs\SendWeeklyPropertySummary)->weeklyOn(1, '08:00') // Monday 8 AM
+// 2026-12-03: se corre directo (antes a la cola: si no hay quien la procese, el resumen que el cliente pidió nunca salía)
+Schedule::call(fn () => (new \App\Jobs\SendWeeklyPropertySummary)->handle())->name('portal-resumen-semanal')->weeklyOn(1, '08:00') // Monday 8 AM
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('SendWeeklyPropertySummary scheduled run failed'));
 Schedule::command('app:send-birthday-greetings')->dailyAt('09:00')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('app:send-birthday-greetings scheduled run failed'));

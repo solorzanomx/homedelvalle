@@ -160,7 +160,7 @@
         <h2>Mi Inmueble</h2>
         @if(isset($property) && $property)
         <p class="text-muted" style="font-size:.85rem;">
-            {{ $property->address }}@if($property->colony), {{ $property->colony }}@endif
+            {{ collect([$property->address, $property->marketColonia?->name ?? $property->colony])->filter()->implode(', ') }}
         </p>
         @endif
     </div>
@@ -177,7 +177,36 @@
 </div>
 @else
 
+{{-- ── Según la etapa (2026-12-03): en preparación, la lista de lo que falta; publicado, anuncio, vistas y su precio contra su colonia ── --}}
+@if(! $publicado)
+<div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header"><span style="font-size:.82rem;font-weight:700;">Preparamos tu inmueble para salir al mercado</span></div>
+    <div class="card-body">
+        @foreach($preparacion as [$txt, $ok, $det])
+            <div style="display:flex;align-items:center;gap:.6rem;padding:.45rem 0;font-size:.85rem;">
+                <span style="width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;{{ $ok ? 'background:#dcfce7;color:#166534;' : 'background:#f1f5f9;color:#94a3b8;' }}">{{ $ok ? '✓' : '·' }}</span>
+                <span style="flex:1;{{ $ok ? '' : 'color:var(--text-muted);' }}">{{ $txt }}</span>
+                @if($det)<span style="font-size:.75rem;color:var(--text-muted);">{{ $det }}</span>@endif
+            </div>
+        @endforeach
+        <p style="font-size:.78rem;color:var(--text-muted);margin:.6rem 0 0;">Cuando se publique, aquí verás cuántas personas lo ven, las visitas y lo que opinan.</p>
+    </div>
+</div>
+@else
+<div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-body" style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;">
+        <div>
+            <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#16a34a;">Publicado</div>
+            <div style="font-size:.9rem;font-weight:700;">{{ $vistas30 }} {{ $vistas30 === 1 ? 'persona vio' : 'personas vieron' }} tu anuncio en los últimos 30 días</div>
+            @if($mercado)<div style="font-size:.78rem;color:var(--text-muted);margin-top:.2rem;">Tu precio por m²: {{ ['En rango de mercado' => 'dentro del rango de tu colonia', 'En el rango alto' => 'en la parte alta del rango de tu colonia', 'Arriba del mercado' => 'por arriba del rango de tu colonia', 'Abajo del mercado' => 'por debajo del rango de tu colonia'][$mercado['texto']] ?? '' }} ({{ $mercado['rango'] }}, Observatorio Home del Valle).</div>@endif
+        </div>
+        @if($anuncioUrl)<a href="{{ $anuncioUrl }}" target="_blank" rel="noopener" class="btn btn-outline" style="white-space:nowrap;">Ver mi anuncio →</a>@endif
+    </div>
+</div>
+@endif
+
 {{-- ── Stats strip ── --}}
+@if($publicado)
 <div class="mi-inmueble-stats">
     <div class="mi-stat-card">
         <div class="mi-stat-val">{{ $totalVisits }}</div>
@@ -194,11 +223,13 @@
     @if($daysOnMarket !== null)
     <div class="mi-stat-card">
         <div class="mi-stat-val">{{ $daysOnMarket }}</div>
-        <div class="mi-stat-lbl">Días en proceso</div>
+        <div class="mi-stat-lbl">Días publicado</div>
     </div>
     @endif
 </div>
+@endif
 
+@if($publicado)
 {{-- ── Pulso de interés ── --}}
 <div class="card" style="margin-bottom:1.25rem;">
     <div class="card-header" style="cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
@@ -416,6 +447,7 @@
     </div>
 </div>
 
-@endif {{-- /property exists --}}
+@endif @endif
+{{-- /property exists --}}
 
 @endsection
