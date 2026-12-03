@@ -97,6 +97,16 @@ class MarketZoneSnapshot extends Model
      * los datos de anuncios reales ('portales') solo con 5+ anuncios y un rango no disparatado; si no, se usa el
      * dato anterior. Los datos viejos (de la IA) se quedan como estaban.
      */
+    /**
+     * Casillas del mes que esperan la aprobación del broker (cambio > 8%, primer dato, rango disperso). Las de menos
+     * de MIN_PUBLICAR anuncios no cuentan: no se pueden publicar, solo esperan más datos.
+     */
+    public static function porRevisarDelMes(): int
+    {
+        return self::where('source', 'portales')->whereDate('period', now()->startOfMonth()->toDateString())
+            ->whereNull('publicado_at')->whereNotNull('retenido_motivo')->where('sample_size', '>=', self::MIN_PUBLICAR)->count();
+    }
+
     public function scopePublicable($q)
     {
         $q->where(fn ($w) => $w->where('source', '!=', 'portales')->orWhereNull('source')

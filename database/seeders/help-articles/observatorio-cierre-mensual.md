@@ -13,6 +13,9 @@ Para cada uno ves el nuevo dato, la mitad central del mercado, cuántos anuncios
 ## Cuándo corre
 Cada 10 minutos hace un trabajo del mes (una zona, una operación y un tipo de inmueble) hasta completar las 8 zonas. Lo que cambie poco (8% o menos) contra un dato real ya publicado se publica solo.
 
+## Te avisa cuando algo espera tu revisión
+No tienes que entrar a revisar cada mes. Cuando termina la lectura del mes, si quedó alguna casilla retenida te llega **una notificación y un correo** ("Observatorio Diciembre 2026: 3 casillas esperan tu revisión") con el botón al cierre, y en **Mi día** verás la alerta 📊 hasta que las publiques. Si todo se publicó solo, no te llega nada.
+
 ## Reglas para publicar
 - Mínimo 5 anuncios por casilla.
 - Rango no disparatado (la mitad central no puede ir de 1 a casi 2 veces).

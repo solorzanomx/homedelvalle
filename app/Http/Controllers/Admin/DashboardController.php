@@ -57,6 +57,8 @@ class DashboardController extends Controller
             ->orderBy('next_follow_up_at')->take(15)->get();
 
         $docsPorRevisar = rescue(fn () => DocumentReviewInbox::count(), 0, false);
+        // Observatorio: casillas del mes retenidas para revisión (solo admins aprueban el cierre)
+        $observatorioPorRevisar = $esAdmin ? rescue(fn () => \App\Models\MarketZoneSnapshot::porRevisarDelMes(), 0, false) : 0;
 
         // ── LEADS POR CONTACTAR (nadie les ha escrito) ──
         $porContactarQ = LeadResumen::aplicarBandeja(FormSubmission::query(), 'por_contactar');
@@ -127,7 +129,7 @@ class DashboardController extends Controller
             ->latest()->take(8)->get();
 
         return view('admin.dashboard', compact(
-            'user', 'esAdmin', 'equipo', 'tareas', 'visitas', 'seguimientos', 'docsPorRevisar',
+            'user', 'esAdmin', 'equipo', 'tareas', 'visitas', 'seguimientos', 'docsPorRevisar', 'observatorioPorRevisar',
             'porContactar', 'porContactarTotal', 'predios', 'estancados', 'estancadosTotal',
             'rentasPorVencer', 'numeros', 'actividad',
         ));

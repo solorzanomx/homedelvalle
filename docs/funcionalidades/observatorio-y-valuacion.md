@@ -110,6 +110,9 @@ Arreglo:
   fuentes que no usamos, antigüedad 0–5 / 6–20 / +20 en todo el sitio, colonias dicen que es referencia de zona.
 
 ### INVARIANTES (no romper)
+- **Aviso del cierre (2026-12-03, `App\Support\AvisoCierreObservatorio`):** cuando `market:observatorio` ya no tiene
+  trabajo del mes y hay casillas retenidas publicables (`MarketZoneSnapshot::porRevisarDelMes`, n ≥ 5), avisa UNA vez
+  al mes a admins activos (Notification `observatorio_cierre` + correo por `EmailService`) y "Mi día" muestra la alerta.
 - **Subtipos (2026-12-03, `App\Services\Market\Subtipo`):** cada anuncio guarda `market_comparables.subtipo`
   (house: casa | condominio | uso_comercial; office: oficina | local) y su `titulo`, detectados en título +
   descripción del anunciante (`leerFicha()['descripcion']`, nunca el menú del portal). Tipos de mercado:

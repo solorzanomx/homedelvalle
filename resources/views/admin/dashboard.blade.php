@@ -179,6 +179,9 @@ a.num-card:hover { border-color: var(--primary); }
                 @if($docsPorRevisar > 0)
                 <a href="{{ route('documents.inbox') }}" class="alerta-docs">📄 <span style="flex:1"><strong>{{ $docsPorRevisar }}</strong> {{ $docsPorRevisar === 1 ? 'documento' : 'documentos' }} por revisar</span> →</a>
                 @endif
+                @if(($observatorioPorRevisar ?? 0) > 0)
+                <a href="{{ route('admin.market.cierre') }}" class="alerta-docs">📊 <span style="flex:1">Observatorio: <strong>{{ $observatorioPorRevisar }}</strong> {{ $observatorioPorRevisar === 1 ? 'casilla espera' : 'casillas esperan' }} tu revisión del cierre del mes</span> →</a>
+                @endif
             </div>
         </div>
 

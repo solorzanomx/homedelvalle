@@ -29,6 +29,9 @@ class ObservatorioMensual extends Command
         }
         if (! $trabajo) {
             $this->info('Todo el mes está al día.');
+            if (! $this->option('zona') && ! $this->option('dry-run') && ($n = \App\Support\AvisoCierreObservatorio::avisar())) {
+                $this->line("   Aviso al equipo: {$n} casilla(s) esperan revisión.");
+            }
 
             return self::SUCCESS;
         }
