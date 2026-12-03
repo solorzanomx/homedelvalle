@@ -20,6 +20,12 @@ class AnthropicProvider implements AIProviderContract
     /** Búsquedas web hechas en la última llamada ($10 USD por 1,000, aparte de los tokens). */
     public int $ultimasBusquedas = 0;
 
+    /** Todas las ligas que devolvió la búsqueda web (citadas o no): para verificar que un dato venga de una página real. */
+    public array $ultimasUrls = [];
+
+    /** Tokens de la última llamada [entrada, salida] (para medir costo en pruebas). */
+    public array $ultimosTokens = [0, 0];
+
     public function __construct()
     {
         $this->apiKey      = config('services.anthropic.api_key') ?? '';
@@ -83,6 +89,10 @@ class AnthropicProvider implements AIProviderContract
         if (!empty($options['web_search'])) {
             $payload['tools'] = [array_merge(['type' => 'web_search_20260209', 'name' => 'web_search'], (array) $options['web_search'])];
         }
+        // Leer páginas encontradas por la búsqueda (sin costo extra, solo tokens; respeta robots.txt, sin JavaScript)
+        if (!empty($options['web_fetch'])) {
+            $payload['tools'][] = array_merge(['type' => 'web_fetch_20260209', 'name' => 'web_fetch'], (array) $options['web_fetch']);
+        }
 
         $this->ultimasFuentes = [];
         $this->ultimasBusquedas = 0;
@@ -122,6 +132,8 @@ class AnthropicProvider implements AIProviderContract
         AiUsageLogger::record($options['_service'] ?? 'unknown', 'anthropic', $payload['model'], $inTok, $outTok);
 
         $this->ultimasFuentes = self::fuentesDe($contenido);
+        $this->ultimasUrls = self::urlsDe($contenido);
+        $this->ultimosTokens = [$inTok, $outTok];
 
         // Tras una pausa, el texto final llega en la última respuesta; el de antes es narración intermedia.
         return self::textoDe(!empty($bloques) && $i > 0 ? $bloques : $contenido);
@@ -153,6 +165,28 @@ class AnthropicProvider implements AIProviderContract
             if (preg_match('#^https?://#i', $url)) $f[] = ['url' => $url, 'title' => $title];
         }
         return $f;
+    }
+
+    /** Todas las URL http(s) de resultados de búsqueda y citas, en cualquier nivel de la respuesta. */
+    public static function urlsDe(array $content): array
+    {
+        $urls = [];
+        $recorrer = function ($nodo) use (&$recorrer, &$urls) {
+            if (! is_array($nodo)) {
+                return;
+            }
+            if (in_array($nodo['type'] ?? null, ['web_search_result', 'web_search_result_location', 'web_fetch_result'], true) && ! empty($nodo['url'])) {
+                $urls[$nodo['url']] = true;
+            }
+            foreach ($nodo as $v) {
+                if (is_array($v)) {
+                    $recorrer($v);
+                }
+            }
+        };
+        $recorrer($content);
+
+        return array_values(array_filter(array_keys($urls), fn ($u) => preg_match('#^https?://#i', $u)));
     }
 
     /** temperature solo en modelos anteriores a la generación 5 (la 5.x lo rechaza). */

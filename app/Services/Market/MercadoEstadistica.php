@@ -41,7 +41,7 @@ class MercadoEstadistica
                 $raw = $this->perplexity->zoneListingsRaw($zone, $tipo, $op);
                 $nuevos = $this->ingestar($zone, $op, $tipo, $raw);
                 $cats = $this->calcular($zone, $op, $tipo);
-                $resumen[$tipo] = ['nuevos' => $nuevos, 'categorias' => $cats];
+                $resumen[$tipo] = ['nuevos' => $nuevos, 'categorias' => $cats, 'detalle' => $this->ultimoDescarte];
             }
             $run->update(['status' => 'done', 'completed_at' => now(), 'error_msg' => null]);
         } catch (\Throwable $e) {
@@ -88,60 +88,116 @@ class MercadoEstadistica
         return $n;
     }
 
-    /** Guarda los anuncios del JSON que trae la búsqueda. Devuelve cuántos nuevos (sin duplicados ni absurdos). */
-    public function ingestar(MarketZone $zone, string $op, string $tipo, string $raw): int
+    /** Descartes de la última ingesta, por motivo (2026-12-02: antes solo se registraba el tamaño de la respuesta). */
+    public array $ultimoDescarte = [];
+
+    /**
+     * Revisa los anuncios del JSON SIN guardar: [válidos (ya normalizados), descartes por motivo].
+     * La usa ingestar() y la prueba lado a lado de fuentes (market:comparar-fuentes).
+     *
+     * @param  string[]|null  $urlsReales  si se da, solo valen anuncios cuya liga venga de la búsqueda real (anti-invento)
+     * @return array{0: array<int, array>, 1: array<string, int>}
+     */
+    public static function evaluar(MarketZone $zone, string $op, string $raw, ?array $urlsReales = null): array
     {
         $lista = self::parsearAnuncios($raw);
-        if (! $lista) {
-            return 0;
-        }
         $zone->loadMissing('colonias');
         [$min, $max] = self::CORDURA[$op] ?? self::CORDURA['sale'];
-        $periodo = now()->startOfMonth()->toDateString();
-        $n = 0;
+        $validos = [];
+        $desc = ['total' => count($lista), 'sin_precio_o_m2' => 0, 'precio_absurdo' => 0, 'colonia_fuera_de_zona' => 0, 'liga_no_verificada' => 0, 'repetido_en_respuesta' => 0];
+        $vistos = [];
+        $reales = $urlsReales !== null ? array_map(fn ($u) => rtrim(strtok($u, '?#'), '/'), $urlsReales) : null;
 
         foreach ($lista as $a) {
             $precio = (float) ($a['precio'] ?? $a['precio_renta'] ?? $a['price'] ?? 0);
             $m2 = (float) ($a['m2'] ?? $a['m2_construccion'] ?? 0);
             if ($precio <= 0 || $m2 < 15 || $m2 > 3000) {
+                $desc['sin_precio_o_m2']++;
                 continue;
             }
             $pm2 = $precio / $m2;
             if ($pm2 < $min || $pm2 > $max) {
-                continue;   // unidades equivocadas o anuncio absurdo
+                $desc['precio_absurdo']++;   // unidades equivocadas o anuncio absurdo
+                continue;
+            }
+            $coloniaTxt = trim((string) ($a['colonia'] ?? ''));
+            $coloniaId = self::coloniaDe($zone, $coloniaTxt);
+            // Colonia que no es de la zona = casi siempre otra zona o alcaldía. Antes se intentaba guardar con
+            // colonia vacía y la columna NOT NULL tumbaba TODA la corrida (11 de 40 corridas, nov-dic 2026).
+            if (! $coloniaId) {
+                $desc['colonia_fuera_de_zona']++;
+                continue;
             }
             $url = isset($a['url']) && preg_match('#^https?://#i', (string) $a['url']) ? Str::limit((string) $a['url'], 250, '') : null;
+            if ($reales !== null && (! $url || ! in_array(rtrim(strtok($url, '?#'), '/'), $reales, true))) {
+                $desc['liga_no_verificada']++;
+                continue;
+            }
+            $clave = $url ?: ($precio . '|' . $m2);
+            if (isset($vistos[$clave])) {
+                $desc['repetido_en_respuesta']++;
+                continue;
+            }
+            $vistos[$clave] = true;
+            $edad = isset($a['antiguedad']) && is_numeric($a['antiguedad']) ? (int) $a['antiguedad'] : null;
+            $validos[] = ['precio' => $precio, 'm2' => $m2, 'pm2' => $pm2, 'colonia_id' => $coloniaId, 'colonia_raw' => $coloniaTxt,
+                'url' => $url, 'edad' => $edad, 'categoria' => self::categoriaEdad($edad, (string) ($a['condicion'] ?? '')),
+                'recamaras' => is_numeric($a['recamaras'] ?? null) ? (int) $a['recamaras'] : null,
+                'piso' => is_numeric($a['piso'] ?? null) ? (int) $a['piso'] : null, 'fuente' => (string) ($a['fuente'] ?? '')];
+        }
+
+        return [$validos, $desc];
+    }
+
+    /** Guarda los anuncios del JSON que trae la búsqueda. Devuelve cuántos nuevos (sin duplicados ni absurdos). */
+    public function ingestar(MarketZone $zone, string $op, string $tipo, string $raw, ?array $urlsReales = null): int
+    {
+        [$validos, $desc] = self::evaluar($zone, $op, $raw, $urlsReales);
+        $desc['duplicado_ya_guardado'] = 0;
+        $desc['error_al_guardar'] = 0;
+        $periodo = now()->startOfMonth()->toDateString();
+        $n = 0;
+
+        foreach ($validos as $a) {
             // Duplicado: misma liga, o mismo precio y m² en la misma zona en la ventana
             $dup = MarketComparable::where('market_zone_id', $zone->id)->where('operation_type', $op)->where('property_type', $tipo)
                 ->where('period', '>=', now()->subDays(self::VENTANA_DIAS + 30)->toDateString())
-                ->where(fn ($q) => $url ? $q->where('source_url', $url)->orWhere(fn ($w) => $w->where('list_price', $precio)->where('m2_construction', $m2))
-                    : $q->where('list_price', $precio)->where('m2_construction', $m2))
+                ->where(fn ($q) => $a['url'] ? $q->where('source_url', $a['url'])->orWhere(fn ($w) => $w->where('list_price', $a['precio'])->where('m2_construction', $a['m2']))
+                    : $q->where('list_price', $a['precio'])->where('m2_construction', $a['m2']))
                 ->exists();
             if ($dup) {
+                $desc['duplicado_ya_guardado']++;
                 continue;
             }
-            $edad = isset($a['antiguedad']) && is_numeric($a['antiguedad']) ? (int) $a['antiguedad'] : null;
-            MarketComparable::create([
-                'market_zone_id' => $zone->id,
-                'market_colonia_id' => self::coloniaDe($zone, (string) ($a['colonia'] ?? '')),
-                'colonia_raw' => Str::limit((string) ($a['colonia'] ?? ''), 120, ''),
-                'operation_type' => $op,
-                'property_type' => $tipo,
-                'm2_construction' => $m2,
-                'bedrooms' => is_numeric($a['recamaras'] ?? null) ? (int) $a['recamaras'] : null,
-                'floor' => is_numeric($a['piso'] ?? null) ? (int) $a['piso'] : null,
-                'age_years' => $edad,
-                'age_category' => self::categoriaEdad($edad, (string) ($a['condicion'] ?? '')),
-                'list_price' => $precio,
-                'price_m2' => round($pm2, 2),
-                'period' => $periodo,
-                'source' => 'portal',   // enum: el nombre del portal va en address_hint
-                'address_hint' => Str::limit((string) ($a['fuente'] ?? ''), 120, ''),
-                'source_url' => $url,
-                'is_verified' => false,
-            ]);
-            $n++;
+            try {   // un anuncio malo ya no tumba la corrida de toda la zona
+                MarketComparable::create([
+                    'market_zone_id' => $zone->id,
+                    'market_colonia_id' => $a['colonia_id'],
+                    'colonia_raw' => Str::limit($a['colonia_raw'], 120, ''),
+                    'operation_type' => $op,
+                    'property_type' => $tipo,
+                    'm2_construction' => $a['m2'],
+                    'bedrooms' => $a['recamaras'],
+                    'floor' => $a['piso'],
+                    'age_years' => $a['edad'],
+                    'age_category' => $a['categoria'],
+                    'list_price' => $a['precio'],
+                    'price_m2' => round($a['pm2'], 2),
+                    'period' => $periodo,
+                    'source' => 'portal',   // enum: el nombre del portal va en address_hint
+                    'address_hint' => Str::limit($a['fuente'], 120, ''),
+                    'source_url' => $a['url'],
+                    'is_verified' => false,
+                ]);
+                $n++;
+            } catch (\Throwable $e) {
+                $desc['error_al_guardar']++;
+                Log::warning('Observatorio: anuncio no guardado', ['zona' => $zone->name, 'error' => Str::limit($e->getMessage(), 200)]);
+            }
         }
+        $desc['guardados'] = $n;
+        $this->ultimoDescarte = $desc;
+        Log::info('Observatorio: anuncios', ['zona' => $zone->name, 'op' => $op, 'tipo' => $tipo] + $desc);
 
         return $n;
     }

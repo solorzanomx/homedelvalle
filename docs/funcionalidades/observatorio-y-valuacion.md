@@ -49,3 +49,34 @@
 ## Pendiente
 - La PDF todavía no tiene página de comparables.
 - Recalcular las valuaciones abiertas tras el deploy (botón Recalcular de cada una).
+
+## 2026-12-02 — Diagnóstico en producción y arreglos
+Datos del servidor (40 corridas, 29-nov a 2-dic): el horario sí corría (cada zona todos los días), pero
+**en 30 días solo entraron ~50 anuncios entre las 8 zonas** y 11 de 40 corridas fallaron con
+`market_colonia_id cannot be null` (un anuncio de colonia fuera de la zona tumbaba la corrida completa).
+Como ninguna zona juntaba 3 anuncios por antigüedad, nunca quedaba "al día" y se volvía a buscar a diario
+(16 búsquedas diarias sin datos). En el sitio salió Portales ~$26,938/m² con 4 anuncios (rango 17k–38k).
+
+Arreglos:
+- `MercadoEstadistica::evaluar()` separa la revisión del guardado y cuenta descartes por motivo
+  (sin precio/m², precio absurdo, colonia fuera de zona, liga no real, repetido, duplicado ya guardado);
+  se registran en el log y en la salida de `market:refresh`. Colonia que no es de la zona = se descarta
+  (antes se guardaba vacía y la columna NOT NULL tumbaba la corrida). Un anuncio que falle al guardar ya no
+  tumba la corrida.
+- `market:refresh`: si una zona+operación se buscó bien (done) en los últimos `DIAS_ENTRE_BUSQUEDAS` (7) días,
+  no se vuelve a buscar aunque no haya juntado lo suficiente.
+- Sitio público: `MarketZoneSnapshot::publicable()` en `latestForZone`, `summaryForZone` (también lo usa la
+  Presentación) y `chartDataForZone`: un dato de anuncios reales solo se publica con ≥ 5 anuncios
+  (`MIN_PUBLICAR`) y p75 ≤ 1.8 × p25 (`MAX_DISPERSION`); si no, se muestra el dato anterior. El monitor marca
+  "· no se publica".
+
+### Prueba de fuentes: `php artisan market:comparar-fuentes "Del Valle" --op=sale --tipo=apartment`
+No guarda nada. Compara Perplexity con Claude Sonnet 5.5 + búsqueda web limitada a portales
+(`PORTALES`) y lectura de páginas (`web_fetch`, sin costo extra). Exige que cada anuncio de Claude tenga
+una liga que vino de la búsqueda real (`AnthropicProvider::$ultimasUrls`). Resultado (local, 2-dic):
+- Perplexity (local): `{"error":"sin_datos"}`.
+- Claude: 61–93 ligas reales de portales por corrida, pero solo 4–5 anuncios con precio Y m² completos
+  (los resultados de búsqueda casi nunca traen los dos). ~$0.18–0.33 USD por corrida.
+- Lectura directa: **Inmuebles24 y Lamudi bloquean** (`url_not_accessible`); **Propiedades.com sí abre** y
+  cada ficha trae ~15 anuncios cercanos con precio y m².
+Siguiente paso posible: Claude buscando en Propiedades.com por colonia y leyendo sus listados.

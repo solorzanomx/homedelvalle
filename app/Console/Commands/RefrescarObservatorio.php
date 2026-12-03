@@ -18,6 +18,9 @@ class RefrescarObservatorio extends Command
 {
     protected $signature = 'market:refresh {--max=1 : Zonas a procesar en esta corrida} {--dry-run}';
 
+    /** Si una zona se buscó sin juntar suficiente, se espera esto antes de volver a buscarla. */
+    public const DIAS_ENTRE_BUSQUEDAS = 7;
+
     protected $description = 'Actualiza la zona más atrasada del Observatorio de precios (o la pedida a mano)';
 
     public function handle(MercadoEstadistica $mercado): int
@@ -40,7 +43,7 @@ class RefrescarObservatorio extends Command
             try {
                 $res = $mercado->actualizarZona($zone, $op, $run);
                 foreach ($res as $tipo => $r) {
-                    $this->line("   {$tipo}: {$r['nuevos']} anuncios nuevos · categorías " . json_encode($r['categorias']));
+                    $this->line("   {$tipo}: {$r['nuevos']} anuncios nuevos · categorías " . json_encode($r['categorias']) . ' · ' . json_encode($r['detalle'] ?? []));
                 }
             } catch (\Throwable $e) {
                 $this->error('   Falló: ' . $e->getMessage());
@@ -66,7 +69,11 @@ class RefrescarObservatorio extends Command
                 $alDia = MarketZoneSnapshot::where('market_zone_id', $zone->id)->where('operation_type', $op)->where('period', $mes)->where('source', 'portales')->exists();
                 $intentoHoy = MarketUpdateRun::where('market_zone_id', $zone->id)->where('operation_type', $op)
                     ->whereIn('status', ['done', 'failed', 'running'])->where('updated_at', '>=', now()->startOfDay())->exists();
-                if (! $alDia && ! $intentoHoy) {
+                // Ya se buscó bien (done) en los últimos días y aun así no juntó lo suficiente: buscar de nuevo mañana
+                // trae casi los mismos anuncios y solo gasta (nov-dic 2026: 16 búsquedas diarias sin datos nuevos).
+                $buscadaReciente = MarketUpdateRun::where('market_zone_id', $zone->id)->where('operation_type', $op)
+                    ->where('status', 'done')->where('updated_at', '>=', now()->subDays(self::DIAS_ENTRE_BUSQUEDAS))->exists();
+                if (! $alDia && ! $intentoHoy && ! $buscadaReciente) {
                     return [$zone, $op, null];
                 }
             }

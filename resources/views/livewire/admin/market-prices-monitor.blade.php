@@ -188,7 +188,7 @@
                     <span class="price-avg">${{ number_format($s->price_m2_avg) }}</span>
                     ${{ number_format($s->price_m2_high) }}
                 </span>
-                <span style="font-size:.66rem;color:{{ $s->sample_size < 5 ? '#b45309' : 'var(--text-muted)' }};margin-left:.3rem;" title="{{ $s->source === 'portales' ? 'Anuncios reales que respaldan este precio' : 'Dato anterior (calculado por la IA)' }}">n={{ $s->sample_size ?: '?' }}@if($s->source !== 'portales') · viejo @endif</span>
+                <span style="font-size:.66rem;color:{{ $s->sample_size < 5 ? '#b45309' : 'var(--text-muted)' }};margin-left:.3rem;" title="{{ $s->source === 'portales' ? 'Anuncios reales que respaldan este precio' : 'Dato anterior (calculado por la IA)' }}">n={{ $s->sample_size ?: '?' }}@if($s->source !== 'portales') · viejo @endif</span>@if(! $s->esPublicable())<span style="font-size:.62rem;color:#b91c1c;margin-left:.3rem;" title="Menos de {{ \App\Models\MarketZoneSnapshot::MIN_PUBLICAR }} anuncios o rango muy disperso: el sitio muestra el dato anterior">· no se publica</span>@endif
             </div>
             @endif
             @endforeach

@@ -83,6 +83,30 @@ class MarketZoneSnapshot extends Model
             ->update(['is_validated' => false, 'validated_by' => null, 'validated_at' => null]);
     }
 
+    /** Mínimo de anuncios para PUBLICAR un precio en el sitio (el Observatorio calcula desde 3). */
+    public const MIN_PUBLICAR = 5;
+
+    /** p75/p25 máximo para publicar: más disperso que esto = muestra poco confiable (Portales dic-2026: 17k–38k). */
+    public const MAX_DISPERSION = 1.8;
+
+    /**
+     * Lo que se puede mostrar en el sitio público (2026-12-02, docs/funcionalidades/observatorio-y-valuacion.md):
+     * los datos de anuncios reales ('portales') solo con 5+ anuncios y un rango no disparatado; si no, se usa el
+     * dato anterior. Los datos viejos (de la IA) se quedan como estaban.
+     */
+    public function scopePublicable($q)
+    {
+        $q->where(fn ($w) => $w->where('source', '!=', 'portales')->orWhereNull('source')
+            ->orWhere(fn ($p) => $p->where('sample_size', '>=', self::MIN_PUBLICAR)
+                ->whereRaw('price_m2_high <= price_m2_low * ?', [self::MAX_DISPERSION])));
+    }
+
+    public function esPublicable(): bool
+    {
+        return $this->source !== 'portales'
+            || ((int) $this->sample_size >= self::MIN_PUBLICAR && (float) $this->price_m2_high <= (float) $this->price_m2_low * self::MAX_DISPERSION);
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     public static function latestForZone(
@@ -95,6 +119,7 @@ class MarketZoneSnapshot extends Model
             ->where('operation_type',  $operationType)
             ->where('property_type',   $propertyType)
             ->where('age_category',    $ageCategory)
+            ->publicable()
             ->orderByDesc('period')
             ->first();
     }
@@ -110,6 +135,7 @@ class MarketZoneSnapshot extends Model
 
         $snaps = static::where('market_zone_id', $zoneId)
             ->where('period', '>=', $cutoff)
+            ->publicable()
             ->orderByDesc('period')
             ->get();
 
@@ -177,6 +203,7 @@ class MarketZoneSnapshot extends Model
             ->where('property_type',  $propertyType)
             ->where('age_category',   $ageCategory)
             ->where('period', '>=', $cutoff)
+            ->publicable()
             ->orderBy('period')
             ->get()
             ->map(fn($s) => [
