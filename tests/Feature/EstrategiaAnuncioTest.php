@@ -287,6 +287,7 @@ class EstrategiaAnuncioTest extends TestCase
     {
         Schema::create('properties', function (Blueprint $t) {
             $t->id();
+            $t->timestamp('available_since')->nullable();   // PropertyObserver (2026-12-03)
             foreach (['title', 'address', 'colony', 'city', 'zipcode', 'status', 'property_type', 'operation_type', 'currency',
                       'description', 'photo', 'furnished', 'easybroker_id', 'easybroker_status', 'easybroker_public_url',
                       'inmuebles24_ad_code', 'archived_reason', 'strategy_notes', 'owner_relation', 'google_maps_url', 'amenities'] as $c) {

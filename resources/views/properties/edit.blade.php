@@ -273,9 +273,10 @@
 
 {{-- Tab pills --}}
 <div class="tab-pills" id="tabPills" style="display:flex; flex-direction:row; flex-wrap:nowrap;">
-    <button class="tab-pill active" onclick="switchTab('general', this)">General</button>
-    <button class="tab-pill" onclick="switchTab('features', this)">Caracteristicas</button>
-    <button class="tab-pill" onclick="switchTab('media', this)">Media e Integraciones</button>
+    <button class="tab-pill active" onclick="switchTab('general', this)">Datos</button>
+    <button class="tab-pill" onclick="switchTab('features', this)">Inmueble</button>
+    <button class="tab-pill" onclick="switchTab('legal', this)">Legal</button>
+    <button class="tab-pill" onclick="switchTab('media', this)">Fotos y anuncio</button>
     <button class="tab-pill" id="pillEstrategia" onclick="switchTab('estrategia', this)">✦ Estrategia</button>
 </div>
 
@@ -335,21 +336,14 @@
                             <div class="form-group">
                                 <label class="form-label">Estado</label>
                                 <select name="status" class="form-select">
-                                    <option value="captacion" {{ old('status', $property->status) === 'captacion' ? 'selected' : '' }}>En Captación</option>
-                                    <option value="available" {{ old('status', $property->status) === 'available' ? 'selected' : '' }}>Disponible</option>
-                                    <option value="reserved" {{ old('status', $property->status) === 'reserved' ? 'selected' : '' }}>Reservada</option>
-                                    <option value="sold" {{ old('status', $property->status) === 'sold' ? 'selected' : '' }}>Vendida</option>
-                                    <option value="rented" {{ old('status', $property->status) === 'rented' ? 'selected' : '' }}>Rentada</option>
-                                    <option value="archived" {{ old('status', $property->status) === 'archived' ? 'selected' : '' }}>Archivada (fuera del sitio)</option>
+                                    @foreach(\App\Models\Property::STATUSES as $k => $l)<option value="{{ $k }}" @selected(old('status', $property->status) === $k)>{{ $l }}</option>@endforeach
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Broker</label>
-                                <select name="broker_id" class="form-select">
+                                <label class="form-label">Responsable</label>
+                                <select name="assigned_user_id" class="form-select">
                                     <option value="">Sin asignar</option>
-                                    @foreach($brokers as $broker)
-                                        <option value="{{ $broker->id }}" {{ old('broker_id', $property->broker_id) == $broker->id ? 'selected' : '' }}>{{ $broker->name }}</option>
-                                    @endforeach
+                                    @foreach($equipo as $u)<option value="{{ $u->id }}" @selected(old('assigned_user_id', $property->assigned_user_id) == $u->id)>{{ $u->name }}</option>@endforeach
                                 </select>
                             </div>
                         </div>
@@ -378,45 +372,7 @@
                             </div>
                         </div>
 
-                        <div class="section-label" style="margin-top:1.25rem;">Descripcion del anuncio</div>
-                        <div class="form-group">
-                            <textarea name="description" class="form-textarea" rows="5" placeholder="Describe la propiedad con detalle...">{{ old('description', $property->description) }}</textarea>
-                        </div>
-
-                        <div class="section-label" style="margin-top:1.25rem;">Ubicacion</div>
-                        <div class="form-group">
-                            <label class="form-label">Direccion</label>
-                            <input type="text" name="address" class="form-input" value="{{ old('address', $property->address) }}" placeholder="Calle, numero, interior...">
-                        </div>
-                        @include('properties._maps-link', ['mlPrefix' => '', 'mlUrl' => old('google_maps_url', $property->google_maps_url), 'mlLat' => old('latitude', $property->latitude), 'mlLng' => old('longitude', $property->longitude)])
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label class="form-label">Ciudad</label>
-                                <input type="text" name="city" class="form-input" value="{{ old('city', $property->city) }}">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Colonia</label>
-                                <input type="text" name="colony" class="form-input" value="{{ old('colony', $property->colony) }}">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Colonia (catalogo valuacion)</label>
-                                <select name="market_colonia_id" class="form-input">
-                                    <option value="">-- Sin vincular --</option>
-                                    @foreach($colonias ?? [] as $zona => $cols)
-                                        <optgroup label="{{ $zona }}">
-                                            @foreach($cols as $col)
-                                                <option value="{{ $col->id }}" {{ old('market_colonia_id', $property->market_colonia_id) == $col->id ? 'selected' : '' }}>{{ $col->name }}</option>
-                                            @endforeach
-                                        </optgroup>
-                                    @endforeach
-                                </select>
-                                <small style="color:var(--text-muted)">Vincular con el catalogo de colonias del sistema de valuacion</small>
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Codigo Postal</label>
-                                <input type="text" name="zipcode" class="form-input" value="{{ old('zipcode', $property->zipcode) }}" maxlength="10">
-                            </div>
-                        </div>
+                        @include('properties.form._ubicacion')
                     </div>
                 </div>
             </div>
@@ -520,11 +476,21 @@
                             </label>
                             @endforeach
                         </div>
+
+                        @include('properties.form._inmueble')
+                        @include('properties.form._renta')
                     </div>
                 </div>
             </div>
 
-            {{-- TAB: Media & Integrations --}}
+            {{-- TAB: Legal (2026-12-03) --}}
+            <div class="tab-panel" data-tab="legal">
+                <div class="card"><div class="card-body">
+                    @include('properties.form._legal')
+                </div></div>
+            </div>
+
+            {{-- TAB: Fotos y anuncio --}}
             <div class="tab-panel" data-tab="media">
                 <div class="card" style="margin-bottom:1rem;">
                     <div class="card-body">
@@ -588,7 +554,12 @@
 
                 <div class="card">
                     <div class="card-body">
-                        <div class="section-label">Video de YouTube</div>
+                        <div class="section-label">Descripción del anuncio</div>
+                        <div class="form-group">
+                            <textarea name="description" class="form-textarea" rows="5" placeholder="Describe la propiedad con detalle...">{{ old('description', $property->description) }}</textarea>
+                        </div>
+
+                        <div class="section-label" style="margin-top:1.25rem;">Video de YouTube</div>
                         <div class="form-group">
                             <input type="url" name="youtube_url" id="youtubeInput" class="form-input" value="{{ old('youtube_url', $property->youtube_url) }}" placeholder="https://www.youtube.com/watch?v=..." oninput="previewYoutube()">
                         </div>
@@ -651,38 +622,6 @@
                             @error('inmuebles24_ad_code') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="section-label" style="margin-top:1.5rem;">Escritura / Registro Público</div>
-                        <p class="form-hint" style="margin-bottom:0.6rem;">Necesarios para la Declaración de Propiedad del Acuerdo de Representación (Renta) — acredita que quien firma es el dueño real.</p>
-                        <div class="form-group">
-                            <label class="form-label">Folio Real Electrónico</label>
-                            <input type="text" name="folio_real" class="form-input" value="{{ old('folio_real', $property->folio_real) }}" placeholder="RPPyC CDMX">
-                            @error('folio_real') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Número de escritura</label>
-                            <input type="text" name="escritura_numero" class="form-input" value="{{ old('escritura_numero', $property->escritura_numero) }}">
-                            @error('escritura_numero') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Fecha de escritura</label>
-                            <input type="date" name="escritura_fecha" class="form-input" value="{{ old('escritura_fecha', optional($property->escritura_fecha)->format('Y-m-d')) }}">
-                            @error('escritura_fecha') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Notario — nombre</label>
-                            <input type="text" name="notario_nombre" class="form-input" value="{{ old('notario_nombre', $property->notario_nombre) }}" placeholder="Sin 'Lic.'">
-                            @error('notario_nombre') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Notario — número</label>
-                            <input type="text" name="notario_numero" class="form-input" value="{{ old('notario_numero', $property->notario_numero) }}">
-                            @error('notario_numero') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Notario — plaza</label>
-                            <input type="text" name="notario_plaza" class="form-input" value="{{ old('notario_plaza', $property->notario_plaza) }}" placeholder="Ciudad de México">
-                            @error('notario_plaza') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                        </div>
                     </div>
                 </div>
             </div>
@@ -717,6 +656,7 @@
                             'rented'    => ['Rentado', 'badge-yellow'],
                             'reserved'  => ['Reservada', 'badge-yellow'],
                             'captacion' => ['En captación (no publicada)', 'badge-gray'],
+                            'inactive'  => ['Borrador (captación sin completar)', 'badge-gray'],
                             'archived'  => ['Archivada (fuera del sitio)', 'badge-gray'],
                             default     => ['Disponible', 'badge-green'],
                         };
@@ -790,6 +730,7 @@ function selectOp(card, val) {
     document.querySelectorAll('.op-card').forEach(function(c) { c.classList.remove('selected'); });
     card.classList.add('selected');
     document.getElementById('operationType').value = val;
+    var r = document.getElementById('bloqueRenta'); if (r) r.style.display = (val === 'sale') ? 'none' : '';
 }
 function updateCurrency() {
     document.getElementById('currTag').textContent = document.getElementById('currSelect').value === 'USD' ? 'US$' : '$';

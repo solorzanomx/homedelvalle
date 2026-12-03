@@ -1,5 +1,5 @@
 @extends('layouts.app-sidebar')
-@section('title', isset($valuation) ? 'Editar valuación' : 'Nueva valuación')
+@section('title', isset($valuation) && $valuation->exists ? 'Editar valuación' : 'Nueva valuación')
 
 @section('content')
 @php

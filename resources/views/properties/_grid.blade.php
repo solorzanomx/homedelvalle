@@ -31,6 +31,7 @@
                     'sold'       => 'Vendida',
                     'rented'     => 'Rentada',
                     'archived'   => 'Archivada',
+                    'inactive'   => 'Borrador',
                     default      => 'En Captación',
                 } }}
             </div>
@@ -42,9 +43,19 @@
             <div class="p-card-specs">
                 @if($property->bedrooms !== null)<span title="Recamaras">&#128716; {{ $property->bedrooms }}</span>@endif
                 @if($property->bathrooms !== null)<span title="Banos">&#128703; {{ $property->bathrooms }}</span>@endif
-                @if($property->area !== null)<span title="Area">&#9633; {{ number_format($property->area, 0) }}m&sup2;</span>@endif
+                @php $m2Card = $property->property_type === 'Land' ? ($property->lot_area ?: $property->area) : ($property->construction_area ?: $property->area); @endphp
+                @if($m2Card)<span title="{{ $property->property_type === 'Land' ? 'Terreno' : 'Construcción' }}">&#9633; {{ number_format($m2Card, 0) }}m&sup2;</span>@endif
                 @if($property->parking !== null)<span title="Estacionamientos">&#127359; {{ $property->parking }}</span>@endif
             </div>
+            @php $li = $lista[$property->id] ?? null; @endphp
+            @if($li)
+            <div style="display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.45rem; font-size:.7rem;">
+                @if($li['dias'] !== null)<span style="padding:.1rem .45rem; border-radius:10px; background:{{ $li['dias'] > 90 ? '#fee2e2' : '#f1f5f9' }}; color:{{ $li['dias'] > 90 ? '#b91c1c' : '#475569' }};" title="Desde que pasó a Disponible">{{ $li['dias'] }} días publicada</span>@endif
+                @if($li['mercado'])<span style="padding:.1rem .45rem; border-radius:10px; border:1px solid {{ $li['mercado']['color'] }}; color:{{ $li['mercado']['color'] }};" title="${{ number_format($li['mercado']['pm2']) }}/m² vs. Observatorio {{ $li['mercado']['rango'] }}">{{ $li['mercado']['texto'] }}</span>@endif
+            </div>
+            @if($li['falta'])<div style="font-size:.7rem; color:#b45309; margin-top:.3rem;">Le falta: {{ implode(', ', $li['falta']) }}</div>@endif
+            @endif
+            @if($property->assignedUser)<div style="font-size:.7rem; color:var(--text-muted); margin-top:.25rem;">Responsable: {{ $property->assignedUser->name }}</div>@endif
             @if($property->owner)
             <div class="p-card-owner">
                 <span class="p-owner-dot"></span>

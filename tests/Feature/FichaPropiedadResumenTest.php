@@ -24,7 +24,7 @@ class FichaPropiedadResumenTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\w@(if|foreach|endif)\b/', $v);
 
         // Estados que antes salían como "Disponible"
-        $this->assertSame('Inactiva', \App\Support\ClienteResumen::estadoInmueble('inactive')[0]);
+        $this->assertSame('Borrador (captación sin completar)', \App\Support\ClienteResumen::estadoInmueble('inactive')[0]);
         $this->assertSame('Archivada', \App\Support\ClienteResumen::estadoInmueble('archived')[0]);
     }
 }

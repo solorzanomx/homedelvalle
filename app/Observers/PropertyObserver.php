@@ -23,6 +23,14 @@ class PropertyObserver
         }
     }
 
+    /** Días en el mercado (2026-12-03): se cuenta desde que pasa a Disponible. */
+    public function saving(Property $property): void
+    {
+        if ($property->isDirty('status') && $property->status === 'available') {
+            $property->available_since = now();
+        }
+    }
+
     /** Venta y renta a la vez: lo que suceda primero archiva la otra publicación (2026-11-27). */
     public function updated(Property $property): void
     {

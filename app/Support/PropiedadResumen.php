@@ -70,6 +70,16 @@ class PropiedadResumen
             && ! ($p->developmentProfile?->seduvi_data['encontrado'] ?? false)) {
             $f[] = ['SEDUVI sin consultar', '#seduvi'];
         }
+        // 2026-12-03 "capturar una vez": lo que la Opinión de Valor necesita y ya no se re-captura
+        if ($p->property_type !== 'Land') {
+            $sinDato = array_keys(array_filter(['m²' => ! (float) ($p->construction_area ?: $p->area), 'año' => ! $p->year_built, 'conservación' => ! $p->condition]));
+            if ($sinDato) {
+                $f[] = ['Para valuar falta: ' . implode(', ', $sinDato), route('properties.edit', $p)];
+            }
+        }
+        if (in_array($p->operation_type, ['rental', 'temporary_rental'], true) && ! $p->minimum_lease_months && $p->allows_pets === null) {
+            $f[] = ['Sin condiciones de renta (plazo, mascotas)', route('properties.edit', $p)];
+        }
         if ($p->operation_type === 'sale' && ! $p->folio_real && ! $p->escritura_numero) {
             $f[] = ['Sin datos de la escritura', route('properties.edit', $p)];
         }

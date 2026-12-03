@@ -315,7 +315,7 @@ class ClienteResumen
     public const ESTADO_INMUEBLE = [
         'captacion' => ['En captación', '#7c3aed'], 'available' => ['Publicada', '#16a34a'],
         'reserved' => ['Reservada', '#d97706'], 'sold' => ['Vendida', '#dc2626'], 'rented' => ['Rentada', '#7c3aed'],
-        'inactive' => ['Inactiva', '#64748b'], 'archived' => ['Archivada', '#64748b'], 'draft' => ['Borrador', '#92400e'],
+        'inactive' => ['Borrador (captación sin completar)', '#64748b'], 'archived' => ['Archivada', '#64748b'], 'draft' => ['Borrador', '#92400e'],
     ];
 
     /** Etapas de Deal (mismas de DealController) en español. */

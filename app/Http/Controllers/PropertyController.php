@@ -18,14 +18,16 @@ class PropertyController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Property::with('photos', 'owner');
+        $query = Property::with('photos', 'owner', 'marketColonia', 'assignedUser');
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('city', 'like', "%{$search}%")
                   ->orWhere('colony', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%");
+                  ->orWhere('address', 'like', "%{$search}%")
+                  // 2026-12-03: también por propietario
+                  ->orWhereHas('owner', fn ($o) => $o->where('name', 'like', "%{$search}%"));
             });
         }
 
@@ -44,12 +46,12 @@ class PropertyController extends Controller
         if ($request->filled('price_max')) {
             $query->where('price', '<=', $request->input('price_max'));
         }
-        if ($brokerId = $request->input('broker_id')) {
-            $query->where('broker_id', $brokerId);
+        if ($uid = $request->input('responsable')) {
+            $query->where('assigned_user_id', $uid);
         }
 
         $properties = $query->latest()->paginate(18)->withQueryString();
-        $brokers = Broker::where('status', 'active')->orderBy('name')->get();
+        $equipo = \App\Models\User::asignables()->orderBy('name')->get(['id', 'name']);
 
         $stats = [
             'total'     => Property::count(),
@@ -59,26 +61,28 @@ class PropertyController extends Controller
             'sold'      => Property::where('status', 'sold')->count(),
             'rented'    => Property::where('status', 'rented')->count(),
             'archived'  => Property::where('status', 'archived')->count(),
+            'inactive'  => Property::where('status', 'inactive')->count(),
         ];
+        $lista = \App\Support\PropiedadLista::para($properties->getCollection());
 
         if ($request->ajax()) {
-            return view('properties._grid', compact('properties'))->render();
+            return view('properties._grid', compact('properties', 'lista'))->render();
         }
 
-        return view('properties.index', compact('properties', 'brokers', 'stats'));
+        return view('properties.index', compact('properties', 'equipo', 'stats', 'lista'));
     }
 
     public function create()
     {
-        $brokers = Broker::where('status', 'active')->orderBy('name')->get();
+        $equipo = \App\Models\User::asignables()->orderBy('name')->get(['id', 'name']);
         $clients = Client::orderBy('name')->select('id', 'name', 'email')->get();
         $colonias = MarketColonia::with('zone')->published()->orderBy('name')->get()->groupBy('zone.name');
-        return view('properties.create', compact('brokers', 'clients', 'colonias'));
+        return view('properties.create', compact('equipo', 'clients', 'colonias'));
     }
 
     public function show(Property $property)
     {
-        $property->load('photos', 'broker', 'owner');
+        $property->load('photos', 'assignedUser', 'owner');
 
         // Deals (pipeline) with client and broker
         $deals = $property->deals()->with('client', 'broker')->latest()->get();
@@ -268,57 +272,19 @@ class PropertyController extends Controller
     {
         $request->merge([
             'client_id' => $request->input('client_id') ?: null,
-            'broker_id' => $request->input('broker_id') ?: null,
+            'assigned_user_id' => $request->input('assigned_user_id') ?: null,
         ]);
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
-            'address' => 'nullable|string|max:500',
-            'city' => 'nullable|string|max:100',
-            'colony' => 'nullable|string|max:100',
-            'zipcode' => 'nullable|string|max:10',
-            'bedrooms' => 'nullable|integer|min:0',
-            'bathrooms' => 'nullable|integer|min:0',
-            'half_bathrooms' => 'nullable|integer|min:0',
-            'area' => 'nullable|numeric|min:0',
-            'construction_area' => 'nullable|numeric|min:0',
-            'lot_area' => 'nullable|numeric|min:0',
-            'parking' => 'nullable|integer|min:0',
-            'floors' => 'nullable|integer|min:0',
-            'year_built' => 'nullable|integer|min:1900|max:' . date('Y'),
-            'maintenance_fee' => 'nullable|numeric|min:0',
-            'furnished' => 'nullable|string|in:sin_amueblar,semi_amueblado,amueblado',
-            'amenities' => 'nullable|array',
-            'amenities.*' => 'string',
-            'status' => 'nullable|in:captacion,available,reserved,sold,rented,archived',
-            'property_type' => ['nullable', 'string', Rule::in(array_keys(Property::PROPERTY_TYPES))],
-            'operation_type' => ['nullable', 'string', Rule::in(array_keys(Property::OPERATION_TYPES))],
-            'currency' => 'nullable|string|in:MXN,USD',
-            'description' => 'nullable|string',
-            'broker_id' => 'nullable|exists:brokers,id',
-            'client_id' => 'nullable|exists:clients,id',
-            'market_colonia_id' => 'nullable|exists:market_colonias,id',
-            'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'photos' => 'nullable|array|max:20',
-            'photos.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
-            'google_maps_url' => ['nullable', 'string', 'max:1000', function ($a, $v, $fail) {
-                if ($v && !\App\Services\GoogleMapsLinkService::esLigaValida($v)) $fail('La liga debe ser de Google Maps (maps.app.goo.gl/… o google.com/maps/…).');
-            }],
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
-            'owner_relation' => ['nullable', Rule::in(array_keys(Property::OWNER_RELATIONS))],
-            'youtube_url' => 'nullable|url|max:500',
-            'inmuebles24_ad_code' => 'nullable|string|max:50|unique:properties,inmuebles24_ad_code',
-            'easybroker_id' => 'nullable|string|max:50|unique:properties,easybroker_id',
-        ]);
+        $validated = $request->validate($this->reglas());
 
         if ($request->hasFile('photo')) {
             $validated['photo'] = $request->file('photo')->store('properties', 'public');
         }
 
         $validated['status'] = $validated['status'] ?? 'captacion';
+        $validated['assigned_user_id'] = $validated['assigned_user_id'] ?? auth()->id();
         $this->aplicarMapa($validated);
+        $this->normalizar($validated);
 
         unset($validated['photos']);
         $property = Property::create($validated);
@@ -352,7 +318,7 @@ class PropertyController extends Controller
 
     public function edit(Property $property)
     {
-        $brokers = Broker::where('status', 'active')->orderBy('name')->get();
+        $equipo = \App\Models\User::asignables()->orderBy('name')->get(['id', 'name']);
         $clients = Client::orderBy('name')->select('id', 'name', 'email')->get();
         $colonias = MarketColonia::with('zone')->published()->orderBy('name')->get()->groupBy('zone.name');
         $property->load('photos', 'owner', 'linkedProperty');
@@ -365,61 +331,17 @@ class PropertyController extends Controller
         $clientesMatch = $svc->clientesQueEncajan($property);
         $constructoras = $svc->constructorasQueEncajan($property);
 
-        return view('properties.edit', compact('property', 'brokers', 'clients', 'colonias', 'estrategia', 'versiones', 'diag', 'clientesMatch', 'constructoras'));
+        return view('properties.edit', compact('property', 'equipo', 'clients', 'colonias', 'estrategia', 'versiones', 'diag', 'clientesMatch', 'constructoras'));
     }
 
     public function update(Request $request, Property $property)
     {
         $request->merge([
             'client_id' => $request->input('client_id') ?: null,
-            'broker_id' => $request->input('broker_id') ?: null,
+            'assigned_user_id' => $request->input('assigned_user_id') ?: null,
         ]);
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
-            'address' => 'nullable|string|max:500',
-            'city' => 'nullable|string|max:100',
-            'colony' => 'nullable|string|max:100',
-            'zipcode' => 'nullable|string|max:10',
-            'bedrooms' => 'nullable|integer|min:0',
-            'bathrooms' => 'nullable|integer|min:0',
-            'half_bathrooms' => 'nullable|integer|min:0',
-            'area' => 'nullable|numeric|min:0',
-            'construction_area' => 'nullable|numeric|min:0',
-            'lot_area' => 'nullable|numeric|min:0',
-            'parking' => 'nullable|integer|min:0',
-            'floors' => 'nullable|integer|min:0',
-            'year_built' => 'nullable|integer|min:1900|max:' . date('Y'),
-            'maintenance_fee' => 'nullable|numeric|min:0',
-            'furnished' => 'nullable|string|in:sin_amueblar,semi_amueblado,amueblado',
-            'amenities' => 'nullable|array',
-            'amenities.*' => 'string',
-            'status' => 'nullable|in:captacion,available,reserved,sold,rented,archived',
-            'property_type' => ['nullable', 'string', Rule::in(array_keys(Property::PROPERTY_TYPES))],
-            'operation_type' => ['nullable', 'string', Rule::in(array_keys(Property::OPERATION_TYPES))],
-            'currency' => 'nullable|string|in:MXN,USD',
-            'description' => 'nullable|string',
-            'broker_id' => 'nullable|exists:brokers,id',
-            'client_id' => 'nullable|exists:clients,id',
-            'market_colonia_id' => 'nullable|exists:market_colonias,id',
-            'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'google_maps_url' => ['nullable', 'string', 'max:1000', function ($a, $v, $fail) {
-                if ($v && !\App\Services\GoogleMapsLinkService::esLigaValida($v)) $fail('La liga debe ser de Google Maps (maps.app.goo.gl/… o google.com/maps/…).');
-            }],
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
-            'owner_relation' => ['nullable', Rule::in(array_keys(Property::OWNER_RELATIONS))],
-            'youtube_url' => 'nullable|url|max:500',
-            'inmuebles24_ad_code' => 'nullable|string|max:50|unique:properties,inmuebles24_ad_code,' . $property->id,
-            'easybroker_id' => 'nullable|string|max:50|unique:properties,easybroker_id,' . $property->id,
-            'folio_real' => 'nullable|string|max:80',
-            'escritura_numero' => 'nullable|string|max:60',
-            'escritura_fecha' => 'nullable|date',
-            'notario_nombre' => 'nullable|string|max:150',
-            'notario_numero' => 'nullable|string|max:20',
-            'notario_plaza' => 'nullable|string|max:100',
-        ]);
+        $validated = $request->validate($this->reglas($property));
 
         if ($request->hasFile('photo')) {
             $validated['photo'] = $request->file('photo')->store('properties', 'public');
@@ -429,11 +351,8 @@ class PropertyController extends Controller
         if (!array_key_exists('client_id', $validated)) {
             $validated['client_id'] = null;
         }
-        if (!array_key_exists('broker_id', $validated)) {
-            $validated['broker_id'] = null;
-        }
-
         $this->aplicarMapa($validated, $property);
+        $this->normalizar($validated);
         $property->update($validated);
 
         if ($request->ajax()) {
@@ -441,6 +360,101 @@ class PropertyController extends Controller
         }
 
         return redirect()->route('properties.edit', $property)->with('success', 'Propiedad actualizada exitosamente');
+    }
+
+    /**
+     * Reglas del alta y la edición (una sola lista: antes eran dos copias que ya se habían separado).
+     * 2026-12-03 "capturar una vez": inmueble (piso, elevador, interior, m² exteriores, conservación, vista, bodega),
+     * renta, situación legal y responsable del equipo. docs/funcionalidades/propiedades-captura.md
+     */
+    private function reglas(?Property $property = null): array
+    {
+        $id = $property?->id;
+
+        return [
+            // En el alta el título es opcional: si no se escribe se arma con tipo, operación y colonia
+            'title' => [$property ? 'required' : 'nullable', 'string', 'max:255'],
+            'price' => 'required|numeric|min:0',
+            'address' => 'nullable|string|max:500',
+            'interior_number' => 'nullable|string|max:20',
+            'city' => 'nullable|string|max:100',
+            'colony' => 'nullable|string|max:100',
+            'zipcode' => 'nullable|string|max:10',
+            'bedrooms' => 'nullable|integer|min:0',
+            'bathrooms' => 'nullable|integer|min:0',
+            'half_bathrooms' => 'nullable|integer|min:0',
+            'area' => 'nullable|numeric|min:0',
+            'construction_area' => 'nullable|numeric|min:0',
+            'lot_area' => 'nullable|numeric|min:0',
+            'exterior_area' => 'nullable|numeric|min:0',
+            'parking' => 'nullable|integer|min:0',
+            'floors' => 'nullable|integer|min:0',
+            'floor_number' => 'nullable|integer|min:1|max:80',
+            'has_elevator' => 'nullable|boolean',
+            'has_storage' => 'nullable|boolean',
+            'condition' => ['nullable', Rule::in(array_keys(Property::CONDITIONS))],
+            'unit_position' => ['nullable', Rule::in(array_keys(Property::UNIT_POSITIONS))],
+            'views' => ['nullable', Rule::in(array_keys(Property::VIEWS))],
+            'year_built' => 'nullable|integer|min:1900|max:' . (date('Y') + 3),   // preventa: entrega en los próximos años
+            'maintenance_fee' => 'nullable|numeric|min:0',
+            'furnished' => 'nullable|string|in:sin_amueblar,semi_amueblado,amueblado',
+            'amenities' => 'nullable|array',
+            'amenities.*' => 'string',
+            'status' => ['nullable', Rule::in(array_keys(Property::STATUSES))],
+            'property_type' => ['nullable', 'string', Rule::in(array_keys(Property::PROPERTY_TYPES))],
+            'operation_type' => ['nullable', 'string', Rule::in(array_keys(Property::OPERATION_TYPES))],
+            'currency' => 'nullable|string|in:MXN,USD',
+            'description' => 'nullable|string',
+            'assigned_user_id' => 'nullable|exists:users,id',
+            'client_id' => 'nullable|exists:clients,id',
+            'market_colonia_id' => 'nullable|exists:market_colonias,id',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            // Las fotos se comprimen en el navegador (≤ ~1 MB); 15 MB por si un navegador no puede (igual que la edición)
+            'photos' => 'nullable|array|max:20',
+            'photos.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:15360',
+            'google_maps_url' => ['nullable', 'string', 'max:1000', function ($a, $v, $fail) {
+                if ($v && !\App\Services\GoogleMapsLinkService::esLigaValida($v)) $fail('La liga debe ser de Google Maps (maps.app.goo.gl/… o google.com/maps/…).');
+            }],
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'owner_relation' => ['nullable', Rule::in(array_keys(Property::OWNER_RELATIONS))],
+            'youtube_url' => 'nullable|url|max:500',
+            'inmuebles24_ad_code' => 'nullable|string|max:50|unique:properties,inmuebles24_ad_code' . ($id ? ",{$id}" : ''),
+            'easybroker_id' => 'nullable|string|max:50|unique:properties,easybroker_id' . ($id ? ",{$id}" : ''),
+            // Renta
+            'monthly_rent_price' => 'nullable|integer|min:0',
+            'allows_pets' => 'nullable|boolean',
+            'minimum_lease_months' => 'nullable|integer|min:1|max:60',
+            'included_services' => 'nullable|array',
+            'included_services.*' => ['string', Rule::in(array_keys(Property::SERVICIOS_RENTA))],
+            'available_from' => 'nullable|date',
+            // Legal
+            'legal_status' => ['nullable', Rule::in(array_keys(Property::LEGAL_STATUSES))],
+            'folio_real' => 'nullable|string|max:80',
+            'escritura_numero' => 'nullable|string|max:60',
+            'escritura_fecha' => 'nullable|date',
+            'notario_nombre' => 'nullable|string|max:150',
+            'notario_numero' => 'nullable|string|max:20',
+            'notario_plaza' => 'nullable|string|max:100',
+        ];
+    }
+
+    /**
+     * Colonia y ciudad consistentes (antes se escribían a mano y no coincidían con el catálogo): con colonia del
+     * catálogo, `colony` = su nombre; ciudad por default Ciudad de México. Título armado si viene vacío.
+     */
+    private function normalizar(array &$v): void
+    {
+        $col = !empty($v['market_colonia_id']) ? MarketColonia::find($v['market_colonia_id']) : null;
+        if ($col) {
+            $v['colony'] = $col->name;
+        }
+        $v['city'] = trim((string) ($v['city'] ?? '')) ?: 'Ciudad de México';
+        if (empty($v['title'])) {
+            $tipo = mb_strtolower(Property::PROPERTY_TYPES[$v['property_type'] ?? 'House'] ?? 'Inmueble');
+            $op = ($v['operation_type'] ?? 'sale') === 'sale' ? 'en venta' : 'en renta';
+            $v['title'] = \Illuminate\Support\Str::ucfirst(trim("{$tipo} {$op}" . (($v['colony'] ?? null) ? " en {$v['colony']}" : '')));
+        }
     }
 
     public function destroy(Property $property)

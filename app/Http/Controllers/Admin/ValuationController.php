@@ -34,6 +34,32 @@ class ValuationController extends Controller
         return view('admin.valuations.index', compact('valuations'));
     }
 
+    /** Campos de la Opinión de Valor que ya están en la ficha de la propiedad (sin inventar los que falten). */
+    public static function desdePropiedad(Property $p): array
+    {
+        $am = (array) ($p->amenities ?? []);
+        $tiene = fn (string $k) => in_array($k, $am, true) ? true : null;
+
+        return array_filter([
+            'input_floor' => $p->floor_number,
+            'input_has_elevator' => $p->has_elevator ?? $tiene('elevador'),
+            'input_has_storage' => $p->has_storage ?? $tiene('bodega'),
+            'input_m2_exterior' => $p->exterior_area !== null ? (float) $p->exterior_area : null,
+            'input_condition' => $p->condition,
+            'input_unit_position' => $p->unit_position,
+            'input_views' => $p->views,
+            'input_legal_status' => $p->legal_status,
+            'input_maintenance_fee' => $p->maintenance_fee !== null ? (float) $p->maintenance_fee : null,
+            'input_half_bathrooms' => $p->half_bathrooms,
+            'input_has_rooftop' => $tiene('roof_garden'),
+            'input_has_balcony' => $tiene('balcon') ?? $tiene('terraza'),
+            'input_has_service_room' => $tiene('cuarto_servicio'),
+            'input_has_gym' => $tiene('gym'),
+            'input_has_pool' => $tiene('alberca'),
+            'input_address' => $p->address ? trim($p->address . ($p->interior_number ? ' int. ' . $p->interior_number : '') . ($p->colony ? ', ' . $p->colony : '')) : null,
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
     public function create(Request $request): View
     {
         $property = $request->filled('property')
@@ -119,7 +145,11 @@ class ValuationController extends Controller
             ->select('id', 'title', 'client_id', 'address', 'colony')
             ->get();
 
-        return view('admin.valuations.form', compact('property', 'colonias', 'prefill', 'properties', 'seduviPrefill'));
+        // "Capturar una vez" (2026-12-03, docs/funcionalidades/propiedades-captura.md): lo que la propiedad ya sabe
+        // (piso, elevador, m² exteriores, conservación, vista, legal, cuota, amenidades) llega precapturado.
+        $valuation = $property ? new \App\Models\PropertyValuation(self::desdePropiedad($property)) : null;
+
+        return view('admin.valuations.form', compact('property', 'colonias', 'prefill', 'properties', 'seduviPrefill', 'valuation'));
     }
 
     public function store(Request $request): RedirectResponse

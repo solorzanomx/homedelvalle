@@ -364,22 +364,22 @@
     <div class="step-nav-item active" onclick="goStep(1)">
         <span class="step-num">1</span>
         <div class="step-info">
-            <div class="step-title">General</div>
-            <div class="step-subtitle">Tipo, precio, ubicacion</div>
+            <div class="step-title">Lo básico</div>
+            <div class="step-subtitle">Tipo, ubicación, precio, dueño</div>
         </div>
     </div>
     <div class="step-nav-item" onclick="goStep(2)">
         <span class="step-num">2</span>
         <div class="step-info">
-            <div class="step-title">Caracteristicas</div>
-            <div class="step-subtitle">Recamaras, banos, area</div>
+            <div class="step-title">El inmueble</div>
+            <div class="step-subtitle">Espacios, m², piso, estado</div>
         </div>
     </div>
     <div class="step-nav-item" onclick="goStep(3)">
         <span class="step-num">3</span>
         <div class="step-info">
-            <div class="step-title">Media</div>
-            <div class="step-subtitle">Fotos y video</div>
+            <div class="step-title">Fotos y anuncio</div>
+            <div class="step-subtitle">Opcional: se puede después</div>
         </div>
     </div>
 </div>
@@ -429,10 +429,12 @@
                 </div>
                 <input type="hidden" name="operation_type" id="operationType" value="{{ old('operation_type', 'sale') }}">
 
-                <div class="section-label" style="margin-top:1.5rem;">Informacion principal</div>
+                @include('properties.form._ubicacion')
+
+                <div class="section-label" style="margin-top:1.5rem;">Precio y responsable</div>
                 <div class="form-group">
-                    <label class="form-label">Titulo del anuncio <span class="required">*</span></label>
-                    <input type="text" name="title" class="form-input" value="{{ old('title') }}" required placeholder="Ej: Hermosa casa en la zona dorada">
+                    <label class="form-label">Título del anuncio <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
+                    <input type="text" name="title" class="form-input" value="{{ old('title') }}" placeholder="Si lo dejas vacío: «Departamento en venta en Del Valle Centro». La Estrategia te propone títulos.">
                     @error('title') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-grid">
@@ -452,23 +454,10 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Estado</label>
-                        <select name="status" class="form-select">
-                            <option value="captacion" {{ old('status', 'captacion') === 'captacion' ? 'selected' : '' }}>En Captación</option>
-                            <option value="available" {{ old('status') === 'available' ? 'selected' : '' }}>Disponible</option>
-                            <option value="reserved" {{ old('status') === 'reserved' ? 'selected' : '' }}>Reservada</option>
-                            <option value="sold" {{ old('status') === 'sold' ? 'selected' : '' }}>Vendida</option>
-                            <option value="rented" {{ old('status') === 'rented' ? 'selected' : '' }}>Rentada</option>
-                            <option value="archived" {{ old('status') === 'archived' ? 'selected' : '' }}>Archivada (fuera del sitio)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Broker</label>
-                        <select name="broker_id" class="form-select">
+                        <label class="form-label">Responsable</label>
+                        <select name="assigned_user_id" class="form-select">
                             <option value="">Sin asignar</option>
-                            @foreach($brokers as $broker)
-                                <option value="{{ $broker->id }}" {{ old('broker_id') == $broker->id ? 'selected' : '' }}>{{ $broker->name }}</option>
-                            @endforeach
+                            @foreach($equipo as $u)<option value="{{ $u->id }}" @selected(old('assigned_user_id', auth()->id()) == $u->id)>{{ $u->name }}</option>@endforeach
                         </select>
                     </div>
                 </div>
@@ -496,48 +485,8 @@
                     </div>
                 </div>
 
-                <div class="section-label" style="margin-top:1.25rem;">Descripcion del anuncio</div>
-                <div class="form-group">
-                    <textarea name="description" class="form-textarea" rows="4" placeholder="Describe la propiedad: ambientes, acabados, amenidades, ubicacion...">{{ old('description') }}</textarea>
-                </div>
-
-                <div class="section-label" style="margin-top:1.25rem;">Ubicacion</div>
-                <div class="form-group">
-                    <label class="form-label">Direccion</label>
-                    <input type="text" name="address" class="form-input" value="{{ old('address') }}" placeholder="Calle, numero, interior...">
-                </div>
-                @include('properties._maps-link', ['mlPrefix' => '', 'mlUrl' => old('google_maps_url'), 'mlLat' => old('latitude'), 'mlLng' => old('longitude')])
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">Ciudad</label>
-                        <input type="text" name="city" class="form-input" value="{{ old('city') }}" placeholder="Ej: Guadalajara">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Colonia</label>
-                        <input type="text" name="colony" class="form-input" value="{{ old('colony') }}" placeholder="Ej: Providencia">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Colonia (catalogo valuacion)</label>
-                        <select name="market_colonia_id" class="form-input">
-                            <option value="">-- Sin vincular --</option>
-                            @foreach($colonias ?? [] as $zona => $cols)
-                                <optgroup label="{{ $zona }}">
-                                    @foreach($cols as $col)
-                                        <option value="{{ $col->id }}" {{ old('market_colonia_id') == $col->id ? 'selected' : '' }}>{{ $col->name }}</option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
-                        <small style="color:var(--text-muted)">Vincular con el catalogo de colonias del sistema de valuacion</small>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Codigo Postal</label>
-                        <input type="text" name="zipcode" class="form-input" value="{{ old('zipcode') }}" maxlength="10" placeholder="44600">
-                    </div>
-                </div>
-
                 <div class="step-actions">
-                    <div></div>
+                    <button type="submit" class="btn btn-outline" title="Lo demás lo completas después desde la ficha">Crear ya, completo después</button>
                     <button type="button" class="btn btn-primary" onclick="goStep(2)">Siguiente &rarr;</button>
                 </div>
             </div>
@@ -643,6 +592,9 @@
                     @endforeach
                 </div>
 
+                @include('properties.form._inmueble')
+                @include('properties.form._renta')
+
                 <div class="step-actions">
                     <button type="button" class="btn btn-outline" onclick="goStep(1)">&larr; Anterior</button>
                     <button type="button" class="btn btn-primary" onclick="goStep(3)">Siguiente &rarr;</button>
@@ -661,10 +613,15 @@
                     <div id="photoPlaceholder">
                         <div class="photo-upload-icon">&#128247;</div>
                         <p>Arrastra o haz clic para subir fotos</p>
-                        <p class="hint">JPG, PNG, GIF, WebP — max 5MB cada una, hasta 20 fotos</p>
+                        <p class="hint">JPG, PNG o WebP, hasta 20 fotos. Las del celular se comprimen solas.</p>
                     </div>
                 </div>
                 <div class="preview-grid" id="previewGrid" style="display:none;"></div>
+
+                <div class="section-label" style="margin-top:1.5rem;">Descripción del anuncio</div>
+                <div class="form-group">
+                    <textarea name="description" class="form-textarea" rows="4" placeholder="Describe la propiedad: ambientes, acabados, amenidades, ubicacion...">{{ old('description') }}</textarea>
+                </div>
 
                 <div class="section-label" style="margin-top:1.5rem;">Video de YouTube</div>
                 <div class="form-group">
@@ -673,25 +630,9 @@
                 </div>
                 <div id="ytPreviewContainer"></div>
 
-                <div class="section-label" style="margin-top:1.5rem;">Inmuebles24</div>
-                <div class="form-group">
-                    <label class="form-label">Código de aviso</label>
-                    <input type="text" name="inmuebles24_ad_code" class="form-input" value="{{ old('inmuebles24_ad_code') }}" placeholder="Ej. 149911364">
-                    <p class="form-hint">Solo si ya la publicaste ahí — cópialo del correo de Inmuebles24 después, no hace falta llenarlo ahora.</p>
-                    @error('inmuebles24_ad_code') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="section-label" style="margin-top:1.5rem;">EasyBroker</div>
-                <div class="form-group">
-                    <label class="form-label">Código de anuncio (manual)</label>
-                    <input type="text" name="easybroker_id" class="form-input" value="{{ old('easybroker_id') }}" placeholder="Ej. EB-AB1234">
-                    <p class="form-hint">Mientras no se pueda publicar automáticamente: solo si ya la publicaste directo en EasyBroker, copia aquí su ID.</p>
-                    @error('easybroker_id') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
-                </div>
-
                 <div class="step-actions">
                     <button type="button" class="btn btn-outline" onclick="goStep(2)">&larr; Anterior</button>
-                    <button type="submit" class="btn btn-primary">Crear Propiedad</button>
+                    <button type="submit" class="btn btn-primary" id="btnCrear">Crear propiedad</button>
                 </div>
             </div>
         </div>
@@ -748,6 +689,7 @@ function selectOp(card, val) {
     document.querySelectorAll('.op-card').forEach(function(c) { c.classList.remove('selected'); });
     card.classList.add('selected');
     document.getElementById('operationType').value = val;
+    var r = document.getElementById('bloqueRenta'); if (r) r.style.display = (val === 'sale') ? 'none' : '';
 }
 
 function updateCurrency() {
@@ -756,12 +698,45 @@ function updateCurrency() {
 }
 
 var selectedFiles = [];
+// 2026-12-03: las fotos del celular (5–12 MB) se comprimen aquí, igual que en Editar; antes una sola foto pesada
+// rechazaba todo el formulario y se perdían las fotos elegidas.
+function compressPhoto(file) {
+    return new Promise(function(resolve) {
+        var MAX = 2400;
+        if (!file.type || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 1.5 * 1024 * 1024) {
+            return resolve(file);
+        }
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function() {
+            var w = img.naturalWidth, h = img.naturalHeight;
+            var scale = Math.min(1, MAX / Math.max(w, h));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.round(w * scale);
+            canvas.height = Math.round(h * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            canvas.toBlob(function(blob) {
+                if (!blob) return resolve(file);
+                resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+            }, 'image/jpeg', 0.86);
+        };
+        img.onerror = function() { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+    });
+}
+function agregarFotos(files) {
+    var lista = Array.prototype.slice.call(files, 0, Math.max(0, 20 - selectedFiles.length));
+    var btn = document.getElementById('btnCrear'); if (btn) { btn.disabled = true; btn.textContent = 'Preparando fotos…'; }
+    Promise.all(lista.map(compressPhoto)).then(function(listas) {
+        listas.forEach(function(f) { selectedFiles.push(f); });
+        renderPreviews();
+        if (btn) { btn.disabled = false; btn.textContent = 'Crear propiedad'; }
+    });
+}
 function previewPhotos(input) {
     if (!input.files || input.files.length === 0) return;
-    for (var i = 0; i < input.files.length && selectedFiles.length < 20; i++) {
-        selectedFiles.push(input.files[i]);
-    }
-    renderPreviews();
+    agregarFotos(input.files);
 }
 function renderPreviews() {
     var grid = document.getElementById('previewGrid');
@@ -834,11 +809,7 @@ function previewYoutube() {
         zone.addEventListener(ev, function(e) { e.preventDefault(); zone.classList.remove('dragover'); });
     });
     zone.addEventListener('drop', function(e) {
-        var input = document.getElementById('photoInput');
-        for (var i = 0; i < e.dataTransfer.files.length && selectedFiles.length < 20; i++) {
-            selectedFiles.push(e.dataTransfer.files[i]);
-        }
-        renderPreviews();
+        agregarFotos(e.dataTransfer.files);
     });
 })();
 

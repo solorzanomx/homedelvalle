@@ -14,7 +14,33 @@ use Illuminate\Support\Collection;
 #[ObservedBy(PropertyObserver::class)]
 class Property extends Model
 {
-    protected $fillable = ['title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation', 'linked_property_id', 'archived_reason', 'strategy_notes'];
+    protected $fillable = ['title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation', 'linked_property_id', 'archived_reason', 'strategy_notes',
+        // 2026-12-03 "capturar una vez" (docs/funcionalidades/propiedades-captura.md): inmueble, renta, legal, responsable
+        'interior_number', 'floor_number', 'has_elevator', 'exterior_area', 'condition', 'unit_position', 'views', 'has_storage',
+        'legal_status', 'assigned_user_id', 'available_since',
+        'monthly_rent_price', 'allows_pets', 'minimum_lease_months', 'included_services', 'available_from'];
+
+    /** Estados de la propiedad. 'inactive' = borrador que crea la captación hasta completarse (antes el formulario no lo conocía y al guardar la pasaba a "En captación"). */
+    const STATUSES = [
+        'inactive'  => 'Borrador (captación sin completar)',
+        'captacion' => 'En captación',
+        'available' => 'Disponible',
+        'reserved'  => 'Reservada',
+        'sold'      => 'Vendida',
+        'rented'    => 'Rentada',
+        'archived'  => 'Archivada (fuera del sitio)',
+    ];
+
+    /** Mismas opciones que la Opinión de Valor (input_condition, input_unit_position, input_views, input_legal_status). */
+    const CONDITIONS = ['excellent' => 'Excelente / remodelado', 'good' => 'Bueno', 'fair' => 'Regular', 'poor' => 'Necesita remodelación'];
+
+    const UNIT_POSITIONS = ['exterior' => 'Exterior (da a la calle)', 'interior' => 'Interior'];
+
+    const VIEWS = ['city' => 'A la ciudad / panorámica', 'park' => 'A parque o área verde', 'garden' => 'A jardín / patio', 'street' => 'A la calle', 'interior' => 'A patio interior'];
+
+    const LEGAL_STATUSES = ['clear' => 'Escriturada, libre de gravamen', 'mortgage' => 'Con hipoteca / gravamen', 'pending_deed' => 'Sin escritura (escrituración pendiente)', 'succession' => 'Sucesión en trámite', 'unknown' => 'Por verificar'];
+
+    const SERVICIOS_RENTA = ['agua' => 'Agua', 'gas' => 'Gas', 'luz' => 'Luz', 'internet' => 'Internet', 'mantenimiento' => 'Mantenimiento', 'limpieza' => 'Limpieza'];
 
     protected $casts = ['escritura_fecha' => 'date'];
 
@@ -50,6 +76,12 @@ class Property extends Model
     public function broker(): BelongsTo
     {
         return $this->belongsTo(Broker::class);
+    }
+
+    /** Responsable del equipo (users), como en clientes y leads. broker_id (tabla vieja `brokers`) ya no se edita. */
+    public function assignedUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_user_id');
     }
 
     public function owner(): BelongsTo
@@ -146,6 +178,16 @@ class Property extends Model
             'floors' => 'integer',
             'year_built' => 'integer',
             'amenities' => 'array',
+            'included_services' => 'array',
+            'has_elevator' => 'boolean',
+            'has_storage' => 'boolean',
+            'allows_pets' => 'boolean',
+            'floor_number' => 'integer',
+            'minimum_lease_months' => 'integer',
+            'monthly_rent_price' => 'integer',
+            'exterior_area' => 'decimal:2',
+            'available_from' => 'date',
+            'available_since' => 'datetime',
             'easybroker_published_at' => 'datetime',
             'is_featured' => 'boolean',
         ];

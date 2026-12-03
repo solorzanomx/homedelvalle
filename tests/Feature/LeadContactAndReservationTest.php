@@ -51,7 +51,7 @@ class LeadContactAndReservationTest extends TestCase
             $t->string('title')->nullable();
             $t->string('property_type')->nullable();
             $t->string('operation_type')->nullable();
-            $t->string('status')->default('available');
+            $t->string('status')->default('available'); $t->timestamp('available_since')->nullable();
             $t->unsignedBigInteger('client_id')->nullable();
             $t->decimal('price', 14, 2)->nullable();
             $t->string('currency', 10)->default('MXN');

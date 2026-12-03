@@ -199,10 +199,11 @@
 <div class="p-toolbar">
     <div class="p-search">
         <span class="p-search-icon">&#128269;</span>
-        <input type="text" id="propSearch" placeholder="Buscar por titulo, ciudad, colonia..." value="{{ request('search') }}" autocomplete="off">
+        <input type="text" id="propSearch" placeholder="Buscar por título, colonia, dirección o propietario..." value="{{ request('search') }}" autocomplete="off">
     </div>
     <div class="p-tabs" id="statusTabs">
         <button class="p-tab {{ !request('status') ? 'active' : '' }}" data-status="">Todas <span class="p-tab-count">{{ $stats['total'] }}</span></button>
+        @if($stats['inactive'])<button class="p-tab {{ request('status') === 'inactive' ? 'active' : '' }}" data-status="inactive" title="Captaciones sin completar">Borradores <span class="p-tab-count">{{ $stats['inactive'] }}</span></button>@endif
         <button class="p-tab {{ request('status') === 'captacion' ? 'active' : '' }}" data-status="captacion">En Captación <span class="p-tab-count">{{ $stats['captacion'] }}</span></button>
         <button class="p-tab {{ request('status') === 'available' ? 'active' : '' }}" data-status="available">Disponibles <span class="p-tab-count">{{ $stats['available'] }}</span></button>
         <button class="p-tab {{ request('status') === 'reserved' ? 'active' : '' }}" data-status="reserved">Reservadas <span class="p-tab-count">{{ $stats['reserved'] }}</span></button>
@@ -210,7 +211,7 @@
         <button class="p-tab {{ request('status') === 'rented' ? 'active' : '' }}" data-status="rented">Rentadas <span class="p-tab-count">{{ $stats['rented'] }}</span></button>
         <button class="p-tab {{ request('status') === 'archived' ? 'active' : '' }}" data-status="archived">Archivadas <span class="p-tab-count">{{ $stats['archived'] }}</span></button>
     </div>
-    <button type="button" class="p-filters-toggle {{ request()->hasAny(['property_type','operation_type','broker_id','price_min','price_max']) ? 'active' : '' }}" onclick="toggleFilters()">
+    <button type="button" class="p-filters-toggle {{ request()->hasAny(['property_type','operation_type','responsable','price_min','price_max']) ? 'active' : '' }}" onclick="toggleFilters()">
         &#9776; Filtros
     </button>
     <a href="{{ route('properties.analytics') }}" class="btn btn-outline" style="white-space:nowrap; padding:0.5rem 1rem;">&#128200; Ver analítica</a>
@@ -218,7 +219,7 @@
 </div>
 
 {{-- Advanced Filters --}}
-<div class="p-filters-panel {{ request()->hasAny(['property_type','operation_type','broker_id','price_min','price_max']) ? 'show' : '' }}" id="filtersPanel">
+<div class="p-filters-panel {{ request()->hasAny(['property_type','operation_type','responsable','price_min','price_max']) ? 'show' : '' }}" id="filtersPanel">
     <div class="p-filter-grid">
         <div class="form-group" style="margin:0;"><label class="form-label" style="font-size:0.72rem;">Tipo</label>
             <select id="fType" class="form-select" onchange="loadProperties()"><option value="">Todos</option>@foreach($types as $val => $label)<option value="{{ $val }}" {{ request('property_type') === $val ? 'selected' : '' }}>{{ $label }}</option>@endforeach</select>
@@ -226,8 +227,8 @@
         <div class="form-group" style="margin:0;"><label class="form-label" style="font-size:0.72rem;">Operacion</label>
             <select id="fOp" class="form-select" onchange="loadProperties()"><option value="">Todas</option><option value="sale" {{ request('operation_type') === 'sale' ? 'selected' : '' }}>Venta</option><option value="rental" {{ request('operation_type') === 'rental' ? 'selected' : '' }}>Renta</option><option value="temporary_rental" {{ request('operation_type') === 'temporary_rental' ? 'selected' : '' }}>Temporal</option></select>
         </div>
-        <div class="form-group" style="margin:0;"><label class="form-label" style="font-size:0.72rem;">Broker</label>
-            <select id="fBroker" class="form-select" onchange="loadProperties()"><option value="">Todos</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" {{ request('broker_id') == $broker->id ? 'selected' : '' }}>{{ $broker->name }}</option>@endforeach</select>
+        <div class="form-group" style="margin:0;"><label class="form-label" style="font-size:0.72rem;">Responsable</label>
+            <select id="fBroker" class="form-select" onchange="loadProperties()"><option value="">Todos</option>@foreach($equipo as $u)<option value="{{ $u->id }}" @selected(request('responsable') == $u->id)>{{ $u->name }}</option>@endforeach</select>
         </div>
         <div class="form-group" style="margin:0;"><label class="form-label" style="font-size:0.72rem;">Precio min</label>
             <input type="number" id="fPriceMin" class="form-input" value="{{ request('price_min') }}" placeholder="0" onchange="loadProperties()">
@@ -301,7 +302,7 @@ function loadProperties() {
 
     if (fType) params.set('property_type', fType);
     if (fOp) params.set('operation_type', fOp);
-    if (fBroker) params.set('broker_id', fBroker);
+    if (fBroker) params.set('responsable', fBroker);
     if (fPriceMin) params.set('price_min', fPriceMin);
     if (fPriceMax) params.set('price_max', fPriceMax);
 

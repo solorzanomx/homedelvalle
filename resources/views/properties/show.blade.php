@@ -388,8 +388,8 @@
             <a href="{{ route('properties.development-profile.edit', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127959; Perfil técnico</a>
             <a href="{{ route('properties.ficha-tecnica.send-form', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127981; Ficha técnica a constructoras</a>
         @endif
-        @if($property->broker && $property->broker->phone)
-            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $property->broker->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Broker</a>
+        @if($property->assignedUser?->phone)
+            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $property->assignedUser->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Responsable</a>
         @endif
         <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="btn btn-outline" style="color:#f59e0b;border-color:#f59e0b;">&#128197; Agendar visita</button>
         <a href="{{ route('properties.index') }}" class="btn btn-outline">Volver</a>
@@ -418,7 +418,7 @@
     {{-- LEFT: Details + CRM --}}
     <div>
         {{-- Features --}}
-        @if($property->bedrooms !== null || $property->bathrooms !== null || $property->area || $property->parking !== null || $property->floors || $property->half_bathrooms)
+        @if($property->bedrooms !== null || $property->bathrooms !== null || $property->area || $property->parking !== null || $property->floors || $property->half_bathrooms || $property->floor_number || $property->condition || $property->monthly_rent_price)
         <div class="card" style="margin-bottom:1.25rem;">
             <div class="card-body">
                 <div style="font-weight:600; font-size:0.9rem; margin-bottom:0.75rem;">Caracteristicas</div>
@@ -463,6 +463,33 @@
                     @if($property->furnished)
                     <span>{{ match($property->furnished) { 'amueblado' => 'Amueblado', 'semi_amueblado' => 'Semi amueblado', default => 'Sin amueblar' } }}</span>
                     @endif
+                </div>
+                @endif
+                {{-- 2026-12-03 "capturar una vez": lo que pasa solo a la Opinión de Valor --}}
+                @php
+                    $pv = array_filter([
+                        'Piso' => $property->floor_number ? ($property->floor_number == 1 ? 'Planta baja' : $property->floor_number) : null,
+                        'Elevador' => $property->has_elevator === null ? null : ($property->has_elevator ? 'Sí' : 'No'),
+                        'Terraza/roof/jardín' => $property->exterior_area ? number_format($property->exterior_area, 0) . ' m²' : null,
+                        'Bodega' => $property->has_storage === null ? null : ($property->has_storage ? 'Sí' : 'No'),
+                        'Conservación' => \App\Models\Property::CONDITIONS[$property->condition] ?? null,
+                        'Posición' => \App\Models\Property::UNIT_POSITIONS[$property->unit_position] ?? null,
+                        'Vista' => \App\Models\Property::VIEWS[$property->views] ?? null,
+                        'Situación legal' => \App\Models\Property::LEGAL_STATUSES[$property->legal_status] ?? null,
+                        'Interior' => $property->interior_number,
+                    ], fn ($x) => $x !== null && $x !== '');
+                    $esRentaP = in_array($property->operation_type, ['rental', 'temporary_rental'], true);
+                    $rentaP = $esRentaP ? array_filter([
+                        'Renta mensual' => $property->monthly_rent_price ? '$' . number_format($property->monthly_rent_price) : null,
+                        'Plazo mínimo' => $property->minimum_lease_months ? $property->minimum_lease_months . ' meses' : null,
+                        'Mascotas' => $property->allows_pets === null ? null : ($property->allows_pets ? 'Se aceptan' : 'No'),
+                        'Disponible desde' => $property->available_from?->format('d/m/Y'),
+                        'Incluye' => $property->included_services ? collect($property->included_services)->map(fn ($k) => \App\Models\Property::SERVICIOS_RENTA[$k] ?? $k)->implode(', ') : null,
+                    ]) : [];
+                @endphp
+                @if($pv || $rentaP)
+                <div style="display:flex; gap:.4rem 1.25rem; flex-wrap:wrap; margin-top:0.75rem; font-size:0.83rem; color:var(--text-muted);">
+                    @foreach($pv + $rentaP as $k => $v)<span>{{ $k }}: <strong style="color:var(--text);">{{ $v }}</strong></span>@endforeach
                 </div>
                 @endif
                 @if($property->amenities && count($property->amenities))
@@ -937,29 +964,23 @@
             </div>
         </div>
 
-        {{-- Broker --}}
-        @if($property->broker)
+        {{-- Responsable del equipo (2026-12-03: antes "Broker asignado" de la tabla vieja brokers) --}}
         <div class="side-card">
-            <div class="side-card-header">Broker asignado</div>
+            <div class="side-card-header">Responsable</div>
             <div class="side-card-body">
-                <div style="display:flex; align-items:center; gap:0.75rem;">
-                    <div style="width:40px; height:40px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:0.9rem;">
-                        {{ strtoupper(substr($property->broker->name, 0, 1)) }}
+                @if($property->assignedUser)
+                    <div style="display:flex; align-items:center; gap:0.75rem;">
+                        <div style="width:36px; height:36px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600;">{{ mb_strtoupper(mb_substr($property->assignedUser->name, 0, 1)) }}</div>
+                        <div>
+                            <div style="font-weight:500; font-size:0.88rem;">{{ $property->assignedUser->name }}</div>
+                            @if($property->assignedUser->phone)<div style="font-size:0.78rem; color:var(--text-muted);">{{ $property->assignedUser->phone }}</div>@endif
+                        </div>
                     </div>
-                    <div>
-                        <div style="font-weight:500; font-size:0.88rem;">{{ $property->broker->name }}</div>
-                        @if($property->broker->phone)<div style="font-size:0.78rem; color:var(--text-muted);">{{ $property->broker->phone }}</div>@endif
-                    </div>
-                </div>
-                @if($property->broker->phone)
-                <div style="display:flex; gap:0.4rem; margin-top:0.75rem;">
-                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $property->broker->phone) }}" target="_blank" class="btn btn-sm btn-outline" style="flex:1; justify-content:center; color:#25d366; border-color:#25d366;">WhatsApp</a>
-                    <a href="tel:{{ $property->broker->phone }}" class="btn btn-sm btn-outline" style="flex:1; justify-content:center;">Llamar</a>
-                </div>
+                @else
+                    <div style="font-size:.85rem; color:var(--text-muted);">Sin responsable. <a href="{{ route('properties.edit', $property) }}">Asignar →</a></div>
                 @endif
             </div>
         </div>
-        @endif
 
         {{-- SEDUVI y catastro (2026-11-27) — base para valuar y proponer precio. Ver docs/funcionalidades/seduvi-en-propiedad.md --}}
         @php

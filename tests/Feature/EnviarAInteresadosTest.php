@@ -31,7 +31,7 @@ class EnviarAInteresadosTest extends TestCase
         Schema::create('market_colonias', function (Blueprint $t) { $t->id(); $t->string('name')->nullable(); $t->timestamps(); });
         Schema::create('properties', function (Blueprint $t) {
             $t->id(); $t->string('title'); $t->decimal('price', 14, 2)->default(0); $t->string('city')->nullable(); $t->string('colony')->nullable();
-            $t->integer('bedrooms')->nullable(); $t->integer('bathrooms')->nullable(); $t->string('photo')->nullable(); $t->string('status')->default('available');
+            $t->integer('bedrooms')->nullable(); $t->integer('bathrooms')->nullable(); $t->string('photo')->nullable(); $t->string('status')->default('available'); $t->timestamp('available_since')->nullable();
             $t->string('property_type')->nullable(); $t->string('operation_type')->default('sale'); $t->string('currency')->default('MXN');
             $t->decimal('monthly_rent_price', 14, 2)->nullable(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('broker_id')->nullable();
             $t->unsignedBigInteger('market_colonia_id')->nullable(); $t->string('easybroker_id')->nullable(); $t->decimal('area', 10, 2)->nullable();
