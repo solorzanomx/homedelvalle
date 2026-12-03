@@ -231,3 +231,18 @@ sin escritura −20%.
 Pendiente Fase 2 (PDF: comparables, posición en colonia, 3 precios, renta, neto en mano, anexo de homologación) y
 Fase 3 (calibrar negociación/cajón/baño con datos, enfoque físico para casas).
 Tests: `tests/Unit/ValuacionProfesionalTest.php`.
+
+## 2026-12-02 — Valuación profesional, Fase 2: el documento del cliente
+`App\Support\OpinionValorReporte::datos()` (todo calculado, nada de IA) alimenta páginas nuevas del PDF
+(`admin/valuations/_pdf_mercado.blade.php`, `_pdf_anexo.blade.php`, incluidas en `pdf.blade.php`):
+- **Tu inmueble en su mercado:** percentil de su $/m² de cierre entre los de su colonia (≥ 15) o zona, misma
+  antigüedad, con barra p10–p90 y franja p25–p75; tabla de hasta 10 comparables usados (colonia con liga, m², años,
+  rec/baños/caj, precio y $/m² publicado, $/m² ajustado) + mín/prom/máx directos y homologados.
+- **Estrategia de precio:** venta rápida (publicar en el valor, 30–60 días), **precio de mercado = `suggested_list_price`**
+  (valor ÷ (1 − 6%), 60–120 días) y aspiracional (alto ÷ (1 − 6%), 120+); ¿vender o rentar? (renta oficial de su
+  zona/tipo/antigüedad × m² ponderados, rendimiento bruto); lo que queda en mano (precio − 5% + IVA; ISR: exención
+  casa habitación 700,000 UDIS si no se usó en 3 años, LISR art. 93; gastos del vendedor; el notario calcula).
+- **Anexo:** tabla de homologación completa (factores por comparable, usados/no usados), directos/homologados,
+  calibración, y alcance ("opinión de valor, no sustituye avalúo de perito con cédula").
+- `suggestListPrice` = valor ÷ (1 − NEGOCIACION) redondeado a 10 mil: portada, estrategia y texto de la IA coinciden.
+- Numeración de páginas con un contador objeto (`$pgc->next()`) porque `@include` copia las variables.

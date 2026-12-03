@@ -58,4 +58,25 @@ class ValuacionProfesionalTest extends TestCase
         $this->assertStringContainsString('$anio >= 1987', $src);                    // sismo "desconocido" solo en edificios viejos
         $this->assertStringContainsString('AMENIDADES_NORMALES', $src);              // lo normal en su antigüedad no suma
     }
+
+    public function test_documento_del_cliente_fase2(): void
+    {
+        $v = new PropertyValuation(['input_m2_const' => 100, 'total_value_low' => 4600000, 'total_value_mid' => 5000000, 'total_value_high' => 5400000,
+            'suggested_list_price' => 5320000, 'base_meta' => ['metodo' => 'comparables', 'homologacion' => [
+                ['dentro' => true, 'peso' => 0.9, 'pm2' => 52000], ['dentro' => false, 'peso' => 0.95, 'pm2' => 90000]]]]);
+        $d = \App\Support\OpinionValorReporte::datos($v);
+        $this->assertCount(3, $d['precios']);
+        $this->assertSame(5320000, $d['precios'][1]['publicar']);            // = precio sugerido (portada, IA y estrategia dicen lo mismo)
+        $this->assertSame(5000000, $d['precios'][1]['cierre']);
+        $this->assertCount(1, $d['comparables']);                            // solo los que entraron al cálculo
+        $this->assertSame(290000, $d['neto']['comision']);                   // 5% + IVA
+        $this->assertSame(4710000, $d['neto']['antes_isr']);
+
+        $pdf = file_get_contents(resource_path('views/admin/valuations/pdf.blade.php'));
+        $this->assertStringContainsString("@include('admin.valuations._pdf_mercado')", $pdf);
+        $this->assertStringContainsString("@include('admin.valuations._pdf_anexo')", $pdf);
+        $this->assertStringContainsString('$pgc->next()', $pdf);           // numeración que cruza los @include
+        $this->assertStringContainsString('No sustituye un avalúo', file_get_contents(resource_path('views/admin/valuations/_pdf_anexo.blade.php')));
+        $this->assertStringContainsString('PrecioMercado::NEGOCIACION) / 10000', file_get_contents(app_path('Services/Valuation/ValuationEngine.php')));
+    }
 }

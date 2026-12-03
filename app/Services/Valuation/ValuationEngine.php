@@ -812,14 +812,9 @@ class ValuationEngine
 
     protected function suggestListPrice(int $mid, string $diagnosis): int
     {
-        // Margen de negociación. Antes "opportunity" sumaba 6%: subía el precio justo cuando el inmueble
-        // vale MENOS que sus comparables (2026-11-29).
-        $multiplier = match($diagnosis) {
-            'above_market' => 1.00,
-            default        => 1.04,
-        };
-
-        // Redondear al millar más cercano
-        return (int) (round($mid * $multiplier / 1000) * 1000);
+        // Precio de publicación = valor estimado + el margen de negociación normal de la zona (Fase 2, 2026-12-02):
+        // es el "Precio de mercado · recomendado" de la Estrategia de precio del PDF, así portada, estrategia y
+        // texto de la IA dicen el mismo número (antes 0–4% según diagnóstico y otro número en la estrategia).
+        return (int) (round($mid / (1 - \App\Services\Market\PrecioMercado::NEGOCIACION) / 10000) * 10000);
     }
 }

@@ -23,3 +23,12 @@ Se usa la **superficie ponderada**: m² interiores + 50% de terraza, roof o jard
 
 ## Alcance
 Es una opinión de valor con metodología profesional; no sustituye un avalúo firmado por perito valuador con cédula para crédito o trámites fiscales.
+
+## El documento que recibe el cliente (PDF)
+Además del valor y los ajustes, el PDF trae:
+- **Dónde queda su inmueble en su colonia:** una barra con la mitad central del mercado y su precio por m² marcado ("está en el 25% más alto de Del Valle Centro").
+- **Con qué lo comparamos:** los comparables con colonia, m², antigüedad, precio publicado y precio ajustado a su inmueble, más los valores mínimo, promedio y máximo.
+- **Tres maneras de salir al mercado:** venta rápida (30–60 días), precio de mercado recomendado (60–120 días; es el mismo "precio sugerido" de la portada) y precio aspiracional (120+ días).
+- **¿Vender o rentar?:** renta de mercado y rendimiento bruto anual.
+- **Lo que le quedaría en mano:** precio menos comisión 5% + IVA, con la explicación del ISR (exención por casa habitación hasta 700,000 UDIS si no la usó en los 3 años anteriores) y los gastos del vendedor. Es un estimado: el notario hace el cálculo definitivo.
+- **Anexo técnico:** la tabla de homologación completa y el alcance del documento (opinión de valor, no avalúo de perito).

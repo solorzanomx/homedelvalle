@@ -108,7 +108,7 @@ if ($adjTotal < -15)
     $considerations[] = 'Los ajustes negativos son significativos. El estado de conservación es el principal factor de descuento.';
 elseif ($adjTotal > 10)
     $considerations[] = 'Atributos diferenciales elevan el valor por encima del precio base de la zona.';
-$considerations[] = 'Vigencia 90 días — vence el ' . $validity . '. No sustituye avalúo formal (INDAABIN / SHF).';
+$considerations[] = 'Vigencia 90 días — vence el ' . $validity . '. Opinión de valor con homologación de comparables; no sustituye un avalúo de perito con cédula.';
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -417,7 +417,13 @@ html, body {
     // Página 4 "Uso de suelo y catastro" solo si la valuación encontró datos de SEDUVI/catastro.
     $sdPdf = $valuation->seduvi_data;
     $conSeduvi = is_array($sdPdf) && ($sdPdf['encontrado'] ?? false);
-    $totalPaginas = $conSeduvi ? 4 : 3;
+    // Fase 2 (2026-12-02): "Tu inmueble en su mercado", "Estrategia de precio" y Anexo (homologación + alcance)
+    $rep = \App\Support\OpinionValorReporte::datos($valuation);
+    $conMercado = $rep['posicion'] || $rep['comparables'];
+    $conEstrategia = (bool) $rep['precios'];
+    $totalPaginas = 3 + ($conSeduvi ? 1 : 0) + ($conMercado ? 1 : 0) + ($conEstrategia ? 1 : 0) + 1;
+    // Contador de páginas que sí cruza los @include (un objeto se comparte; un entero se copiaría)
+    $pgc = new class { public int $n = 0; public function next(): int { return ++$this->n; } };
 @endphp
 
 {{-- ═══════════════════════════════════════════════════════════════════════════
@@ -558,7 +564,7 @@ html, body {
     <div class="doc-ft">
         <span>{{ $siteUrl }}</span>
         <span><strong>{{ $siteName }}</strong> · Opinión de Valor</span>
-        <span>{{ $folio }} · Página 1 de {{ $totalPaginas }} · Confidencial</span>
+        <span>{{ $folio }} · Página {{ $pgc->next() }} de {{ $totalPaginas }} · Confidencial</span>
     </div>
 
 </div>{{-- /page-1 --}}
@@ -730,16 +736,18 @@ html, body {
 
     <div class="doc-ft">
         <span><strong>{{ $siteName }}</strong> — {{ $siteUrl }}</span>
-        <span>{{ $folio }} · Página 2 de {{ $totalPaginas }} · Confidencial</span>
+        <span>{{ $folio }} · Página {{ $pgc->next() }} de {{ $totalPaginas }} · Confidencial</span>
     </div>
 
 </div>{{-- /page-2 --}}
+
+@include('admin.valuations._pdf_mercado')
 
 
 {{-- ═══════════════════════════════════════════════════════════════════════════
      PÁGINA 3 — Análisis de mercado
      ═══════════════════════════════════════════════════════════════════════════ --}}
-<div class="page {{ $conSeduvi ? 'page-break' : '' }}">
+<div class="page page-break">
 
     <div class="doc-hd">
         <div class="doc-hd-logo">
@@ -864,7 +872,7 @@ html, body {
     <div class="p3-footer">
         <div class="doc-ft" style="border-top:1px solid #E2E8F0;">
             <span><strong>{{ $siteName }}</strong> — {{ $siteUrl }}</span>
-            <span>{{ $folio }} · Página 3 de {{ $totalPaginas }} · Confidencial</span>
+            <span>{{ $folio }} · Página {{ $pgc->next() }} de {{ $totalPaginas }} · Confidencial</span>
         </div>
         <div class="doc-ft-legal">
             Esta Opinión de Valor es elaborada por {{ $siteName }} con base en datos de oferta publicada en portales inmobiliarios y ajustes estadísticos descritos en este documento.
@@ -885,7 +893,7 @@ html, body {
 {{-- ═══════════════════════════════════════════════════════════════════════════
      PÁGINA 4 — Uso de suelo y catastro (SEDUVI + catastro 2021)
      ═══════════════════════════════════════════════════════════════════════════ --}}
-<div class="page">
+<div class="page page-break">
 
     <div class="doc-hd">
         <div class="doc-hd-logo">
@@ -958,7 +966,7 @@ html, body {
     <div class="p3-footer">
         <div class="doc-ft" style="border-top:1px solid #E2E8F0;">
             <span><strong>{{ $siteName }}</strong> — {{ $siteUrl }}</span>
-            <span>{{ $folio }} · Página 4 de 4 · Confidencial</span>
+            <span>{{ $folio }} · Página {{ $pgc->next() }} de {{ $totalPaginas }} · Confidencial</span>
         </div>
         <div class="doc-ft-legal">
             Fuentes: Secretaría de Desarrollo Urbano y Vivienda (SEDUVI, registro de uso de suelo por predio) y Catastro de la Ciudad de México (Secretaría de Administración y Finanzas), publicados en el Sistema de Información Geográfica de la CDMX (sig.cdmx.gob.mx).
@@ -968,6 +976,8 @@ html, body {
 
 </div>{{-- /page-4 --}}
 @endif
+
+@include('admin.valuations._pdf_anexo')
 
 </body>
 </html>
