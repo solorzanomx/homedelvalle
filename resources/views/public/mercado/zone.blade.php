@@ -136,9 +136,9 @@
                     {{ $zone->short_description }}
                 </p>
                 @endif
-                <a href="{{ route('precios.opinion') }}"
+                <a href="{{ route('landing.calculadora-valor') }}"
                    style="display:inline-flex;align-items:center;gap:.5rem;background:#2563eb;color:#fff;padding:.65rem 1.4rem;border-radius:8px;font-weight:600;font-size:.88rem;text-decoration:none;">
-                    ¿Cuánto vale tu inmueble aquí? →
+                    ¿Cuánto vale tu inmueble aquí? Calcúlalo →
                 </a>
             </div>
 

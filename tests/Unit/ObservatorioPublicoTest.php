@@ -32,7 +32,8 @@ class ObservatorioPublicoTest extends TestCase
     {
         $vistas = ['views/public/mercado/metodologia.blade.php', 'views/public/mercado/zone.blade.php', 'views/public/mercado/index.blade.php',
             'views/public/mercado/colonia.blade.php', 'views/pdf/reporte-mercado.blade.php', 'views/admin/valuations/_pdf_mercado.blade.php',
-            'views/admin/valuations/_pdf_anexo.blade.php', 'views/admin/valuations/pdf.blade.php'];
+            'views/admin/valuations/_pdf_anexo.blade.php', 'views/admin/valuations/pdf.blade.php',
+            'views/public/cuanto-vale-mi-inmueble.blade.php', 'views/livewire/forms/valor-inmueble.blade.php'];
         foreach ($vistas as $v) {
             $html = file_get_contents(resource_path($v));
             foreach (['Propiedades.com', 'Casas y Terrenos', 'casasyterrenos', 'Inmuebles24', 'Lamudi', 'Trovit'] as $portal) {

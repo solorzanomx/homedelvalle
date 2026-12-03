@@ -58,6 +58,7 @@
         <p style="font-size:1rem;color:rgba(255,255,255,.7);max-width:560px;margin:0 auto 2rem;line-height:1.6;">
             Referencias de mercado por zona de la alcaldía Benito Juárez, CDMX, con anuncios reales comprobados.
         </p>
+        <a href="{{ route('landing.calculadora-valor') }}" style="display:inline-block;background:#10b981;color:#fff;padding:.75rem 1.75rem;border-radius:8px;font-weight:600;font-size:.9rem;text-decoration:none;margin:0 .5rem .5rem 0;">Calcula cuánto vale tu inmueble →</a>
         <a href="{{ route('precios.opinion') }}"
            style="display:inline-block;background:#2563eb;color:#fff;padding:.75rem 1.75rem;border-radius:8px;font-weight:600;font-size:.9rem;text-decoration:none;">
             Solicitar opinión de valor personalizada →

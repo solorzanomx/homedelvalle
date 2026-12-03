@@ -75,6 +75,7 @@ class LeadSituacion
         $s = match (true) {
             $origen === 'blog_calculadora_sucesion' => self::sucesion($p, $enArticulo),
             $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' => self::analizaPredio($p, str_contains($origen, 'Carta')),
+            $origen === 'calculadora_valor' => self::calculadoraValor($p),
             in_array($origen, ['blog_cta', 'blog_quick_form'], true) || $post => self::blog($lead, $cluster, $enArticulo, $p),
             default => self::porTipo($lead),
         };
@@ -83,6 +84,7 @@ class LeadSituacion
         $esCarta = str_contains($origen, 'Carta');
         $s['gancho'] = match (true) {
             $origen === 'blog_calculadora_sucesion' => 'Vi que usaste nuestra calculadora de costo de sucesión',
+            $origen === 'calculadora_valor' => 'Vi que calculaste el valor de tu inmueble en nuestra página',
             $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' && $esCarta => 'Vi que escaneaste el código de la carta que te dejamos y analizaste tu predio',
             $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' => 'Vi que analizaste tu predio en nuestra herramienta «Analiza tu predio»',
             in_array($lead->form_type, ['easybroker', 'inmuebles24'], true) => 'Vi tu interés en el inmueble que publicamos',
@@ -226,6 +228,42 @@ class LeadSituacion
             'dar' => 'Una orientación concreta sobre SU caso (el camino que le toca según testamento/herederos/escrituras, en una frase) y ofrecerle explicarle el paso a paso en una llamada breve, sin costo ni compromiso.',
             'evitar' => ['Ofrecer opinión de valor, hablar de vender o de compradores/constructoras: aún no es su momento y se siente como venta.', 'Repetir la cifra de la calculadora.'],
             'pregunta' => $herederos >= 2 ? 'si ya platicaron entre los herederos qué quieren hacer con el inmueble, o si ya iniciaron algún trámite' : 'si ya iniciaron algún trámite',
+        ];
+    }
+
+    /** Calculadora "¿Cuánto vale tu inmueble?" (2026-12-03): ya vio un rango; lo que sigue es afinarlo, sin presión. */
+    private static function calculadoraValor(array $p): array
+    {
+        $int = (string) ($p['intencion'] ?? '');
+        $sit = ["Vio en pantalla un rango de {$p['rango_visto']} para su " . mb_strtolower((string) ($p['tipo_inmueble'] ?? 'inmueble'))
+            . (isset($p['m2']) ? " de {$p['m2']} m²" : '') . (isset($p['colonia']) ? " en {$p['colonia']}" : '') . ': no se lo repitas como novedad.'];
+        if ($int !== '') {
+            $sit[] = "Sobre qué piensa hacer dijo: «{$int}».";
+        }
+        $pronto = str_contains($int, 'próximos 6 meses');
+        $renta = str_contains($int, 'rentarlo');
+        $soloSaber = str_contains($int, 'solo quiero saber');
+
+        return [
+            'hizo' => 'Usó la calculadora «¿Cuánto vale tu inmueble?» del sitio.',
+            'situacion' => $sit,
+            'busca' => match (true) {
+                $renta => 'Saber cuánto podría rentar su inmueble y si le conviene más rentar o vender.',
+                $soloSaber => 'Tener una idea del valor de su inmueble, sin plan de vender por ahora.',
+                $pronto => 'Vender en los próximos meses al mejor precio y con un proceso claro.',
+                default => 'Conocer el valor real de su inmueble para decidir más adelante.',
+            },
+            'dar' => match (true) {
+                $soloSaber => 'Ofrecerle mandarle cada mes cómo va el precio en su colonia, sin compromiso.',
+                $renta => 'Ofrecer la renta estimada y la comparación vender contra rentar en su Opinión de Valor, sin costo.',
+                default => 'Ofrecer afinar el valor exacto en su Opinión de Valor completa (comparables, tres precios de salida y lo que le quedaría en mano), sin costo, con una llamada breve o una visita.',
+            },
+            'evitar' => $soloSaber ? ['Pedir cita o hablar de exclusiva: dijo que solo quiere saber.'] : [],
+            'pregunta' => match (true) {
+                $soloSaber => 'si le gustaría recibir cada mes cómo va el precio en su colonia',
+                $pronto => 'qué día le queda bien para ver el inmueble 15 minutos',
+                default => 'qué le gustaría saber primero: el valor exacto o cuánto le quedaría en mano',
+            },
         ];
     }
 
