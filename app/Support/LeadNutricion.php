@@ -117,6 +117,9 @@ class LeadNutricion
         $quien = $asesor ? 'soy ' . ($asesor->full_name ?: $asesor->name) . ' de Home del Valle' : 'te escribo de Home del Valle';
         $tema = LeadSituacion::tema($lead);
         $txt = "{$hola}, {$quien}. " . self::INTRO[$tema] . ($post ? ": «{$post->title}»\n" . self::urlArticulo($post) : '.');
+        if ($tema === 'sucesion' && (int) $lead->nutricion_toques <= 1) {
+            $txt .= "\nY la guía paso a paso de la herencia sin testamento: " . GuiaIntestado::url($lead);
+        }
         // Corto: una línea de contexto + la liga + una sola cosa al final (2026-12-02)
         $txt .= "\n\n" . match (true) {
             ! LeadResumen::correoReal($lead->email) => '¿Prefieres que te lo mande por correo?',
@@ -199,6 +202,7 @@ class LeadNutricion
             'liga' => self::urlArticulo($post),
             'asesor' => $asesor?->full_name ?: $asesor?->name,
             'baja' => InteresadosService::urlPublica(route('nutricion.baja', $lead->nutricion_token, false)),
+            'guia' => LeadSituacion::tema($lead) === 'sucesion' ? GuiaIntestado::url($lead) : null,
         ])->render();
         $ok = app(EmailService::class)->send($correo, $asunto, $html, $nombre, null, $asesor, [], $msg->id);
         $msg->update(['status' => $ok ? 'sent' : 'failed', 'sent_at' => $ok ? now() : null]);

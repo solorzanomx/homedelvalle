@@ -75,7 +75,8 @@ class LeadWhatsAppMessage
 
         return match (self::toque($lead)) {
             1 => $payload['ai_respuesta'] ?? ($herencia ? "{$hola}, {$quien}. Vi que usaste nuestra calculadora de sucesión. Si te sirve, te explico en una llamada breve qué camino te toca, sin costo. ¿Te queda hoy o mañana?" : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando)),
-            2 => $herencia ? "{$hola}, {$quien}. Te puedo compartir la lista de papeles que pide el notario para la sucesión, para que sepas qué ir juntando. ¿Te la mando?" : self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando),
+            // Herencias: la guía "Herencia sin testamento" con liga personal (registra si la abrió)
+            2 => $herencia ? "{$hola}, {$quien}. Te comparto una guía paso a paso de la herencia sin testamento: quién hereda, papeles, tiempos y cómo ahorrar.\n" . GuiaIntestado::url($lead) . "\n\n¿Te queda alguna duda?" : self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando),
             3 => $herencia ? "{$hola}, {$quien}. No quiero insistir: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Aquí estoy cuando lo retomen." : self::tercero($hola, $quien, $tipo, $lead),
             4 => "{$hola}, {$quien}. Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
             default => "{$hola}, {$quien}. Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",

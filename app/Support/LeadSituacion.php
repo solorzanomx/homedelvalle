@@ -130,7 +130,7 @@ class LeadSituacion
 
     /** Qué se le puede mandar por correo según su tema: es la razón para pedirle el correo. */
     public const PRETEXTO_CORREO = [
-        'sucesion' => 'la lista de papeles que pide el notario para la sucesión',
+        'sucesion' => 'la guía paso a paso de la herencia sin testamento (papeles, tiempos y cómo ahorrar)',
         'predio' => 'el resumen de lo que permite construir su predio según SEDUVI',
         'vendedor' => 'su opinión de valor en PDF',
         'renta' => 'la propuesta de servicios para rentar su inmueble',

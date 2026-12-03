@@ -147,6 +147,15 @@
                         $porPedir = \App\Support\LeadSituacion::datosPorPedir($submission);
                         $yaContesto = $submission->responded_at && (int) $submission->unanswered_attempts === 0;
                     @endphp
+                    @if(\App\Support\LeadSituacion::tema($submission) === 'sucesion')
+                    @php $ligaGuia = \App\Support\GuiaIntestado::url($submission); @endphp
+                    <div style="flex-basis:100%;order:4;background:#fff;border:1px solid #c7d2fe;border-radius:8px;padding:.5rem .7rem;font-size:.78rem;color:#3730a3;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+                        <strong>📄 Guía «Herencia sin testamento»</strong>
+                        <span style="color:#4f46e5">liga personal: si la abre, queda en su historial y sube a caliente</span>
+                        <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode($ligaGuia) }});this.textContent='✓ Copiada'">Copiar liga</button>
+                        <a href="{{ route('guias.intestado') }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                    </div>
+                    @endif
                     @if($porPedir)
                     <div style="flex-basis:100%;order:3;background:#fff;border:1px dashed #6ee7b7;border-radius:8px;padding:.55rem .7rem;font-size:.78rem;color:#065f46">
                         <strong>📋 Datos por conseguir y cómo pedirlos</strong>

@@ -26,7 +26,7 @@ class LeadNutricionTest extends TestCase
         $d = collect(LeadSituacion::datosPorPedir($this->lead()))->keyBy('dato');
         $this->assertSame('sucesion', LeadSituacion::tema($this->lead()));
         $this->assertStringContainsString('¿con quién tengo el gusto?', $d['Nombre']['como']);
-        $this->assertStringContainsString('lista de papeles', $d['Correo']['como']);
+        $this->assertStringContainsString('guía paso a paso de la herencia', $d['Correo']['como']);
         $this->assertTrue($d->has('Calle del inmueble'));
 
         $completo = collect(LeadSituacion::datosPorPedir($this->lead(['full_name' => 'Ana Prueba', 'email' => 'ana.prueba@correo-ficticio.mx'])))->pluck('dato');
@@ -55,7 +55,8 @@ class LeadNutricionTest extends TestCase
     {
         $this->assertSame('Vi que usaste nuestra calculadora de costo de sucesión', LeadSituacion::para($this->lead())['gancho']);
         foreach ([0, 1, 2, 3] as $intentos) {
-            $this->assertLessThanOrEqual(300, mb_strlen(LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => $intentos]))));
+            // El texto (sin contar ligas) cabe en 300 caracteres
+            $this->assertLessThanOrEqual(300, mb_strlen(preg_replace('#https?://\S+#', '', LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => $intentos])))));
         }
         $ai = file_get_contents(app_path('Services/AILeadClassifierService.php'));
         $this->assertStringContainsString('MAX_CARACTERES = 420', $ai);
@@ -75,5 +76,16 @@ class LeadNutricionTest extends TestCase
         $this->assertStringContainsString("leads:nutrir", file_get_contents(base_path('routes/console.php')));
         $this->assertStringContainsString("'max_tokens' => 3000", file_get_contents(app_path('Services/AILeadClassifierService.php')));
         $this->assertStringContainsString("Route::post('/nutricion/baja/{token}'", file_get_contents(base_path('routes/web.php')));
+    }
+
+    public function test_guia_de_herencia_en_la_cadencia_y_la_ficha(): void
+    {
+        $msg = LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => 1]));   // 2.º toque
+        $this->assertStringContainsString('/guias/herencia-sin-testamento', $msg);
+        $this->assertStringContainsString("Route::get('/guias/herencia-sin-testamento'", file_get_contents(base_path('routes/web.php')));
+        $guia = file_get_contents(resource_path('views/pdf/guia-intestado.blade.php'));
+        $this->assertStringContainsString('te dirá exactamente qué sigue en tu caso', $guia);   // orientación, no "por confirmar"
+        $this->assertStringNotContainsStringIgnoringCase('por confirmar', $guia);
+        $this->assertStringContainsString('registrarApertura', file_get_contents(app_path('Http/Controllers/GuiaController.php')));
     }
 }

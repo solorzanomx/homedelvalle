@@ -19,3 +19,10 @@ Pulsa **🌱 Mandar a nutrición**. Al día 14 sin respuesta, el CRM te lo propo
 - Dura máximo 6 meses. Los ves en la bandeja **🌱 En nutrición**.
 
 Mientras el modo prueba esté encendido, los correos no salen y en su lugar te llega la tarea.
+
+## Guía «Herencia sin testamento» para leads de herencias
+Una guía de una página con la marca: quién hereda, ¿notario o juicio?, papeles, pasos ante notario, Jornada Notarial y qué hacer si piensan vender.
+- En la ficha de un lead de herencias verás **📄 Guía «Herencia sin testamento»** con **Copiar liga** (personal) y **Ver PDF**.
+- Si el lead abre su liga personal, queda en su historial ("Abrió la guía…") y sube a **caliente**: buen momento para escribirle.
+- Ya va sola en el 2.º toque de WhatsApp de herencias y en la nutrición (WhatsApp y correo).
+- También sirve para pedir el correo: "te mando la guía paso a paso, ¿a qué correo?".

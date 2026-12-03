@@ -118,6 +118,8 @@ Route::get('/newsletter/unsubscribe/{token}', [PublicController::class, 'newslet
 // Cartera con permiso: GET muestra, solo POST da el permiso o la baja (docs/funcionalidades/cartera-con-permiso.md)
 Route::get('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'show'])->middleware('throttle:60,1')->name('cartera.show');
 Route::post('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'guardar'])->middleware('throttle:20,1')->name('cartera.guardar');
+// Guía "Herencia sin testamento" para leads de herencias; con liga firmada registra la apertura (docs/funcionalidades/nutricion-leads.md)
+Route::get('/guias/herencia-sin-testamento', [\App\Http\Controllers\GuiaController::class, 'intestado'])->middleware('throttle:30,1')->name('guias.intestado');
 // Nutrición de leads: baja desde el correo, solo POST la confirma (docs/funcionalidades/nutricion-leads.md)
 Route::get('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'show'])->middleware('throttle:60,1')->name('nutricion.baja');
 Route::post('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'confirmar'])->middleware('throttle:20,1')->name('nutricion.baja.confirmar');

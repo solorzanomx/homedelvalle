@@ -63,3 +63,17 @@ detenido y el lead recibe tarea en su lugar (el toque no se pierde).
 
 ## Pendientes
 - Guía del intestado en PDF (validada por notario) como pretexto del correo en sucesión.
+
+## 2026-12-02 — Guía «Herencia sin testamento»
+- PDF de una página (`resources/views/pdf/guia-intestado.blade.php`, marca `_brand_data`), contenido general del
+  derecho sucesorio mexicano (Código Civil: orden de herederos art. 1602, cónyuge = parte de un hijo art. 1608,
+  concubinato art. 1635; vía notarial si todos son mayores de edad y están de acuerdo, 2–4 meses; juicio 1 año o más;
+  papeles; pasos; Jornada Notarial CDMX). Lo que cambia por caso/estado (plazos de publicaciones, testigos,
+  procedimiento aplicable) se redacta como "tu notario te indicará / te dirá qué sigue en tu caso" (decisión de
+  Alejandro: no decir "por confirmar"). Cierre: "te recomendamos un notario de confianza".
+- Ruta pública `/guias/herencia-sin-testamento` (`GuiaController`, throttle 30/min). `GuiaIntestado::pdf()` genera una
+  vez y regenera si cambia la plantilla (`storage/app/guias`). `GuiaIntestado::url($lead)` = liga FIRMADA
+  (`l` = id): al abrirla, `registrarApertura` deja Interaction "Abrió la guía…" (1 al día) y sube el lead a hot.
+- Usos: 2.º toque de WhatsApp de herencias (`LeadWhatsAppMessage`), nutrición de sucesión (WhatsApp toques 0–1 y
+  correo `emails/nutricion` con `guia`), pretexto para pedir el correo (`LeadSituacion::PRETEXTO_CORREO['sucesion']`)
+  y bloque "Copiar liga / Ver PDF" en la ficha del lead.
