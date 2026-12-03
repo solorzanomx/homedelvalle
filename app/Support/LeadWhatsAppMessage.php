@@ -74,10 +74,10 @@ class LeadWhatsAppMessage
         $buscando = $lead->form_type === 'arrendatario' || ($payload['eb_operacion'] ?? null) === 'renta' ? 'rentar' : 'comprar';
 
         return match (self::toque($lead)) {
-            1 => $payload['ai_respuesta'] ?? ($herencia ? "{$hola}, {$quien}. Vi que estás revisando lo de la sucesión del inmueble{$en}. Si te sirve, te explico en una llamada breve qué camino te toca y por dónde empezar, sin costo ni compromiso. ¿Te queda mejor hoy o mañana?" : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando)),
-            2 => $herencia ? "{$hola}, {$quien}. Te escribo de nuevo por lo de la sucesión: te puedo compartir la lista de papeles que pide el notario para iniciarla, así ya sabes qué ir juntando. ¿Te la mando por aquí o prefieres por correo?" : self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando),
-            3 => $herencia ? "{$hola}, {$quien}. No quiero insistir de más: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Cuando lo retomen, aquí estoy para orientarte." : self::tercero($hola, $quien, $tipo, $lead),
-            4 => "{$hola}, {$quien}. Para no llenarte de mensajes, dejo tu solicitud en pausa. De vez en cuando te compartiré algo útil sobre " . ($herencia ? 'herencias e inmuebles' : 'tu tema') . "; si más adelante lo retomas, solo escríbeme y lo vemos.",
+            1 => $payload['ai_respuesta'] ?? ($herencia ? "{$hola}, {$quien}. Vi que usaste nuestra calculadora de sucesión. Si te sirve, te explico en una llamada breve qué camino te toca, sin costo. ¿Te queda hoy o mañana?" : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando)),
+            2 => $herencia ? "{$hola}, {$quien}. Te puedo compartir la lista de papeles que pide el notario para la sucesión, para que sepas qué ir juntando. ¿Te la mando?" : self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando),
+            3 => $herencia ? "{$hola}, {$quien}. No quiero insistir: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Aquí estoy cuando lo retomen." : self::tercero($hola, $quien, $tipo, $lead),
+            4 => "{$hola}, {$quien}. Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
             default => "{$hola}, {$quien}. Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",
         };
     }
@@ -110,7 +110,7 @@ class LeadWhatsAppMessage
     private static function tercero(string $hola, string $quien, string $tipo, FormSubmission $lead): string
     {
         return match ($tipo) {
-            'predio', 'propietario' => "{$hola}, {$quien}. No quiero insistir de más: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante? Con un \"más adelante\" me basta y no te escribo más.",
+            'predio', 'propietario' => "{$hola}, {$quien}. No quiero insistir: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante?",
             default => "{$hola}, {$quien}. ¿Sigues buscando o pauso tu búsqueda? Si ya lo resolviste, con un \"ya\" me basta y no te escribo más.",
         };
     }
@@ -118,7 +118,7 @@ class LeadWhatsAppMessage
     private static function segundo(string $hola, string $quien, string $tipo, ?string $aviso, string $en, string $buscando): string
     {
         return match ($tipo) {
-            'predio' => "{$hola}, {$quien}. Te escribo de nuevo por tu predio{$en}: en la revisión te confirmo la zonificación con la ficha oficial de SEDUVI y tus opciones (venta de contado o a cambio de departamentos). ¿Te queda mejor una llamada o te lo mando por aquí?",
+            'predio' => "{$hola}, {$quien}. Sobre tu predio{$en}: te puedo confirmar con la ficha oficial de SEDUVI qué permite construir y tus opciones. ¿Te lo mando por aquí?",
             'propietario' => "{$hola}, {$quien}. Te escribo de nuevo: si me compartes la dirección o los m² aproximados de tu inmueble, te preparo una opinión de valor con lo que se está vendiendo{$en}. Sin costo ni compromiso.",
             'busca' => $aviso
                 ? "{$hola}, {$quien}. ¿Sigue en pie tu interés en «{$aviso}»? Si no te terminó de convencer, dime qué buscas (zona, recámaras, presupuesto) y te mando 3 opciones parecidas."

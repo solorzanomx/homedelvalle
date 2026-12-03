@@ -25,6 +25,18 @@ tipo de lead (`vendedor_predio`) y datos sueltos, así que respondía como a un 
 - La IA devuelve también `situacion` (1-2 frases) → `payload.ai_situacion`, se muestra como "🧭 Su situación"
   arriba de la respuesta sugerida.
 
+## Segunda vuelta (mismo día): corto y diciendo de dónde viene
+Alejandro, viendo el mensaje real: era largo (un desconocido por WhatsApp no lo lee) y abría con "por lo que
+me cuentas" cuando la persona no había escrito nada. Ahora:
+- **Primer mensaje**: empieza EXACTAMENTE con "Hola, soy {asesor} de Home del Valle." (antes a veces omitía
+  el nombre), sigue con **de dónde viene** (`LeadSituacion::para()['gancho']`: "Vi que usaste nuestra
+  calculadora de costo de sucesión" + "en el artículo sobre {tema en 3-6 palabras}"), UNA idea útil y UNA
+  pregunta. Máximo 3 frases, ~300 caracteres; si pasa de `MAX_CARACTERES` (420) se pide acortar una vez.
+- **Ya contestó**: "Hola, gracias por responder.", sin volver a presentarse ni repetir de dónde viene, una
+  idea útil y un dato por pedir; máximo 250.
+- Prohibido fingir conversación ("por lo que me cuentas", "como me comentaste").
+- Los mensajes de plantilla (cadencia 0/3/7/14 y nutrición) también se recortaron a ≤ 300 caracteres.
+
 ## Mapa de archivos
 | Qué | Dónde |
 |---|---|

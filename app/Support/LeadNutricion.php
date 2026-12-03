@@ -117,12 +117,12 @@ class LeadNutricion
         $quien = $asesor ? 'soy ' . ($asesor->full_name ?: $asesor->name) . ' de Home del Valle' : 'te escribo de Home del Valle';
         $tema = LeadSituacion::tema($lead);
         $txt = "{$hola}, {$quien}. " . self::INTRO[$tema] . ($post ? ": «{$post->title}»\n" . self::urlArticulo($post) : '.');
-        $txt .= "\n\nSi te surge cualquier duda, aquí estoy.";
-        if (! LeadResumen::correoReal($lead->email)) {
-            $txt .= ' Y si prefieres recibir esto por correo, dime a cuál y te lo mando por ahí.';
-        } elseif (! $nombre) {
-            $txt .= ' Por cierto, ¿con quién tengo el gusto?';
-        }
+        // Corto: una línea de contexto + la liga + una sola cosa al final (2026-12-02)
+        $txt .= "\n\n" . match (true) {
+            ! LeadResumen::correoReal($lead->email) => '¿Prefieres que te lo mande por correo?',
+            ! $nombre => 'Por cierto, ¿con quién tengo el gusto?',
+            default => 'Cualquier duda, aquí estoy.',
+        };
 
         return $txt;
     }

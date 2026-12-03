@@ -4,7 +4,8 @@ Cuando pulsas **🤖 Sugerir respuesta** o **Regenerar** en un lead, el CRM prim
 
 ## Qué cambia
 - Arriba de la respuesta aparece **🧭 Su situación**: en 1 o 2 frases, en qué está esa persona y qué busca de verdad.
-- **El primer mensaje no vende.** Le da lo que vino a buscar (orientación, un dato útil) y cierra con una pregunta fácil de contestar.
+- **El primer mensaje no vende y es corto** (unas 3 frases): quién eres, **de dónde viene el mensaje** ("Vi que usaste nuestra calculadora de sucesión en el artículo sobre herencia sin testamento"), una idea útil y **una sola pregunta**. Así no se siente invasivo.
+- **Si ya contestó**, no se vuelve a presentar: responde a lo que dijo y pide un dato a la vez.
 - La **opinión de valor** solo se ofrece a quien pidió saber cuánto vale o ya decidió vender.
 - Junto al teléfono verás **📍 el estado de su lada** (ej. Quintana Roo). Si es de fuera, el mensaje le dice que todo se puede hacer a distancia.
 

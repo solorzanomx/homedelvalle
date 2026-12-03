@@ -51,6 +51,18 @@ class LeadNutricionTest extends TestCase
         }
     }
 
+    public function test_mensajes_cortos_y_dicen_de_donde_vienen(): void
+    {
+        $this->assertSame('Vi que usaste nuestra calculadora de costo de sucesión', LeadSituacion::para($this->lead())['gancho']);
+        foreach ([0, 1, 2, 3] as $intentos) {
+            $this->assertLessThanOrEqual(300, mb_strlen(LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => $intentos]))));
+        }
+        $ai = file_get_contents(app_path('Services/AILeadClassifierService.php'));
+        $this->assertStringContainsString('MAX_CARACTERES = 420', $ai);
+        $this->assertStringContainsString('por lo que me cuentas', $ai);   // prohibido fingir conversación
+        $this->assertStringContainsString('EMPIEZA EXACTAMENTE con', $ai);  // siempre firmado con el asesor
+    }
+
     public function test_reglas_que_no_se_deben_romper(): void
     {
         $seg = file_get_contents(app_path('Support/LeadSeguimiento.php'));

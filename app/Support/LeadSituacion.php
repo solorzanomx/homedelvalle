@@ -62,7 +62,7 @@ class LeadSituacion
     }
 
     /**
-     * @return array{hizo: string, situacion: string[], busca: string, dar: string, evitar: string[], pregunta: string}
+     * @return array{hizo: string, situacion: string[], busca: string, dar: string, evitar: string[], pregunta: string, gancho: string, articulo: ?string}
      */
     public static function para(FormSubmission $lead): array
     {
@@ -78,6 +78,18 @@ class LeadSituacion
             in_array($origen, ['blog_cta', 'blog_quick_form'], true) || $post => self::blog($lead, $cluster, $enArticulo, $p),
             default => self::porTipo($lead),
         };
+
+        // De dónde viene el mensaje: lo primero que dice, para que no se sienta invasivo (2026-12-02)
+        $esCarta = str_contains($origen, 'Carta');
+        $s['gancho'] = match (true) {
+            $origen === 'blog_calculadora_sucesion' => 'Vi que usaste nuestra calculadora de costo de sucesión',
+            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' && $esCarta => 'Vi que escaneaste el código de la carta que te dejamos y analizaste tu predio',
+            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' => 'Vi que analizaste tu predio en nuestra herramienta «Analiza tu predio»',
+            in_array($lead->form_type, ['easybroker', 'inmuebles24'], true) => 'Vi tu interés en el inmueble que publicamos',
+            (bool) $post => 'Vi que nos dejaste tus datos en nuestro artículo',
+            default => 'Vi que nos dejaste tus datos en homedelvalle.mx',
+        };
+        $s['articulo'] = $post?->title;
 
         // Datos que dejó: poco dato = quiere informarse sin comprometerse
         $sinNombre = self::nombreReal($lead) === null;
@@ -162,7 +174,9 @@ class LeadSituacion
     public static function texto(FormSubmission $lead): string
     {
         $s = self::para($lead);
-        $l = ['Qué hizo en el sitio: ' . $s['hizo']];
+        $l = ['DE DÓNDE VIENE EL MENSAJE (solo en el primer mensaje: dilo en la primera frase, justo después de presentarte): «' . $s['gancho'] . '»'
+            . ($s['articulo'] ? ' + "en el artículo sobre …" con el TEMA del artículo «' . $s['articulo'] . '» en 3 a 6 palabras (no el título completo)' : '')];
+        $l[] = 'Qué hizo en el sitio: ' . $s['hizo'];
         foreach ($s['situacion'] as $x) {
             $l[] = '- ' . $x;
         }
