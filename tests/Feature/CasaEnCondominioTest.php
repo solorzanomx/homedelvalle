@@ -47,6 +47,9 @@ class CasaEnCondominioTest extends TestCase
 
         // Valuación v3 (2026-12-02): la regla vive en PrecioMercado (dato oficial y comparables)
         $precio = file_get_contents(app_path('Services/Market/PrecioMercado.php'));
-        $this->assertGreaterThanOrEqual(3, substr_count($precio, "\$tipo === 'condo_house' ? 'house'"));   // oficial, comparables y calibración
+        $this->assertGreaterThanOrEqual(2, substr_count($precio, "\$tipo === 'condo_house' ? 'house'"));   // oficial y calibración
+        // 2026-12-03: comparables primero contra casas en condominio; si no hay 6, casas solas × factor medido
+        $this->assertStringContainsString("buscarComparables(\$zoneId, \$coloniaId, 'condo_house'", $precio);
+        $this->assertStringContainsString('factorCondominio()', $precio);
     }
 }

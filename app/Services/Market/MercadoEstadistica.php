@@ -73,6 +73,7 @@ class MercadoEstadistica
                     'market_colonia_id' => $p->market_colonia_id,
                     'market_zone_id' => MarketColonia::whereKey($p->market_colonia_id)->value('market_zone_id'),
                     'operation_type' => 'sale', 'property_type' => $tipo,
+                    'subtipo' => $p->property_type === 'CondoHouse' ? 'condominio' : null,
                     'm2_total' => $p->lot_area ?: null, 'm2_construction' => $m2,
                     'bedrooms' => $p->bedrooms, 'bathrooms' => $p->bathrooms, 'parking' => $p->parking,
                     'age_years' => $p->year_built ? max(0, now()->year - (int) $p->year_built) : null,

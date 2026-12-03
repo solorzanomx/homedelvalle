@@ -33,3 +33,7 @@ automatizaciones si dejó correo, honeypot + `SpamProtectionService`, candado po
 - Nunca mostrar el valor exacto ni comparables en la calculadora: eso es la Opinión de Valor completa.
 - Nunca nombrar portales (test `ObservatorioPublicoTest`).
 - Usa el mismo motor que la Opinión de Valor: si cambia la valuación, la calculadora cambia igual.
+
+
+## 2026-12-03: casa en condominio
+Tercer tipo (`EstimadorValor::TIPOS['condo_house']`): referencia = dato de casas solas × `PrecioMercado::factorCondominio()`; rango con comparables de casas en condominio (o casas solas × factor). Sin factor medido no se da rango (el lead llega igual y un asesor lo revisa).

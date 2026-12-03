@@ -30,7 +30,12 @@ class ObservatorioV3
     public const TRABAJOS = [
         ['sale', 'apartment'], ['sale', 'house'], ['sale', 'land'], ['sale', 'office'],
         ['rent', 'apartment'], ['rent', 'house'], ['rent', 'office'],
+        // 2026-12-03: locales (se guardan como office/local). Solo se juntan; aún no tienen casilla pública.
+        ['sale', 'local'], ['rent', 'local'],
     ];
+
+    /** Tipos que solo juntan datos (sin casillas del mes todavía). */
+    public const SOLO_DATOS = ['local'];
 
     public function __construct(private ?RecolectorPortales $recolector = null) {}
 
@@ -62,7 +67,7 @@ class ObservatorioV3
             $this->recolector ??= new RecolectorPortales();
             $anuncios = $this->recolector->recolectar($zone, $op, $tipo, 2, 999, $avisar, $this->fichasConocidas($zone, $op, $tipo));
             $guardados = $this->guardar($zone, $op, $tipo, $anuncios);
-            $casillas = $this->calcular($zone, $op, $tipo);
+            $casillas = in_array($tipo, self::SOLO_DATOS, true) ? [] : $this->calcular($zone, $op, $tipo);
             $l = $this->recolector->lector();
             $res = ['anuncios' => count($anuncios), 'nuevos' => $guardados['nuevos'], 'bajaron_precio' => $guardados['bajaron'],
                 'casillas' => $casillas, 'descartes' => $this->recolector->descartes, 'paginas' => $l->paginas, 'costo' => round($l->costoUsd(), 3)];
@@ -82,13 +87,15 @@ class ObservatorioV3
     /** Fichas ya leídas de esta zona/tipo: "portal:id" => datos (para no volver a abrirlas). */
     public function fichasConocidas(MarketZone $zone, string $op, string $tipo): array
     {
-        return MarketComparable::where('market_zone_id', $zone->id)->where('operation_type', $op)->where('property_type', $tipo)
+        // El listado de casas trae casas solas, en condominio y con uso comercial: se conocen todas
+        return MarketComparable::where('market_zone_id', $zone->id)->where('operation_type', $op)->where('property_type', Subtipo::propertyType($tipo))
+            ->when($tipo === 'local', fn ($q) => $q->where('subtipo', 'local'))
             ->whereNotNull('portal')->whereNotNull('ficha_at')
-            ->get(['portal', 'portal_id', 'age_years', 'm2_construction', 'm2_total', 'maintenance_fee', 'parking'])
+            ->get(['portal', 'portal_id', 'age_years', 'm2_construction', 'm2_total', 'maintenance_fee', 'parking', 'subtipo'])
             ->mapWithKeys(fn ($c) => [$c->portal . ':' . $c->portal_id => array_filter([
                 'edad' => $c->age_years, 'm2_construccion' => $tipo === 'land' ? null : (float) $c->m2_construction,
                 'm2_terreno' => $c->m2_total ? (float) $c->m2_total : null, 'cuota' => $c->maintenance_fee ? (float) $c->maintenance_fee : null,
-                'estacionamientos' => $c->parking,
+                'estacionamientos' => $c->parking, 'subtipo' => $c->subtipo,
             ], fn ($v) => $v !== null)])->all();
     }
 
@@ -109,7 +116,8 @@ class ObservatorioV3
             }
             $c->fill([
                 'market_zone_id' => $zone->id, 'market_colonia_id' => $a['colonia_id'], 'colonia_raw' => Str::limit($a['colonia'], 120, ''),
-                'operation_type' => $op, 'property_type' => $tipo,
+                'operation_type' => $op, 'property_type' => Subtipo::propertyType($tipo),
+                'subtipo' => $a['subtipo'] ?? $c->subtipo, 'titulo' => isset($a['titulo']) ? Str::limit($a['titulo'], 250, '') : $c->titulo,
                 'm2_construction' => $tipo === 'land' ? null : $a['m2'], 'm2_total' => $tipo === 'land' ? $a['m2'] : ($a['m2_terreno'] ?? $c->m2_total),
                 'bedrooms' => $a['recamaras'], 'bathrooms' => $a['banos'], 'parking' => $a['estacionamientos'],
                 'age_years' => $a['edad'] ?? $c->age_years, 'age_category' => $a['categoria'] ?? $c->age_category,
@@ -128,7 +136,8 @@ class ObservatorioV3
     /** Pool vigente sin repetidos entre portales (misma propiedad en varios). */
     public static function pool(int $zoneId, string $op, string $tipo): Collection
     {
-        $lista = MarketComparable::where('market_zone_id', $zoneId)->where('operation_type', $op)->where('property_type', $tipo)
+        // house = casa sola, office = oficina (condominio, uso comercial y locales van aparte: valen distinto)
+        $lista = Subtipo::filtrar(MarketComparable::where('market_zone_id', $zoneId)->where('operation_type', $op), $tipo)
             ->whereNotNull('portal')->where('last_seen_at', '>=', now()->subDays(self::VENTANA_DIAS))
             ->orderByRaw('age_years is null')->get();
         $limpios = collect();

@@ -140,7 +140,7 @@ class ValorInmueble extends Component
             'lead_tag' => 'LEAD_CALCULADORA_VALOR',
             'client_type' => 'owner',
             'lead_temperature' => match ($data['intencion']) { 'pronto' => 'hot', 'solo_saber' => 'cold', default => 'warm' },
-            'property_type' => $this->tipo === 'house' ? 'casa' : 'departamento',
+            'property_type' => $this->tipo === 'apartment' ? 'departamento' : 'casa',
             'utm_source' => request()->query('utm_source'), 'utm_medium' => request()->query('utm_medium'), 'utm_campaign' => request()->query('utm_campaign'),
             'referrer' => request()->headers->get('referer'),
             'ip' => request()->ip(),

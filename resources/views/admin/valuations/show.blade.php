@@ -142,6 +142,7 @@
                     de {{ str_starts_with($bm['ambito'] ?? '', 'colonia') ? 'su colonia' : 'su zona' }}{{ str_contains($bm['ambito'] ?? '', 'todas') ? ' (todas las antigüedades)' : ', de su misma antigüedad' }}@if(! empty($bm['propios'])), {{ $bm['propios'] }} ventas cerradas propias @endif.
                     Cada uno se lleva a tu inmueble con sus factores (negociación, ubicación, superficie, edad, cajones y baños) y se promedian ponderando a los más parecidos:
                     <strong>${{ number_format($bm['base']) }}/m²</strong>.
+                    @include('admin.valuations._grupo_comparables')
                     <table style="width:100%;font-size:.78rem;margin:.5rem 0;border-collapse:collapse;">
                         <tr style="color:var(--text-muted);text-align:left;"><th></th><th style="text-align:right;">Mínimo</th><th style="text-align:right;">Promedio</th><th style="text-align:right;">Máximo</th></tr>
                         <tr style="border-top:1px solid var(--border);"><td>Directos (oferta)</td><td style="text-align:right;">${{ number_format($bm['directos']['min'] ?? 0) }}</td><td style="text-align:right;">${{ number_format($bm['directos']['promedio'] ?? 0) }}</td><td style="text-align:right;">${{ number_format($bm['directos']['max'] ?? 0) }}</td></tr>
@@ -164,7 +165,8 @@
                     Precio base fijado a mano para esta valuación.
                 @else
                     <strong>Promedio de la zona</strong> para su antigüedad
-                    @if(! empty($bm['zona_n'])) ({{ $bm['zona_n'] }} anuncios)@endif — hay {{ $bm['n'] ?? 0 }} comparables cercanos, se necesitan 5 para usarlos.
+                    @if(! empty($bm['zona_n'])) ({{ $bm['zona_n'] }} anuncios)@endif — hay {{ $bm['n'] ?? 0 }} comparables cercanos, se necesitan 6 para usarlos.
+                    @if(! empty($bm['ajuste_tipo']['factor'])) El dato de zona es de casas solas: se llevó a condominio con el factor medido ×{{ number_format($bm['ajuste_tipo']['factor'], 3) }}. @endif
                 @endif
                 @if(! empty($bm['terreno']))
                 @php $tr = $bm['terreno']; @endphp

@@ -35,7 +35,10 @@ class ValuationEngine
             $baseMeta = ['metodo' => 'comparables'] + $comps;
         } else {
             $basePrice = $peerAvg ?? 0.0;
-            $baseMeta = ['metodo' => 'zona', 'n' => $comps['n'],
+            // El dato de zona de casas es de casas SOLAS: una casa en condominio se lleva con el factor medido
+            $fc = $valuation->input_type === 'condo_house' ? \App\Services\Market\PrecioMercado::factorCondominio() : null;
+            $basePrice *= $fc['factor'] ?? 1.0;
+            $baseMeta = ['metodo' => 'zona', 'n' => $comps['n'], 'ajuste_tipo' => $fc,
                 'zona_n' => $peerSnapshot->sample_size ?? null, 'zona_fuente' => $peerSnapshot->source ?? null,
                 'zona_periodo' => isset($peerSnapshot->period) ? \Illuminate\Support\Carbon::parse($peerSnapshot->period)->toDateString() : null];
         }
@@ -296,13 +299,16 @@ class ValuationEngine
         $h = \App\Services\Market\PrecioMercado::homologar(['m2' => $m2, 'edad' => $edad, 'banos' => $banos, 'estac' => $estac, 'colonia_id' => $colonia->id], $r['items'], $cal);
         $comps = $r['items'];
         $cv = $h['cv'];
+        // Casa en condominio comparada contra casas solas: la base se lleva a condominio con el factor medido
+        $ajuste = $r['ajuste_tipo'] ?? null;
 
         return [
+            'grupo' => $r['grupo'] ?? null, 'ajuste_tipo' => $ajuste,
             'n' => $h['usados'],
             'propios' => $comps->where('source', 'own')->count(),
             'ambito' => $r['ambito'],
             'ref' => $r['ref'],
-            'base' => (float) $h['base'],
+            'base' => (float) $h['base'] * ($ajuste['factor'] ?? 1.0),
             'p25' => $h['homologados']['min'], 'p75' => $h['homologados']['max'],
             'directos' => $h['directos'], 'homologados' => $h['homologados'], 'cv' => $cv, 'fuera' => $h['fuera'],
             'homologacion' => $h['filas'], 'calibracion' => $h['calibracion'],

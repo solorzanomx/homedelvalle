@@ -8,6 +8,12 @@ La Opinión de Valor sigue el **enfoque comparativo de mercado con homologación
 - Los factores se **miden con los anuncios de su zona**: la curva de antigüedad, cuánto baja el m² en inmuebles más grandes y el peso de cada colonia. Si no hay datos suficientes, se usa Ross-Heidecke (vida útil de 70 años, solo sobre la construcción; el terreno no se deprecia).
 - Verás los valores **mínimo, promedio y máximo**, directos y homologados, y la tabla de homologación completa.
 
+## 1b. Cada quien contra los suyos (desde el 3 de diciembre de 2026)
+El Observatorio separa los anuncios por **subtipo**: casa sola, casa en condominio y casa con uso comercial u oficinas; oficina y local comercial. Una casa en condominio vale distinto que una casa sola (en Del Valle, alrededor de 19% más por m² a igual antigüedad), así que:
+- Una **casa sola** se compara solo contra casas solas.
+- Una **casa en condominio** se compara contra casas en condominio de su zona. Si no hay 6 parecidas, contra casas solas y la base se lleva a condominio con el **factor medido** en todo Benito Juárez (verás "×1.19" en la valuación y una línea en el anexo del PDF). Si todavía no hay datos para medirlo, verás un aviso: revisa el valor con tu criterio.
+- Las casas con uso comercial y los locales ya se están juntando; se usarán en la valuación cuando haya suficientes.
+
 ## 2. Lo propio del inmueble (lo que no se ve en los comparables)
 - **Conservación:** excelente +8%, buena 0, regular −8%, necesita remodelación −18%. La remodelación ya no se suma aparte si es "excelente".
 - **Piso y elevador:** planta baja sin jardín −5%, con jardín +2%; con elevador, piso 5–9 +2% y 10+ +4%; sin elevador, piso 3 −3%, 4 −6%, 5+ −12%. El piso 1 es la planta baja.

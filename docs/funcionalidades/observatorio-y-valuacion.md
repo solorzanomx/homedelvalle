@@ -110,6 +110,16 @@ Arreglo:
   fuentes que no usamos, antigüedad 0–5 / 6–20 / +20 en todo el sitio, colonias dicen que es referencia de zona.
 
 ### INVARIANTES (no romper)
+- **Subtipos (2026-12-03, `App\Services\Market\Subtipo`):** cada anuncio guarda `market_comparables.subtipo`
+  (house: casa | condominio | uso_comercial; office: oficina | local) y su `titulo`, detectados en título +
+  descripción del anunciante (`leerFicha()['descripcion']`, nunca el menú del portal). Tipos de mercado:
+  house = casa sola, condo_house, casa_comercial, office = oficina, local. **Toda consulta de comparables por tipo
+  pasa por `Subtipo::filtrar()`** (pool del cierre, PrecioMercado, posición del PDF): las casillas de "Casas" son
+  casas solas. Locales se recolectan (`TRABAJOS` sale/rent local, guardados como office/local) pero
+  `SOLO_DATOS` = sin casilla todavía; casa con uso comercial y condominio tampoco tienen casilla pública aún.
+  Valuación de casa en condominio: contra casas en condominio (≥ 6); si no, casas solas × `factorCondominio()`
+  (BJ, 120–350 m², por antigüedad, ≥ 8 condominios, acotado 0.90–1.40); sin factor medido no se inventa (aviso en
+  la valuación; la calculadora no da rango). Datos viejos: `php artisan market:clasificar-subtipos` (una vez).
 - **Antigüedad de Propiedades.com (2026-12-03):** su "1 años" en "Edad del inmueble" es valor de relleno (salían
   casas de 900 m² de los 60 como "Nuevo"). `PropiedadesCom::leerFicha` solo lo acepta si la descripción dice obra
   nueva (`DESCRIPCION_NUEVA`: preventa, edificio nuevo, este desarrollo…) y entonces es 0; si no, sin antigüedad

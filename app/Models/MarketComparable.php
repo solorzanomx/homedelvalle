@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MarketComparable extends Model
 {
     protected $fillable = [
-        'market_colonia_id', 'property_type',
+        'market_colonia_id', 'property_type', 'subtipo', 'titulo',
         'address_hint', 'm2_total', 'm2_construction',
         'bedrooms', 'bathrooms', 'parking', 'age_years', 'floor',
         'list_price', 'sale_price', 'price_m2',

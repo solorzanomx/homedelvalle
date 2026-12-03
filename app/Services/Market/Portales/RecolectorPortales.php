@@ -170,6 +170,10 @@ class RecolectorPortales
             $a['pm2'] = $a['precio'] / $a['m2'];
             $cond = preg_match(self::NUEVO, (string) $a['titulo']) ? 'nuevo' : '';
             $a['categoria'] = MercadoEstadistica::categoriaEdad($a['edad'], $cond);
+            // Subtipo (casa sola / condominio / uso comercial; oficina / local). Una ficha ya leída conserva lo que
+            // dijo su descripción (no se vuelve a abrir): solo se reemplaza si el título ahora dice algo más específico.
+            $sub = \App\Services\Market\Subtipo::detectar($tipo, $a['titulo'] ?? null, $a['descripcion'] ?? null);
+            $a['subtipo'] = in_array($sub, ['casa', 'oficina'], true) && ! empty($a['subtipo_conocido']) ? $a['subtipo_conocido'] : $sub;
             $lista[] = $a;
         }
         usort($lista, fn ($x, $y) => ($y['edad'] !== null) <=> ($x['edad'] !== null));   // con ficha primero: se queda el más completo
@@ -197,6 +201,8 @@ class RecolectorPortales
         $a['disponible'] = $f['disponible'] ?? true;
         $a['cuota'] = $f['cuota'] ?? null;
         $a['m2_terreno'] = $f['m2_terreno'] ?? null;
+        $a['descripcion'] = $f['descripcion'] ?? null;
+        $a['subtipo_conocido'] = $f['subtipo'] ?? null;
         $a['estacionamientos'] ??= $f['estacionamientos'] ?? null;
         // Casas: el listado a veces trae m² de terreno; la ficha dice la construcción (terrenos: se queda el terreno)
         if (($a['tipo'] ?? '') !== 'land' && ! empty($f['m2_construccion']) && $f['m2_construccion'] >= 15) {

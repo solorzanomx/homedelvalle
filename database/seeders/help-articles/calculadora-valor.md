@@ -1,7 +1,7 @@
 # Calculadora "¿Cuánto vale tu inmueble?" (homedelvalle.mx/cuanto-vale-mi-inmueble)
 
 Herramienta pública para captar propietarios **sin regalar la valuación**:
-1. **Gratis:** el propietario elige colonia, tipo, m², antigüedad, recámaras, baños y cajones, y ve cómo se publican los inmuebles como el suyo en su colonia (precio por m²).
+1. **Gratis:** el propietario elige colonia, tipo (departamento, casa o casa en condominio), m², antigüedad, recámaras, baños y cajones, y ve cómo se publican los inmuebles como el suyo en su colonia (precio por m²).
 2. **Con su nombre y WhatsApp:** ve un **rango amplio** de su inmueble (±10%), calculado con el mismo motor de la Opinión de Valor.
 3. **El valor exacto nunca va en pantalla:** se le invita a su **Opinión de Valor completa** (sin costo), con un botón de WhatsApp que trae su folio.
 

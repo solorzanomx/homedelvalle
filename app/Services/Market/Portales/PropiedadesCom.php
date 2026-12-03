@@ -10,7 +10,7 @@ class PropiedadesCom implements Portal
     /** Lo que dice un anunciante de obra nueva en su descripción ("Edificio nuevo…", "Este desarrollo cuenta con…"). */
     public const DESCRIPCION_NUEVA = '/preventa|pre-venta|estrenar|obra nueva|nueva construcci|edificio (nuevo|boutique)|este desarrollo|nuevo desarrollo|desarrollo (de|con) \d+|departamentos? nuevos?|casa nueva|reci[eé]n (construid|terminad)|totalmente terminad|entrega (en|a partir|inmediata|\d)/iu';
 
-    private const TIPOS = ['apartment' => 'departamentos', 'house' => 'casas', 'office' => 'oficinas', 'land' => 'terrenos'];
+    private const TIPOS = ['apartment' => 'departamentos', 'house' => 'casas', 'office' => 'oficinas', 'local' => 'locales', 'land' => 'terrenos'];
 
     public function nombre(): string
     {
@@ -91,6 +91,7 @@ class PropiedadesCom implements Portal
         if (preg_match('/mantenimiento[^$\n]{0,40}\$\s?([\d.,]+)\s*(mil)?/iu', $texto, $a)) {
             $f['cuota'] = (float) str_replace(',', '', $a[1]) * (! empty($a[2]) ? 1000 : 1);
         }
+        $f['descripcion'] = mb_substr(self::descripcion($texto), 0, 3000);   // para el subtipo (condominio, uso comercial)
         $f['disponible'] = ! preg_match('/(este|el) inmueble ya no est[aá] disponible|propiedad ya no est[aá] disponible/iu', $texto);
 
         return $f;
@@ -99,7 +100,7 @@ class PropiedadesCom implements Portal
     /** Solo lo que escribió el anunciante (meta-description + "Descripción"), no menús ni anuncios del sitio. */
     public static function descripcion(string $texto): string
     {
-        preg_match_all('/^meta-(?:og:)?description:.*$/mu', $texto, $m);
+        preg_match_all('/^meta-(?:og:)?(?:description|title):.*$/mu', $texto, $m);
         $d = implode("\n", $m[0]);
         if (preg_match('/##\s*Descripci[oó]n.*?(?=##\s*Caracter[ií]sticas|$)/isu', $texto, $x)) {
             $d .= "\n" . $x[0];

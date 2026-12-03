@@ -65,10 +65,10 @@ class OpinionValorReporte
         if (! $col?->market_zone_id || $pm2 <= 0) {
             return null;
         }
-        $tipo = $v->input_type === 'condo_house' ? 'house' : $v->input_type;
         $cat = $v->age_category;
-        $pool = PrecioMercado::sinRepetidos(MarketComparable::where('market_zone_id', $col->market_zone_id)->where('operation_type', 'sale')
-            ->where('property_type', $tipo)->whereNotNull('portal')->where('last_seen_at', '>=', now()->subDays(PrecioMercado::VIGENCIA_DIAS))
+        // Su mismo subtipo: casa sola contra casas solas, casa en condominio contra casas en condominio
+        $pool = PrecioMercado::sinRepetidos(\App\Services\Market\Subtipo::filtrar(MarketComparable::where('market_zone_id', $col->market_zone_id)->where('operation_type', 'sale'), (string) $v->input_type)
+            ->whereNotNull('portal')->where('last_seen_at', '>=', now()->subDays(PrecioMercado::VIGENCIA_DIAS))
             ->where('price_m2', '>', 0)->get())
             ->filter(fn ($c) => ($c->age_category ?: PrecioMercado::categoria($c->age_years !== null ? (int) $c->age_years : null)) === $cat);
         $deCol = $pool->where('market_colonia_id', $col->id);

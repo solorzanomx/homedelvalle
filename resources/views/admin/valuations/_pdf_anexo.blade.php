@@ -18,6 +18,11 @@
             Enfoque comparativo de mercado con homologación, conforme a la metodología de las reglas de la Sociedad Hipotecaria Federal:
             cada comparable se ajusta a las características del inmueble con factores de negociación, ubicación, superficie, edad, cajones y baños;
             el factor resultante es el producto de todos. Se usan los que quedan entre 0.80 y 1.20 (mínimo 6) y se promedian dando más peso a los más parecidos.
+            @if(! empty($bmA['ajuste_tipo']['factor']))
+                Por no haber suficientes casas en condominio comparables en su zona, se comparó contra casas solas y el resultado se ajustó por el factor de condominio medido en el mercado de Benito Juárez (×{{ number_format($bmA['ajuste_tipo']['factor'], 2) }}).
+            @elseif(($bmA['grupo'] ?? null) === 'casas en condominio')
+                Comparada contra casas en condominio de su zona.
+            @endif
         </p>
         <table style="width:100%;border-collapse:collapse;">
             <tr><th style="{{ $th }}text-align:left;">#</th><th style="{{ $th }}">m²</th><th style="{{ $th }}">Años</th><th style="{{ $th }}">$/m² oferta</th><th style="{{ $th }}">Negoc.</th><th style="{{ $th }}">Ubic.</th><th style="{{ $th }}">Sup.</th><th style="{{ $th }}">Edad</th><th style="{{ $th }}">Cajones</th><th style="{{ $th }}">Baños</th><th style="{{ $th }}">F. result.</th><th style="{{ $th }}">$/m² homologado</th></tr>

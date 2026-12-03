@@ -9,9 +9,9 @@
         <h2 class="text-xl font-extrabold text-gray-900">¿Cuánto vale tu inmueble?</h2>
         <p class="mt-1 text-sm text-gray-500">Con datos reales del mercado de Benito Juárez. Sin costo.</p>
         <form wire:submit="verReferencia" class="mt-6 space-y-4">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-3 gap-2">
                 @foreach(\App\Support\EstimadorValor::TIPOS as $k => $lbl)
-                <label class="flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold cursor-pointer {{ $tipo === $k ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-gray-200 text-gray-600' }}">
+                <label class="flex items-center justify-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold cursor-pointer text-center leading-tight {{ $tipo === $k ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-gray-200 text-gray-600' }}">
                     <input type="radio" wire:model.live="tipo" value="{{ $k }}" class="sr-only"> {{ $lbl }}
                 </label>
                 @endforeach
@@ -74,7 +74,7 @@
         @endif
 
         <div class="mt-6 rounded-xl bg-brand-50/50 border border-brand-100 p-4">
-            <p class="text-sm font-bold text-gray-900">¿Cuánto vale <span class="underline decoration-brand-300">tu</span> {{ $tipo === 'house' ? 'casa' : 'departamento' }} de {{ $m2 }} m²?</p>
+            <p class="text-sm font-bold text-gray-900">¿Cuánto vale <span class="underline decoration-brand-300">tu</span> {{ mb_strtolower(\App\Support\EstimadorValor::TIPOS[$tipo] ?? 'inmueble') }} de {{ $m2 }} m²?</p>
             <p class="text-xs text-gray-500 mt-0.5">Lo comparamos con los inmuebles más parecidos al tuyo en tu colonia. Déjanos tus datos y te mostramos su rango.</p>
         </div>
         <form wire:submit="calcular" class="mt-4 space-y-3">
@@ -121,7 +121,7 @@
     @if($paso === 'resultado')
         @if($resultado)
             <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Tu inmueble</p>
-            <h2 class="mt-1 text-lg font-extrabold text-gray-900">Tu {{ $tipo === 'house' ? 'casa' : 'departamento' }} en {{ $resultado['colonia'] }} andaría entre</h2>
+            <h2 class="mt-1 text-lg font-extrabold text-gray-900">Tu {{ mb_strtolower(\App\Support\EstimadorValor::TIPOS[$tipo] ?? 'inmueble') }} en {{ $resultado['colonia'] }} andaría entre</h2>
             <p class="mt-2 text-3xl font-extrabold text-gray-900">{{ $money($resultado['min']) }} – {{ $money($resultado['max']) }}</p>
             <p class="mt-2 text-sm text-gray-500">Rango calculado con los inmuebles más parecidos al tuyo que están en venta hoy, ajustados a sus m², antigüedad, recámaras, baños y cajones.</p>
         @else

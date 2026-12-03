@@ -7,7 +7,7 @@ namespace App\Services\Market\Portales;
  * Las ligas las arma el CRM (nunca las inventa la IA) y el texto se lee con reglas fijas.
  *
  * Anuncio normalizado: ['portal','id','url','titulo','precio','moneda','m2','recamaras','banos','estacionamientos']
- * Ficha normalizada:   ['edad','m2_construccion','m2_terreno','estacionamientos','disponible','cuota']
+ * Ficha normalizada:   ['edad','m2_construccion','m2_terreno','estacionamientos','disponible','cuota','descripcion']
  */
 interface Portal
 {

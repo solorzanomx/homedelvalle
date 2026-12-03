@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
  */
 class CasasYTerrenos implements Portal
 {
-    private const TIPOS = ['apartment' => 'departamentos', 'house' => 'casas', 'office' => 'oficinas', 'land' => 'terrenos'];
+    private const TIPOS = ['apartment' => 'departamentos', 'house' => 'casas', 'office' => 'oficinas', 'local' => 'locales', 'land' => 'terrenos'];
 
     public function nombre(): string
     {
@@ -75,6 +75,13 @@ class CasasYTerrenos implements Portal
         // lector (texto previo a JavaScript o copia guardada), incluso de anuncios que hoy están en el listado
         // (prueba 2-dic-2026: 60 de 60). Vigente = aparece hoy en el listado.
         $f['disponible'] = true;
+        // Título + descripción del anunciante (para el subtipo: condominio, uso comercial)
+        preg_match_all('/^meta-(?:og:)?(?:title|description):.*$/mu', $texto, $m);
+        $d = implode("\n", $m[0]);
+        if (preg_match('/###\s*Descripci[oó]n\s*(.*?)(?=\n###|\n---|$)/su', $texto, $x)) {
+            $d .= "\n" . $x[1];
+        }
+        $f['descripcion'] = mb_substr($d, 0, 3000);
 
         return $f;
     }

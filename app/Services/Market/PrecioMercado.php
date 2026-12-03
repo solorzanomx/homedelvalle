@@ -56,13 +56,64 @@ class PrecioMercado
      */
     public static function comparables(int $zoneId, ?int $coloniaId, string $tipo, float $m2, ?int $edad, ?int $recamaras, ?int $estac, int $k = self::K): array
     {
-        $tipo = $tipo === 'condo_house' ? 'house' : $tipo;
+        // Casa en condominio (2026-12-03): primero contra casas en condominio; si no hay 6, contra casas solas y la
+        // base se lleva a condominio con el factor MEDIDO (factorCondominio); sin factor medido, sin ajuste y se dice.
+        if ($tipo === 'condo_house') {
+            $r = self::buscarComparables($zoneId, $coloniaId, 'condo_house', $m2, $edad, $recamaras, $estac, $k);
+            if ($r['items']->count() >= self::MIN_COMPARABLES) {
+                return $r + ['grupo' => 'casas en condominio', 'ajuste_tipo' => null];
+            }
+
+            return self::buscarComparables($zoneId, $coloniaId, 'house', $m2, $edad, $recamaras, $estac, $k)
+                + ['grupo' => 'casas solas', 'ajuste_tipo' => self::factorCondominio()];
+        }
+
+        return self::buscarComparables($zoneId, $coloniaId, $tipo, $m2, $edad, $recamaras, $estac, $k)
+            + ['grupo' => $tipo === 'house' ? 'casas solas' : null, 'ajuste_tipo' => null];
+    }
+
+    /**
+     * Cuánto más vale por m² una casa en condominio que una casa sola parecida (Benito Juárez completo, 120–350 m²,
+     * comparando dentro de cada antigüedad para no confundir "más nueva" con "condominio"). null sin datos suficientes.
+     *
+     * @return array{factor: float, n: int}|null
+     */
+    public static function factorCondominio(): ?array
+    {
+        return \Illuminate\Support\Facades\Cache::remember('precio_mercado.factor_condominio', 6 * 3600, function () {
+            $pool = self::sinRepetidos(MarketComparable::where('operation_type', 'sale')->where('property_type', 'house')
+                ->whereNotNull('portal')->where('last_seen_at', '>=', now()->subDays(self::VIGENCIA_DIAS))
+                ->whereBetween('m2_construction', [120, 350])->where('price_m2', '>', 0)->get());
+            $mediana = fn (Collection $v) => (float) MercadoEstadistica::percentil($v->map(fn ($x) => (float) $x)->sort()->values(), 50);
+            $acum = [];
+            $nCondo = 0;
+            foreach ($pool->groupBy(fn ($c) => $c->age_category ?: self::categoria($c->age_years !== null ? (int) $c->age_years : null) ?: 'x') as $cat => $g) {
+                $condo = $g->where('subtipo', 'condominio');
+                $sola = $g->filter(fn ($c) => in_array($c->subtipo, ['casa', null], true));
+                if ($cat === 'x' || $condo->count() < 3 || $sola->count() < 8) {
+                    continue;
+                }
+                $acum[] = [$mediana($condo->pluck('price_m2')) / $mediana($sola->pluck('price_m2')), $condo->count()];
+                $nCondo += $condo->count();
+            }
+            if ($nCondo < 8) {
+                return null;
+            }
+            $f = array_sum(array_map(fn ($x) => $x[0] * $x[1], $acum)) / $nCondo;
+
+            return ['factor' => round(max(0.90, min(1.40, $f)), 3), 'n' => $nCondo];
+        });
+    }
+
+    private static function buscarComparables(int $zoneId, ?int $coloniaId, string $tipo, float $m2, ?int $edad, ?int $recamaras, ?int $estac, int $k): array
+    {
         $vacio = ['items' => collect(), 'ambito' => 'zona', 'ref' => ['edad' => null, 'm2' => null, 'estac' => null]];
         if ($m2 <= 0) {
             return $vacio;
         }
         $colZona = MarketColonia::where('market_zone_id', $zoneId)->pluck('id')->all();
-        $base = MarketComparable::where('operation_type', 'sale')->where('property_type', $tipo)
+        // house = casa sola (sin condominio ni uso comercial); condo_house = casas en condominio
+        $base = Subtipo::filtrar(MarketComparable::where('operation_type', 'sale'), $tipo)
             ->where(fn ($q) => $q->where('market_zone_id', $zoneId)->orWhereIn('market_colonia_id', $colZona))
             ->where(fn ($q) => $q
                 // Anuncios comprobados del Observatorio v3 vistos hace poco (los de Perplexity sin verificar ya no)
@@ -170,7 +221,7 @@ class PrecioMercado
         $tipo = $tipo === 'condo_house' ? 'house' : $tipo;
 
         return \Illuminate\Support\Facades\Cache::remember("precio_mercado.calibracion.{$zoneId}.{$tipo}", 6 * 3600, function () use ($zoneId, $tipo) {
-            $pool = self::sinRepetidos(MarketComparable::where('market_zone_id', $zoneId)->where('operation_type', 'sale')->where('property_type', $tipo)
+            $pool = self::sinRepetidos(Subtipo::filtrar(MarketComparable::where('market_zone_id', $zoneId)->where('operation_type', 'sale'), $tipo)
                 ->whereNotNull('portal')->where('last_seen_at', '>=', now()->subDays(self::VIGENCIA_DIAS))
                 ->where('price_m2', '>', 0)->where('m2_construction', '>', 0)
                 ->get(['id', 'portal', 'market_colonia_id', 'm2_construction', 'bedrooms', 'list_price', 'price_m2', 'age_years', 'age_category', 'source']));
