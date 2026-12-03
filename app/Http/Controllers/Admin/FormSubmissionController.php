@@ -304,6 +304,42 @@ class FormSubmissionController extends Controller
         return back()->with('success', ! empty($data['next_follow_up_at']) ? 'Seguimiento reprogramado' : 'Seguimiento quitado');
     }
 
+    /** Completar nombre/correo que dio en la conversación (docs/funcionalidades/nutricion-leads.md). */
+    public function contacto(Request $request, FormSubmission $formSubmission)
+    {
+        $data = $request->validate(['full_name' => 'nullable|string|max:150', 'email' => 'nullable|email:rfc|max:190']);
+        $cambios = [];
+        if (filled($data['full_name'] ?? null) && trim($data['full_name']) !== $formSubmission->full_name) {
+            $cambios['full_name'] = trim($data['full_name']);
+        }
+        if (filled($data['email'] ?? null) && mb_strtolower(trim($data['email'])) !== mb_strtolower((string) $formSubmission->email)) {
+            $cambios['email'] = mb_strtolower(trim($data['email']));
+        }
+        if (! $cambios) {
+            return back()->with('success', 'Sin cambios.');
+        }
+        $formSubmission->update($cambios);
+        \App\Support\LeadSeguimiento::nota($formSubmission, 'Completé sus datos: ' . collect($cambios)->keys()->map(fn ($k) => $k === 'email' ? 'correo' : 'nombre')->implode(' y '), auth()->user());
+
+        return back()->with('success', 'Datos guardados' . (isset($cambios['email']) && \App\Support\LeadNutricion::activa($formSubmission) ? ': su nutrición ahora le llega por correo.' : '.'));
+    }
+
+    /** Mandar a nutrición o sacarlo (docs/funcionalidades/nutricion-leads.md). */
+    public function nutricion(Request $request, FormSubmission $formSubmission)
+    {
+        if ($request->input('accion') === 'salir') {
+            \App\Support\LeadNutricion::salir($formSubmission, 'lo saqué a mano', auth()->user());
+
+            return back()->with('success', 'Salió de nutrición.');
+        }
+        if (! \App\Support\LeadNutricion::puede($formSubmission)) {
+            return back()->with('error', 'Este lead no se puede mandar a nutrición (ya es cliente, se ganó o ya está en nutrición).');
+        }
+        \App\Support\LeadNutricion::iniciar($formSubmission, auth()->user());
+
+        return back()->with('success', '🌱 En nutrición: el ' . now()->addDays(\App\Support\LeadNutricion::DIAS_ENTRE_TOQUES)->format('d/m') . ' recibe el primer contenido de su tema.');
+    }
+
     public function updateNotes(Request $request, FormSubmission $formSubmission)
     {
         $request->validate(['notes' => 'nullable|string|max:2000']);

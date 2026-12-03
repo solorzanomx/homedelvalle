@@ -74,7 +74,8 @@ class LeadSeguimiento
         if ($sinRespuesta) {
             $n = (int) $lead->unanswered_attempts + 1;
             $cambios['unanswered_attempts'] = $n;
-            $cambios['next_follow_up_at'] = isset(self::PLAZOS[$n]) ? $ahora->copy()->addDays(self::PLAZOS[$n])->setTime(10, 0) : null;
+            // En nutrición el siguiente toque lo pone la nutrición (cada mes), no la cadencia de 0/3/7/14
+            $cambios['next_follow_up_at'] = isset(self::PLAZOS[$n]) && ! LeadNutricion::activa($lead) ? $ahora->copy()->addDays(self::PLAZOS[$n])->setTime(10, 0) : null;
         } elseif ($resultado === 'contesto') {
             $cambios['unanswered_attempts'] = 0;
             $cambios['responded_at'] = $ahora;
@@ -87,6 +88,11 @@ class LeadSeguimiento
         }
 
         $lead->update($cambios);
+
+        // Contestó o se cerró: sale de la nutrición (docs/funcionalidades/nutricion-leads.md)
+        if (! $sinRespuesta && LeadNutricion::activa($lead)) {
+            LeadNutricion::salir($lead, $resultado === 'contesto' ? 'contestó — vuelve al seguimiento normal' : LeadSeguimiento::RESULTADOS[$resultado][0], $user);
+        }
 
         return $interaction;
     }
@@ -104,6 +110,7 @@ class LeadSeguimiento
             'description' => 'Lead cerrado: ' . self::MOTIVOS_PERDIDO[$motivo] . ($nota ? ' — ' . trim($nota) : ''),
         ]);
         $lead->update(['status' => 'lost', 'lost_reason' => $motivo, 'next_follow_up_at' => null]);
+        LeadNutricion::salir($lead, 'se cerró el lead', $user);
     }
 
     /**
@@ -112,7 +119,7 @@ class LeadSeguimiento
      */
     public static function sugerencia(FormSubmission $lead): ?array
     {
-        if (in_array($lead->status, ['lost', 'won'], true) || $lead->client_id
+        if (in_array($lead->status, ['lost', 'won'], true) || $lead->client_id || LeadNutricion::activa($lead)
             || (int) $lead->unanswered_attempts < self::INTENTOS_PARA_CERRAR - 1) {
             return null;
         }
@@ -122,9 +129,10 @@ class LeadSeguimiento
             return ["Lleva {$n} intentos sin respuesta. El siguiente es el último toque directo (día 7): \"¿sigues buscando o pauso tu búsqueda?\"", null];
         }
 
+        // Antes: cerrar como "No responde". Hoy: nutrirlo (vende en meses, no en días); cerrar sigue disponible.
         return $tieneCorreo
-            ? ["{$n} intentos sin respuesta. Si al día 14 no contestó, prueba por correo o ciérralo como \"No responde\".", 'correo']
-            : ["{$n} intentos sin respuesta y no dejó correo. Si al día 14 no contestó, ciérralo como \"No responde\".", 'cerrar'];
+            ? ["{$n} intentos sin respuesta. Si al día 14 no contestó, mándalo a nutrición: un correo al mes con contenido de su tema.", 'nutrir']
+            : ["{$n} intentos sin respuesta y no dejó correo. Si al día 14 no contestó, mándalo a nutrición: cada mes te dejo una tarea con el WhatsApp listo.", 'nutrir'];
     }
 
     /** Temperatura: el lead usa hot/warm/cold y el cliente caliente/tibio/frío. Una sola tabla. */

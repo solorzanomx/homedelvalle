@@ -1,0 +1,65 @@
+# Pedir los datos con algo a cambio + nutrición mensual de leads
+
+> 2026-12-02. Léelo antes de tocar `LeadNutricion`, `LeadSituacion::datosPorPedir`, `leads:nutrir`,
+> `LeadSeguimiento::registrar/sugerencia` o la tarjeta Contactar de la ficha del lead.
+> Va de la mano con `ai-respuesta-situacion.md` (la IA primero lee la situación) y `leads-seguimiento.md` (cadencia 0/3/7/14).
+
+## Qué resuelve
+Muchos leads dejan solo su WhatsApp y no contestan, o contestan "todavía no" (p. ej. una herencia que aún no
+se resuelve). Antes, al día 14 la única salida era cerrarlo como "No responde", y nunca se le pedían nombre
+ni correo de forma ordenada.
+
+1. **Datos por conseguir y cómo pedirlos** (`LeadSituacion::datosPorPedir`): nombre, correo y lo propio de su
+   tema (sucesión: si los herederos están de acuerdo, calle del inmueble; predio: ubicación; vendedor: dirección
+   o m²; búsqueda: presupuesto y fecha). El correo se pide **a cambio de algo útil** (`PRETEXTO_CORREO`).
+   - Se muestra en la ficha como "📋 Datos por conseguir y cómo pedirlos" con el momento: si aún no contesta, el
+     primer mensaje NO pide datos; si ya contestó, pide UNO a la vez.
+   - Va al prompt de la respuesta sugerida (bloque DATOS POR CONSEGUIR + MOMENTO). Si ya contestó, la IA redacta
+     el siguiente mensaje y pide el primero de la lista.
+2. **Completar datos** en la ficha (`PATCH form-submissions/{id}/contacto`): nombre y correo que dio en la
+   conversación; queda nota en el Historial.
+3. **Nutrición** (`LeadNutricion`, columnas `nutricion_*` en `form_submissions`):
+   - Botón "🌱 Mandar a nutrición" (cualquier lead abierto, o perdido por no responde / no le interesa), y es la
+     sugerencia del día 14 (antes "cerrar"; cerrar sigue a un lado).
+   - `leads:nutrir` diario 11:00: cada 30 días un artículo del blog de SU tema (`CLUSTERS`), que no se le haya
+     mandado (`payload.nutricion_posts`). Con correo y sin baja → correo por `EmailService` (modo prueba) con
+     baja en `/nutricion/baja/{token}` (solo POST). Sin correo → **tarea** para el responsable (`source=nutricion`)
+     con el WhatsApp listo, que además pide el correo. Nunca WhatsApp automático.
+   - Sale sola: contestó / no le interesa / número equivocado (`LeadSeguimiento::registrar`), se cerró, ya es
+     cliente, se dio de baja, o al llegar a `MAX_TOQUES` (6).
+   - Mientras está en nutrición, el botón de WhatsApp arma el mensaje de nutrición y no reprograma la cadencia
+     0/3/7/14. Bandeja "🌱 En nutrición"; no aparece en "Sin respuesta".
+4. **Cadencia de sucesión**: los toques 1–3 hablan de la herencia (orientación, lista de papeles por correo,
+   "más adelante"), nunca de vender. Ningún mensaje saluda "Hola Lead del blog".
+5. **IA**: la respuesta sugerida pide `max_tokens` 3000 (con 1024 se cortaba a media frase por el razonamiento)
+   y si la IA no devuelve JSON queda un warning con el inicio, el fin y el largo.
+
+## Mapa de archivos
+| Qué | Dónde |
+|---|---|
+| Datos por pedir, tema, pretexto del correo | `app/Support/LeadSituacion.php` |
+| Nutrición (iniciar, salir, tocar, correo, WhatsApp, baja) | `app/Support/LeadNutricion.php` |
+| Comando y horario | `app/Console/Commands/NutrirLeads.php`, `routes/console.php` |
+| Columnas | `database/migrations/2026_12_02_130000_add_nutricion_to_form_submissions.php` |
+| Correo | `resources/views/emails/nutricion.blade.php` |
+| Baja pública | `NutricionBajaController`, `resources/views/nutricion/baja.blade.php` |
+| Ficha del lead (leyenda, completar datos, nutrición) | `resources/views/admin/form-submissions/show.blade.php`, `FormSubmissionController::contacto/nutricion` |
+| Salida al contestar, sugerencia del día 14 | `app/Support/LeadSeguimiento.php` |
+| Mensajes de sucesión y de nutrición | `app/Support/LeadWhatsAppMessage.php` |
+| Tests | `tests/Unit/LeadNutricionTest.php`, `tests/Feature/LeadSeguimientoTest.php` |
+
+## INVARIANTES
+- Nunca WhatsApp automático: sin correo, la nutrición es una **tarea** para una persona.
+- Todo correo de nutrición por `EmailService` (modo prueba) y con liga de baja; la baja solo con POST.
+- Se respetan `ContactConsent` optout/bounced (correo) y optout (WhatsApp).
+- Contestar saca de la nutrición; el lead vuelve a la cadencia normal.
+- El primer mensaje no pide datos; los datos se piden de uno en uno y el correo siempre a cambio de algo útil.
+- Nunca pesos en sucesión, herencias y Analiza tu predio (también en nutrición: solo artículos).
+
+## Cómo probarlo
+`php artisan leads:nutrir --dry-run` lista a quién le toca y qué artículo. En la ficha: "Mandar a nutrición" →
+recuadro verde con el próximo envío; registrar "Contestó" lo saca. Con modo prueba encendido el correo queda
+detenido y el lead recibe tarea en su lugar (el toque no se pierde).
+
+## Pendientes
+- Guía del intestado en PDF (validada por notario) como pretexto del correo en sucesión.

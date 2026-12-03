@@ -111,3 +111,6 @@ Schedule::command('rentals:close-after-entrega')->dailyAt('08:30')->withoutOverl
 // Cartera con permiso: "¿Te aviso de opciones parecidas?" a leads de compra/renta ya contactados
 // (docs/funcionalidades/cartera-con-permiso.md). Pasa por EmailService (modo prueba).
 Schedule::command('cartera:invitar --max=30')->dailyAt('10:30')->withoutOverlapping();
+// Nutrición de leads: una vez al mes contenido de su tema; sin correo → tarea con el WhatsApp listo
+// (docs/funcionalidades/nutricion-leads.md). Pasa por EmailService (modo prueba).
+Schedule::command('leads:nutrir --max=40')->dailyAt('11:00')->withoutOverlapping();

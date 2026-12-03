@@ -143,6 +143,19 @@
                         <p style="margin:0;font-size:0.85rem;color:#065f46">Genera con IA el primer mensaje: usa el brief del lead, tus <strong>Notas internas</strong> como contexto, y firma con tu nombre.</p>
                         @endif
                     </div>
+                    @php
+                        $porPedir = \App\Support\LeadSituacion::datosPorPedir($submission);
+                        $yaContesto = $submission->responded_at && (int) $submission->unanswered_attempts === 0;
+                    @endphp
+                    @if($porPedir)
+                    <div style="flex-basis:100%;order:3;background:#fff;border:1px dashed #6ee7b7;border-radius:8px;padding:.55rem .7rem;font-size:.78rem;color:#065f46">
+                        <strong>📋 Datos por conseguir y cómo pedirlos</strong>
+                        <span style="color:#047857"> · {{ $yaContesto ? 'Ya contestó: pide UNO a la vez, después de darle algo útil.' : 'Aún no contesta: en el primer mensaje no pidas datos; dale algo útil.' }}</span>
+                        <ul style="margin:.3rem 0 0;padding-left:1.1rem;line-height:1.5">
+                            @foreach($porPedir as $d)<li><strong>{{ $d['dato'] }}:</strong> {{ $d['como'] }}</li>@endforeach
+                        </ul>
+                    </div>
+                    @endif
                     <form method="POST" action="{{ route('admin.form-submissions.ai-suggest', $submission) }}">
                         @csrf
                         <button type="submit" class="btn btn-outline" style="border-color:#10b981;color:#047857;white-space:nowrap">
@@ -294,6 +307,17 @@
             <div class="card-body" style="padding:0">
                 <div class="kv"><span>Teléfono</span><span>@if($submission->phone && $submission->phone !== 'sin teléfono'){{ $submission->phone }} @if($ladaLead = \App\Support\LeadSituacion::lada($submission->phone))<span style="color:var(--text-muted);font-size:.78rem;">· 📍 {{ $ladaLead }}</span>@endif @else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
                 <div class="kv"><span>Correo</span><span>@if(\App\Support\LeadResumen::correoReal($submission->email))<a href="mailto:{{ $submission->email }}" style="color:var(--primary)">{{ $submission->email }}</a>@else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
+                @php $faltaNombre = \App\Support\LeadSituacion::nombreReal($submission) === null; $faltaCorreo = ! \App\Support\LeadResumen::correoReal($submission->email); @endphp
+                <details style="border-top:1px solid var(--border);padding:.5rem 1rem" @if($faltaNombre || $faltaCorreo) open @endif>
+                    <summary style="font-size:.8rem;cursor:pointer;color:var(--primary);font-weight:600">✏️ {{ $faltaNombre || $faltaCorreo ? 'Completar sus datos (' . collect([$faltaNombre ? 'nombre' : null, $faltaCorreo ? 'correo' : null])->filter()->implode(' y ') . ')' : 'Corregir nombre o correo' }}</summary>
+                    <form method="POST" action="{{ route('admin.form-submissions.contacto', $submission) }}" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.45rem">
+                        @csrf @method('PATCH')
+                        <input type="text" name="full_name" class="form-input" maxlength="150" placeholder="Nombre" value="{{ $faltaNombre ? '' : $submission->full_name }}" style="flex:1;min-width:140px;font-size:.8rem">
+                        <input type="email" name="email" class="form-input" maxlength="190" placeholder="correo@ejemplo.com" value="{{ $faltaCorreo ? '' : $submission->email }}" style="flex:1;min-width:160px;font-size:.8rem">
+                        <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
+                    </form>
+                    <p style="font-size:.72rem;color:var(--text-muted);margin:.3rem 0 0">Cuando te los dé en la conversación. Pasan a su perfil al convertirlo y, si está en nutrición, con correo le llega por ahí.</p>
+                </details>
                 @foreach($resumen['pedido'] as [$k, $v])
                 <div class="kv"><span>{{ $k }}</span><span>{{ $v }}</span></div>
                 @endforeach
@@ -421,6 +445,12 @@
                 @if($sug)
                 <div style="margin-top:.75rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.6rem .7rem;font-size:.78rem;color:#92400e">
                     {{ $sug[0] }}
+                    @if($sug[1] === 'nutrir')
+                    <div style="display:flex;gap:.35rem;margin-top:.4rem;flex-wrap:wrap">
+                        <form method="POST" action="{{ route('admin.form-submissions.nutricion', $submission) }}">@csrf<button type="submit" class="btn btn-sm btn-outline" style="color:#15803d;border-color:#86efac">🌱 Mandar a nutrición</button></form>
+                        <form method="POST" action="{{ route('admin.form-submissions.status', $submission) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="lost"><input type="hidden" name="lost_reason" value="no_responde"><button type="submit" class="btn btn-sm btn-outline" style="color:#b91c1c">Cerrar: no responde</button></form>
+                    </div>
+                    @endif
                     @if($sug[1] === 'cerrar')
                     <form method="POST" action="{{ route('admin.form-submissions.status', $submission) }}" style="margin-top:.4rem">
                         @csrf @method('PATCH')
@@ -431,6 +461,14 @@
                 </div>
                 @endif
 
+                @if(\App\Support\LeadNutricion::activa($submission))
+                <div style="margin-top:.75rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.6rem .7rem;font-size:.78rem;color:#166534">
+                    <strong>🌱 En nutrición</strong> desde {{ $submission->nutricion_desde->format('d/m/Y') }} · {{ (int) $submission->nutricion_toques }} de {{ \App\Support\LeadNutricion::MAX_TOQUES }} envíos · próximo {{ $submission->nutricion_proximo?->format('d/m') }}
+                    <div style="color:#15803d;margin-top:.2rem">{{ \App\Support\LeadResumen::correoReal($submission->email) ? 'Le llega por correo (con baja en un clic).' : 'Sin correo: ese día te dejo una tarea con el WhatsApp listo.' }} Si contesta, sale sola.</div>
+                    <form method="POST" action="{{ route('admin.form-submissions.nutricion', $submission) }}" style="margin-top:.35rem">@csrf<input type="hidden" name="accion" value="salir"><button type="submit" class="btn btn-sm btn-outline">Sacar de nutrición</button></form>
+                </div>
+                @endif
+
                 <form method="POST" action="{{ route('admin.form-submissions.seguimiento', $submission) }}" style="margin-top:.75rem;display:flex;gap:.4rem;align-items:flex-end">
                     @csrf @method('PATCH')
                     <div style="flex:1">
@@ -438,6 +476,13 @@
                         <input type="date" name="next_follow_up_at" class="form-input" min="{{ now()->toDateString() }}" value="{{ $submission->next_follow_up_at?->toDateString() }}" style="font-size:.8rem">
                     </div>
                     <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
+                </form>
+                @endif
+
+                @if(\App\Support\LeadNutricion::puede($submission) && ! ($sug && $sug[1] === 'nutrir'))
+                <form method="POST" action="{{ route('admin.form-submissions.nutricion', $submission) }}" style="margin-top:.6rem">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline" style="width:100%;justify-content:center;color:#15803d;border-color:#86efac" title="Para quien dijo «todavía no» o dejó de contestar">🌱 Mandar a nutrición</button>
                 </form>
                 @endif
             </div>

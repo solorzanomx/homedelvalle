@@ -27,12 +27,18 @@ class AILeadClassifierService
     }
 
     /** Corre el agente y decodifica su respuesta JSON (tolerando fences ```). */
-    private function runJson(string $prompt): ?array
+    private function runJson(string $prompt, array $override = []): ?array
     {
-        $raw = $this->ai->agent(self::AGENT_KEY, $prompt);
+        $raw = $this->ai->agent(self::AGENT_KEY, $prompt, null, $override);
         $raw = trim(preg_replace('/^```(?:json)?|```$/m', '', trim($raw)));
 
         $result = json_decode($raw, true);
+        if (! is_array($result) && preg_match('/\{.*\}/s', $raw, $m)) {
+            $result = json_decode($m[0], true);   // texto antes/después del JSON
+        }
+        if (! is_array($result)) {
+            Log::warning('AILeadClassifier: respuesta no es JSON', ['inicio' => mb_substr($raw, 0, 300), 'fin' => mb_substr($raw, -200), 'largo' => mb_strlen($raw)]);
+        }
 
         return is_array($result) ? $result : null;
     }
@@ -208,6 +214,11 @@ REGLAS;
 
         $nombre = \App\Support\LeadSituacion::nombreReal($lead) ?? '(no dejó nombre)';
         $situacion = \App\Support\LeadSituacion::texto($lead);
+        $yaContesto = $lead->responded_at && (int) $lead->unanswered_attempts === 0;
+        $porPedir = collect(\App\Support\LeadSituacion::datosPorPedir($lead))->map(fn ($d) => "- {$d['dato']}: {$d['como']}")->implode("\n") ?: '- (ninguno: ya tenemos lo básico)';
+        $momento = $yaContesto
+            ? 'YA CONTESTÓ antes: redacta el SIGUIENTE mensaje de la conversación (no te vuelvas a presentar largo). Pide UNO de los DATOS POR CONSEGUIR (el primero de la lista), de la forma que se indica, después de darle algo útil.'
+            : 'Es el PRIMER mensaje: NO pidas datos (ni nombre, ni dirección). Única excepción: puedes ofrecer mandarle algo útil y preguntarle si lo prefiere por aquí o por correo.';
 
         $lineaAsesor = $asesor ? "Asesor que enviará el mensaje: {$asesor}" : 'Asesor que enviará el mensaje: (no especificado)';
         $lineaNotas  = trim((string) $lead->notes) !== ''
@@ -216,7 +227,9 @@ REGLAS;
 
         $prompt = <<<PROMPT
 Eres el asistente comercial de Home del Valle, inmobiliaria boutique de Benito Juárez, CDMX.
-Redacta el PRIMER mensaje de WhatsApp para este lead. Responde SOLO con JSON válido.
+Redacta un mensaje de WhatsApp para este lead. Responde SOLO con JSON válido.
+
+MOMENTO: {$momento}
 
 Primero piensa en qué situación está esta persona y qué vino a buscar; luego escribe el mensaje que le da eso.
 
@@ -229,17 +242,22 @@ Datos que dejó:
 SITUACIÓN DEL LEAD (armada por el CRM con lo que hizo en el sitio):
 {$situacion}
 
+DATOS POR CONSEGUIR para su perfil (de uno en uno, nunca como interrogatorio):
+{$porPedir}
+
 {$lineaNotas}
 
 Reglas:
 {$this->reglasDeRespuesta()}
 
-Responde únicamente con este JSON:
+Responde únicamente con este JSON (dentro de los textos NO uses comillas dobles: usa «» si necesitas citar):
 {"situacion": "1 o 2 frases para el asesor: en qué situación está y qué busca de verdad", "respuesta": "string"}
 PROMPT;
 
         try {
-            $result = $this->runJson($prompt);
+            // El razonamiento cuenta en max_tokens: con 1024 (lo del clasificador) la respuesta con situación
+            // + datos por pedir salía cortada a media frase (2026-12-02). Solo esta llamada sube el límite.
+            $result = $this->runJson($prompt, ['max_tokens' => 3000]);
             $texto  = trim((string) ($result['respuesta'] ?? ''));
             $this->ultimaSituacion = trim((string) ($result['situacion'] ?? '')) ?: null;
 

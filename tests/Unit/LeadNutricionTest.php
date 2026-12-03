@@ -1,0 +1,67 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Models\FormSubmission;
+use App\Support\LeadNutricion;
+use App\Support\LeadSituacion;
+use App\Support\LeadWhatsAppMessage;
+use Tests\TestCase;
+
+/** Pedir datos con algo a cambio + nutrición mensual (docs/funcionalidades/nutricion-leads.md). Datos ficticios. */
+class LeadNutricionTest extends TestCase
+{
+    private function lead(array $attrs = []): FormSubmission
+    {
+        $l = new FormSubmission();
+        $l->forceFill($attrs + ['form_type' => 'vendedor_predio', 'full_name' => 'Lead del blog', 'email' => null, 'phone' => '9840000000', 'source_page' => null,
+            'payload' => ['origen' => 'blog_calculadora_sucesion', 'con_testamento' => 'no', 'num_herederos' => 3, 'tiene_escrituras' => 'si']]);
+        $l->setRelation('landingPost', null);
+
+        return $l;
+    }
+
+    public function test_datos_por_pedir_con_algo_a_cambio(): void
+    {
+        $d = collect(LeadSituacion::datosPorPedir($this->lead()))->keyBy('dato');
+        $this->assertSame('sucesion', LeadSituacion::tema($this->lead()));
+        $this->assertStringContainsString('¿con quién tengo el gusto?', $d['Nombre']['como']);
+        $this->assertStringContainsString('lista de papeles', $d['Correo']['como']);
+        $this->assertTrue($d->has('Calle del inmueble'));
+
+        $completo = collect(LeadSituacion::datosPorPedir($this->lead(['full_name' => 'Ana Prueba', 'email' => 'ana.prueba@correo-ficticio.mx'])))->pluck('dato');
+        $this->assertNotContains('Nombre', $completo);
+        $this->assertNotContains('Correo', $completo);
+    }
+
+    public function test_whatsapp_de_nutricion_pide_correo_si_falta_y_nunca_hola_lead(): void
+    {
+        $msg = LeadNutricion::mensajeWhatsApp($this->lead(), null, null);
+        $this->assertStringStartsWith('Hola, te escribo de Home del Valle', $msg);
+        $this->assertStringContainsString('por correo', $msg);
+        $this->assertStringContainsString('herencia', $msg);
+        $this->assertStringNotContainsString('Lead del blog', LeadWhatsAppMessage::build($this->lead()));
+    }
+
+    public function test_sucesion_no_habla_de_vender_en_la_cadencia(): void
+    {
+        foreach ([1, 2] as $intentos) {
+            $msg = LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => $intentos]));
+            $this->assertStringNotContainsStringIgnoringCase('vender', $msg);
+        }
+    }
+
+    public function test_reglas_que_no_se_deben_romper(): void
+    {
+        $seg = file_get_contents(app_path('Support/LeadSeguimiento.php'));
+        $this->assertStringContainsString('LeadNutricion::salir', $seg);                       // contestó → sale
+        $this->assertStringContainsString("'nutrir'", $seg);                                    // día 14 propone nutrir
+        $nut = file_get_contents(app_path('Support/LeadNutricion.php'));
+        $this->assertStringContainsString('EmailService::class', $nut);                         // modo prueba
+        $this->assertStringContainsString("'optout', 'bounced'", $nut);                         // respeta bajas
+        $this->assertStringNotContainsString('wa.me', $nut);                                    // nunca WhatsApp automático
+        $this->assertStringContainsString("leads:nutrir", file_get_contents(base_path('routes/console.php')));
+        $this->assertStringContainsString("'max_tokens' => 3000", file_get_contents(app_path('Services/AILeadClassifierService.php')));
+        $this->assertStringContainsString("Route::post('/nutricion/baja/{token}'", file_get_contents(base_path('routes/web.php')));
+    }
+}

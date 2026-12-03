@@ -98,6 +98,66 @@ class LeadSituacion
         return $s;
     }
 
+    /** Tema del lead para la nutrición y los mensajes: sucesion|predio|vendedor|renta|busca|general. */
+    public static function tema(FormSubmission $lead): string
+    {
+        $p = $lead->payload ?? [];
+        $origen = (string) ($p['origen'] ?? '');
+        $cluster = BlogCluster::forPost(self::articulo($lead)) ?? ($p['cluster'] ?? null);
+
+        return match (true) {
+            $origen === 'blog_calculadora_sucesion' || $cluster === BlogCluster::HERENCIAS
+                || str_contains((string) ($p['relacion'] ?? ''), 'heredero') || ($p['lead_variant'] ?? null) === 'isr' => 'sucesion',
+            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' || $lead->form_type === 'vendedor_predio' => 'predio',
+            $lead->form_type === 'vendedor' => 'vendedor',
+            $lead->form_type === 'propietario_renta' => 'renta',
+            in_array($lead->form_type, ['comprador', 'arrendatario', 'easybroker', 'inmuebles24'], true) => 'busca',
+            default => 'general',
+        };
+    }
+
+    /** Qué se le puede mandar por correo según su tema: es la razón para pedirle el correo. */
+    public const PRETEXTO_CORREO = [
+        'sucesion' => 'la lista de papeles que pide el notario para la sucesión',
+        'predio' => 'el resumen de lo que permite construir su predio según SEDUVI',
+        'vendedor' => 'su opinión de valor en PDF',
+        'renta' => 'la propuesta de servicios para rentar su inmueble',
+        'busca' => 'las opciones que encajen con lo que busca',
+        'general' => 'la información que pidió',
+    ];
+
+    /**
+     * Datos que faltan para su perfil y CÓMO pedirlos sin que se sienta interrogatorio. Siempre de uno en uno,
+     * y nunca en el primer mensaje (solo cuando ya contestó), salvo el correo si se ofrece algo a cambio.
+     *
+     * @return array<int, array{dato: string, como: string}>
+     */
+    public static function datosPorPedir(FormSubmission $lead): array
+    {
+        $p = $lead->payload ?? [];
+        $tema = self::tema($lead);
+        $out = [];
+        if (self::nombreReal($lead) === null) {
+            $out[] = ['dato' => 'Nombre', 'como' => 'en cuanto conteste, natural: "Por cierto, ¿con quién tengo el gusto?"'];
+        }
+        if (! LeadResumen::correoReal($lead->email)) {
+            $out[] = ['dato' => 'Correo', 'como' => 'a cambio de algo útil: "Te puedo mandar ' . self::PRETEXTO_CORREO[$tema] . ', ¿a qué correo te lo envío?"'];
+        }
+        $tieneDireccion = ! empty($p['direccion_escrita']) || ! empty($p['direccion']) || ! empty($p['predio_direccion']);
+        $extra = match ($tema) {
+            'sucesion' => [
+                ['dato' => 'Si los herederos están de acuerdo y quién lleva el trámite', 'como' => '"¿Ya platicaron entre los herederos qué quieren hacer?" — define si va ante notario o a juicio.'],
+                ...($tieneDireccion ? [] : [['dato' => 'Calle del inmueble', 'como' => 'cuando ya hay confianza: "Para revisar qué tiene el inmueble (uso de suelo, escritura), ¿en qué calle está?" Sin número exterior si no lo quiere dar.']]),
+            ],
+            'predio' => $tieneDireccion ? [] : [['dato' => 'Ubicación del predio', 'como' => '"¿En qué calle está? Con eso te digo qué permite construir." (la calle basta al principio)']],
+            'vendedor' => [['dato' => 'Dirección o m² y motivo de venta', 'como' => '"Para la opinión de valor, ¿me compartes la dirección o los m² aproximados?"']],
+            'busca' => [['dato' => 'Presupuesto y fecha', 'como' => '"Para mandarte solo lo que encaje: ¿hasta cuánto te gustaría invertir y para cuándo?"']],
+            default => [],
+        };
+
+        return array_merge($out, $extra);
+    }
+
     /** Bloque de texto para el prompt. */
     public static function texto(FormSubmission $lead): string
     {

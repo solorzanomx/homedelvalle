@@ -41,6 +41,9 @@ class LeadWhatsAppMessage
 
     public static function etiquetaToque(FormSubmission $lead): string
     {
+        if (LeadNutricion::activa($lead)) {
+            return '🌱 Nutrición (toque ' . max(1, (int) $lead->nutricion_toques) . ' de ' . LeadNutricion::MAX_TOQUES . ')';
+        }
         $t = self::toque($lead);
 
         return $t === 0 ? 'Seguimiento (ya contestó)' : self::TOQUES[$t];
@@ -49,9 +52,14 @@ class LeadWhatsAppMessage
     public static function build(FormSubmission $lead, ?User $asesor = null): string
     {
         $payload = $lead->payload ?? [];
-        $nombre = explode(' ', trim((string) $lead->full_name))[0] ?: '';
-        $hola = $nombre !== '' ? "Hola {$nombre}" : 'Hola';
         $asesor ??= auth()->user();
+        if (LeadNutricion::activa($lead)) {
+            return LeadNutricion::mensajeWhatsApp($lead, LeadNutricion::ultimoArticulo($lead) ?? LeadNutricion::siguienteArticulo($lead), $asesor);
+        }
+        // "Lead del blog" es el nombre de respaldo cuando no dejó nombre: nunca "Hola Lead"
+        $nombre = explode(' ', (string) LeadSituacion::nombreReal($lead))[0] ?: '';
+        $hola = $nombre !== '' ? "Hola {$nombre}" : 'Hola';
+        $herencia = LeadSituacion::tema($lead) === 'sucesion';
         $quien = $asesor?->name ? 'soy ' . explode(' ', trim($asesor->name))[0] . ', de Home del Valle' : 'te escribo de Home del Valle';
         $colonia = LeadResumen::colonia($lead);
         $en = $colonia ? " en {$colonia}" : '';
@@ -66,13 +74,10 @@ class LeadWhatsAppMessage
         $buscando = $lead->form_type === 'arrendatario' || ($payload['eb_operacion'] ?? null) === 'renta' ? 'rentar' : 'comprar';
 
         return match (self::toque($lead)) {
-            1 => $payload['ai_respuesta'] ?? self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando),
-            2 => self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando),
-            3 => match ($tipo) {
-                'predio', 'propietario' => "{$hola}, {$quien}. No quiero insistir de más: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante? Con un \"más adelante\" me basta y no te escribo más.",
-                default => "{$hola}, {$quien}. ¿Sigues buscando o pauso tu búsqueda? Si ya lo resolviste, con un \"ya\" me basta y no te escribo más.",
-            },
-            4 => "{$hola}, {$quien}. Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, aquí sigo: solo escríbeme y lo vemos.",
+            1 => $payload['ai_respuesta'] ?? ($herencia ? "{$hola}, {$quien}. Vi que estás revisando lo de la sucesión del inmueble{$en}. Si te sirve, te explico en una llamada breve qué camino te toca y por dónde empezar, sin costo ni compromiso. ¿Te queda mejor hoy o mañana?" : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando)),
+            2 => $herencia ? "{$hola}, {$quien}. Te escribo de nuevo por lo de la sucesión: te puedo compartir la lista de papeles que pide el notario para iniciarla, así ya sabes qué ir juntando. ¿Te la mando por aquí o prefieres por correo?" : self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando),
+            3 => $herencia ? "{$hola}, {$quien}. No quiero insistir de más: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Cuando lo retomen, aquí estoy para orientarte." : self::tercero($hola, $quien, $tipo, $lead),
+            4 => "{$hola}, {$quien}. Para no llenarte de mensajes, dejo tu solicitud en pausa. De vez en cuando te compartiré algo útil sobre " . ($herencia ? 'herencias e inmuebles' : 'tu tema') . "; si más adelante lo retomas, solo escríbeme y lo vemos.",
             default => "{$hola}, {$quien}. Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",
         };
     }
@@ -99,6 +104,14 @@ class LeadWhatsAppMessage
             'propietario' => "{$hola}, {$quien}. Recibí tu solicitud sobre tu inmueble{$en}. ¿Tienes 5 minutos para platicar de él?",
             'busca' => "{$hola}, {$quien}. Recibí tu búsqueda para {$buscando}{$en}. ¿Te marco 5 minutos para entender bien lo que necesitas?",
             default => "{$hola}, {$quien}. Recibí tu solicitud. ¿En qué horario te queda bien platicar?",
+        };
+    }
+
+    private static function tercero(string $hola, string $quien, string $tipo, FormSubmission $lead): string
+    {
+        return match ($tipo) {
+            'predio', 'propietario' => "{$hola}, {$quien}. No quiero insistir de más: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante? Con un \"más adelante\" me basta y no te escribo más.",
+            default => "{$hola}, {$quien}. ¿Sigues buscando o pauso tu búsqueda? Si ya lo resolviste, con un \"ya\" me basta y no te escribo más.",
         };
     }
 

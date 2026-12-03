@@ -41,6 +41,7 @@ class LeadSeguimientoTest extends TestCase
         });
         Schema::create('users', function (Blueprint $t) { $t->id(); $t->string('name')->nullable(); $t->timestamps(); });
         (require database_path('migrations/2026_11_28_230000_add_seguimiento_to_form_submissions.php'))->up();
+        (require database_path('migrations/2026_12_02_130000_add_nutricion_to_form_submissions.php'))->up();
         Carbon::setTestNow('2026-11-28 12:00');
     }
 
@@ -75,7 +76,7 @@ class LeadSeguimientoTest extends TestCase
         $this->assertNull(LeadSeguimiento::sugerencia($l->fresh())[1]);                      // avisa: el siguiente es el último
         LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
         $this->assertSame('2026-12-05', $l->fresh()->next_follow_up_at->toDateString());   // +7 (día 14: decidir)
-        $this->assertSame('cerrar', LeadSeguimiento::sugerencia($l->fresh())[1]);           // sin correo → cerrar
+        $this->assertSame('nutrir', LeadSeguimiento::sugerencia($l->fresh())[1]);           // día 14: nutrir (antes cerrar; cerrar sigue en el aviso)
 
         LeadSeguimiento::registrar($l->fresh(), 'llamada_sin_respuesta', null, $u);
         $l->refresh();
@@ -83,7 +84,7 @@ class LeadSeguimientoTest extends TestCase
         $this->assertNull($l->next_follow_up_at);                                            // ya no se programa
 
         $l->update(['email' => 'persona@correo-real.mx']);
-        $this->assertSame('correo', LeadSeguimiento::sugerencia($l->fresh())[1]);
+        $this->assertSame('nutrir', LeadSeguimiento::sugerencia($l->fresh())[1]);           // con correo: la nutrición le llega por correo
 
         // Los intentos quedan como interacciones del lead (pasan al cliente al convertir)
         $this->assertSame(4, \App\Models\Interaction::where('form_submission_id', $l->id)->whereNotNull('outcome')->count());

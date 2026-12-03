@@ -114,6 +114,7 @@ class LeadResumen
         'hoy' => 'Seguimiento hoy / vencido',
         'sin_respuesta' => 'Sin respuesta',
         'con_visita' => 'Con visita',
+        'nutricion' => '🌱 En nutrición',
         'convertidos' => 'Convertidos',
         'perdidos' => 'Perdidos',
     ];
@@ -131,7 +132,8 @@ class LeadResumen
         return match ($bandeja) {
             'por_contactar' => $q->where($abiertos)->where('status', 'new')->whereNull('last_attempt_at'),
             'hoy' => $q->where($abiertos)->whereNotNull('next_follow_up_at')->where('next_follow_up_at', '<', now()->startOfDay()->addDay()),
-            'sin_respuesta' => $q->where($abiertos)->where('unanswered_attempts', '>', 0),
+            'sin_respuesta' => $q->where($abiertos)->whereNull('nutricion_desde')->where('unanswered_attempts', '>', 0),
+            'nutricion' => $q->whereNotNull('nutricion_desde'),
             'con_visita' => $q->whereHas('visits'),
             'convertidos' => $q->whereNotNull('client_id'),
             'perdidos' => $q->where('status', 'lost'),

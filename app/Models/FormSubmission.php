@@ -45,6 +45,8 @@ class FormSubmission extends Model implements HasMedia
         'client_id',
         // Seguimiento (docs/funcionalidades/leads-seguimiento.md)
         'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason', 'zona',
+        // Nutrición (docs/funcionalidades/nutricion-leads.md)
+        'nutricion_desde', 'nutricion_proximo', 'nutricion_toques', 'nutricion_token',
         // Keep legacy fields for backward compatibility
         'form_id',
         'data',
@@ -64,6 +66,9 @@ class FormSubmission extends Model implements HasMedia
             'last_attempt_at'   => 'datetime',
             'responded_at'      => 'datetime',
             'unanswered_attempts' => 'integer',
+            'nutricion_desde' => 'datetime',
+            'nutricion_proximo' => 'date',
+            'nutricion_toques' => 'integer',
             'is_read' => 'boolean',
             'budget_min' => 'decimal:2',
             'budget_max' => 'decimal:2',
