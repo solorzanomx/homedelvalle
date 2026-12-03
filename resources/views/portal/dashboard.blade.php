@@ -192,89 +192,10 @@
     $propAddress = $captacion?->property_address ?? ($properties->first()?->address ?? null);
     $propCity    = $properties->first()?->city ?? 'Benito Juárez, CDMX';
 
-    // ── Next action ───────────────────────────────────────────────
-    $nextAction = null;
-    if ($captacion) {
-        $docLabels = [
-            'identificacion'        => 'INE o Pasaporte',
-            'curp'                  => 'CURP',
-            'comprobante_domicilio' => 'Comprobante de domicilio',
-        ];
-        $pendingRequired = $captacion->getPendingRequiredDocs();
-
-        if ($etapa === 1 && count($pendingRequired) > 0) {
-            $count = count($pendingRequired);
-            $nextAction = [
-                'eyebrow' => 'Tu próximo paso',
-                'title'   => $count === 1 ? 'Falta 1 documento para avanzar' : "Faltan {$count} documentos para avanzar",
-                'desc'    => 'Sube tu ' . implode(', ', array_map(fn($k) => $docLabels[$k] ?? $k, $pendingRequired)) . '. Este es el único paso que depende de ti en este momento.',
-                'cta'     => 'Subir documentos',
-                'url'     => route('portal.captacion'),
-            ];
-        } elseif ($etapa === 1) {
-            $nextAction = [
-                'eyebrow' => 'En revisión',
-                'title'   => 'Tu asesor está revisando tus documentos',
-                'desc'    => 'Recibimos todo. Te avisamos en menos de 24 horas con el resultado.',
-                'cta'     => 'Ver mis documentos',
-                'url'     => route('portal.captacion'),
-            ];
-        } elseif ($etapa === 2) {
-            if ($captacion->valuation) {
-                $nextAction = [
-                    'eyebrow' => 'Tu próximo paso',
-                    'title'   => 'Tu opinión de valor está lista',
-                    'desc'    => 'Analizamos tu inmueble con datos reales de mercado en Benito Juárez. Revisa el resultado.',
-                    'cta'     => 'Ver mi valuación',
-                    'url'     => route('portal.captacion'),
-                ];
-            } else {
-                $nextAction = [
-                    'eyebrow' => 'En proceso',
-                    'title'   => 'Preparando tu opinión de valor',
-                    'desc'    => 'Estamos analizando tu inmueble con nuestro sistema propio y datos reales de ' . ($propCity ?: 'Benito Juárez') . '. Listo en 1–2 días hábiles.',
-                    'cta'     => 'Ver mi expediente',
-                    'url'     => route('portal.captacion'),
-                ];
-            }
-        } elseif ($etapa === 3) {
-            if ($captacion->precio_acordado && !$captacion->etapa3_completed_at) {
-                $nextAction = [
-                    'eyebrow' => 'Tu próximo paso',
-                    'title'   => 'Confirma el precio de salida al mercado',
-                    'desc'    => 'Proponemos $' . number_format($captacion->precio_acordado, 0) . ' MXN como precio de venta. Cuando lo confirmes, arrancamos.',
-                    'cta'     => 'Revisar y confirmar precio',
-                    'url'     => route('portal.captacion'),
-                ];
-            } else {
-                $nextAction = [
-                    'eyebrow' => 'Precio confirmado',
-                    'title'   => 'Generando tu Acuerdo de Representación',
-                    'desc'    => 'Ya acordamos el precio. Tu asesor está preparando tu Acuerdo. Lo recibirás por correo para firma digital.',
-                    'cta'     => 'Ver mi proceso',
-                    'url'     => route('portal.captacion'),
-                ];
-            }
-        } elseif ($etapa === 4) {
-            if (!$captacion->isEtapa4Complete()) {
-                $nextAction = [
-                    'eyebrow' => 'Último paso',
-                    'title'   => 'Firma tu Acuerdo de Representación',
-                    'desc'    => 'Revisa tu correo — ahí encontrarás el enlace para firmarlo digitalmente. Una vez firmado, salimos oficialmente al mercado.',
-                    'cta'     => 'Ver mi Acuerdo',
-                    'url'     => route('portal.captacion'),
-                ];
-            } else {
-                $nextAction = [
-                    'eyebrow' => '¡Acuerdo activo!',
-                    'title'   => 'Tu inmueble ya está en el mercado',
-                    'desc'    => 'Acuerdo firmado. Estamos trabajando activamente para encontrar al comprador ideal para ti.',
-                    'cta'     => 'Ver actividad',
-                    'url'     => route('portal.captacion'),
-                ];
-            }
-        }
-    }
+    // ── Camino del vendedor (2026-12-03, App\Support\CaminoVendedor) ──
+    $camino = $captacion ? \App\Support\CaminoVendedor::para($captacion) : null;
+    $nextAction = $camino ? ['eyebrow' => $camino['siguiente']['eyebrow'], 'title' => $camino['siguiente']['titulo'], 'desc' => $camino['siguiente']['texto'],
+        'cta' => $camino['siguiente']['cta'] ?? 'Ver mi camino', 'url' => $camino['siguiente']['url'] ?? route('portal.captacion')] : null;
 
     // ── Activity log ──────────────────────────────────────────────
     $activities = [];
@@ -355,25 +276,25 @@
     <div class="hero-name">Tu inmueble está<br>en buenas manos.</div>
     @if($propAddress)
     <div class="hero-property">
-        <strong>{{ $propAddress }}</strong>@if($propCity) &nbsp;·&nbsp; {{ $propCity }}@endif
+        <strong>{{ $propAddress }}</strong>@if($propCity && ! str_contains(mb_strtolower($propAddress), mb_strtolower($propCity))) &nbsp;·&nbsp; {{ $propCity }}@endif
     </div>
     @endif
     <span class="hero-badge">
         <span class="dot"></span>
-        Etapa {{ $etapa }} &nbsp;·&nbsp; {{ $etapaInfo[$etapa]['label'] ?? 'En proceso' }}
+        {{ $camino['hechos'] }} de 4 pasos listos
     </span>
 </div>
 
-{{-- Funnel stepper --}}
+{{-- Camino (2026-12-03): Opinión de Valor → precio → documentos (en paralelo) → firma --}}
 <div class="funnel-wrap">
-    <div class="funnel-title">Tu proceso de venta</div>
+    <div class="funnel-title">Tu camino de venta</div>
     <div class="funnel-steps">
-        <div class="funnel-progress-line" style="width:{{ $lineWidth }};"></div>
-        @foreach($etapaInfo as $n => $info)
-        @php $sc = $etapa > $n ? 'done' : ($etapa === $n ? 'active' : ''); @endphp
+        <div class="funnel-progress-line" style="width:{{ [0 => '0%', 1 => '0%', 2 => '33%', 3 => '66%', 4 => '100%'][$camino['hechos']] ?? '0%' }};"></div>
+        @foreach($camino['pasos'] as $i => $p)
+        @php $sc = $p['estado'] === 'hecho' ? 'done' : (in_array($p['estado'], ['ahora', 'paralelo']) ? 'active' : ''); @endphp
         <div class="funnel-step">
-            <div class="step-circle {{ $sc }}">{{ $etapa > $n ? '✓' : $n }}</div>
-            <div class="step-label {{ $sc }}">{{ $info['short'] }}</div>
+            <div class="step-circle {{ $sc }}">{{ $p['estado'] === 'hecho' ? '✓' : $i + 1 }}</div>
+            <div class="step-label {{ $sc }}">{{ ['valuacion' => 'Valuación', 'precio' => 'Precio', 'documentos' => 'Documentos', 'acuerdo' => 'Acuerdo'][$p['key']] }}</div>
         </div>
         @endforeach
     </div>
@@ -384,8 +305,8 @@
 
     {{-- Left --}}
     <div>
-        {{-- Mi Inmueble card --}}
-        @if($isVenta)
+        {{-- Mi Inmueble card: solo con el Acuerdo firmado (antes mostraba ceros antes de publicar) --}}
+        @if($isVenta && $camino['firmado'])
         <a href="{{ route('portal.mi-inmueble') }}" style="display:block;text-decoration:none;margin-bottom:1.25rem;">
             <div class="section-card" style="border-left:3px solid #0E304B;transition:box-shadow .15s;"
                  onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.08)'"
@@ -440,7 +361,7 @@
         <div class="section-card" style="margin-bottom:1.25rem;">
             <div class="section-hd">
                 <span class="section-hd-title">Mis documentos</span>
-                <a href="{{ route('portal.captacion') }}" style="font-size:.75rem;color:var(--hdv-blue);">Ver todos →</a>
+                <a href="{{ route('portal.captacion') }}#documentos" style="font-size:.75rem;color:var(--hdv-blue);">Ver todos →</a>
             </div>
             <div class="section-body">
                 @foreach($sidebarDocs as $doc)

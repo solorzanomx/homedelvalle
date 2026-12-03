@@ -405,15 +405,22 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label">Nombre(s)</label>
-                        <input type="text" name="first_name" class="form-input" value="{{ old('first_name', $client->first_name) }}" placeholder="María Fernanda">
+                        @php
+                            // 2026-12-03: se llena con el nombre que ya tenemos (antes vacío) y los ejemplos dicen "Ej." para no parecer datos capturados
+                            $partesNombre = preg_split('/\s+/', trim((string) $client->name)) ?: [];
+                            $sugNombre = $client->first_name ?: (count($partesNombre) >= 3 ? implode(' ', array_slice($partesNombre, 0, -2)) : ($partesNombre[0] ?? ''));
+                            $sugPaterno = $client->last_name_paterno ?: (count($partesNombre) >= 2 ? $partesNombre[count($partesNombre) >= 3 ? count($partesNombre) - 2 : 1] : '');
+                            $sugMaterno = $client->last_name_materno ?: (count($partesNombre) >= 3 ? end($partesNombre) : '');
+                        @endphp
+                        <input type="text" name="first_name" class="form-input" value="{{ old('first_name', $sugNombre) }}" placeholder="Ej. María Fernanda">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Apellido Paterno</label>
-                        <input type="text" name="last_name_paterno" class="form-input" value="{{ old('last_name_paterno', $client->last_name_paterno) }}" placeholder="González">
+                        <input type="text" name="last_name_paterno" class="form-input" value="{{ old('last_name_paterno', $sugPaterno) }}" placeholder="Ej. González">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Apellido Materno</label>
-                        <input type="text" name="last_name_materno" class="form-input" value="{{ old('last_name_materno', $client->last_name_materno) }}" placeholder="Ríos">
+                        <input type="text" name="last_name_materno" class="form-input" value="{{ old('last_name_materno', $sugMaterno) }}" placeholder="Ej. Ríos">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Fecha de Nacimiento</label>
@@ -456,7 +463,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">Ocupación / Profesión</label>
-                        <input type="text" name="occupation" class="form-input" value="{{ old('occupation', $client->occupation) }}" placeholder="Ingeniero, Contador...">
+                        <input type="text" name="occupation" class="form-input" value="{{ old('occupation', $client->occupation) }}" placeholder="Ej. Ingeniero, contadora…">
                     </div>
                 </div>
 

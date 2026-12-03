@@ -474,6 +474,11 @@
     $onExpediente  = request()->routeIs('portal.expediente*');
     $expedienteCompleteness = $portalClient ? $portalClient->legal_completeness : 0;
 
+    // 2026-12-03 (docs/funcionalidades/portal-clientes.md): camino del vendedor y asesor real para todos
+    $caminoVenta = ($isVenta && $portalCaptacion && ! $tenantNav) ? \App\Support\CaminoVendedor::para($portalCaptacion) : null;
+    $docsVentaBadge = $caminoVenta ? count($portalCaptacion->getPendingRequiredDocs()) : 0;
+    $asesorPortal = \App\Support\AsesorPortal::para($portalClient, $portalCaptacion?->createdBy);
+
     // Stage status helper
     // 0=locked, 1=done, 2=active
     $st = function(int $stageEtapa) use ($etapa) {
@@ -631,76 +636,24 @@
         </div>
         @endif
 
-        {{-- Venta funnel stages --}}
-        @if($isVenta && $portalCaptacion)
+        {{-- Vendedor (2026-12-03): menú corto con su camino; "En el mercado" cuando firma --}}
+        @if($caminoVenta)
         <div class="sb-section">
-            <div class="sb-section-label">Mi proceso de venta</div>
-
-            {{-- Stage 1: Documentación --}}
-            @php $s1 = ($etapa === 0) ? 2 : $st(1); @endphp
-            <a href="{{ route('portal.captacion') }}"
-               class="sb-item {{ $s1 === 2 || ($onCaptacion && $etapa <= 1) ? 'active' : ($s1 === 1 ? 'done' : '') }}">
-                <span class="sb-stage-num">
-                    @if($s1 === 1) <span class="sb-stage-check">&#10003;</span>
-                    @else 1
-                    @endif
-                </span>
-                Documentación
+            <div class="sb-section-label">Mi venta</div>
+            <a href="{{ route('portal.captacion') }}" class="sb-item {{ $onCaptacion || $onDashboard ? 'active' : '' }}">
+                <span>🧭</span> Mi camino
+                <span style="margin-left:auto;font-size:.68rem;font-weight:700;opacity:.7;">{{ $caminoVenta['hechos'] }}/4</span>
             </a>
-
-            {{-- Stage 2: Valuación --}}
-            @php $s2 = $st(2); @endphp
-            <a href="{{ $s2 > 0 ? route('portal.valuacion') : '#' }}"
-               class="sb-item {{ $onValuacion ? 'active' : ($s2 === 1 ? 'done' : ($s2 === 0 ? 'locked' : '')) }}">
-                <span class="sb-stage-num">
-                    @if($s2 === 1) <span class="sb-stage-check">&#10003;</span>
-                    @else 2
-                    @endif
-                </span>
-                Valuación
+            @if(\App\Support\CaminoVendedor::valuacionVisible($portalCaptacion))
+            <a href="{{ route('portal.valuacion') }}" class="sb-item {{ $onValuacion ? 'active' : '' }}"><span>📊</span> Mi Opinión de Valor</a>
+            @endif
+            <a href="{{ route('portal.captacion') }}#documentos" class="sb-item" style="position:relative;">
+                <span>📄</span> Mis documentos
+                @if($docsVentaBadge)<span style="margin-left:auto;font-size:.65rem;font-weight:700;padding:1px 7px;border-radius:10px;background:#fef3c7;color:#92400e;">{{ $docsVentaBadge }}</span>@endif
             </a>
-
-            {{-- Stage 3: Precio de Salida --}}
-            @php $s3 = $st(3); @endphp
-            <a href="{{ $s3 > 0 ? route('portal.captacion') : '#' }}"
-               class="sb-item {{ ($onCaptacion && $etapa === 3) ? 'active' : ($s3 === 1 ? 'done' : ($s3 === 0 ? 'locked' : '')) }}">
-                <span class="sb-stage-num">
-                    @if($s3 === 1) <span class="sb-stage-check">&#10003;</span>
-                    @else 3
-                    @endif
-                </span>
-                Precio de Salida
-            </a>
-
-            {{-- Stage 4: Firma del Acuerdo de Representación --}}
-            @php $s4 = $etapa4Done ? 1 : $st(4); @endphp
-            <a href="{{ $s4 > 0 ? route('portal.captacion') : '#' }}"
-               class="sb-item {{ ($onCaptacion && $etapa === 4) ? 'active' : ($s4 === 1 ? 'done' : ($s4 === 0 ? 'locked' : '')) }}">
-                <span class="sb-stage-num">
-                    @if($s4 === 1) <span class="sb-stage-check">&#10003;</span>
-                    @else 4
-                    @endif
-                </span>
-                Firma del Acuerdo
-            </a>
-        </div>
-
-        {{-- Post-exclusiva stages — progreso real desde $portalVentaOperation->stage --}}
-        <div class="sb-section">
-            <div class="sb-section-label">En el mercado</div>
-
-            @foreach(array_keys($mktBuckets) as $i => $bucketName)
-                @php $bStatus = $mktSt($mktBuckets[$bucketName]); @endphp
-                <a href="{{ $bStatus > 0 ? route('portal.mercado') : '#' }}"
-                   class="sb-item {{ $onMercado || $bStatus === 2 ? 'active' : ($bStatus === 1 ? 'done' : 'locked') }}">
-                    <span class="sb-stage-num">
-                        @if($bStatus === 1) <span class="sb-stage-check">&#10003;</span>
-                        @else {{ 5 + $i }}
-                        @endif
-                    </span>
-                    {{ $bucketName }}
-                </a>
-            @endforeach
+            @if($caminoVenta['firmado'])
+            <a href="{{ route('portal.mercado') }}" class="sb-item {{ $onMercado ? 'active' : '' }}"><span>🚀</span> En el mercado</a>
+            @endif
         </div>
 
         @elseif($isVenta && !$portalCaptacion)
@@ -802,14 +755,15 @@
             {{-- "Mi Inmueble" son métricas del inmueble PROPIO (vistas,
                  visitas agendadas, etc.) — no aplica a quien está buscando
                  rentar, solo a quien pone un inmueble en renta o venta. --}}
-            @if($isVenta || $isArrendador)
+            @if(($isVenta && (! $caminoVenta || $caminoVenta['firmado'])) || $isArrendador)
             <a href="{{ route('portal.mi-inmueble') }}"
                class="sb-item {{ $onMiInmueble ? 'active' : '' }}">
                 <span>📊</span>
                 Mi Inmueble
             </a>
             @endif
-            @if(! $tenantNav)
+            {{-- El vendedor llena su expediente cuando ya tiene precio (es para firmar); antes se lo pedían desde el día uno --}}
+            @if(! $tenantNav && (! $caminoVenta || $portalCaptacion->etapa3_completed_at))
             <a href="{{ route('portal.expediente') }}"
                class="sb-item {{ $onExpediente ? 'active' : '' }}"
                style="position:relative;">
@@ -825,6 +779,8 @@
                 <span style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);font-size:.75rem;">✅</span>
                 @endif
             </a>
+            @endif
+            @if(! $tenantNav && ! $caminoVenta)
             <a href="{{ route('portal.documents.index') }}"
                class="sb-item {{ $onDocs ? 'active' : '' }}">
                 <span>&#128196;</span>
@@ -836,9 +792,9 @@
                 <span>&#9881;&#65039;</span>
                 Mi Cuenta
             </a>
-            @if(! $tenantNav && $portalClient && ($portalClient->advisor_whatsapp ?? false))
-            <a href="https://wa.me/{{ preg_replace('/\D/', '', $portalClient->advisor_whatsapp) }}"
-               target="_blank" class="sb-item">
+            @if(! $tenantNav && $asesorPortal['wa'])
+            <a href="{{ $asesorPortal['wa'] }}"
+               target="_blank" rel="noopener" class="sb-item">
                 <span>&#128242;</span>
                 Contactar Asesor
             </a>
@@ -955,6 +911,15 @@
     @endauth
     @if($tenantNav ?? false)
         @include('portal._tenant_bottom_nav', ['rental' => $activeRental, 'docsBadge' => $tenantDocsBadge])
+    @elseif($caminoVenta ?? null)
+        @include('portal._bottom_nav', ['items' => [
+            ['route' => route('portal.captacion'), 'on' => $onCaptacion || $onDashboard, 'icon' => '🧭', 'label' => 'Mi camino'],
+            ['route' => route('portal.captacion') . '#documentos', 'icon' => '📄', 'label' => 'Documentos', 'badge' => $docsVentaBadge],
+            $caminoVenta['firmado']
+                ? ['route' => route('portal.mi-inmueble'), 'on' => $onMiInmueble, 'icon' => '🏠', 'label' => 'Mi inmueble']
+                : ['route' => \App\Support\CaminoVendedor::valuacionVisible($portalCaptacion) ? route('portal.valuacion') : route('portal.captacion') . '#valuacion', 'on' => $onValuacion, 'icon' => '📊', 'label' => 'Mi valor'],
+            $asesorPortal['wa'] ? ['route' => $asesorPortal['wa'], 'icon' => '💬', 'label' => 'Asesor', 'external' => true] : ['route' => route('portal.account'), 'on' => $onAccount, 'icon' => '⚙️', 'label' => 'Cuenta'],
+        ]])
     @endif
     @if(session('impersonating_as') && config('portal.impersonation_banner', true))
     <script>

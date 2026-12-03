@@ -29,7 +29,8 @@ class PortalValuacionController extends Controller
             ->latest()
             ->first();
 
-        if (!$captacion || !$captacion->valuation) {
+        // Solo finalizada (2026-12-03): un borrador puede traer la alerta de cordura. Ya no depende de los documentos.
+        if (!$captacion || !\App\Support\CaminoVendedor::valuacionVisible($captacion)) {
             return redirect()->route('portal.captacion')
                 ->with('info', 'Tu valuación todavía no está lista. Te avisaremos cuando esté disponible.');
         }
