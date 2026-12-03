@@ -35,6 +35,16 @@ class PortalDashboardController extends Controller
         $isRental    = (bool) array_intersect(['renta_propietario', 'renta_inquilino'], $interests);
         $isVenta     = in_array('venta', $interests);
 
+        // Comprador (2026-12-03): inmuebles que le cuadran, sus visitas y su búsqueda (antes: "configurando tu expediente")
+        if (in_array('compra', $interests, true) && ! $isVenta && ! $isRental) {
+            $buyerOperation = \App\Models\Operation::where('secondary_client_id', $client->id)
+                ->orWhereHas('purchaseOffers', fn ($q) => $q->where('client_id', $client->id))->latest()->first();
+
+            return view('portal.comprador', ['client' => $client, 'buyerOperation' => $buyerOperation,
+                'asesor' => \App\Support\AsesorPortal::para($client, null, 'Hola, soy ' . $client->name . '. Tengo una pregunta sobre mi búsqueda.')]
+                + \App\Support\PortalComprador::datos($client, app(\App\Services\InteresadosService::class)));
+        }
+
         $rentals   = $isRental ? $this->portalService->getRentalsForClient($client) : collect();
         $documents = $this->portalService->getDocumentsForClient($client);
 

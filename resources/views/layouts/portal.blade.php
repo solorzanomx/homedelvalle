@@ -729,6 +729,14 @@
         @endif
 
         {{-- ── Mi Proceso de Compra ── --}}
+        {{-- Comprador (2026-12-03): su búsqueda e inmuebles que le cuadran siempre; su proceso cuando hay oferta --}}
+        @if($isComprador && ! $isVenta && ! $isRenta && ! $tenantNav)
+        <div class="sb-section">
+            <div class="sb-section-label">Mi compra</div>
+            <a href="{{ route('portal.dashboard') }}" class="sb-item {{ $onDashboard ? 'active' : '' }}"><span>🔎</span> Mi búsqueda</a>
+            <a href="{{ route('portal.dashboard') }}#visitas" class="sb-item"><span>📅</span> Mis visitas</a>
+        </div>
+        @endif
         @if($isComprador && $portalBuyerOperation)
         <div class="sb-section">
             <div class="sb-section-label">Mi proceso de compra</div>
@@ -911,6 +919,13 @@
     @endauth
     @if($tenantNav ?? false)
         @include('portal._tenant_bottom_nav', ['rental' => $activeRental, 'docsBadge' => $tenantDocsBadge])
+    @elseif(($isComprador ?? false) && ! ($isVenta ?? false) && ! ($isRenta ?? false))
+        @include('portal._bottom_nav', ['items' => [
+            ['route' => route('portal.dashboard'), 'on' => $onDashboard, 'icon' => '🔎', 'label' => 'Inicio'],
+            ['route' => route('portal.dashboard') . '#visitas', 'icon' => '📅', 'label' => 'Visitas'],
+            $portalBuyerOperation ? ['route' => route('portal.mi-compra'), 'on' => $onMiCompra, 'icon' => '🏠', 'label' => 'Mi compra'] : ['route' => route('portal.dashboard') . '#busqueda', 'icon' => '⚙️', 'label' => 'Búsqueda'],
+            $asesorPortal['wa'] ? ['route' => $asesorPortal['wa'], 'icon' => '💬', 'label' => 'Asesor', 'external' => true] : ['route' => route('portal.account'), 'on' => $onAccount, 'icon' => '👤', 'label' => 'Cuenta'],
+        ]])
     @elseif($caminoVenta ?? null)
         @include('portal._bottom_nav', ['items' => [
             ['route' => route('portal.captacion'), 'on' => $onCaptacion || $onDashboard, 'icon' => '🧭', 'label' => 'Mi camino'],
