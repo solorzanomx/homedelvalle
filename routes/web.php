@@ -237,6 +237,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // CRUD protegido por autenticación
     // Antes del resource() para que "analytics" no choque con el wildcard {property}.
     Route::get('properties/analytics', [PropertyController::class, 'analytics'])->name('properties.analytics');
+    // Inmuebles24: subir todos los reportes de Rendimiento de una vez (2026-12-03)
+    Route::get('properties/inmuebles24', [\App\Http\Controllers\Admin\Inmuebles24Controller::class, 'index'])->name('properties.inmuebles24');
+    Route::post('properties/inmuebles24', [\App\Http\Controllers\Admin\Inmuebles24Controller::class, 'subir'])->name('properties.inmuebles24.subir');
     Route::post('properties/maps-lookup', [PropertyController::class, 'mapsLookup'])->name('properties.maps-lookup');
     Route::resource('properties', PropertyController::class);
     Route::post('properties/{property}/schedule-visit', [PropertyController::class, 'scheduleVisit'])->name('properties.schedule-visit');

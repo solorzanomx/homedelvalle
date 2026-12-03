@@ -215,6 +215,7 @@
         &#9776; Filtros
     </button>
     <a href="{{ route('properties.analytics') }}" class="btn btn-outline" style="white-space:nowrap; padding:0.5rem 1rem;">&#128200; Ver analítica</a>
+    <a href="{{ route('properties.inmuebles24') }}" class="btn btn-outline" style="white-space:nowrap; padding:0.5rem 1rem;">Inmuebles24</a>
     <a href="{{ route('properties.create') }}" class="btn btn-primary" style="white-space:nowrap; padding:0.5rem 1rem;">+ Nueva</a>
 </div>
 
