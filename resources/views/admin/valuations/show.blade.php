@@ -136,21 +136,28 @@
                 @if(! empty($bm['alerta']))
                 <div style="background:#fee2e2;color:#991b1b;padding:.5rem .7rem;border-radius:6px;margin-bottom:.6rem;">⚠ {{ $bm['alerta'] }} No se puede finalizar ni entregar así.</div>
                 @endif
-                @if(($bm['metodo'] ?? '') === 'comparables')
-                    <strong>{{ $bm['n'] }} comparables reales</strong>@if(! empty($bm['propios'])) ({{ $bm['propios'] }} ventas cerradas propias, con doble peso)@endif:
-                    mediana de su precio por m² = <strong>${{ number_format($bm['base']) }}/m²</strong>
-                    (la mitad está entre ${{ number_format($bm['p25']) }} y ${{ number_format($bm['p75']) }}). A los anuncios se les quita
-                    {{ (int) (\App\Services\Valuation\ValuationEngine::DESCUENTO_OFERTA * 100) }}% (precio de oferta → cierre).
-                    @if(! empty($bm['ambito']))
-                    <div style="margin-top:.3rem;color:var(--text-muted);">
-                        Los {{ $bm['n'] }} más parecidos (m², antigüedad, recámaras, cajones) de
-                        <strong>{{ str_starts_with($bm['ambito'], 'colonia') ? 'su colonia' : 'su zona' }}</strong>{{ str_contains($bm['ambito'], 'todas') ? ', de todas las antigüedades (no había suficientes de la suya)' : ', de su misma antigüedad' }}.
-                        @if(! empty($bm['ref']['edad']) || ! empty($bm['ref']['m2']))
-                        Los ajustes de antigüedad, tamaño y cajones son solo por la diferencia contra ellos
-                        (~{{ ! empty($bm['ref']['edad']) ? round($bm['ref']['edad']) . ' años' : '' }}{{ ! empty($bm['ref']['m2']) ? ', ' . round($bm['ref']['m2']) . ' m²' : '' }}{{ isset($bm['ref']['estac']) ? ', ' . round($bm['ref']['estac'], 1) . ' cajones' : '' }}).
-                        @endif
+                @if(($bm['metodo'] ?? '') === 'comparables' && ! empty($bm['homologacion']))
+                    {{-- Homologación por comparable, método SHF (2026-12-02) --}}
+                    <strong>{{ $bm['n'] }} comparables homologados</strong>
+                    de {{ str_starts_with($bm['ambito'] ?? '', 'colonia') ? 'su colonia' : 'su zona' }}{{ str_contains($bm['ambito'] ?? '', 'todas') ? ' (todas las antigüedades)' : ', de su misma antigüedad' }}@if(! empty($bm['propios'])), {{ $bm['propios'] }} ventas cerradas propias @endif.
+                    Cada uno se lleva a tu inmueble con sus factores (negociación, ubicación, superficie, edad, cajones y baños) y se promedian ponderando a los más parecidos:
+                    <strong>${{ number_format($bm['base']) }}/m²</strong>.
+                    <table style="width:100%;font-size:.78rem;margin:.5rem 0;border-collapse:collapse;">
+                        <tr style="color:var(--text-muted);text-align:left;"><th></th><th style="text-align:right;">Mínimo</th><th style="text-align:right;">Promedio</th><th style="text-align:right;">Máximo</th></tr>
+                        <tr style="border-top:1px solid var(--border);"><td>Directos (oferta)</td><td style="text-align:right;">${{ number_format($bm['directos']['min'] ?? 0) }}</td><td style="text-align:right;">${{ number_format($bm['directos']['promedio'] ?? 0) }}</td><td style="text-align:right;">${{ number_format($bm['directos']['max'] ?? 0) }}</td></tr>
+                        <tr style="border-top:1px solid var(--border);"><td><strong>Homologados</strong></td><td style="text-align:right;">${{ number_format($bm['homologados']['min'] ?? 0) }}</td><td style="text-align:right;"><strong>${{ number_format($bm['homologados']['promedio'] ?? 0) }}</strong></td><td style="text-align:right;">${{ number_format($bm['homologados']['max'] ?? 0) }}</td></tr>
+                    </table>
+                    <div style="color:var(--text-muted);font-size:.8rem;">
+                        Dispersión de los homologados: {{ isset($bm['cv']) ? round($bm['cv'] * 100) . '%' : '—' }}{{ ($bm['cv'] ?? 0) > 0.2 ? ' (alta: revisa los comparables)' : '' }}.
+                        @if(! empty($bm['fuera'])) {{ $bm['fuera'] }} comparable(s) descartados por ser demasiado distintos (factor resultante fuera de 0.80–1.20). @endif
+                        Factores medidos en {{ number_format($bm['calibracion']['n'] ?? 0) }} anuncios de su zona:
+                        curva de antigüedad {{ ! empty($bm['calibracion']['curva_medida']) ? 'medida' : 'Ross-Heidecke (vida útil 70 años)' }},
+                        superficie con exponente {{ $bm['calibracion']['b'] ?? '—' }}{{ empty($bm['calibracion']['b_medido']) ? ' (valor por defecto)' : '' }}.
+                        A los anuncios se les quita {{ (int) (\App\Services\Market\PrecioMercado::NEGOCIACION * 100) }}% de negociación.
+                        @if((float) $valuation->input_m2_exterior > 0) Superficie ponderada: {{ number_format((float) ($valuation->input_m2_const ?: $valuation->input_m2_total)) }} m² interiores + 50% de {{ number_format((float) $valuation->input_m2_exterior) }} m² exteriores = {{ number_format(\App\Services\Valuation\ValuationEngine::superficiePonderada($valuation), 1) }} m². @endif
                     </div>
-                    @endif
+                @elseif(($bm['metodo'] ?? '') === 'comparables')
+                    <strong>{{ $bm['n'] }} comparables reales</strong>: mediana ${{ number_format($bm['base']) }}/m² (valuación anterior a la homologación; pulsa Recalcular).
                 @elseif(($bm['metodo'] ?? '') === 'terreno')
                     <strong>Valor por terreno</strong>: lo que una constructora puede pagar por m² de terreno con su uso de suelo (ver abajo).
                 @elseif(($bm['metodo'] ?? '') === 'manual')
@@ -184,20 +191,33 @@
                     Datos de mercado de hace {{ $bm['dias_datos'] }} días{{ $bm['dias_datos'] > 45 ? ' — están viejos: revisa el Observatorio de precios.' : '.' }}
                 </div>
                 @endif
-                @if($compsBase->isNotEmpty())
+                @if(! empty($bm['homologacion']))
+                <details style="margin-top:.5rem;">
+                    <summary style="cursor:pointer;font-weight:600;color:var(--primary);">Ver la tabla de homologación ({{ count($bm['homologacion']) }} comparables)</summary>
+                    <div style="overflow-x:auto;">
+                    <table style="width:100%;font-size:.74rem;margin-top:.4rem;border-collapse:collapse;white-space:nowrap;">
+                        <tr style="color:var(--text-muted);text-align:left;"><th>Comparable</th><th>m²</th><th>Años</th><th>Rec/Baños/Caj</th><th style="text-align:right;">$/m² oferta</th><th>Neg.</th><th>Ubic.</th><th>Sup.</th><th>Edad</th><th>Caj.</th><th>Baños</th><th>F. result.</th><th style="text-align:right;">$/m² homologado</th></tr>
+                        @foreach($bm['homologacion'] as $c)
+                        <tr style="border-top:1px solid var(--border);{{ $c['dentro'] ? '' : 'opacity:.45;text-decoration:line-through;' }}">
+                            <td>@if($c['propio'])<strong>Venta propia</strong>@elseif($c['url'])<a href="{{ $c['url'] }}" target="_blank" rel="noopener">{{ $c['colonia'] ?: ($c['portal'] ?: 'anuncio') }} ↗</a>@else{{ $c['colonia'] ?: 'anuncio' }}@endif</td>
+                            <td>{{ number_format($c['m2']) }}</td><td>{{ $c['edad'] ?? '—' }}</td>
+                            <td>{{ $c['recamaras'] ?? '—' }}/{{ $c['banos'] ?? '—' }}/{{ $c['estac'] ?? '—' }}</td>
+                            <td style="text-align:right;">${{ number_format($c['pm2']) }}</td>
+                            @foreach(['negociacion','ubicacion','superficie','edad','cajones','banos'] as $fk)<td>{{ number_format($c['factores'][$fk] ?? 1, 2) }}</td>@endforeach
+                            <td><strong>{{ number_format($c['fre'], 2) }}</strong></td>
+                            <td style="text-align:right;"><strong>${{ number_format($c['pm2_homologado']) }}</strong></td>
+                        </tr>
+                        @endforeach
+                    </table>
+                    </div>
+                    <div style="font-size:.74rem;color:var(--text-muted);margin-top:.3rem;">Tachados: fuera de rango (factor resultante menor a 0.80 o mayor a 1.20), no se usan.</div>
+                </details>
+                @elseif($compsBase->isNotEmpty())
                 <details style="margin-top:.5rem;">
                     <summary style="cursor:pointer;font-weight:600;color:var(--primary);">Ver los {{ $compsBase->count() }} comparables</summary>
                     <table style="width:100%;font-size:.78rem;margin-top:.4rem;border-collapse:collapse;">
-                        <tr style="color:var(--text-muted);text-align:left;"><th>Colonia</th><th>m²</th><th>Antig.</th><th style="text-align:right;">Precio</th><th style="text-align:right;">$/m²</th><th>Fuente</th></tr>
                         @foreach($compsBase as $c)
-                        <tr style="border-top:1px solid var(--border);">
-                            <td>{{ $c->colonia?->name ?? ($c->colonia_raw ?: '—') }}</td>
-                            <td>{{ number_format((float) $c->m2_construction) }}</td>
-                            <td>{{ $c->age_years ?? ['new' => 'nuevo', 'mid' => 'seminuevo', 'old' => 'antiguo'][$c->age_category] ?? '—' }}</td>
-                            <td style="text-align:right;">${{ number_format((float) ($c->sale_price ?: $c->list_price)) }}</td>
-                            <td style="text-align:right;">${{ number_format((float) $c->price_m2) }}</td>
-                            <td>@if($c->source === 'own')<strong>Venta cerrada propia</strong>@elseif($c->source_url)<a href="{{ $c->source_url }}" target="_blank" rel="noopener">{{ $c->address_hint ?: 'anuncio' }} ↗</a>@else{{ $c->address_hint ?: 'anuncio' }}@endif</td>
-                        </tr>
+                        <tr style="border-top:1px solid var(--border);"><td>{{ $c->colonia?->name ?? ($c->colonia_raw ?: '—') }}</td><td>{{ number_format((float) $c->m2_construction) }} m²</td><td style="text-align:right;">${{ number_format((float) $c->price_m2) }}/m²</td></tr>
                         @endforeach
                     </table>
                 </details>
@@ -378,6 +398,8 @@
                     'Tipo'           => $valuation->type_label,
                     'm² totales'     => number_format($valuation->input_m2_total) . ' m²',
                     'm² construcción'=> $valuation->input_m2_const ? number_format($valuation->input_m2_const) . ' m²' : '—',
+                    'm² exteriores privados' => (float) $valuation->input_m2_exterior > 0 ? number_format((float) $valuation->input_m2_exterior) . ' m² (al 50%)' : '—',
+                    'Agua'           => ['cisterna' => 'Cisterna', 'tinaco' => 'Tinaco suficiente', 'insuficiente' => 'Reserva insuficiente'][$valuation->input_water_supply] ?? '—',
                     'Antigüedad'     => $valuation->input_age_years . ' años',
                     'Conservación'   => $valuation->condition_label,
                 ] + ($valuation->input_type === 'apartment' && $valuation->input_building_condition ? [

@@ -21,7 +21,7 @@ class PropertyValuation extends Model
         'input_has_doorman', 'input_has_intercom', 'input_has_security_cameras', 'input_has_alarm',
         'input_has_gym', 'input_has_pool', 'input_has_lobby',
         'input_has_natural_gas', 'input_has_cistern',
-        'input_street_type', 'input_views', 'input_legal_status',
+        'input_street_type', 'input_views', 'input_legal_status', 'input_m2_exterior', 'input_water_supply',
         'input_maintenance_fee', 'input_renovation_year', 'input_base_price_override',
         'input_unit_position', 'input_orientation', 'input_seismic_status',
         'input_notes', 'seduvi_data',

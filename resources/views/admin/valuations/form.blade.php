@@ -231,6 +231,14 @@
                             <div class="form-hint">Se usará para el cálculo si se especifica</div>
                         </div>
                         <div class="form-group">
+                            <label class="form-label">m² de terraza / roof / jardín privados</label>
+                            <input type="number" name="input_m2_exterior" class="form-input"
+                                   min="0" max="2000" step="0.5"
+                                   value="{{ old('input_m2_exterior', $valuation->input_m2_exterior ?? '') }}"
+                                   placeholder="Ej. 20">
+                            <div class="form-hint">Solo áreas abiertas de uso exclusivo. Se valúan al 50% del m² interior (práctica en CDMX).</div>
+                        </div>
+                        <div class="form-group">
                             <label class="form-label">Antigüedad (años) <span class="required">*</span></label>
                             <input type="number" name="input_age_years" class="form-input {{ $errors->has('input_age_years') ? 'border-red-400' : '' }}"
                                    min="0" max="150"
@@ -310,7 +318,7 @@
                                    value="{{ old('input_floor', $valuation->input_floor ?? '') }}"
                                    placeholder="Ej. 4">
                             @error('input_floor')<div style="font-size:.75rem;color:#dc2626;margin-top:.2rem;">{{ $message }}</div>@enderror
-                            <div class="form-hint">Dejar vacío si es casa o dato desconocido</div>
+                            <div class="form-hint">1 = planta baja. Dejar vacío si es casa o dato desconocido</div>
                         </div>
                     </div>
 
@@ -435,6 +443,20 @@
                     <div style="font-size:.76rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.6rem;border-top:1px solid var(--border);padding-top:.85rem;">
                         Infraestructura básica
                     </div>
+                    <div class="form-group" style="margin-bottom:.6rem;">
+                        <label class="form-label">Abasto de agua</label>
+                        <select name="input_water_supply" class="form-select">
+                            <option value="">— No especificado —</option>
+                            @foreach([
+                                'cisterna' => 'Cisterna (con o sin tinaco) — lo esperado en BJ, sin ajuste',
+                                'tinaco' => 'Solo tinaco con capacidad suficiente — sin ajuste',
+                                'insuficiente' => 'Sin cisterna y tinaco insuficiente — −3%',
+                            ] as $val => $lbl)
+                            <option value="{{ $val }}" {{ old('input_water_supply', $valuation->input_water_supply ?? '') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-hint">Con el tandeo en Benito Juárez, el comprador pregunta por el agua (Sacmex recomienda reserva para 48 h).</div>
+                    </div>
                     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;">
                         @foreach([
                             'input_has_natural_gas' => 'Gas natural (red)',
@@ -462,11 +484,11 @@
                             <select name="input_street_type" class="form-select">
                                 <option value="">— No especificado —</option>
                                 @foreach([
-                                    'quiet'       => ['Calle tranquila / interior','Sin salida o privada, bajo tráfico. +2%','#16a34a'],
-                                    'residential' => ['Calle residencial','Tráfico moderado, entorno habitacional. +1%','#2563eb'],
-                                    'principal'   => ['Avenida principal','Alto tráfico, ruido. -2%','#dc2626'],
-                                    'commercial'  => ['Zona comercial / concurrida','Comercios, tráfico alto. -1.5%','#d97706'],
-                                    'dead_end'    => ['Callejón / cerrada sin infraestructura','Difícil acceso. -3%','#6b7280'],
+                                    'quiet'       => ['Privada o calle cerrada tranquila','Bajo tráfico, acceso controlado. +2%','#16a34a'],
+                                    'residential' => ['Calle residencial','Lo normal en BJ. Sin ajuste','#2563eb'],
+                                    'principal'   => ['Avenida principal','Alto tráfico, ruido. -3%','#dc2626'],
+                                    'commercial'  => ['Zona comercial / concurrida','Comercios, tráfico alto. -2%','#d97706'],
+                                    'dead_end'    => ['Callejón sin infraestructura','Difícil acceso, poca imagen urbana. -3%','#6b7280'],
                                 ] as $val => [$lbl, $hint, $color])
                                 <option value="{{ $val }}"
                                     {{ old('input_street_type', $valuation->input_street_type ?? '') === $val ? 'selected' : '' }}>
@@ -481,11 +503,11 @@
                             <select name="input_views" class="form-select">
                                 <option value="">— No especificado —</option>
                                 @foreach([
-                                    'city'     => 'Vista a la ciudad / panorámica (+5%)',
-                                    'park'     => 'Vista a parque / área verde (+3.5%)',
-                                    'garden'   => 'Vista a jardín (+2%)',
-                                    'street'   => 'Vista a calle (+1%)',
-                                    'interior' => 'Vista a patio interior (sin ajuste)',
+                                    'city'     => 'Vista a la ciudad / panorámica',
+                                    'park'     => 'Vista a parque / área verde',
+                                    'garden'   => 'Vista a jardín',
+                                    'street'   => 'Vista a calle',
+                                    'interior' => 'Vista a patio interior',
                                 ] as $val => $lbl)
                                 <option value="{{ $val }}"
                                     {{ old('input_views', $valuation->input_views ?? '') === $val ? 'selected' : '' }}>
@@ -500,10 +522,11 @@
                             <select name="input_legal_status" class="form-select">
                                 <option value="">— No especificado —</option>
                                 @foreach([
-                                    'clear'        => ['Libre de gravámenes (escriturado)','Sin ajuste','#16a34a'],
-                                    'mortgage'     => ['Con hipoteca / gravamen activo','-1.5%','#d97706'],
-                                    'pending_deed' => ['Escrituración pendiente','-3%','#dc2626'],
-                                    'unknown'      => ['Estado legal desconocido','-1%','#6b7280'],
+                                    'clear'        => ['Escriturado y libre de gravámenes','Sin ajuste','#16a34a'],
+                                    'mortgage'     => ['Con hipoteca (se liquida con la venta)','Sin ajuste, nota del proceso','#d97706'],
+                                    'succession'   => ['Sucesión en trámite (herencia)','Sin ajuste al valor; nota de tiempos y costos','#d97706'],
+                                    'pending_deed' => ['Sin escritura (no admite crédito bancario)','-20%','#dc2626'],
+                                    'unknown'      => ['Estado legal por verificar','Sin ajuste, nota','#6b7280'],
                                 ] as $val => [$lbl, $adj, $color])
                                 <option value="{{ $val }}"
                                     {{ old('input_legal_status', $valuation->input_legal_status ?? '') === $val ? 'selected' : '' }}>

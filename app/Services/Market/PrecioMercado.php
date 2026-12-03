@@ -136,4 +136,189 @@ class PrecioMercado
 
         return $limpios;
     }
+
+    // ── Homologación profesional (Fase 1, 2026-12-02) ────────────────────────────────────────────────────────────
+    // Enfoque comparativo de mercado como lo piden las reglas de la SHF: cada comparable se HOMOLOGA contra el
+    // inmueble con factores (negociación, ubicación, superficie, edad, cajones, baños) y se reportan máximo, mínimo
+    // y promedio directos y homologados; mínimo 6 comparables. Los factores se MIDEN con los anuncios del
+    // Observatorio de su zona (curva de antigüedad, exponente de superficie, peso de cada colonia); si no hay datos
+    // suficientes, se usa Ross-Heidecke (vida útil 70 años) y valores conservadores.
+
+    public const MIN_COMPARABLES = 6;          // SHF: al menos seis comparables
+
+    public const FRE_MIN = 0.80;               // factor resultante fuera de rango = comparable demasiado distinto
+
+    public const FRE_MAX = 1.20;
+
+    public const VIDA_UTIL = 70;               // años, práctica en México para vivienda de concreto
+
+    public const NEGOCIACION = 0.06;           // oferta → cierre (se medirá por zona con el historial del Observatorio)
+
+    public const VALOR_CAJON = 0.06;           // por cajón de diferencia (se calibrará con datos)
+
+    public const VALOR_BANO = 0.03;            // por baño completo de diferencia
+
+    /** Tramos de la curva de antigüedad medida: [desde, hasta, edad representativa]. */
+    private const TRAMOS_EDAD = [[0, 5, 3], [6, 10, 8], [11, 20, 15], [21, 30, 25], [31, 45, 38], [46, 120, 55]];
+
+    /**
+     * Lo que el mercado de la zona dice de sí mismo (cache 6 h): curva de antigüedad, exponente de superficie y
+     * factor de cada colonia contra la zona. Todo con anuncios comprobados vigentes, sin repetidos.
+     */
+    public static function calibracion(int $zoneId, string $tipo): array
+    {
+        $tipo = $tipo === 'condo_house' ? 'house' : $tipo;
+
+        return \Illuminate\Support\Facades\Cache::remember("precio_mercado.calibracion.{$zoneId}.{$tipo}", 6 * 3600, function () use ($zoneId, $tipo) {
+            $pool = self::sinRepetidos(MarketComparable::where('market_zone_id', $zoneId)->where('operation_type', 'sale')->where('property_type', $tipo)
+                ->whereNotNull('portal')->where('last_seen_at', '>=', now()->subDays(self::VIGENCIA_DIAS))
+                ->where('price_m2', '>', 0)->where('m2_construction', '>', 0)
+                ->get(['id', 'portal', 'market_colonia_id', 'm2_construction', 'bedrooms', 'list_price', 'price_m2', 'age_years', 'age_category', 'source']));
+            $mediana = fn (Collection $v) => $v->count() ? (float) MercadoEstadistica::percentil($v->map(fn ($x) => (float) $x)->sort()->values(), 50) : null;
+
+            // Curva de antigüedad: mediana del $/m² por tramo (≥ 8 anuncios por tramo), sin subir con la edad
+            $curva = [];
+            foreach (self::TRAMOS_EDAD as [$de, $a, $rep]) {
+                $tramo = $pool->filter(fn ($c) => $c->age_years !== null && $c->age_years >= $de && $c->age_years <= $a);
+                if ($tramo->count() >= 8) {
+                    $curva[] = [$rep, $mediana($tramo->pluck('price_m2')), $tramo->count()];
+                }
+            }
+            for ($i = 1; $i < count($curva); $i++) {
+                $curva[$i][1] = min($curva[$i][1], $curva[$i - 1][1]);
+            }
+
+            // Exponente de superficie: pendiente de ln($/m²) contra ln(m²) dentro de cada antigüedad (mín. 30 anuncios)
+            $pend = [];
+            foreach (['new', 'mid', 'old'] as $cat) {
+                $g = $pool->filter(fn ($c) => ($c->age_category ?: self::categoria($c->age_years !== null ? (int) $c->age_years : null)) === $cat);
+                if ($g->count() < 30) {
+                    continue;
+                }
+                $x = $g->map(fn ($c) => log((float) $c->m2_construction))->values();
+                $y = $g->map(fn ($c) => log((float) $c->price_m2))->values();
+                $mx = $x->avg();
+                $my = $y->avg();
+                $num = $den = 0.0;
+                foreach ($x as $i => $xi) {
+                    $num += ($xi - $mx) * ($y[$i] - $my);
+                    $den += ($xi - $mx) ** 2;
+                }
+                if ($den > 0) {
+                    $pend[] = [$num / $den, $g->count()];
+                }
+            }
+            $b = $pend ? array_sum(array_map(fn ($p) => $p[0] * $p[1], $pend)) / array_sum(array_column($pend, 1)) : -0.08;
+            $b = max(-0.15, min(0.0, $b));   // acotado: un exponente más fuerte suele ser composición del mercado, no tamaño
+
+            // Ubicación: cada colonia contra la zona DENTRO de cada antigüedad (si no, una colonia con mucha obra nueva
+            // parece "más cara" solo por su mezcla), promedio ponderado; ≥ 8 anuncios por colonia y antigüedad; ±20%
+            $catDe = fn ($c) => $c->age_category ?: self::categoria($c->age_years !== null ? (int) $c->age_years : null);
+            $acum = [];
+            foreach (['new', 'mid', 'old'] as $cat) {
+                $g = $pool->filter(fn ($c) => $catDe($c) === $cat);
+                $medCat = $mediana($g->pluck('price_m2'));
+                if (! $medCat || $g->count() < 20) {
+                    continue;
+                }
+                foreach ($g->groupBy('market_colonia_id') as $cid => $gc) {
+                    if ($gc->count() >= 8) {
+                        $acum[$cid][] = [$mediana($gc->pluck('price_m2')) / $medCat, $gc->count()];
+                    }
+                }
+            }
+            $colonias = [];
+            foreach ($acum as $cid => $r) {
+                $colonias[$cid] = round(max(0.80, min(1.20, array_sum(array_map(fn ($x) => $x[0] * $x[1], $r)) / array_sum(array_column($r, 1)))), 4);
+            }
+
+            return ['curva' => $curva, 'b' => round($b, 4), 'b_medido' => (bool) $pend, 'colonias' => $colonias, 'n' => $pool->count()];
+        });
+    }
+
+    /** Valor relativo por antigüedad: la curva medida de la zona; si no hay, Ross-Heidecke (vida útil 70 años). */
+    public static function valorPorEdad(float $edad, array $curva): float
+    {
+        if (count($curva) >= 3) {
+            if ($edad <= $curva[0][0]) {
+                return $curva[0][1];
+            }
+            for ($i = 1; $i < count($curva); $i++) {
+                if ($edad <= $curva[$i][0]) {
+                    [$x0, $y0] = $curva[$i - 1];
+                    [$x1, $y1] = $curva[$i];
+
+                    return $y0 + ($y1 - $y0) * ($edad - $x0) / max(1, $x1 - $x0);
+                }
+            }
+
+            return end($curva)[1];
+        }
+        // Ross: D = ½(e/V + e²/V²) sobre la parte de construcción; el terreno (indiviso) no se deprecia.
+        // Catastro BJ: 0.22–0.29 m² de terreno por m² construido → el suelo pesa ~10% (obra nueva) a ~22% (viejo).
+        $e = min($edad, self::VIDA_UTIL);
+        $d = 0.5 * ($e / self::VIDA_UTIL + ($e / self::VIDA_UTIL) ** 2);
+        $suelo = $edad <= 5 ? 0.10 : ($edad <= 20 ? 0.15 : 0.22);
+
+        return $suelo + (1 - $suelo) * (1 - $d);
+    }
+
+    /**
+     * Homologa cada comparable contra el inmueble.
+     *
+     * @param  array{m2: float, edad: ?int, banos: ?int, estac: ?int, colonia_id: ?int}  $s
+     * @return array{base: ?float, filas: array, directos: array, homologados: array, cv: ?float, usados: int, fuera: int, calibracion: array}
+     */
+    public static function homologar(array $s, Collection $items, array $cal): array
+    {
+        $filas = [];
+        foreach ($items as $c) {
+            $propio = $c->source === 'own';
+            $m2c = (float) $c->m2_construction;
+            $pm2 = $propio && $c->sale_price && $m2c ? (float) $c->sale_price / $m2c : (float) $c->price_m2;
+            $f = [];
+            $f['negociacion'] = $propio ? 1.0 : 1 - self::NEGOCIACION;
+            $cs = $cal['colonias'][$s['colonia_id'] ?? 0] ?? null;
+            $cc = $cal['colonias'][$c->market_colonia_id] ?? null;
+            $f['ubicacion'] = ($cs && $cc) ? $cs / $cc : 1.0;
+            $f['superficie'] = $m2c > 0 ? ($s['m2'] / $m2c) ** $cal['b'] : 1.0;
+            $edadC = $c->age_years !== null ? (float) $c->age_years : (isset(self::EDAD_MEDIA[$c->age_category]) ? (float) self::EDAD_MEDIA[$c->age_category] : null);
+            $f['edad'] = ($s['edad'] !== null && $edadC !== null)
+                ? self::valorPorEdad((float) $s['edad'], $cal['curva']) / max(1e-6, self::valorPorEdad($edadC, $cal['curva']))
+                : 1.0;
+            $f['cajones'] = ($s['estac'] !== null && $c->parking !== null) ? (1 + self::VALOR_CAJON) ** max(-2, min(2, $s['estac'] - $c->parking)) : 1.0;
+            $f['banos'] = ($s['banos'] !== null && $c->bathrooms !== null) ? (1 + self::VALOR_BANO) ** max(-2, min(2, $s['banos'] - $c->bathrooms)) : 1.0;
+            $fre = array_product($f);
+            $filas[] = [
+                'id' => $c->id, 'colonia' => $c->colonia_raw ?: null, 'colonia_id' => $c->market_colonia_id, 'm2' => $m2c, 'edad' => $c->age_years,
+                'recamaras' => $c->bedrooms, 'banos' => $c->bathrooms, 'estac' => $c->parking, 'precio' => (float) ($propio ? $c->sale_price : $c->list_price),
+                'pm2' => round($pm2), 'factores' => array_map(fn ($v) => round($v, 4), $f), 'fre' => round($fre, 4), 'pm2_homologado' => round($pm2 * $fre),
+                'peso' => round(1 / (1 + (float) ($c->distancia ?? 0)), 4), 'propio' => $propio, 'url' => $c->source_url, 'portal' => $c->portal,
+                'dentro' => $fre >= self::FRE_MIN && $fre <= self::FRE_MAX,
+            ];
+        }
+        // Comparables con factor resultante fuera de 0.80–1.20 son demasiado distintos: se descartan si quedan ≥ 6
+        $dentro = array_values(array_filter($filas, fn ($r) => $r['dentro']));
+        $usar = count($dentro) >= self::MIN_COMPARABLES ? $dentro : $filas;
+        $sumW = array_sum(array_column($usar, 'peso'));
+        $base = $sumW > 0 ? array_sum(array_map(fn ($r) => $r['pm2_homologado'] * $r['peso'], $usar)) / $sumW : null;
+        $stats = function (array $v) {
+            if (! $v) {
+                return ['min' => null, 'max' => null, 'promedio' => null];
+            }
+
+            return ['min' => min($v), 'max' => max($v), 'promedio' => round(array_sum($v) / count($v))];
+        };
+        $h = array_column($usar, 'pm2_homologado');
+        $cv = count($h) > 1 && array_sum($h) > 0
+            ? sqrt(array_sum(array_map(fn ($x) => ($x - array_sum($h) / count($h)) ** 2, $h)) / (count($h) - 1)) / (array_sum($h) / count($h))
+            : null;
+
+        return [
+            'base' => $base ? round($base, 2) : null, 'filas' => $filas,
+            'directos' => $stats(array_column($usar, 'pm2')), 'homologados' => $stats($h),
+            'cv' => $cv !== null ? round($cv, 4) : null, 'usados' => count($usar), 'fuera' => count($filas) - count($dentro),
+            'calibracion' => ['b' => $cal['b'], 'b_medido' => $cal['b_medido'], 'curva_medida' => count($cal['curva']) >= 3, 'n' => $cal['n']],
+        ];
+    }
 }

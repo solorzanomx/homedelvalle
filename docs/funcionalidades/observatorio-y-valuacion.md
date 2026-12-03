@@ -201,3 +201,33 @@ por colonia; (4) comparables con anuncios de Perplexity sin verificar, de hasta 
 INVARIANTES: ninguna herramienta lee `MarketZoneSnapshot`/`MarketPriceSnapshot` directo para precios: siempre
 `PrecioMercado`; nunca ajustar antigüedad/tamaño/cajones en absoluto si la base ya es de inmuebles parecidos.
 Tests: `tests/Unit/ValuacionV3Test.php`, `tests/Feature/CasaEnCondominioTest.php`.
+
+## 2026-12-02 — Valuación profesional, Fase 1: homologación por comparable (método SHF)
+Investigación: reglas SHF (DOF 27/09/2004 y 24/02/2012): homologar comparables con factores (intensidad, zona,
+ubicación, superficie, edad, conservación) + factor de comercialización; mínimo 6 comparables; reportar máximo,
+mínimo y promedio directos y homologados. Ross-Heidecke con vida útil ~70 años; superficie (S1/S2)^(1/n); áreas
+exteriores privadas ~50% en CDMX (30–60% en lujo). Catastro BJ (9,800 edificios): 0.22–0.29 m² de terreno por
+m² construido → el suelo pesa ~10% (obra nueva) a ~22% (viejo). La curva de antigüedad MEDIDA cae más rápido que
+Ross (nuevo→seminuevo ~−26% en Del Valle), por eso la curva medida manda y Ross es respaldo.
+
+- **`PrecioMercado::calibracion(zona, tipo)`** (cache 6 h): curva de antigüedad por tramos (≥ 8 anuncios, no sube con la
+  edad), exponente de superficie (pendiente ln$/m² vs ln m² dentro de cada antigüedad, ≥ 30, acotado −0.15…0),
+  factor de cada colonia contra la zona DENTRO de cada antigüedad (≥ 8, ±20%).
+- **`PrecioMercado::homologar()`**: por comparable F negociación (0.94; ventas propias 1), ubicación, superficie,
+  edad (curva o Ross), cajones (1.06^Δ), baños (1.03^Δ); FRe fuera de 0.80–1.20 se descarta (si quedan ≥ 6);
+  base = promedio ponderado por parecido; directos/homologados min/prom/max; CV → confianza.
+- **Motor:** mínimo 6 comparables; con homologación no aplica antigüedad/superficie/baños/cantidad de cajones (ya
+  están en los comparables). Factores del inmueble: conservación (+8/0/−8/−18), remodelación solo si no es
+  "excelente", piso/elevador (PB sin jardín −5, con jardín +2; 5–9 +2, 10+ +4; sin elevador 3 −3, 4 −6, 5+ −12),
+  **luz y vista** en un factor (tope ±6), amenidades/seguridad solo arriba de lo NORMAL de su antigüedad, **agua**
+  (`input_water_supply`: insuficiente −3), cuota por m² (≤25 normal, ≤40 −1, ≤60 −2.5, >60 −4), sismo "desconocido"
+  solo antes de 1987, calle residencial = 0, legal: sin escritura −20 / sucesión, hipoteca y por verificar = nota.
+- **Superficie ponderada:** `input_m2_exterior` al 50% (`ValuationEngine::superficiePonderada`).
+- Pantalla: tabla de homologación completa, directos vs homologados, dispersión, descartados, calibración.
+
+Antes/después (Del Valle Centro, local): 80 m² 30 años $4.17M→$3.92M; 65 m² 8 años $3.79M→$3.59M (confianza baja,
+CV 20%); 120 m² nuevo con gimnasio/portero $9.71M→$8.78M; 95 m² 45 años $3.88M→$4.03M; PH 110+40 m² $9.68M;
+sin escritura −20%.
+Pendiente Fase 2 (PDF: comparables, posición en colonia, 3 precios, renta, neto en mano, anexo de homologación) y
+Fase 3 (calibrar negociación/cajón/baño con datos, enfoque físico para casas).
+Tests: `tests/Unit/ValuacionProfesionalTest.php`.

@@ -29,7 +29,8 @@ class ValuationEngine
         $peerAvg = $peerSnapshot ? (float) $peerSnapshot->price_m2_avg : null;
         $comps = $this->comparables($valuation);
 
-        if ($comps['n'] >= 5) {
+        // SHF: al menos 6 comparables (antes 5)
+        if ($comps['n'] >= \App\Services\Market\PrecioMercado::MIN_COMPARABLES && ($comps['base'] ?? 0) > 0) {
             $basePrice = $comps['base'];
             $baseMeta = ['metodo' => 'comparables'] + $comps;
         } else {
@@ -67,8 +68,10 @@ class ValuationEngine
         // Valuación v3 (2026-12-02): antigüedad, tamaño y cajones se ajustan por DIFERENCIA contra la referencia de
         // la base (los comparables usados, o la edad típica de la categoría de zona). Antes se descontaban completos
         // aunque la base ya fuera de su misma antigüedad: un depto de 30 años perdía ~15% de más.
+        // Con homologación por comparable, antigüedad / superficie / cajones / baños ya están en cada comparable
+        $this->homologado = $baseMeta['metodo'] === 'comparables';
         $this->ref = match ($baseMeta['metodo']) {
-            'comparables' => $comps['ref'],
+            'comparables' => null,
             'zona' => ['edad' => $snapshot ? (\App\Services\Market\PrecioMercado::EDAD_MEDIA[$snapshot->age_category] ?? null) : null, 'm2' => null, 'estac' => null],
             default => null,
         };
@@ -107,7 +110,8 @@ class ValuationEngine
         }
 
         // 3. Calcular totales (usando m² de construcción, o total si no hay)
-        $m2  = $esTerrenoResidual ? (float) $tr['terreno_m2'] : (float) ($valuation->input_m2_const ?? $valuation->input_m2_total);
+        // Superficie ponderada: interior + terraza/roof/jardín privados al 50% (práctica en CDMX)
+        $m2  = $esTerrenoResidual ? (float) $tr['terreno_m2'] : self::superficiePonderada($valuation);
         $mid = (int) round($adjusted * $m2);
         // Rango según la confianza (antes ±8% fijo, aunque la confianza fuera baja)
         $confidence = match ($baseMeta['metodo']) {
@@ -255,11 +259,22 @@ class ValuationEngine
     /** Referencia de la base para ajustar por diferencia: ['edad','m2','estac'] (null = ajuste absoluto). */
     protected ?array $ref = null;
 
+    /** true = la base viene de comparables homologados (edad, superficie, cajones y baños ya están en ellos). */
+    protected bool $homologado = false;
+
     /**
      * Comparables reales del Observatorio para esta valuación: misma zona y tipo, superficie ±35%, últimos 180 días,
      * de preferencia misma antigüedad; ventas cerradas propias (source 'own') pesan doble y sin descuento.
      * Base = mediana ponderada del precio/m² (anuncios con -6% de oferta a cierre), sin atípicos.
      */
+    /** m² para el valor total: construcción (o total) + 50% de las áreas abiertas privadas. */
+    public const PONDERACION_EXTERIOR = 0.5;
+
+    public static function superficiePonderada(PropertyValuation $v): float
+    {
+        return (float) ($v->input_m2_const ?: $v->input_m2_total) + self::PONDERACION_EXTERIOR * (float) ($v->input_m2_exterior ?? 0);
+    }
+
     protected function comparables(PropertyValuation $v): array
     {
         $vacio = ['n' => 0, 'ref' => ['edad' => null, 'm2' => null, 'estac' => null]];
@@ -268,33 +283,35 @@ class ValuationEngine
         if (! $colonia?->market_zone_id || $m2 <= 0) {
             return $vacio;
         }
-        // Valuación v3: los más parecidos de SU colonia (o de la zona), solo anuncios comprobados y vigentes + ventas propias
+        $edad = $v->input_age_years !== null ? (int) $v->input_age_years : null;
+        $estac = $v->input_parking !== null ? (int) $v->input_parking : null;
+        $banos = $v->input_bathrooms !== null ? (int) $v->input_bathrooms : null;
         $r = \App\Services\Market\PrecioMercado::comparables($colonia->market_zone_id, $colonia->id, (string) $v->input_type, $m2,
-            $v->input_age_years !== null ? (int) $v->input_age_years : null, $v->input_bedrooms !== null ? (int) $v->input_bedrooms : null,
-            $v->input_parking !== null ? (int) $v->input_parking : null);
+            $edad, $v->input_bedrooms !== null ? (int) $v->input_bedrooms : null, $estac);
+        if ($r['items']->isEmpty()) {
+            return $vacio;
+        }
+        // Homologación por comparable (método SHF) con factores medidos en su zona
+        $cal = \App\Services\Market\PrecioMercado::calibracion($colonia->market_zone_id, (string) $v->input_type);
+        $h = \App\Services\Market\PrecioMercado::homologar(['m2' => $m2, 'edad' => $edad, 'banos' => $banos, 'estac' => $estac, 'colonia_id' => $colonia->id], $r['items'], $cal);
         $comps = $r['items'];
-        if ($comps->isEmpty()) {
-            return $vacio;
-        }
-        // Precio/m² ya en términos de cierre; propios pesan doble
-        $puntos = $comps->flatMap(function ($c) {
-            $propio = $c->source === 'own';
-            $pm2 = $propio && $c->sale_price && $c->m2_construction ? (float) $c->sale_price / (float) $c->m2_construction : (float) $c->price_m2 * (1 - self::DESCUENTO_OFERTA);
-            return array_fill(0, $propio ? 2 : 1, $pm2);
-        });
-        $st = \App\Services\Market\MercadoEstadistica::estadisticas(collect($puntos));
-        if ($st['n'] === 0) {
-            return $vacio;
-        }
+        $cv = $h['cv'];
 
         return [
-            'n' => $comps->count(),
+            'n' => $h['usados'],
             'propios' => $comps->where('source', 'own')->count(),
             'ambito' => $r['ambito'],
             'ref' => $r['ref'],
-            'base' => (float) $st['mediana'],
-            'p25' => $st['p25'], 'p75' => $st['p75'],
-            'confianza' => \App\Services\Market\MercadoEstadistica::confianza(['n' => $comps->count(), 'cv' => $st['cv']]),
+            'base' => (float) $h['base'],
+            'p25' => $h['homologados']['min'], 'p75' => $h['homologados']['max'],
+            'directos' => $h['directos'], 'homologados' => $h['homologados'], 'cv' => $cv, 'fuera' => $h['fuera'],
+            'homologacion' => $h['filas'], 'calibracion' => $h['calibracion'],
+            // Confianza: comparables suficientes y homologados poco dispersos
+            'confianza' => match (true) {
+                $h['usados'] >= 10 && $cv !== null && $cv <= 0.12 => 'high',
+                $h['usados'] >= 6 && $cv !== null && $cv <= 0.20 => 'medium',
+                default => 'low',
+            },
             'periodo_reciente' => optional($comps->max('last_seen_at'))->toDateString() ?? optional($comps->max('period'))->toDateString() ?? optional($comps->max('transaction_date'))->toDateString(),
             'ids' => $comps->pluck('id')->all(),
         ];
@@ -321,25 +338,29 @@ class ValuationEngine
 
     protected function buildPipeline(PropertyValuation $v): array
     {
-        return array_filter([
-            $this->factorAge($v),
+        // Valuación profesional (2026-12-02): con comparables homologados, antigüedad, superficie, baños y cajones
+        // ya están en cada comparable; aquí solo lo que NO se ve en los comparables. Exterior/interior, vistas y
+        // orientación son un solo factor (antes tres que se encimaban); la remodelación es parte de la conservación.
+        $h = $this->homologado;
+
+        return array_values(array_filter([
+            $h ? null : $this->factorAge($v),
+            $this->factorCondition($v),
             $this->factorRenovation($v),
             $this->factorBuildingCondition($v),
-            $this->factorBathrooms($v),
-            $this->factorCondition($v),
+            $h ? null : $this->factorBathrooms($v),
             $this->factorFloorElevator($v),
-            $this->factorUnitPosition($v),
-            $this->factorOrientation($v),
+            $this->factorLuzVista($v),
             $this->factorSeismic($v),
             $this->factorParking($v),
             $this->factorAmenities($v),
             $this->factorSecurity($v),
-            $this->factorViews($v),
+            $this->factorWater($v),
             $this->factorStreetType($v),
             $this->factorLegalStatus($v),
             $this->factorMaintenanceFee($v),
-            $this->factorSize($v),
-        ], fn($f) => $f !== null);
+            $h ? null : $this->factorSize($v),
+        ], fn ($f) => $f !== null && ($f['value'] != 0 || ! empty($f['nota']))));
     }
 
     /** Depreciación por antigüedad cronológica, con techo (el estado físico se evalúa aparte). */
@@ -386,26 +407,17 @@ class ValuationEngine
      */
     protected function factorRenovation(PropertyValuation $v): ?array
     {
-        if (! $v->input_renovation_year) return null;
-
-        $years = now()->year - (int) $v->input_renovation_year;
-        if ($years < 0) $years = 0;
-
-        [$value, $desc] = match(true) {
-            $years <= 3  => [+0.06, "Remodelación reciente ({$v->input_renovation_year}). Acabados actuales, compensa parte de la depreciación por antigüedad."],
-            $years <= 7  => [+0.03, "Remodelación de hace {$years} años. Acabados todavía vigentes."],
-            $years <= 15 => [+0.01, "Remodelación de hace {$years} años. Compensación leve — ya no son acabados recientes."],
-            default      => [0.00,  ''],
+        // Es parte de la conservación: si ya se calificó "excelente / remodelado", no se suma otra vez (antes hasta +21%)
+        if (! $v->input_renovation_year || $v->input_condition === 'excellent') return null;
+        $years = max(0, now()->year - (int) $v->input_renovation_year);
+        [$value, $desc] = match (true) {
+            $years <= 3 => [+0.04, "Remodelación reciente ({$v->input_renovation_year}): acabados actuales sobre un estado bueno."],
+            $years <= 7 => [+0.02, "Remodelación de hace {$years} años: acabados todavía vigentes."],
+            default     => [0.00, ''],
         };
-
         if ($value === 0.0) return null;
 
-        return [
-            'key'         => 'renovation',
-            'label'       => "Remodelación reciente ({$v->input_renovation_year})",
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'renovation', 'label' => "Remodelación ({$v->input_renovation_year})", 'value' => $value, 'explanation' => $desc];
     }
 
     /**
@@ -471,149 +483,92 @@ class ValuationEngine
 
     protected function factorCondition(PropertyValuation $v): array
     {
+        // Conservación (criterio Heidecke) contra lo normal del mercado (los comparables se suponen en estado bueno)
         $isApartment = $v->input_type === 'apartment';
-
-        [$value, $label, $desc] = match($v->input_condition) {
-            'excellent' => [+0.15, 'Excelente / Remodelado',
-                $isApartment
-                    ? 'Departamento en condición premium o remodelado recientemente. Prima por acabados.'
-                    : 'Inmueble en condición premium o remodelado recientemente. Prima de conservación.'],
-            'good'      => [0.00,  'Bueno',
-                $isApartment
-                    ? 'Conservación del departamento buena. Sin ajuste.'
-                    : 'Conservación buena. Sin ajuste.'],
-            'fair'      => [-0.08, 'Regular',
-                $isApartment
-                    ? 'Departamento requiere mantenimiento o mejoras menores. Descuento aplicado.'
-                    : 'Requiere mantenimiento o mejoras menores. Descuento aplicado.'],
-            'poor'      => [-0.18, 'Necesita remodelación',
-                $isApartment
-                    ? 'Departamento requiere inversión significativa. Descuento por condición.'
-                    : 'Requiere inversión significativa. Descuento por condición.'],
-            default     => [0.00,  'Sin datos', ''],
+        [$value, $label, $desc] = match ($v->input_condition) {
+            'excellent' => [+0.08, 'Excelente / remodelado', 'Conservación excelente o remodelado: acabados y instalaciones por arriba de lo normal en su antigüedad.'],
+            'good'      => [0.00, 'Bueno', 'Conservación normal para su antigüedad. Sin ajuste.'],
+            'fair'      => [-0.08, 'Regular', 'Requiere mantenimiento o mejoras menores (pintura, acabados, instalaciones puntuales).'],
+            'poor'      => [-0.18, 'Necesita remodelación', 'Requiere inversión significativa (instalaciones, acabados, baños y cocina).'],
+            default     => [0.00, 'Sin datos', ''],
         };
 
-        $factorLabel = $isApartment
-            ? "Condición del departamento: {$label}"
-            : "Estado de conservación: {$label}";
-
-        return [
-            'key'         => 'condition',
-            'label'       => $factorLabel,
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'condition', 'label' => ($isApartment ? 'Conservación del departamento: ' : 'Conservación: ') . $label, 'value' => $value, 'explanation' => $desc];
     }
 
     protected function factorFloorElevator(PropertyValuation $v): ?array
     {
-        $floor   = $v->input_floor;
-        $elev    = $v->input_has_elevator;
-
-        if ($floor === null) return null;
-
+        $floor = $v->input_floor;      // 1 = planta baja
+        if ($floor === null || $v->input_type !== 'apartment') return null;
+        $elev = (bool) $v->input_has_elevator;
+        $jardin = (float) ($v->input_m2_exterior ?? 0) > 0;
         if ($elev) {
-            $value = $floor >= 5 ? +0.04 : 0.00;
-            $desc  = $floor >= 5
-                ? "Piso {$floor} con elevador. Prima por altura y vista."
-                : "Piso {$floor} con elevador. Sin ajuste.";
+            [$value, $desc] = match (true) {
+                $floor === 1 && $jardin => [+0.02, 'Planta baja con área exterior privada: prima por jardín/patio (los m² exteriores se suman aparte).'],
+                $floor === 1            => [-0.05, 'Planta baja sin jardín: menos privacidad y más ruido de la calle y del acceso.'],
+                $floor <= 4             => [0.00, "Piso {$floor} con elevador. Sin ajuste."],
+                $floor <= 9             => [+0.02, "Piso {$floor} con elevador: prima por altura e iluminación."],
+                default                 => [+0.04, "Piso {$floor} con elevador: prima por altura."],
+            };
         } else {
-            // Bug corregido: planta baja NO necesita elevador — es el piso más fácil
-            // de acceder sin uno, así que no debe penalizarse más que pisos altos
-            // (antes -8%, peor que pisos 2-4 con -4%, lo cual era ilógico).
-            [$value, $desc] = match(true) {
-                $floor === 1     => [0.00,  "Planta baja. No requiere elevador — sin descuento por accesibilidad."],
-                $floor <= 4      => [-0.04, "Piso {$floor} sin elevador. Descuento moderado."],
-                default          => [-0.12, "Piso {$floor} sin elevador. Descuento significativo por acceso."],
+            [$value, $desc] = match (true) {
+                $floor <= 2  => [0.00, $floor === 1 ? 'Planta baja en edificio sin elevador: el acceso más cómodo. Sin ajuste.' : 'Piso 2 sin elevador. Sin ajuste.'],
+                $floor === 3 => [-0.03, 'Piso 3 sin elevador: descuento por escaleras.'],
+                $floor === 4 => [-0.06, 'Piso 4 sin elevador: descuento por escaleras.'],
+                default      => [-0.12, "Piso {$floor} sin elevador: descuento importante por acceso."],
             };
         }
 
-        return [
-            'key'         => 'floor_elevator',
-            'label'       => "Piso {$floor}" . ($elev ? ' con elevador' : ' sin elevador'),
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'floor_elevator', 'label' => ($floor === 1 ? 'Planta baja' : "Piso {$floor}") . ($elev ? ' con elevador' : ' sin elevador'), 'value' => $value, 'explanation' => $desc];
     }
 
-    protected function factorUnitPosition(PropertyValuation $v): ?array
+    /** Luz y vista en UN factor (antes exterior/interior, vistas y orientación se sumaban por separado). Tope ±6%. */
+    protected function factorLuzVista(PropertyValuation $v): ?array
     {
-        if ($v->input_type !== 'apartment' || !$v->input_unit_position) return null;
+        $partes = [];
+        $suma = 0.0;
+        if ($v->input_type === 'apartment' && $v->input_unit_position) {
+            $x = ['exterior' => 0.03, 'interior' => -0.04][$v->input_unit_position] ?? 0;
+            $suma += $x;
+            $partes[] = $v->input_unit_position === 'exterior' ? 'exterior' : 'interior';
+        }
+        if ($v->input_views) {
+            $x = ['city' => 0.04, 'park' => 0.03, 'garden' => 0.015, 'street' => 0.0, 'interior' => 0.0][$v->input_views] ?? 0;
+            $suma += $x;
+            $partes[] = ['city' => 'vista panorámica', 'park' => 'vista a parque', 'garden' => 'vista a jardín', 'street' => 'vista a calle', 'interior' => 'vista a patio interior'][$v->input_views] ?? $v->input_views;
+        }
+        if ($v->input_type === 'apartment' && $v->input_orientation) {
+            // CDMX (19° N): el sol pasa al sur casi todo el año → sur = más luz; el comprador lo pondera poco
+            $x = ['sur' => 0.02, 'sureste' => 0.015, 'suroeste' => 0.01, 'este' => 0.005, 'oeste' => 0.0, 'noreste' => -0.005, 'noroeste' => -0.01, 'norte' => -0.02][$v->input_orientation] ?? 0;
+            $suma += $x;
+            $partes[] = 'orientación ' . $v->input_orientation;
+        }
+        if (! $partes) return null;
+        $value = round(max(-0.06, min(0.06, $suma)), 4);
 
-        [$value, $label, $desc] = match($v->input_unit_position) {
-            'exterior' => [+0.05, 'Departamento exterior', 'Vista a calle o jardín, ventilación e iluminación natural. Prima de mercado.'],
-            'interior' => [-0.05, 'Departamento interior', 'Sin vista directa al exterior. Descuento por menor iluminación y privacidad.'],
-            default    => [0.00,  '',                       ''],
-        };
-
-        return [
-            'key'         => 'unit_position',
-            'label'       => $label,
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'luz_vista', 'label' => 'Luz y vista: ' . implode(', ', $partes), 'value' => $value,
+            'explanation' => 'Iluminación natural, vista y orientación evaluadas juntas (tope ±6%) para no sumar dos veces lo mismo.'];
     }
 
-    protected function factorOrientation(PropertyValuation $v): ?array
-    {
-        if ($v->input_type !== 'apartment' || !$v->input_orientation) return null;
 
-        // En CDMX: sur/sureste = más luz natural todo el año → prima
-        // Norte = menos luz → descuento. Este/Oeste = neutro.
-        [$value, $desc] = match($v->input_orientation) {
-            'sur'      => [+0.04, 'Orientación sur: máxima luz natural durante todo el año en CDMX. Prima de mercado.'],
-            'sureste'  => [+0.03, 'Orientación sureste: excelente luz matutina y tarde. Prima moderada.'],
-            'suroeste' => [+0.02, 'Orientación suroeste: buena iluminación vespertina. Prima leve.'],
-            'este'     => [+0.01, 'Orientación este: luz matutina. Ajuste mínimo positivo.'],
-            'oeste'    => [0.00,  'Orientación oeste: luz vespertina. Sin ajuste significativo.'],
-            'noreste'  => [-0.01, 'Orientación noreste: luz limitada. Ajuste mínimo negativo.'],
-            'noroeste' => [-0.02, 'Orientación noroeste: poca luz solar directa. Descuento leve.'],
-            'norte'    => [-0.04, 'Orientación norte: mínima luz natural en CDMX. Descuento de mercado.'],
-            default    => [0.00,  ''],
-        };
-
-        $label = ucfirst($v->input_orientation);
-
-        return [
-            'key'         => 'orientation',
-            'label'       => "Orientación: {$label}",
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
-    }
 
     protected function factorSeismic(PropertyValuation $v): ?array
     {
-        if (!$v->input_seismic_status || $v->input_seismic_status === 'none') return null;
-
-        [$value, $label, $desc] = match($v->input_seismic_status) {
-            'damaged_repaired' => [
-                -0.08,
-                'Edificio con daño sísmico reparado',
-                'El edificio sufrió daños en sismo y fue reparado. Existe percepción negativa de mercado (factor psicológico) pese a la reparación. Descuento por menor demanda.',
-            ],
-            'damaged_reinforced' => [
-                -0.04,
-                'Edificio con daño sísmico y reforzamiento estructural',
-                'El edificio fue dañado en sismo pero sometido a reforzamiento estructural certificado. El reforzamiento da garantía técnica; descuento reducido por percepción de mercado residual.',
-            ],
-            'unknown' => [
-                -0.03,
-                'Historial sísmico desconocido',
-                'No se cuenta con información verificable sobre daño sísmico. Descuento de precaución por incertidumbre.',
-            ],
-            default => [0.00, '', ''],
+        $anio = $v->input_age_years !== null ? now()->year - (int) $v->input_age_years : null;
+        $status = $v->input_seismic_status;
+        // "Desconocido" solo descuenta en edificios anteriores al reglamento posterior al sismo de 1985
+        if (! $status || $status === 'none' || ($status === 'unknown' && $anio !== null && $anio >= 1987)) return null;
+        [$value, $label, $desc] = match ($status) {
+            'damaged_repaired'   => [-0.08, 'Daño sísmico reparado', 'El edificio sufrió daño en sismo y fue reparado sin reforzamiento certificado: el comprador lo descuenta pese a la reparación.'],
+            'damaged_reinforced' => [-0.04, 'Daño sísmico con reforzamiento estructural', 'Reforzamiento estructural certificado: garantía técnica; queda un descuento menor por percepción.'],
+            'unknown'            => [-0.03, 'Historial sísmico por verificar (edificio anterior a 1987)', 'Construido antes del reglamento de construcción posterior al sismo de 1985 y sin información sobre daños: descuento de precaución. Se recomienda dictamen estructural.'],
+            default              => [0.00, '', ''],
         };
 
-        return [
-            'key'         => 'seismic_status',
-            'label'       => $label,
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'seismic_status', 'label' => $label, 'value' => $value, 'explanation' => $desc];
     }
 
-    protected function factorParking(PropertyValuation $v): array
+    protected function factorParking(PropertyValuation $v): ?array
     {
         $parking     = $v->input_parking;
         $parkingType = $v->input_parking_type ?? 'regular';
@@ -639,6 +594,12 @@ class ValuationEngine
             default  => [0.00,  ''],
         };
 
+        // Con comparables homologados, la cantidad de cajones ya está en cada comparable: aquí solo el tipo
+        if ($this->homologado) {
+            if ($typePenalty == 0.0) return null;
+            $baseValue = 0.0;
+            $baseDesc = '';
+        }
         $value = round(max($baseValue + $typePenalty, -0.15), 4);
 
         $typeLabel = match($parkingType) {
@@ -663,167 +624,102 @@ class ValuationEngine
         ];
     }
 
+    /** Lo que es NORMAL en cada antigüedad: no suma prima (los comparables de esa edad ya lo tienen). */
+    private const AMENIDADES_NORMALES = ['new' => ['gym', 'lobby'], 'mid' => [], 'old' => []];
+
+    private const SEGURIDAD_NORMAL = ['new' => ['doorman', 'cameras', 'intercom'], 'mid' => ['cameras', 'intercom'], 'old' => ['intercom']];
+
     protected function factorAmenities(PropertyValuation $v): ?array
     {
-        // Amenidades de la unidad
-        $unitExtras = [];
-        if ($v->input_has_rooftop)      $unitExtras[] = 'rooftop privado';
-        if ($v->input_has_balcony)      $unitExtras[] = 'balcón';
-        if ($v->input_has_service_room) $unitExtras[] = 'cuarto de servicio';
-        if ($v->input_has_storage)      $unitExtras[] = 'bodega';
-
-        // Amenidades del edificio
-        $buildingExtras = [];
-        if ($v->input_has_gym)   $buildingExtras[] = 'gimnasio';
-        if ($v->input_has_pool)  $buildingExtras[] = 'alberca';
-        if ($v->input_has_lobby) $buildingExtras[] = 'lobby';
-
-        $allExtras = array_merge($unitExtras, $buildingExtras);
-        if (empty($allExtras)) return null;
-
-        $raw = 0.0;
-        // Unidad
-        if ($v->input_has_rooftop)      $raw += 0.040;
-        if ($v->input_has_balcony)      $raw += 0.025;
-        if ($v->input_has_service_room) $raw += 0.030;
-        if ($v->input_has_storage)      $raw += 0.020;
-        // Edificio
-        if ($v->input_has_gym)   $raw += 0.030;
-        if ($v->input_has_pool)  $raw += 0.040;
-        if ($v->input_has_lobby) $raw += 0.020;
-
-        $value = min($raw, 0.12); // cap ampliado para incluir amenidades de edificio
-
-        return [
-            'key'         => 'amenities',
-            'label'       => 'Amenidades: ' . implode(', ', $allExtras),
-            'value'       => round($value, 4),
-            'explanation' => 'Prima por amenidades de unidad y edificio: ' . implode(', ', $allExtras) . '.',
+        $cat = $v->age_category;
+        $normal = self::AMENIDADES_NORMALES[$cat] ?? [];
+        $items = [
+            // Del departamento (privadas): el roof solo si no se capturaron sus m² (si sí, ya se valúan como superficie)
+            'rooftop' => [$v->input_has_rooftop && ! (float) $v->input_m2_exterior, 0.02, 'roof privado'],
+            'balcony' => [$v->input_has_balcony && ! (float) $v->input_m2_exterior, 0.015, 'balcón'],
+            'service' => [$v->input_has_service_room, 0.02, 'cuarto de servicio'],
+            'storage' => [$v->input_has_storage, 0.015, 'bodega'],
+            // Del edificio
+            'gym' => [$v->input_has_gym, 0.02, 'gimnasio'],
+            'pool' => [$v->input_has_pool, 0.03, 'alberca'],
+            'lobby' => [$v->input_has_lobby, 0.01, 'lobby'],
         ];
+        $suma = 0.0;
+        $con = $normales = [];
+        foreach ($items as $k => [$tiene, $valor, $nombre]) {
+            if (! $tiene) continue;
+            if (in_array($k, $normal, true)) {
+                $normales[] = $nombre;
+                continue;
+            }
+            $suma += $valor;
+            $con[] = $nombre;
+        }
+        if (! $con && ! $normales) return null;
+        $value = round(min($suma, 0.06), 4);
+
+        return ['key' => 'amenities', 'label' => 'Amenidades: ' . implode(', ', array_merge($con, $normales)), 'value' => $value,
+            'explanation' => ($con ? 'Prima por lo que está arriba de lo normal en su antigüedad: ' . implode(', ', $con) . ' (tope 6%).' : '')
+                . ($normales ? ' ' . ucfirst(implode(', ', $normales)) . ': lo normal en edificios de su antigüedad, ya incluido en los comparables.' : '')];
     }
 
     protected function factorSecurity(PropertyValuation $v): ?array
     {
-        $items = [];
-        if ($v->input_has_doorman)            $items[] = 'portero/guardia 24h';
-        if ($v->input_has_security_cameras)   $items[] = 'cámaras de seguridad';
-        if ($v->input_has_intercom)           $items[] = 'intercomunicador';
-        if ($v->input_has_alarm)              $items[] = 'alarma';
-
-        if (empty($items)) return null;
-
-        $raw = 0.0;
-        if ($v->input_has_doorman)            $raw += 0.035;
-        if ($v->input_has_security_cameras)   $raw += 0.015;
-        if ($v->input_has_intercom)           $raw += 0.010;
-        if ($v->input_has_alarm)              $raw += 0.005;
-
-        $value = min($raw, 0.055); // cap
-
-        return [
-            'key'         => 'security',
-            'label'       => 'Seguridad: ' . implode(', ', $items),
-            'value'       => round($value, 4),
-            'explanation' => 'Prima por sistemas de seguridad: ' . implode(', ', $items) . '. Mayor percepción de seguridad y acceso controlado aumenta el atractivo para compradores.',
-        ];
-    }
-
-    protected function factorViews(PropertyValuation $v): ?array
-    {
-        if (!$v->input_views) return null;
-
-        [$value, $desc] = match($v->input_views) {
-            'city'     => [+0.050, 'Vista a la ciudad o panorámica. Prima por exclusividad y percepción de amplitud.'],
-            'park'     => [+0.035, 'Vista a parque o área verde. Prima por bienestar y rareza en zona urbana.'],
-            'garden'   => [+0.020, 'Vista a jardín o patio abierto. Prima moderada por privacidad y ambiente.'],
-            'street'   => [+0.010, 'Vista a calle. Ajuste positivo menor: iluminación y presencia urbana.'],
-            'interior' => [0.000,  'Vista a patio interior. Sin ajuste por vistas.'],
-            default    => [0.000,  ''],
-        };
-
-        if ($value === 0.0 && $v->input_views === 'interior') {
-            // Still record it for transparency but as neutral
-            return [
-                'key'         => 'views',
-                'label'       => 'Vistas: patio interior',
-                'value'       => 0.0,
-                'explanation' => $desc,
-            ];
+        $normal = self::SEGURIDAD_NORMAL[$v->age_category] ?? [];
+        $items = ['doorman' => [$v->input_has_doorman, 0.025, 'portero/vigilancia 24 h'], 'cameras' => [$v->input_has_security_cameras, 0.01, 'cámaras'],
+            'intercom' => [$v->input_has_intercom, 0.005, 'interfón'], 'alarm' => [$v->input_has_alarm, 0.005, 'alarma']];
+        $suma = 0.0;
+        $con = $normales = [];
+        foreach ($items as $k => [$tiene, $valor, $nombre]) {
+            if (! $tiene) continue;
+            in_array($k, $normal, true) ? $normales[] = $nombre : ($con[] = $nombre) && ($suma += $valor);
         }
+        if (! $con && ! $normales) return null;
 
-        if ($value === 0.0) return null;
-
-        $label = match($v->input_views) {
-            'city'   => 'Vistas: ciudad / panorámica',
-            'park'   => 'Vistas: parque / área verde',
-            'garden' => 'Vistas: jardín',
-            'street' => 'Vistas: calle',
-            default  => 'Vistas: ' . $v->input_views,
-        };
-
-        return [
-            'key'         => 'views',
-            'label'       => $label,
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'security', 'label' => 'Seguridad: ' . implode(', ', array_merge($con, $normales)), 'value' => round(min($suma, 0.03), 4),
+            'explanation' => ($con ? 'Prima por seguridad arriba de lo normal en su antigüedad: ' . implode(', ', $con) . ' (tope 3%).' : '')
+                . ($normales ? ' ' . ucfirst(implode(', ', $normales)) . ': lo normal en su antigüedad, ya incluido en los comparables.' : '')];
     }
+
+    /** Agua: en BJ el tandeo es frecuente; Sacmex recomienda reserva para 48 h. Solo descuenta lo insuficiente. */
+    protected function factorWater(PropertyValuation $v): ?array
+    {
+        return match ($v->input_water_supply) {
+            'insuficiente' => ['key' => 'water', 'label' => 'Agua: sin cisterna y tinaco insuficiente', 'value' => -0.03,
+                'explanation' => 'Con cortes y tandeo frecuentes en Benito Juárez, el comprador descuenta no tener reserva de agua (Sacmex recomienda capacidad para 48 horas).'],
+            'cisterna', 'tinaco' => ['key' => 'water', 'label' => $v->input_water_supply === 'cisterna' ? 'Agua: con cisterna' : 'Agua: tinaco suficiente', 'value' => 0.0,
+                'nota' => true, 'explanation' => 'Reserva de agua adecuada: lo esperado en Benito Juárez. Sin ajuste, pero suma en la presentación del inmueble.'],
+            default => null,
+        };
+    }
+
 
     protected function factorStreetType(PropertyValuation $v): ?array
     {
-        if (!$v->input_street_type) return null;
-
-        [$value, $label, $desc] = match($v->input_street_type) {
-            'quiet'       => [+0.020, 'Calle tranquila / interior',
-                'Calle de bajo tráfico sin salida o interior de privada. Prima por tranquilidad, seguridad y calidad de vida.'],
-            'residential' => [+0.010, 'Calle residencial',
-                'Calle residencial de tráfico moderado. Ajuste positivo menor por entorno habitacional.'],
-            'commercial'  => [-0.015, 'Zona comercial / concurrida',
-                'Calle comercial con alto tráfico, ruido y saturación de estacionamiento. Descuento por calidad de vida reducida.'],
-            'principal'   => [-0.020, 'Avenida principal',
-                'Avenida principal de alto tráfico (ej. Insurgentes, División del Norte). Descuento por ruido, contaminación y acceso complicado para peatones.'],
-            'dead_end'    => [-0.030, 'Callejón / cerrada sin infraestructura',
-                'Callejón o cerrada de difícil acceso, sin imagen urbana adecuada. Descuento por menor demanda y percepción de seguridad.'],
-            default       => [0.00, '', ''],
+        if (! $v->input_street_type || $v->input_street_type === 'residential') return null;   // residencial = lo normal
+        [$value, $label, $desc] = match ($v->input_street_type) {
+            'quiet'      => [+0.02, 'Privada o calle cerrada tranquila', 'Bajo tráfico y acceso más controlado: prima por tranquilidad y seguridad.'],
+            'commercial' => [-0.02, 'Zona comercial / concurrida', 'Ruido, tráfico y estacionamiento saturado.'],
+            'principal'  => [-0.03, 'Avenida principal', 'Ruido y contaminación de avenida de alto tráfico (ej. Insurgentes, División del Norte).'],
+            'dead_end'   => [-0.03, 'Callejón sin infraestructura', 'Acceso difícil y poca imagen urbana.'],
+            default      => [0.00, '', ''],
         };
 
-        return [
-            'key'         => 'street_type',
-            'label'       => "Entorno: {$label}",
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'street_type', 'label' => "Entorno: {$label}", 'value' => $value, 'explanation' => $desc];
     }
 
     protected function factorLegalStatus(PropertyValuation $v): ?array
     {
-        if (!$v->input_legal_status || $v->input_legal_status === 'clear') return null;
-
-        [$value, $label, $desc] = match($v->input_legal_status) {
-            'mortgage'     => [
-                -0.015,
-                'Con hipoteca / gravamen activo',
-                'Inmueble con hipoteca vigente. Requiere liquidación previa al traspaso; limita el perfil de compradores y alarga el proceso. Descuento leve por complejidad legal.',
-            ],
-            'pending_deed' => [
-                -0.030,
-                'Escrituración pendiente',
-                'Inmueble sin escritura o en proceso de regularización. Riesgo legal real para el comprador. Descuento significativo por incertidumbre jurídica.',
-            ],
-            'unknown'      => [
-                -0.010,
-                'Estado legal desconocido',
-                'No se cuenta con información verificable sobre el estado legal del inmueble. Descuento de precaución.',
-            ],
-            default => [0.00, '', ''],
+        if (! $v->input_legal_status || $v->input_legal_status === 'clear') return null;
+        [$value, $label, $desc] = match ($v->input_legal_status) {
+            'pending_deed' => [-0.20, 'Sin escritura', 'Sin escritura no hay compraventa ante notario ni crédito hipotecario: solo compra quien paga de contado y descuenta el costo y el riesgo de regularizar (escriturar cuesta ~5–8% del valor). Recomendación: regularizar antes de vender (la Jornada Notarial de la CDMX reduce impuestos y honorarios).'],
+            'succession'   => [0.00, 'Sucesión en trámite', 'La herencia no reduce el valor del inmueble, pero no se puede escriturar a un comprador hasta concluir la adjudicación. Este valor es el de venta ya adjudicado; vender antes (cesión de derechos) implica un descuento fuerte y riesgo.'],
+            'mortgage'     => [0.00, 'Con hipoteca', 'La hipoteca se liquida con el precio de la venta en la misma firma: no cambia el valor, solo el proceso (carta de saldo y cancelación).'],
+            'unknown'      => [0.00, 'Por verificar', 'Antes de publicar conviene revisar escritura, predial, agua y certificado de libertad de gravamen.'],
+            default        => [0.00, '', ''],
         };
 
-        return [
-            'key'         => 'legal_status',
-            'label'       => "Estado legal: {$label}",
-            'value'       => $value,
-            'explanation' => $desc,
-        ];
+        return ['key' => 'legal_status', 'label' => "Situación legal: {$label}", 'value' => $value, 'explanation' => $desc, 'nota' => true];
     }
 
     protected function factorMaintenanceFee(PropertyValuation $v): ?array
@@ -833,22 +729,32 @@ class ValuationEngine
         $fee = (int) ($v->input_maintenance_fee ?? 0);
         if ($fee <= 0) return null;
 
-        [$value, $label, $desc] = match(true) {
-            $fee <= 1500 => [0.00, 'Mantenimiento bajo',
-                "Cuota de \${$fee}/mes. Mantenimiento accesible, sin impacto negativo en la valuación."],
-            $fee <= 2500 => [-0.010, 'Mantenimiento moderado',
-                "Cuota de \${$fee}/mes. Impacto leve en poder de compra del adquirente."],
-            $fee <= 4000 => [-0.020, 'Mantenimiento elevado',
-                "Cuota de \${$fee}/mes. Reduce el perfil de compradores y eleva el costo total de posesión."],
-            default      => [-0.035, 'Mantenimiento muy alto',
-                "Cuota de \${$fee}/mes. Cuota significativa que restringe el mercado potencial y puede frenar la decisión de compra."],
-        };
+        // Por m² (2026-12-02): $5,000 en 200 m² ($25/m²) es normal; en 60 m² ($83/m²) es alta. Sin m², por monto.
+        $m2 = (float) ($v->input_m2_const ?: $v->input_m2_total);
+        if ($m2 > 0) {
+            $porM2 = $fee / $m2;
+            [$value, $label] = match (true) {
+                $porM2 <= 25 => [0.00, 'normal'],
+                $porM2 <= 40 => [-0.01, 'algo alta'],
+                $porM2 <= 60 => [-0.025, 'alta'],
+                default      => [-0.04, 'muy alta'],
+            };
+            $desc = 'Cuota de $' . number_format($fee) . '/mes = $' . number_format($porM2, 0) . ' por m² al mes (' . $label . '). '
+                . ($value < 0 ? 'Una cuota alta para su tamaño eleva el costo de vivir ahí y reduce compradores.' : 'Dentro de lo normal para su tamaño.');
+        } else {
+            [$value, $label] = match (true) {
+                $fee <= 2500 => [0.00, 'normal'],
+                $fee <= 4000 => [-0.02, 'alta'],
+                default      => [-0.035, 'muy alta'],
+            };
+            $desc = "Cuota de \${$fee}/mes ({$label}).";
+        }
 
         if ($value === 0.0) return null; // bajo mantenimiento no cambia precio
 
         return [
             'key'         => 'maintenance_fee',
-            'label'       => "Mantenimiento: \${$fee}/mes ({$label})",
+            'label'       => 'Mantenimiento: $' . number_format($fee) . "/mes ({$label})",
             'value'       => $value,
             'explanation' => $desc,
         ];
