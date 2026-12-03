@@ -40,7 +40,10 @@ class RecolectorPortales
     /**
      * @return array<int, array> anuncios limpios y sin repetidos, con 'colonia', 'pm2', 'edad', 'categoria', 'disponible'
      */
-    public function recolectar(MarketZone $zone, string $op, string $tipo, int $paginas = 2, int $fichasPorColonia = 999, ?\Closure $avisar = null): array
+    /**
+     * @param  array<string, array>  $fichasConocidas  "portal:id" => datos de una ficha ya leída (no se vuelve a abrir)
+     */
+    public function recolectar(MarketZone $zone, string $op, string $tipo, int $paginas = 2, int $fichasPorColonia = 999, ?\Closure $avisar = null, array $fichasConocidas = []): array
     {
         $avisar ??= fn () => null;
         $zone->loadMissing('colonias');
@@ -105,7 +108,7 @@ class RecolectorPortales
 
                     continue;
                 }
-                $anuncios[$clave] = $a + ['colonia' => $propia->name, 'colonia_id' => $propia->id];
+                $anuncios[$clave] = $a + ['colonia' => $propia->name, 'colonia_id' => $propia->id, 'tipo' => $tipo];
             }
         }
 
@@ -132,6 +135,11 @@ class RecolectorPortales
         // 3) Fichas: antigüedad, m² reales (terreno vs construcción), disponibilidad
         $porColonia = [];
         foreach ($anuncios as $k => $a) {
+            if (isset($fichasConocidas[$k])) {   // ficha ya leída en otra corrida: la antigüedad no cambia
+                $anuncios[$k] = $this->conFicha($a, $fichasConocidas[$k]);
+
+                continue;
+            }
             if ($a['url']) {
                 $porColonia[$a['colonia'] . $a['portal']][] = $k;
             }
@@ -151,17 +159,7 @@ class RecolectorPortales
                 continue;
             }
             $portal = collect($this->portales)->first(fn ($p) => $p->nombre() === $anuncios[$k]['portal']);
-            $f = $portal->leerFicha($t);
-            $anuncios[$k]['ficha'] = true;
-            $anuncios[$k]['edad'] = $f['edad'] ?? null;
-            $anuncios[$k]['disponible'] = $f['disponible'] ?? true;
-            $anuncios[$k]['cuota'] = $f['cuota'] ?? null;
-            $anuncios[$k]['m2_terreno'] = $f['m2_terreno'] ?? null;
-            $anuncios[$k]['estacionamientos'] ??= $f['estacionamientos'] ?? null;
-            // Casas: el listado a veces trae m² de terreno; la ficha dice la construcción
-            if (! empty($f['m2_construccion']) && $f['m2_construccion'] >= 15) {
-                $anuncios[$k]['m2'] = $f['m2_construccion'];
-            }
+            $anuncios[$k] = $this->conFicha($anuncios[$k], $portal->leerFicha($t) + ['leida' => true]);
         }
 
         // 4) Normalizar y quitar repetidos entre portales (misma propiedad publicada en varios)
@@ -189,6 +187,23 @@ class RecolectorPortales
         }
 
         return $limpios;
+    }
+
+    private function conFicha(array $a, array $f): array
+    {
+        $a['ficha'] = true;
+        $a['ficha_nueva'] = ! empty($f['leida']);
+        $a['edad'] = $f['edad'] ?? null;
+        $a['disponible'] = $f['disponible'] ?? true;
+        $a['cuota'] = $f['cuota'] ?? null;
+        $a['m2_terreno'] = $f['m2_terreno'] ?? null;
+        $a['estacionamientos'] ??= $f['estacionamientos'] ?? null;
+        // Casas: el listado a veces trae m² de terreno; la ficha dice la construcción (terrenos: se queda el terreno)
+        if (($a['tipo'] ?? '') !== 'land' && ! empty($f['m2_construccion']) && $f['m2_construccion'] >= 15) {
+            $a['m2'] = $f['m2_construccion'];
+        }
+
+        return $a;
     }
 
     /** Estadística por antigüedad y total (solo anuncios disponibles), sin atípicos. */

@@ -71,30 +71,15 @@
         </p>
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-left:auto;">
-        <button wire:click="runAll('sale')"
-                wire:loading.attr="disabled" wire:loading.class="btn-loading"
-                wire:target="runAll"
-                class="btn btn-outline"
-                style="display:inline-flex;align-items:center;gap:.4rem;">
-            <span wire:loading.remove wire:target="runAll">↺ Actualizar precios de venta</span>
-            <span wire:loading wire:target="runAll" style="display:none;"><span class="btn-spinner"></span> Despachando...</span>
-        </button>
-        <button wire:click="runAll('rent')"
-                wire:loading.attr="disabled" wire:loading.class="btn-loading"
-                wire:target="runAll"
-                class="btn btn-primary"
-                style="display:inline-flex;align-items:center;gap:.4rem;background:#7c3aed;border-color:#7c3aed;">
-            <span wire:loading.remove wire:target="runAll">↺ Actualizar precios de renta</span>
-            <span wire:loading wire:target="runAll" style="display:none;"><span class="btn-spinner"></span> Despachando...</span>
-        </button>
+        {{-- v3 (2026-12-02): ya no se piden búsquedas a Perplexity; el cierre mensual corre solo --}}
+        <a href="{{ route('admin.market.cierre') }}" class="btn btn-primary">Cierre del mes y revisión →</a>
     </div>
 </div>
 
 <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:0.65rem 1rem;font-size:0.8rem;color:#92400e;margin-bottom:1.5rem;">
-    Se actualiza solo: cada 10 minutos el sistema toma la zona más atrasada (o la que pidas con los botones) y busca anuncios actuales en portales.
-    <strong>Cada anuncio se guarda</strong> y el precio por m² es la <strong>mediana de los últimos 90 días</strong> sin valores atípicos (lo calcula el sistema, no la IA).
-    Junto a cada precio verás cuántos anuncios lo respaldan (<em>n</em>); con menos de 3 no se publica. Esos anuncios y tus ventas cerradas son los comparables de las Opiniones de Valor.
-    Costo aproximado: ~$0.30 USD por zona al mes.
+    Se actualiza solo cada mes: el sistema lee anuncios reales de <strong>Propiedades.com y Casas y Terrenos</strong> por colonia, abre la ficha de cada uno para su antigüedad,
+    quita repetidos entre portales, remates y valores atípicos, y calcula la <strong>mediana</strong> (lo calcula el sistema, no la IA). Junto a cada precio verás cuántos anuncios lo respaldan (<em>n</em>).
+    Lo que cambia más de 8% espera tu aprobación en <a href="{{ route('admin.market.cierre') }}" style="color:#92400e;font-weight:700;">Cierre del mes</a>. Costo aproximado: $5–10 USD al mes.
 </div>
 
 {{-- ═══ GRID DE ZONAS ════════════════════════════════════════════════════════ --}}
@@ -305,35 +290,7 @@
         @endif
     </div>
 
-    {{-- ── Botones de actualización ───────────────────────────────── --}}
-    <div class="zone-card-actions">
-        <button wire:click="runUpdate({{ $zone->id }}, 'sale')"
-                wire:loading.attr="disabled"
-                wire:target="runUpdate({{ $zone->id }}, 'sale')"
-                class="btn btn-outline btn-sm btn-xs"
-                style="flex:1;"
-                {{ $runSale?->isActive() ? 'disabled' : '' }}>
-            <span wire:loading.remove wire:target="runUpdate({{ $zone->id }}, 'sale')">
-                @if($runSale?->isActive())<span class="run-spinner-sm"></span>@else ↺@endif Venta
-            </span>
-            <span wire:loading wire:target="runUpdate({{ $zone->id }}, 'sale')">
-                <span class="run-spinner-sm"></span> ...
-            </span>
-        </button>
-        <button wire:click="runUpdate({{ $zone->id }}, 'rent')"
-                wire:loading.attr="disabled"
-                wire:target="runUpdate({{ $zone->id }}, 'rent')"
-                class="btn btn-sm btn-xs"
-                style="flex:1;background:#7c3aed;color:#fff;border:none;"
-                {{ $runRent?->isActive() ? 'disabled' : '' }}>
-            <span wire:loading.remove wire:target="runUpdate({{ $zone->id }}, 'rent')">
-                @if($runRent?->isActive())<span class="run-spinner-sm" style="border-top-color:#fff;"></span>@else ↺@endif Renta
-            </span>
-            <span wire:loading wire:target="runUpdate({{ $zone->id }}, 'rent')">
-                <span class="run-spinner-sm" style="border-top-color:#fff;"></span> ...
-            </span>
-        </button>
-    </div>
+
 
     {{-- Error detail --}}
     @if($runSale?->isFailed() && $runSale->error_msg)

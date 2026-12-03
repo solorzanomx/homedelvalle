@@ -137,3 +137,25 @@ Gotchas:
 - Casas y Terrenos: "Esta propiedad ya no está disponible" sale en TODAS las fichas que lee el lector (60/60) →
   no se usa; vigente = aparece hoy en el listado. "La propiedad ya no se encuentra en oferta" es el menú de reporte.
 - Propiedades.com: los anuncios agrupados ("Ver anunciantes") no traen liga; cuentan una vez y sin ficha.
+
+## 2026-12-02 — Observatorio v3, Paso 2: guardado, cierre mensual con revisión y horario
+- **Horario:** `market:observatorio` cada 10 min (reemplaza a `market:refresh`/Perplexity, que ya no se programa).
+  Cada corrida hace UN trabajo pendiente del mes: zona × (venta: depto, casa, terreno, local/oficina; renta: depto,
+  casa, local/oficina) = 56 trabajos/mes. A mano: `php artisan market:observatorio --zona="Del Valle" --op=sale --tipo=apartment`.
+- **Guardado (`ObservatorioV3::guardar`):** cada anuncio en `market_comparables` por `portal` + `portal_id` (único),
+  con `first_seen_at`, `last_seen_at`, `price_history` (bajadas de precio), `maintenance_fee` y `ficha_at`. La ficha
+  no se vuelve a abrir (`fichasConocidas`): 1.ª corrida Del Valle deptos $0.65, 2.ª $0.16. Los anuncios alimentan
+  también los comparables de las Opiniones de Valor.
+- **Cálculo (`ObservatorioV3::calcular`):** pool = vistos en los últimos 45 días, sin repetidos entre portales, sin
+  atípicos; por antigüedad (terreno: una sola casilla `all`).
+- **Cierre con revisión:** `market_zone_snapshots.publicado_at` (null = retenido) + `retenido_motivo`,
+  `anterior_avg`, `fuentes`. Se retiene: primer dato de la casilla, primer dato real tras un estimado de la IA,
+  cambio > 8%, < 5 anuncios o rango disperso. `publicable()` exige `publicado_at` en datos de portales.
+  Pantalla **/admin/market/cierre** (liga desde el Observatorio): por revisar (nuevo, antes, cambio, motivo,
+  Publicar / Publicar todos los válidos), publicados del mes y últimos trabajos.
+- El monitor ya no tiene botones de "Actualizar" (pedían a Perplexity).
+- Gotcha: comparar `period` con `whereDate` (en SQLite se guarda con hora y la comparación exacta duplicaba casillas).
+- Lector: segundo intento a las páginas que no abren (~1 de 5 falla al azar).
+
+INVARIANTE: nada de anuncios reales llega al sitio sin pasar por el cierre (publicado automático solo si cambió ≤ 8%
+contra un dato real ya publicado).

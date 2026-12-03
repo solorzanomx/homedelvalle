@@ -14,9 +14,12 @@ class MarketZoneSnapshot extends Model
         'sample_size', 'listings_found', 'confidence',
         'source', 'source_raw', 'notes',
         'is_validated', 'validated_by', 'validated_at',
+        // Observatorio v3: cierre mensual con revisión (publicado_at null = retenido)
+        'publicado_at', 'retenido_motivo', 'anterior_avg', 'fuentes',
     ];
 
     protected $casts = [
+        'publicado_at' => 'datetime',
         'period'        => 'date',
         'price_m2_low'  => 'decimal:2',
         'price_m2_avg'  => 'decimal:2',
@@ -98,13 +101,15 @@ class MarketZoneSnapshot extends Model
     {
         $q->where(fn ($w) => $w->where('source', '!=', 'portales')->orWhereNull('source')
             ->orWhere(fn ($p) => $p->where('sample_size', '>=', self::MIN_PUBLICAR)
+                ->whereNotNull('publicado_at')   // v3: retenido para revisión = no se publica todavía
                 ->whereRaw('price_m2_high <= price_m2_low * ?', [self::MAX_DISPERSION])));
     }
 
     public function esPublicable(): bool
     {
         return $this->source !== 'portales'
-            || ((int) $this->sample_size >= self::MIN_PUBLICAR && (float) $this->price_m2_high <= (float) $this->price_m2_low * self::MAX_DISPERSION);
+            || ((int) $this->sample_size >= self::MIN_PUBLICAR && $this->publicado_at !== null
+                && (float) $this->price_m2_high <= (float) $this->price_m2_low * self::MAX_DISPERSION);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

@@ -45,7 +45,7 @@ class ObservatorioValuacionTest extends TestCase
         $this->assertStringNotContainsString("'opportunity'  => 1.06", $motor);
         $this->assertStringContainsString("'metodo' => 'comparables'", $motor);
         $consola = file_get_contents(base_path('routes/console.php'));
-        $this->assertStringContainsString("Schedule::command('market:refresh')", $consola);
+        $this->assertStringContainsString("Schedule::command('market:observatorio')", $consola);   // v3 (2026-12-02) reemplaza a market:refresh
         $this->assertStringNotContainsString("Schedule::command('market:update-prices')", $consola);
         // Los botones del Observatorio ya no mandan a una cola que nadie procesa
         $this->assertStringNotContainsString('UpdateZonePricesJob::dispatch', file_get_contents(app_path('Livewire/Admin/MarketPricesMonitor.php')));

@@ -35,6 +35,19 @@ class LectorPaginas
      */
     public function leer(array $urls, int $maxTokensPagina = 40000, bool $fresca = false): array
     {
+        // Algunas páginas fallan al azar (~1 de 5 en pruebas): un segundo intento a las que no abrieron
+        $out = $this->leerUnaVez($urls, $maxTokensPagina, $fresca);
+        $fallidas = array_keys(array_filter($out, fn ($t) => $t === ''));
+        if ($fallidas) {
+            $this->fallidas -= count($fallidas);
+            $out = array_merge($out, $this->leerUnaVez($fallidas, $maxTokensPagina, $fresca));
+        }
+
+        return $out;
+    }
+
+    private function leerUnaVez(array $urls, int $maxTokensPagina, bool $fresca): array
+    {
         $key = (string) config('services.anthropic.api_key');
         $out = [];
         foreach (array_chunk(array_values(array_unique($urls)), self::PARALELO) as $lote) {

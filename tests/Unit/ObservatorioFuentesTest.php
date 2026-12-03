@@ -45,8 +45,9 @@ class ObservatorioFuentesTest extends TestCase
 
     public function test_no_se_publica_con_pocos_anuncios_o_rango_disparatado(): void
     {
-        $s = fn (array $a) => (new MarketZoneSnapshot())->forceFill($a + ['source' => 'portales', 'price_m2_low' => 40000, 'price_m2_high' => 50000, 'sample_size' => 8]);
+        $s = fn (array $a) => (new MarketZoneSnapshot())->forceFill($a + ['source' => 'portales', 'price_m2_low' => 40000, 'price_m2_high' => 50000, 'sample_size' => 8, 'publicado_at' => now()]);
         $this->assertTrue($s([])->esPublicable());
+        $this->assertFalse($s(['publicado_at' => null])->esPublicable());                                // v3: retenido para revisión
         $this->assertFalse($s(['sample_size' => 4])->esPublicable());                                   // Portales dic-2026
         $this->assertFalse($s(['price_m2_low' => 17298, 'price_m2_high' => 38324])->esPublicable());     // rango 2.2×
         $this->assertTrue($s(['source' => 'ia', 'sample_size' => 2])->esPublicable());                   // dato anterior: igual que antes

@@ -98,10 +98,15 @@ Schedule::command('contracts:check-pending-signature')->dailyAt('09:00')
 // Observatorio v2 (2026-11-29): antes market:update-prices despachaba jobs a una cola que nadie procesaba en el
 // servidor → zonas con meses distintos. Ahora una zona por corrida, síncrona, cada 10 min (no hace nada si todo
 // está al día). docs/funcionalidades/observatorio-y-valuacion.md
-Schedule::command('market:refresh')
+// Observatorio v3 (2026-12-02): reemplaza a market:refresh (Perplexity traía ~0 anuncios). Un trabajo del mes por
+// corrida (zona × operación × tipo) con anuncios reales de Propiedades.com y Casas y Terrenos; lo que cambie > 8%
+// queda retenido para revisión en /admin/market/cierre. docs/funcionalidades/observatorio-y-valuacion.md
+Schedule::command('market:observatorio')
     ->everyTenMinutes()
     ->withoutOverlapping(30)
-    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('market:refresh scheduled run failed'));
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('market:observatorio scheduled run failed'));
+
+// market:refresh (v2, Perplexity) queda solo para correr a mano; ya no se programa.
 
 Schedule::command('ai:rollup-usage')->dailyAt('00:10')->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('ai:rollup-usage scheduled run failed'));
