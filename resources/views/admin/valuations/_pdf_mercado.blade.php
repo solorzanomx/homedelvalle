@@ -43,14 +43,14 @@
         @if($rep['comparables'])
         <div class="sec-lbl">Con qué lo comparamos</div>
         <p style="font-size:9.5px;color:#64748B;margin:2px 0 8px;">
-            Los inmuebles más parecidos al tuyo (superficie, antigüedad, recámaras y cajones) en venta hoy, comprobados por el Observatorio de Precios de {{ $siteName }}.
+            Los inmuebles más parecidos al tuyo (superficie, antigüedad, recámaras y cajones) en venta hoy, verificados uno por uno por el Observatorio de Precios de {{ $siteName }}.
             Cada uno se ajusta a las características de tu inmueble (homologación); el detalle está en el anexo.
         </p>
         <table style="width:100%;border-collapse:collapse;">
             <tr><th style="{{ $th }}">Colonia</th><th style="{{ $th }}">m²</th><th style="{{ $th }}">Años</th><th style="{{ $th }}">Rec · Baños · Caj</th><th style="{{ $th }}text-align:right;">Precio publicado</th><th style="{{ $th }}text-align:right;">$/m² publicado</th><th style="{{ $th }}text-align:right;">$/m² ajustado a tu inmueble</th></tr>
             @foreach($rep['comparables'] as $c)
             <tr>
-                <td style="{{ $td }}">@if($c['propio'])<strong>Venta cerrada {{ $siteName }}</strong>@elseif($c['url'])<a href="{{ $c['url'] }}" style="color:#1E293B;text-decoration:none;">{{ $c['colonia'] ?: 'Benito Juárez' }} ↗</a>@else{{ $c['colonia'] ?: 'Benito Juárez' }}@endif</td>
+                <td style="{{ $td }}">@if($c['propio'])<strong>Venta cerrada {{ $siteName }}</strong>@else{{ $c['colonia'] ?: 'Benito Juárez' }}@endif</td>
                 <td style="{{ $td }}">{{ number_format($c['m2']) }}</td>
                 <td style="{{ $td }}">{{ $c['edad'] ?? '—' }}</td>
                 <td style="{{ $td }}">{{ $c['recamaras'] ?? '—' }} · {{ $c['banos'] ?? '—' }} · {{ $c['estac'] ?? '—' }}</td>

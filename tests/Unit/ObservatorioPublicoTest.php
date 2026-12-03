@@ -27,4 +27,18 @@ class ObservatorioPublicoTest extends TestCase
         $this->assertStringContainsString('precios de oferta', $met);
         $this->assertStringContainsString('ningún precio lo calcula, completa ni inventa una inteligencia artificial', $met);
     }
+
+    public function test_nunca_se_nombra_la_fuente_en_lo_publico_ni_en_lo_del_cliente(): void
+    {
+        $vistas = ['views/public/mercado/metodologia.blade.php', 'views/public/mercado/zone.blade.php', 'views/public/mercado/index.blade.php',
+            'views/public/mercado/colonia.blade.php', 'views/pdf/reporte-mercado.blade.php', 'views/admin/valuations/_pdf_mercado.blade.php',
+            'views/admin/valuations/_pdf_anexo.blade.php', 'views/admin/valuations/pdf.blade.php'];
+        foreach ($vistas as $v) {
+            $html = file_get_contents(resource_path($v));
+            foreach (['Propiedades.com', 'Casas y Terrenos', 'casasyterrenos', 'Inmuebles24', 'Lamudi', 'Trovit'] as $portal) {
+                $this->assertStringNotContainsStringIgnoringCase($portal, $html, "{$v} nombra {$portal}");
+            }
+        }
+        $this->assertStringNotContainsString("\$c['url']", file_get_contents(resource_path('views/admin/valuations/_pdf_mercado.blade.php')));   // sin ligas a anuncios en el PDF del cliente
+    }
 }

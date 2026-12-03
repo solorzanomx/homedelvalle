@@ -52,7 +52,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
             <div class="cifra"><b>{{ $cifras['casillas_publicadas'] }}</b><span>precios publicados con anuncios reales</span></div>
         </div>
     </div>
-    <div style="font-size:10px;opacity:.65;">Datos al {{ $corte }} · {{ implode(' y ', $cifras['portales']) }} · homedelvalle.mx/precios</div>
+    <div style="font-size:10px;opacity:.65;">Datos al {{ $corte }} · Observatorio de Precios de Home del Valle · homedelvalle.mx/precios</div>
 </div>
 
 {{-- Resumen y venta --}}
@@ -116,8 +116,8 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
     <h2>Cómo se hizo</h2>
     <p class="nota">
-        Anuncios de {{ implode(' y ', $cifras['portales']) }}, colonia por colonia, con la ficha de cada uno para su antigüedad
-        (nuevo 0–5 años, seminuevo 6–20, antiguo más de 20). Se quitan repetidos entre portales, anuncios de otras colonias, remates,
+        Monitoreo continuo de {{ $cifras['fuente'] }}, colonia por colonia, con la ficha de cada inmueble para su antigüedad
+        (nuevo 0–5 años, seminuevo 6–20, antiguo más de 20). Se quitan repetidos (la misma propiedad en varios sitios), anuncios mal ubicados, remates,
         precios en dólares y valores atípicos. Se publica la mediana de los anuncios vigentes de los últimos {{ \App\Services\Market\ObservatorioV3::VENTANA_DIAS }} días;
         solo con {{ \App\Models\MarketZoneSnapshot::MIN_PUBLICAR }} anuncios o más, y cada cambio grande lo revisa un asesor antes de publicarse.
         Son precios de oferta: el precio de cierre suele ser menor. Metodología completa: homedelvalle.mx/precios/metodologia.

@@ -44,7 +44,7 @@
         <div class="sec-lbl">Alcance de este documento</div>
         <p style="font-size:8.5px;color:#334155;margin:2px 0 0;line-height:1.6;">
             Esta es una <strong>opinión de valor</strong> elaborada por {{ $siteName }} con metodología de homologación de comparables y datos del Observatorio de Precios
-            (anuncios comprobados de portales inmobiliarios de Benito Juárez, sin repetidos ni valores atípicos). Refleja el valor de mercado estimado a la fecha
+            (monitoreo continuo de la oferta publicada en Benito Juárez, verificada inmueble por inmueble, sin repetidos ni valores atípicos). Refleja el valor de mercado estimado a la fecha
             y está vigente 90 días. <strong>No sustituye un avalúo</strong> firmado por perito valuador con cédula, necesario para crédito hipotecario,
             trámites fiscales o notariales. La superficie se toma de la información proporcionada; las áreas abiertas privadas se ponderan al 50%.
             Metodología del Observatorio: homedelvalle.mx/precios/metodologia.

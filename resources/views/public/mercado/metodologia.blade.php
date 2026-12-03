@@ -56,13 +56,13 @@
     </div>
 
     <h2 style="{{ $h2 }}">1. De dónde salen los datos</h2>
-    <p style="{{ $p }}">De anuncios publicados en portales inmobiliarios ({{ implode(' y ', $cifras['portales']) }}), colonia por colonia, en las {{ $cifras['zonas'] }} zonas de la alcaldía Benito Juárez. Leemos las primeras páginas de resultados de cada colonia y la ficha de cada anuncio.</p>
-    <p style="{{ $p }}">Cada anuncio se guarda con su portal y su número, y solo cuenta si sus datos aparecen tal cual en la página del portal: <strong>ningún precio lo calcula, completa ni inventa una inteligencia artificial</strong>.</p>
+    <p style="{{ $p }}">Monitoreamos de forma continua {{ $cifras['fuente'] }}, colonia por colonia, en las {{ $cifras['zonas'] }} zonas de la alcaldía Benito Juárez. De cada inmueble revisamos su ficha completa: precio, superficie, recámaras, baños, estacionamientos y antigüedad.</p>
+    <p style="{{ $p }}">Cada anuncio se registra de forma individual y solo cuenta si sus datos se pudieron verificar tal cual se publicaron: <strong>ningún precio lo calcula, completa ni inventa una inteligencia artificial</strong>. Con el tiempo damos seguimiento a cada inmueble (bajadas de precio, tiempo en el mercado), lo que nos permite acercarnos al precio real de cierre.</p>
 
     <h2 style="{{ $h2 }}">2. Qué limpiamos antes de calcular</h2>
     <ul style="padding-left:1.2rem;margin:0 0 .8rem;">
-        <li style="{{ $li }}"><strong>Repetidos:</strong> la misma propiedad publicada en varios portales o por varios asesores cuenta una sola vez.</li>
-        <li style="{{ $li }}"><strong>Anuncios de otras colonias</strong> que los portales mezclan en los resultados.</li>
+        <li style="{{ $li }}"><strong>Repetidos:</strong> la misma propiedad publicada en varios sitios o por varios asesores cuenta una sola vez.</li>
+        <li style="{{ $li }}"><strong>Anuncios mal ubicados</strong>: cada inmueble debe demostrar su colonia; los de otras zonas se descartan.</li>
         <li style="{{ $li }}"><strong>Precios que no son de mercado:</strong> remates bancarios, adjudicadas y cesiones de derechos.</li>
         <li style="{{ $li }}"><strong>Precios en dólares</strong> y anuncios sin m² o con un precio por m² imposible.</li>
         <li style="{{ $li }}"><strong>Valores atípicos</strong> dentro de cada grupo (método del rango intercuartílico).</li>

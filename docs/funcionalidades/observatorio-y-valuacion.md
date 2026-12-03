@@ -246,3 +246,12 @@ Tests: `tests/Unit/ValuacionProfesionalTest.php`.
   calibración, y alcance ("opinión de valor, no sustituye avalúo de perito con cédula").
 - `suggestListPrice` = valor ÷ (1 − NEGOCIACION) redondeado a 10 mil: portada, estrategia y texto de la IA coinciden.
 - Numeración de páginas con un contador objeto (`$pgc->next()`) porque `@include` copia las variables.
+
+## 2026-12-02 — La fuente no se nombra en lo público ni en lo del cliente
+Decisión de Alejandro: nunca decir de qué portales salen los datos. Redacción oficial
+(`ObservatorioResumen::FUENTE_PUBLICA`): "monitoreamos de forma continua la oferta publicada en los principales
+portales y canales de comercialización inmobiliaria", con verificación inmueble por inmueble, sin repetidos, y
+seguimiento en el tiempo. Aplica a /precios (metodología, zona, colonia), reporte trimestral y Opinión de Valor
+(los comparables del PDF ya no llevan liga al anuncio; en la pantalla interna sí). Los nombres de los portales solo
+aparecen en pantallas internas del CRM y en la documentación técnica. Test:
+`ObservatorioPublicoTest::test_nunca_se_nombra_la_fuente_en_lo_publico_ni_en_lo_del_cliente`.

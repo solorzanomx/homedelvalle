@@ -16,7 +16,12 @@ use Illuminate\Support\Facades\Cache;
  */
 class ObservatorioResumen
 {
-    public const PORTALES = ['Propiedades.com', 'Casas y Terrenos'];
+    /**
+     * Cómo se nombra la fuente en lo que ve el público y el cliente (decisión de Alejandro, 2026-12-02): nunca el
+     * nombre de un portal; "oferta publicada en los principales portales y canales de comercialización". Los nombres
+     * solo aparecen en pantallas internas del CRM.
+     */
+    public const FUENTE_PUBLICA = 'la oferta publicada en los principales portales y canales de comercialización inmobiliaria';
 
     public const TIPOS = ['apartment' => 'Departamento', 'house' => 'Casa', 'office' => 'Local / oficina', 'land' => 'Terreno'];
 
@@ -45,7 +50,7 @@ class ObservatorioResumen
                 'zonas' => MarketZone::published()->count(),
                 'corte' => ($c = (clone $vigentes)->max('last_seen_at')) ? Carbon::parse($c)->toIso8601String() : null,
                 'casillas_publicadas' => $publicadas,
-                'portales' => self::PORTALES,
+                'fuente' => self::FUENTE_PUBLICA,
             ];
         });
         $c['corte'] = $c['corte'] ? Carbon::parse($c['corte']) : null;
