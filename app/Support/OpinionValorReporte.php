@@ -17,9 +17,7 @@ use App\Services\Valuation\ValuationEngine;
  */
 class OpinionValorReporte
 {
-    public const COMISION = 0.05;          // comisión de venta HDV: siempre 5% (+ IVA)
-
-    public const IVA = 0.16;
+    public const COMISION = 0.05;          // comisión de venta HDV: 5%; el IVA solo se suma cuando se requiere factura (Alejandro, 2026-12-02)
 
     /** Exención de ISR por casa habitación (LISR art. 93, fr. XIX, inciso a). */
     public const EXENCION_UDIS = 700000;
@@ -108,10 +106,10 @@ class OpinionValorReporte
             'rendimiento' => round($mensual * 12 / $valor * 100, 1), 'real' => $snap->es_anuncios_reales, 'n' => $snap->sample_size];
     }
 
-    /** Lo que quedaría en mano (estimado): precio − comisión 5% + IVA. ISR y gastos del vendedor se explican aparte. */
+    /** Lo que quedaría en mano (estimado): precio − comisión 5% (más IVA solo si se requiere factura). ISR y gastos aparte. */
     private static function neto(float $precio): array
     {
-        $comision = $precio * self::COMISION * (1 + self::IVA);
+        $comision = $precio * self::COMISION;
 
         return ['precio' => self::redondear($precio), 'comision' => (int) round($comision), 'antes_isr' => self::redondear($precio - $comision)];
     }

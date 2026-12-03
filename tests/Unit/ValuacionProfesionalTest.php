@@ -69,8 +69,8 @@ class ValuacionProfesionalTest extends TestCase
         $this->assertSame(5320000, $d['precios'][1]['publicar']);            // = precio sugerido (portada, IA y estrategia dicen lo mismo)
         $this->assertSame(5000000, $d['precios'][1]['cierre']);
         $this->assertCount(1, $d['comparables']);                            // solo los que entraron al cálculo
-        $this->assertSame(290000, $d['neto']['comision']);                   // 5% + IVA
-        $this->assertSame(4710000, $d['neto']['antes_isr']);
+        $this->assertSame(250000, $d['neto']['comision']);                   // 5% (el IVA solo cuando se requiere factura)
+        $this->assertSame(4750000, $d['neto']['antes_isr']);
 
         $pdf = file_get_contents(resource_path('views/admin/valuations/pdf.blade.php'));
         $this->assertStringContainsString("@include('admin.valuations._pdf_mercado')", $pdf);

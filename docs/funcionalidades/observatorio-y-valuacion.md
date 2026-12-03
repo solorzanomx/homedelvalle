@@ -240,7 +240,7 @@ Tests: `tests/Unit/ValuacionProfesionalTest.php`.
   rec/baños/caj, precio y $/m² publicado, $/m² ajustado) + mín/prom/máx directos y homologados.
 - **Estrategia de precio:** venta rápida (publicar en el valor, 30–60 días), **precio de mercado = `suggested_list_price`**
   (valor ÷ (1 − 6%), 60–120 días) y aspiracional (alto ÷ (1 − 6%), 120+); ¿vender o rentar? (renta oficial de su
-  zona/tipo/antigüedad × m² ponderados, rendimiento bruto); lo que queda en mano (precio − 5% + IVA; ISR: exención
+  zona/tipo/antigüedad × m² ponderados, rendimiento bruto); lo que queda en mano (precio − 5%, el IVA solo si se requiere factura; ISR: exención
   casa habitación 700,000 UDIS si no se usó en 3 años, LISR art. 93; gastos del vendedor; el notario calcula).
 - **Anexo:** tabla de homologación completa (factores por comparable, usados/no usados), directos/homologados,
   calibración, y alcance ("opinión de valor, no sustituye avalúo de perito con cédula").

@@ -114,7 +114,7 @@
                 <div class="sec-lbl" style="margin-top:0;">Lo que te quedaría en mano (estimado)</div>
                 <table style="width:100%;border-collapse:collapse;margin-top:4px;">
                     <tr><td style="font-size:9.5px;padding:3px 0;">Precio de venta (valor estimado)</td><td style="font-size:9.5px;text-align:right;">{{ $fmt($ne['precio']) }}</td></tr>
-                    <tr><td style="font-size:9.5px;padding:3px 0;">Comisión {{ (int) (\App\Support\OpinionValorReporte::COMISION * 100) }}% + IVA</td><td style="font-size:9.5px;text-align:right;color:#B91C1C;">−{{ $fmt($ne['comision']) }}</td></tr>
+                    <tr><td style="font-size:9.5px;padding:3px 0;">Comisión {{ (int) (\App\Support\OpinionValorReporte::COMISION * 100) }}%<span style="color:#64748B;font-size:8px;"> (más IVA si requieres factura)</span></td><td style="font-size:9.5px;text-align:right;color:#B91C1C;">−{{ $fmt($ne['comision']) }}</td></tr>
                     <tr><td style="font-size:10.5px;padding:5px 0;font-weight:800;border-top:1px solid #CBD5E1;">Antes de ISR y gastos del vendedor</td><td style="font-size:10.5px;text-align:right;font-weight:800;border-top:1px solid #CBD5E1;">{{ $fmt($ne['antes_isr']) }}</td></tr>
                 </table>
                 <div style="font-size:8.5px;color:#334155;margin-top:6px;line-height:1.5;">
