@@ -17,3 +17,7 @@ Cada 10 minutos hace un trabajo del mes (una zona, una operación y un tipo de i
 - Mínimo 5 anuncios por casilla.
 - Rango no disparatado (la mitad central no puede ir de 1 a casi 2 veces).
 - Son **precios de oferta**: el de cierre suele ser menor.
+
+## Metodología pública y reporte trimestral
+- En **homedelvalle.mx/precios/metodologia** cualquiera puede ver cómo calculamos, con las cifras en vivo (anuncios, colonias, precios publicados y fecha de corte). Compártela cuando alguien pregunte de dónde salen los precios.
+- En **Cierre del mes** está el botón **📄 Reporte trimestral (PDF)**: arma el reporte "Mercado Inmobiliario Benito Juárez" con los precios publicados (venta, renta, rendimiento de renta y terrenos), listo para prensa, LinkedIn, la cartera de constructoras y propietarios. Solo usa lo que ya publicaste.

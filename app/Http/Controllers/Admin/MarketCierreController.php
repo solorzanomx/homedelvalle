@@ -60,8 +60,26 @@ class MarketCierreController extends Controller
         return back()->with('success', "{$n} precios publicados.");
     }
 
+    /** Reporte trimestral en PDF con lo publicado (para prensa, LinkedIn, constructoras y propietarios). */
+    public function reporte()
+    {
+        if (\App\Support\ObservatorioResumen::cifras()['casillas_publicadas'] === 0) {
+            return back()->with('error', 'Todavía no hay precios publicados con anuncios reales: publica el cierre del mes primero.');
+        }
+        try {
+            $path = app(\App\Services\Market\ReporteMercadoService::class)->generarPdf();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'No se pudo generar el PDF: ' . \Illuminate\Support\Str::limit($e->getMessage(), 150));
+        }
+
+        return response()->download($path, 'Mercado-Inmobiliario-Benito-Juarez-' . str_replace(' ', '-', \App\Support\ObservatorioResumen::trimestre()) . '.pdf');
+    }
+
     private function aprobar(MarketZoneSnapshot $s, $user): void
     {
+        \Illuminate\Support\Facades\Cache::forget('observatorio.cifras');
         $s->update(['publicado_at' => now(), 'is_validated' => true, 'validated_by' => $user?->full_name ?: $user?->name, 'validated_at' => now(),
             'notes' => trim($s->notes . ' Aprobado por ' . ($user?->name ?? 'el equipo') . ' el ' . now()->format('d/m/Y') . ($s->retenido_motivo ? " (retenido: {$s->retenido_motivo})" : '') . '.')]);
     }

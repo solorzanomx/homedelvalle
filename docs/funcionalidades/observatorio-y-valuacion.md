@@ -159,3 +159,17 @@ Gotchas:
 
 INVARIANTE: nada de anuncios reales llega al sitio sin pasar por el cierre (publicado automático solo si cambió ≤ 8%
 contra un dato real ya publicado).
+
+## 2026-12-02 — Metodología pública, Dataset y reporte trimestral
+- **`/precios/metodologia`** (`MarketController::metodologia`, ruta ANTES de `/{zona}`): fuentes, limpieza, cálculo,
+  reglas de publicación (mínimo 5, revisión humana > 8%), qué significan (oferta, no avalúo), cómo citarnos y bitácora
+  de cambios, con cifras en vivo de `App\Support\ObservatorioResumen::cifras()` (cache 1 h; la fecha se guarda como
+  texto porque el caché no restaura objetos Carbon). Liga desde /precios y desde el bloque "¿Cómo calculamos?".
+- **Dataset (schema.org)** en /precios y en cada zona: con `creditText`, fecha real del dato (antes `now()`), sin
+  prometer precios por colonia.
+- **Reporte trimestral PDF** (`ReporteMercadoService`, `pdf/reporte-mercado.blade.php`, botón en /admin/market/cierre,
+  ruta `admin.market.reporte`): portada con cifras, destacados calculados (zona más cara/accesible solo con 2+ zonas,
+  prima nuevo vs antiguo, mejor rendimiento de renta), venta por antigüedad, renta + depto 75 m², rendimiento bruto,
+  terrenos, metodología y cita. SOLO precios publicados de anuncios reales; zonas sin datos van en una nota.
+- Pendiente (necesita 2–3 meses de historial): precio estimado de cierre (bajadas de precio y anuncios que
+  desaparecen, ya se guardan), termómetro por colonia (días publicado), variación trimestral en el reporte.

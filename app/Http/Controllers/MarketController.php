@@ -33,6 +33,13 @@ class MarketController extends Controller
         return view('public.mercado.index', compact('zones'));
     }
 
+    // ─── /precios/metodologia ────────────────────────────────────────────────
+
+    public function metodologia(): View
+    {
+        return view('public.mercado.metodologia', ['cifras' => \App\Support\ObservatorioResumen::cifras()]);
+    }
+
     // ─── /mercado/{zona} ──────────────────────────────────────────────────────
 
     public function zone(string $zoneSlug): View

@@ -158,6 +158,7 @@ Route::prefix('precios')->name('precios.')->group(function () {
     Route::get('/opinion-de-valor',  [\App\Http\Controllers\MarketController::class, 'opinionForm'])->name('opinion');
     Route::post('/opinion-de-valor', [\App\Http\Controllers\ValuationLeadController::class, 'store'])->middleware('throttle:public-form')->name('opinion.store');
     Route::get('/',               [\App\Http\Controllers\MarketController::class, 'index'])->name('index');
+    Route::get('/metodologia',    [\App\Http\Controllers\MarketController::class, 'metodologia'])->name('metodologia');   // antes de /{zona}
     Route::get('/{zona}',         [\App\Http\Controllers\MarketController::class, 'zone'])->name('zone');
     Route::get('/{zona}/{colonia}',[\App\Http\Controllers\MarketController::class, 'colonia'])->name('colonia');
 });
@@ -577,6 +578,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/market/colonias/{colonia}/toggle',    [\App\Http\Controllers\Admin\MarketPricesController::class, 'toggle'])->name('market.colonias.toggle');
         // Cierre mensual del Observatorio v3: revisar y publicar (docs/funcionalidades/observatorio-y-valuacion.md)
         Route::get('/market/cierre',                        [\App\Http\Controllers\Admin\MarketCierreController::class, 'index'])->name('market.cierre');
+        Route::get('/market/reporte',                       [\App\Http\Controllers\Admin\MarketCierreController::class, 'reporte'])->name('market.reporte');
         Route::post('/market/cierre/todos',                 [\App\Http\Controllers\Admin\MarketCierreController::class, 'publicarTodos'])->name('market.cierre.publicar-todos');
         Route::post('/market/cierre/{snapshot}',            [\App\Http\Controllers\Admin\MarketCierreController::class, 'publicar'])->name('market.cierre.publicar');
         // Prompts del observatorio

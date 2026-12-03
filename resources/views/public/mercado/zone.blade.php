@@ -91,6 +91,19 @@
   ]
 }
 </script>
+{{-- Conjunto de datos de la zona (Google Dataset Search): solo lo publicado, con su fecha real --}}
+<x-public.json-ld type="Dataset" :data="[
+    'name'        => 'Precio por m² en ' . $zone->name . ', Benito Juárez, CDMX',
+    'description' => 'Mediana y mitad central del precio por m² de departamentos y casas en venta y renta en la zona ' . $zone->name . ' (Benito Juárez, Ciudad de México), por antigüedad, con anuncios reales comprobados y revisión humana. Metodología: ' . route('precios.metodologia'),
+    'url'         => url('/precios/' . $zone->slug),
+    'creator'     => ['@type' => 'Organization', 'name' => 'Home del Valle', 'url' => url('/')],
+    'creditText'  => 'Observatorio de Precios de Home del Valle',
+    'isAccessibleForFree' => true,
+    'spatialCoverage'  => ['@type' => 'Place', 'name' => $zone->name . ', Benito Juárez, Ciudad de México, México'],
+    'temporalCoverage' => $saleMeta['last_period'] ? \Carbon\Carbon::parse($saleMeta['last_period'])->format('Y-m') : date('Y'),
+    'variableMeasured' => 'Precio por metro cuadrado de construcción (MXN)',
+    'measurementTechnique' => 'Mediana de anuncios publicados en portales inmobiliarios, comprobados, sin repetidos ni atípicos',
+]" />
 @endsection
 
 @section('content')
@@ -297,6 +310,9 @@
                     <div>
                         <div style="font-weight:600;color:#111827;margin-bottom:.3rem;">🏷️ Clasificación de edad</div>
                         <strong>Nuevo</strong> (0–5 años), <strong>Seminuevo</strong> (6–20 años), <strong>Antiguo</strong> (+20 años).
+                    </div>
+                    <div>
+                        <a href="{{ route('precios.metodologia') }}" style="color:#2563eb;font-weight:600;font-size:.85rem;">Ver metodología completa →</a>
                     </div>
                 </div>
                 @if($isValidated)

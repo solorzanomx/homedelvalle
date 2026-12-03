@@ -30,15 +30,17 @@
 {{-- Dataset Schema --}}
 <x-public.json-ld type="Dataset" :data="[
     'name'        => 'Precios por m² en Benito Juárez, CDMX — ' . date('Y'),
-    'description' => 'Referencias de precio por metro cuadrado para departamentos y casas en las principales zonas de la alcaldía Benito Juárez, Ciudad de México. Revisados cada mes.',
+    'description' => 'Precio por metro cuadrado (mediana y mitad central del mercado) de departamentos, casas, locales y terrenos por zona de la alcaldía Benito Juárez, Ciudad de México, con anuncios reales comprobados, sin repetidos ni remates, revisados cada mes. Metodología: ' . route('precios.metodologia'),
     'url'         => url('/precios'),
+    'creditText'  => 'Observatorio de Precios de Home del Valle',
+    'isAccessibleForFree' => true,
     'creator'     => ['@type'=>'Organization','name'=>'Home del Valle','url'=>url('/')],
     'temporalCoverage' => date('Y'),
     'spatialCoverage'  => ['@type'=>'Place','name'=>'Alcaldía Benito Juárez, Ciudad de México, México'],
     'license'          => url('/legal/terminos-y-condiciones'),
     'variableMeasured' => 'Precio por metro cuadrado (MXN)',
-    'measurementTechnique' => 'Análisis de anuncios publicados en portales inmobiliarios',
-    'dateModified' => now()->toIso8601String(),
+    'measurementTechnique' => 'Mediana de anuncios publicados en portales inmobiliarios, comprobados, sin repetidos ni atípicos, con revisión humana',
+    'dateModified' => optional(\App\Support\ObservatorioResumen::cifras()['corte'])->toIso8601String() ?? now()->startOfMonth()->toIso8601String(),
 ]" />
 @endsection
 
@@ -54,7 +56,7 @@
             Precio por m² en Benito Juárez
         </h1>
         <p style="font-size:1rem;color:rgba(255,255,255,.7);max-width:560px;margin:0 auto 2rem;line-height:1.6;">
-            Referencias de mercado actualizadas por colonia para las principales zonas de la alcaldía Benito Juárez, CDMX.
+            Referencias de mercado por zona de la alcaldía Benito Juárez, CDMX, con anuncios reales comprobados.
         </p>
         <a href="{{ route('precios.opinion') }}"
            style="display:inline-block;background:#2563eb;color:#fff;padding:.75rem 1.75rem;border-radius:8px;font-weight:600;font-size:.9rem;text-decoration:none;">
@@ -106,7 +108,7 @@
 <section style="background:#f8fafc;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;padding:1.5rem;">
     <div style="max-width:800px;margin:0 auto;font-size:.8rem;color:#9ca3af;text-align:center;line-height:1.6;">
         <strong style="color:#6b7280;">Nota metodológica:</strong>
-        Los precios son la mediana de anuncios publicados en portales (precios de oferta; el de cierre suele ser menor), revisados cada mes.
+        Los precios son la mediana de anuncios publicados en portales (precios de oferta; el de cierre suele ser menor), revisados cada mes. <a href="{{ route('precios.metodologia') }}" style="color:#2563eb;font-weight:600;">Ver metodología completa →</a>
         No constituyen un avalúo formal. Para una opinión de valor precisa sobre tu inmueble,
         <a href="{{ route('precios.opinion') }}" style="color:#2563eb;">contáctanos</a>.
     </div>
