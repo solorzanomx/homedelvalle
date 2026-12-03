@@ -90,3 +90,27 @@ alternativa sin "del Valle"), Claude Haiku 5.5 SOLO abre esa página (`web_fetch
 Pendiente: la página de resultados no trae antigüedad (todas las categorías vacías) y la página 1 viene
 ordenada con destacados ("PRIME", sesgo a obra nueva). En el servidor, la misma prueba de "Claude buscando
 libre" entregó 40 anuncios sin ninguna liga real (inventados): la verificación contra la página es obligatoria.
+
+## 2026-12-02 — Paso 0: lo publicado deja de contradecirse (camino a ser referente de BJ)
+Revisión de /precios, zona Del Valle y colonia Del Valle Centro. Hallazgos: el mismo depto seminuevo salía con
+4 números ($62,000 portada, $57,389 encabezado, $57,000 tabla, $62,000 gráfica) porque `summaryForZone`
+promediaba 3 meses mezclando datos de la IA con anuncios reales; "102 listings" sumaba los anuncios de 3 meses;
+"Actualizado octubre" y "se actualiza el 1° de cada mes" no eran ciertos; la tabla ensanchaba a ±10% los rangos
+angostos (rangos inventados); decía usar Inmuebles24/Lamudi (que no se pueden leer) y "transacciones recientes"
+(no se usan); seminuevo era 6–20 años en la tabla y 10–25 en las preguntas frecuentes; un filtro de confianza
+escondía datos ("Sin datos").
+
+Arreglo:
+- **`MarketZoneSnapshot::oficialesDeZona()`** = EL dato oficial de cada casilla: el snapshot publicable más
+  reciente de los últimos 12 meses (nunca un promedio). Lo usan portada, zona, colonia (y `summaryForZone`,
+  que ahora lo devuelve, para la Presentación). El último punto de la gráfica es el mismo dato.
+- Cada casilla dice su respaldo: "● N anuncios · mes" (anuncios reales) o "estimado · mes" (dato anterior de
+  la IA). El conteo de la sección suma solo anuncios reales de las casillas mostradas.
+- Rango real p25–p75 (sin ensanchar), "mediana" en vez de "promedio", fechas = mes del dato, metodología sin
+  fuentes que no usamos, antigüedad 0–5 / 6–20 / +20 en todo el sitio, colonias dicen que es referencia de zona.
+
+### INVARIANTES (no romper)
+- Todo número de precio público sale de `oficialesDeZona()` (o `latestForZone`/`chartDataForZone`, que usan el
+  mismo filtro `publicable()`). Nunca promediar meses ni mezclar fuentes para "suavizar".
+- Nunca publicar un rango que no salió de los datos, ni una fuente que no usamos, ni una fecha que no es la del dato.
+- Test: `tests/Unit/ObservatorioFuentesTest.php`.

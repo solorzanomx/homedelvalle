@@ -52,6 +52,22 @@ class ObservatorioFuentesTest extends TestCase
         $this->assertTrue($s(['source' => 'ia', 'sample_size' => 2])->esPublicable());                   // dato anterior: igual que antes
     }
 
+    public function test_el_sitio_publica_un_solo_numero_y_nada_falso(): void
+    {
+        $c = file_get_contents(app_path('Http/Controllers/MarketController.php'));
+        $this->assertStringContainsString('oficialesDeZona', $c);           // un solo dato oficial por casilla
+        $this->assertStringNotContainsString('filterConfidence(', $c);      // escondía datos ("Sin datos")
+        $tabla = file_get_contents(resource_path('views/public/mercado/_price-table.blade.php'));
+        $this->assertStringNotContainsString('0.90', $tabla);               // nada de rangos inventados (±10%)
+        foreach (['zone', 'colonia', 'index'] as $v) {
+            // Solo texto visible: se quitan nombres de variables ($saleMeta['total_listings'], snap_listings)
+            $html = preg_replace('/[\w\'\[\]>-]*listings[\w\'\]]*/', '', file_get_contents(resource_path("views/public/mercado/{$v}.blade.php")));
+            foreach ([' listings', 'Inmuebles24', '1° de cada mes', '10–25', 'transacciones recientes', 'Promedio móvil'] as $falso) {
+                $this->assertStringNotContainsString($falso, $html, "{$v}: {$falso}");
+            }
+        }
+    }
+
     public function test_reglas_que_no_se_deben_romper(): void
     {
         $this->assertStringContainsString('DIAS_ENTRE_BUSQUEDAS', file_get_contents(app_path('Console/Commands/RefrescarObservatorio.php')));

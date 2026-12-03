@@ -20,11 +20,13 @@ class MarketController extends Controller
             ->get()
             ->map(function (MarketZone $zone) {
                 // Precio promedio: departamento seminuevo de venta (zona-level)
-                $snap = MarketZoneSnapshot::latestForZone($zone->id, 'sale', 'apartment', 'mid');
+                // El mismo dato oficial que muestra la página de la zona (antes podía diferir)
+                $snap = MarketZoneSnapshot::oficialesDeZona($zone->id)['sale']['apartment']['mid'] ?? null;
                 $zone->avg_price_m2     = $snap ? (int) $snap->price_m2_avg : null;
                 $zone->snap_confidence  = $snap?->confidence;
                 $zone->snap_listings    = $snap?->sample_size;
                 $zone->snap_period      = $snap?->period;
+                $zone->snap_source      = $snap?->source;
                 return $zone;
             });
 
@@ -39,19 +41,17 @@ class MarketController extends Controller
         $allZones = MarketZone::published()->orderBy('sort_order')->get();
         $colonias = $zone->publishedColonias()->orderBy('name')->get();
 
-        // Leer zone snapshots — ya tienen operation_type correcto (no mezcla venta/renta)
-        $zoneSnaps = MarketZoneSnapshot::summaryForZone($zone->id);
-
-        // Filtrar solo medium/high confidence para el público
-        $saleSnaps = $this->filterConfidence($zoneSnaps['sale'] ?? []);
-        $rentSnaps = $this->filterConfidence($zoneSnaps['rent'] ?? []);
+        // El dato oficial de cada casilla (el mismo en encabezado, tabla, gráfica, portada y Presentación)
+        $zoneSnaps = MarketZoneSnapshot::oficialesDeZona($zone->id);
+        $saleSnaps = $zoneSnaps['sale'] ?? [];
+        $rentSnaps = $zoneSnaps['rent'] ?? [];
 
         // Stats de credibilidad
         $saleMeta = $this->snapMeta($saleSnaps);
         $rentMeta = $this->snapMeta($rentSnaps);
 
         // Precio hero (depto seminuevo venta)
-        $heroPriceSale = ($saleSnaps['apartment']['mid'] ?? $saleSnaps['apartment']['new'] ?? null)?->price_m2_avg;
+        $heroPriceSale = ($saleSnaps['apartment']['mid'] ?? null)?->price_m2_avg;   // siempre depto seminuevo, como dice la etiqueta
 
         // Datos históricos para gráficas (últimos 12 meses, depto seminuevo)
         $chartSale = MarketZoneSnapshot::chartDataForZone($zone->id, 'sale', 'apartment', 'mid', 12);
@@ -95,13 +95,13 @@ class MarketController extends Controller
 
         // Usa snapshots de zona como referencia (zone-level data)
         $allZones  = MarketZone::published()->orderBy('sort_order')->get();
-        $zoneSnaps = MarketZoneSnapshot::summaryForZone($zone->id);
-        $saleSnaps = $this->filterConfidence($zoneSnaps['sale'] ?? []);
-        $rentSnaps = $this->filterConfidence($zoneSnaps['rent'] ?? []);
+        $zoneSnaps = MarketZoneSnapshot::oficialesDeZona($zone->id);
+        $saleSnaps = $zoneSnaps['sale'] ?? [];
+        $rentSnaps = $zoneSnaps['rent'] ?? [];
         $saleMeta  = $this->snapMeta($saleSnaps);
         $rentMeta  = $this->snapMeta($rentSnaps);
 
-        $heroPriceSale = ($saleSnaps['apartment']['mid'] ?? $saleSnaps['apartment']['new'] ?? null)?->price_m2_avg;
+        $heroPriceSale = ($saleSnaps['apartment']['mid'] ?? null)?->price_m2_avg;   // siempre depto seminuevo, como dice la etiqueta
 
         $siblings = $zone->publishedColonias()
             ->where('id', '!=', $colonia->id)
@@ -127,37 +127,21 @@ class MarketController extends Controller
     // ─── Helpers privados ─────────────────────────────────────────────────────
 
     /**
-     * Filtra snapshots al mínimo de confianza para mostrar en público.
-     * Retorna [property_type][age_category] = snapshot|null
-     */
-    private function filterConfidence(array $snaps, array $minConf = ['high', 'medium', 'low']): array
-    {
-        $filtered = [];
-        foreach ($snaps as $type => $ages) {
-            foreach ($ages as $age => $snap) {
-                if ($snap && in_array($snap->confidence, $minConf)) {
-                    $filtered[$type][$age] = $snap;
-                }
-            }
-        }
-        return $filtered;
-    }
-
-    /**
-     * Metadata de un conjunto de snapshots: total listings, último período, confianza dominante.
+     * Respaldo de una sección (venta o renta): cuántos anuncios REALES respaldan las casillas mostradas (solo las
+     * de anuncios contados por el sistema, sin sumar meses), cuántas son estimadas, y el mes más reciente.
      */
     private function snapMeta(array $snaps): array
     {
-        $allSnaps   = collect($snaps)->flatten()->filter();
-        $totalList  = $allSnaps->sum('sample_size');
-        $lastPeriod = $allSnaps->sortByDesc('period')->first()?->period;
-        $confCounts = $allSnaps->countBy('confidence');
-        $dominantConf = $confCounts->sortByDesc(fn($v) => match($v) { 'high' => 3, 'medium' => 2, default => 1 })->keys()->first();
+        $allSnaps = collect($snaps)->flatten()->filter();
+        $reales = $allSnaps->filter(fn ($s) => $s->es_anuncios_reales);
+        $orden = ['high' => 3, 'medium' => 2, 'low' => 1];
 
         return [
-            'total_listings' => $totalList,
-            'last_period'    => $lastPeriod,
-            'confidence'     => $dominantConf,
+            'total_listings' => (int) $reales->sum('sample_size'),   // anuncios reales (antes sumaba 3 meses y las estimadas)
+            'estimadas'      => $allSnaps->count() - $reales->count(),
+            'casillas'       => $allSnaps->count(),
+            'last_period'    => $allSnaps->sortByDesc('period')->first()?->period,
+            'confidence'     => $reales->sortByDesc(fn ($s) => $orden[$s->confidence] ?? 0)->first()?->confidence ?? 'low',
             'has_data'       => $allSnaps->isNotEmpty(),
         ];
     }

@@ -3,14 +3,15 @@
 @section('meta')
 @php
     $year     = now()->format('Y');
-    $month    = now()->locale('es')->isoFormat('MMMM Y');
+    // Mes del DATO (no el mes actual): antes decía "actualizados {mes de hoy}" aunque el dato fuera de meses atrás
+    $month    = ! empty($saleMeta['last_period']) ? \Carbon\Carbon::parse($saleMeta['last_period'])->locale('es')->isoFormat('MMMM Y') : now()->locale('es')->isoFormat('MMMM Y');
     $priceAvg = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_avg) : null;
     $rentAvg  = !empty($rentSnaps['apartment']['mid']) ? number_format((int)($rentSnaps['apartment']['mid']->price_m2_avg * 75)) : null;
     $totalAnuncios = ($saleMeta['total_listings'] ?? 0) + ($rentMeta['total_listings'] ?? 0);
 
     $seoTitle = "Precio por m² {$colonia->name} {$year} · Venta y Renta | Home del Valle";
 
-    $seoDesc = "Precio por m² en {$colonia->name}: " . ($priceAvg ? "~\${$priceAvg}/m²." : '') . ($totalAnuncios ? " Referencias de {$totalAnuncios} anuncios en Benito Juárez." : '') . " Actualizado {$month} · Home del Valle.";
+    $seoDesc = "Precio por m² en {$colonia->name}: " . ($priceAvg ? "~\${$priceAvg}/m²." : '') . ($totalAnuncios ? " Referencia de la zona {$zone->name} ({$totalAnuncios} anuncios)." : '') . " Actualizado {$month} · Home del Valle.";
     $seoDesc = \Illuminate\Support\Str::limit(trim($seoDesc), 160);
 @endphp
 <title>{{ $seoTitle }}</title>
@@ -40,7 +41,7 @@
             'name'  => '¿Cuánto cuesta un departamento en ' . $colonia->name . '?',
             'acceptedAnswer' => [
                 '@type' => 'Answer',
-                'text'  => 'El precio promedio por m² en ' . $colonia->name . ' es de $' . $priceAvg . '/m² para departamentos seminuevos. Un departamento típico de 90 m² tiene un valor aproximado de $' . number_format((int) str_replace(',', '', $priceAvg) * 90) . ' MXN. Fuente: Observatorio HDV, ' . $month . '.',
+                'text'  => 'La referencia de precio por m² para ' . $colonia->name . ' (zona ' . $zone->name . ') es de $' . $priceAvg . '/m² para departamentos seminuevos (mediana de la zona). Un departamento típico de 90 m² tiene un valor aproximado de $' . number_format((int) str_replace(',', '', $priceAvg) * 90) . ' MXN. Fuente: Observatorio HDV, ' . $month . '.',
             ],
         ] : null,
         $rentAvg ? [
@@ -48,7 +49,7 @@
             'name'  => '¿Cuánto se renta un departamento en ' . $colonia->name . '?',
             'acceptedAnswer' => [
                 '@type' => 'Answer',
-                'text'  => 'La renta promedio de un departamento de 75 m² en ' . $colonia->name . ' es de aproximadamente $' . $rentAvg . '/mes. Datos actualizados ' . $month . '.',
+                'text'  => 'La renta de referencia de un departamento de 75 m² en ' . $colonia->name . ' (zona ' . $zone->name . ')' . ' es de aproximadamente $' . $rentAvg . '/mes. Datos de ' . $month . '.',
             ],
         ] : null,
         [
@@ -141,7 +142,7 @@
             <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:.25rem;">Precios de referencia · {{ $colonia->name }}</h2>
             <p style="font-size:.82rem;color:#9ca3af;">
                 Precio por m² · Zona {{ $zone->name }} ·
-                @if($saleMeta['last_period']) Actualizado {{ \Carbon\Carbon::parse($saleMeta['last_period'])->translatedFormat('F Y') }} @else {{ now()->isoFormat('MMMM YYYY') }} @endif
+                @if($saleMeta['last_period']) Dato más reciente: {{ \Carbon\Carbon::parse($saleMeta['last_period'])->translatedFormat('F Y') }} @endif
             </p>
         </div>
     </div>
@@ -151,7 +152,7 @@
         <span style="flex-shrink:0;margin-top:.05rem;">ℹ️</span>
         <span>
             Los precios mostrados son la referencia de la <strong>Zona {{ $zone->name }}</strong>, que incluye {{ $zone->colonias->count() }} colonias con mercado similar.
-            Las variaciones exactas por colonia pueden consultarse con nuestros agentes.
+            Todavía no publicamos precio por colonia: lo haremos cuando cada una junte suficientes anuncios comprobados.
             <a href="{{ route('precios.zone', $zone->slug) }}" style="color:#1d4ed8;font-weight:600;">Ver datos completos de la zona →</a>
         </span>
     </div>

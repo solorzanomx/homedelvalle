@@ -92,15 +92,12 @@
                     @php
                         $snap  = $snaps[$typeKey][$age] ?? null;
                         $isMid = ($age === 'mid');
-                        // Calcular rango con spread mínimo del 20%
+                        // Rango REAL (cuartil bajo – cuartil alto de los anuncios). Antes se ensanchaba a ±10% si salía
+                        // angosto: un referente no publica rangos que no salieron de los datos (2026-12-02).
                         if ($snap) {
                             $rAvg  = (float) $snap->price_m2_avg;
                             $rLow  = (float) $snap->price_m2_low;
                             $rHigh = (float) $snap->price_m2_high;
-                            if ($rAvg > 0 && ($rHigh - $rLow) / $rAvg < 0.20) {
-                                $rLow  = $rAvg * 0.90;
-                                $rHigh = $rAvg * 1.10;
-                            }
                             if ($useMonthly) {
                                 $rLow  = round($rLow  * $m2typical / 500) * 500;
                                 $rHigh = round($rHigh * $m2typical / 500) * 500;
@@ -117,13 +114,13 @@
                             </div>
                             @if(!$useMonthly)
                             <div style="font-size:.67rem;color:#9ca3af;margin-top:.1rem;">
-                                promedio ${{ number_format((int)round($snap->price_m2_avg / 1000) * 1000) }}
+                                mediana ${{ number_format((int)round($snap->price_m2_avg / 1000) * 1000) }}
                             </div>
                             @endif
-                            @if($snap->confidence === 'low')
-                            <div style="font-size:.6rem;color:#9ca3af;margin-top:.15rem;font-style:italic;">estimado</div>
-                            @elseif($snap->sample_size >= 5)
-                            <div style="font-size:.6rem;color:#16a34a;margin-top:.15rem;">● {{ $snap->sample_size }} anuncios</div>
+                            @if($snap->es_anuncios_reales)
+                            <div style="font-size:.6rem;color:#16a34a;margin-top:.15rem;" title="Anuncios reales contados por el sistema">● {{ $snap->sample_size }} anuncios · {{ ucfirst(\Carbon\Carbon::parse($snap->period)->translatedFormat('M Y')) }}</div>
+                            @else
+                            <div style="font-size:.6rem;color:#9ca3af;margin-top:.15rem;font-style:italic;" title="Estimación anterior, sin conteo de anuncios: se reemplaza al juntar suficientes anuncios reales">estimado · {{ ucfirst(\Carbon\Carbon::parse($snap->period)->translatedFormat('M Y')) }}</div>
                             @endif
                         @else
                             <span style="color:#d1d5db;font-size:.8rem;">Sin datos</span>
@@ -137,7 +134,7 @@
         </table>
     </div>
     <div style="padding:.6rem 1.1rem;background:#fafafa;border-top:1px solid #f0f2f5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem;">
-        <span style="font-size:.69rem;color:#9ca3af;">Rango de mercado · referencia aproximada, no avalúo formal</span>
+        <span style="font-size:.69rem;color:#9ca3af;">Rango: la mitad central de los anuncios (del 25% al 75%) · precios de oferta publicados · referencia, no avalúo</span>
         <span style="font-size:.69rem;color:#9ca3af;">Seminuevo resaltado por ser el segmento más representativo</span>
     </div>
 </div>

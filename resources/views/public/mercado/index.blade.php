@@ -3,7 +3,7 @@
 @section('meta')
 @php
     $seoTitle = 'Precio por m² en Benito Juárez ' . date('Y') . ' · Por colonia | Home del Valle';
-    $seoDesc  = 'Consulta el precio por m² en Narvarte, Del Valle, Portales y más colonias de Benito Juárez. Datos actualizados ' . now()->locale('es')->isoFormat('MMMM Y') . ' · Home del Valle.';
+    $seoDesc  = 'Consulta el precio por m² en Narvarte, Del Valle, Portales y más colonias de Benito Juárez. Referencias por zona, revisadas cada mes · Home del Valle.';
 @endphp
 <title>{{ $seoTitle }}</title>
 <meta name="description" content="{{ $seoDesc }}">
@@ -30,7 +30,7 @@
 {{-- Dataset Schema --}}
 <x-public.json-ld type="Dataset" :data="[
     'name'        => 'Precios por m² en Benito Juárez, CDMX — ' . date('Y'),
-    'description' => 'Referencias de precio por metro cuadrado para departamentos y casas en las principales zonas de la alcaldía Benito Juárez, Ciudad de México. Datos actualizados mensualmente.',
+    'description' => 'Referencias de precio por metro cuadrado para departamentos y casas en las principales zonas de la alcaldía Benito Juárez, Ciudad de México. Revisados cada mes.',
     'url'         => url('/precios'),
     'creator'     => ['@type'=>'Organization','name'=>'Home del Valle','url'=>url('/')],
     'temporalCoverage' => date('Y'),
@@ -81,11 +81,14 @@
                 <h3 style="font-size:1rem;font-weight:700;color:#111827;">{{ $zone->name }}</h3>
                 @if($zone->avg_price_m2)
                 <span style="font-size:.75rem;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:20px;padding:.15rem .6rem;font-weight:600;white-space:nowrap;">
-                    ~${{ number_format($zone->avg_price_m2) }}/m²
+                    ${{ number_format($zone->avg_price_m2) }}/m²
                 </span>
                 @endif
             </div>
 
+            @if($zone->avg_price_m2)
+            <p style="font-size:.7rem;color:#9ca3af;margin:-.5rem 0 .6rem;">Depto seminuevo · venta · {{ $zone->snap_listings && $zone->snap_source === 'portales' ? $zone->snap_listings . ' anuncios' : 'estimado' }} · {{ ucfirst(\Carbon\Carbon::parse($zone->snap_period)->translatedFormat('M Y')) }}</p>
+            @endif
             <p style="font-size:.83rem;color:#6b7280;margin-bottom:1rem;line-height:1.5;">
                 {{ $zone->short_description }}
             </p>
@@ -103,7 +106,7 @@
 <section style="background:#f8fafc;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;padding:1.5rem;">
     <div style="max-width:800px;margin:0 auto;font-size:.8rem;color:#9ca3af;text-align:center;line-height:1.6;">
         <strong style="color:#6b7280;">Nota metodológica:</strong>
-        Los precios son referencias de mercado basadas en oferta publicada y transacciones recientes. Actualizados mensualmente.
+        Los precios son la mediana de anuncios publicados en portales (precios de oferta; el de cierre suele ser menor), revisados cada mes.
         No constituyen un avalúo formal. Para una opinión de valor precisa sobre tu inmueble,
         <a href="{{ route('precios.opinion') }}" style="color:#2563eb;">contáctanos</a>.
     </div>

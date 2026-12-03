@@ -3,14 +3,15 @@
 @section('meta')
 @php
     $year     = now()->format('Y');
-    $month    = now()->locale('es')->isoFormat('MMMM Y');
+    // Mes del DATO (no el mes actual): antes decía "actualizados {mes de hoy}" aunque el dato fuera de meses atrás
+    $month    = ! empty($saleMeta['last_period']) ? \Carbon\Carbon::parse($saleMeta['last_period'])->locale('es')->isoFormat('MMMM Y') : now()->locale('es')->isoFormat('MMMM Y');
     $priceAvg = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_avg) : null;
     $priceMin = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_low) : null;
     $priceMax = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_high) : null;
 
     $seoTitle = "Precio por m² en {$zone->name} {$year} · Departamentos y Casas | Home del Valle";
 
-    $seoDesc = "Precio promedio por m² en {$zone->name}: " . ($priceAvg ? "\${$priceAvg}/m² (depto seminuevo). " : '') . ($priceMin && $priceMax ? "Rango \${$priceMin}–\${$priceMax}/m². " : '') . "Datos actualizados {$month}. Venta y renta · Home del Valle Benito Juárez.";
+    $seoDesc = "Precio promedio por m² en {$zone->name}: " . ($priceAvg ? "\${$priceAvg}/m² (depto seminuevo). " : '') . ($priceMin && $priceMax ? "Rango \${$priceMin}–\${$priceMax}/m². " : '') . "Datos de {$month}. Venta y renta · Home del Valle Benito Juárez.";
     $seoDesc = \Illuminate\Support\Str::limit(trim($seoDesc), 160);
 @endphp
 <title>{{ $seoTitle }}</title>
@@ -47,7 +48,7 @@
       "name": "¿Cuánto cuesta un departamento en {{ $zone->name }}, Benito Juárez?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "El precio promedio de un departamento seminuevo (10-25 años) en {{ $zone->name }} es de ${{ number_format($saleSnaps['apartment']['mid']->price_m2_avg) }} por m² de construcción. El rango de mercado va de ${{ number_format($saleSnaps['apartment']['mid']->price_m2_low) }} a ${{ number_format($saleSnaps['apartment']['mid']->price_m2_high) }}/m². Un departamento nuevo puede costar @if(!empty($saleSnaps['apartment']['new'])) ${{ number_format($saleSnaps['apartment']['new']->price_m2_avg) }}/m² @else más @endif. Fuente: Observatorio de Precios HDV, {{ \Carbon\Carbon::parse($saleMeta['last_period'])->translatedFormat('F Y') }}."
+        "text": "El precio típico (mediana) de un departamento seminuevo (6–20 años) en {{ $zone->name }} es de ${{ number_format($saleSnaps['apartment']['mid']->price_m2_avg) }} por m² de construcción. El rango de mercado va de ${{ number_format($saleSnaps['apartment']['mid']->price_m2_low) }} a ${{ number_format($saleSnaps['apartment']['mid']->price_m2_high) }}/m². Un departamento nuevo puede costar @if(!empty($saleSnaps['apartment']['new'])) ${{ number_format($saleSnaps['apartment']['new']->price_m2_avg) }}/m² @else más @endif. Fuente: Observatorio de Precios HDV, {{ \Carbon\Carbon::parse($saleMeta['last_period'])->translatedFormat('F Y') }}."
       }
     },
     @endif
@@ -74,7 +75,7 @@
       "name": "¿Son confiables los precios de Home del Valle?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Los precios se calculan con análisis estadístico de anuncios publicados en portales inmobiliarios (Inmuebles24, Lamudi, Propiedades.com, entre otros). {{ $saleMeta['total_listings'] > 0 ? 'Los datos de ' . $zone->name . ' se basan en ' . $saleMeta['total_listings'] . ' listings analizados.' : '' }} Son referencias de mercado, no avalúos formales. Para una estimación personalizada de tu inmueble, solicita una opinión de valor gratuita."
+        "text": "Los precios se calculan con análisis estadístico de anuncios publicados en portales inmobiliarios. {{ $saleMeta['total_listings'] > 0 ? 'Los datos de ' . $zone->name . ' se basan en ' . $saleMeta['total_listings'] . ' anuncios analizados.' : '' }} Son referencias de mercado, no avalúos formales. Para una estimación personalizada de tu inmueble, solicita una opinión de valor gratuita."
       }
     }
   ]
@@ -131,12 +132,13 @@
             {{-- Price badge --}}
             @if($heroPriceSale)
             <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:1.25rem 1.75rem;text-align:center;min-width:180px;">
-                <div style="font-size:.63rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,.4);margin-bottom:.4rem;">Precio m² promedio</div>
+                <div style="font-size:.63rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,.4);margin-bottom:.4rem;">Precio m² · mediana</div>
                 <div style="font-size:2rem;font-weight:700;line-height:1;">${{ number_format((int) $heroPriceSale) }}</div>
                 <div style="font-size:.7rem;color:rgba(255,255,255,.45);margin-top:.35rem;">Depto seminuevo · Venta</div>
-                @if($saleMeta['total_listings'] > 0)
+                @php $heroSnap = $saleSnaps['apartment']['mid'] ?? null; @endphp
+                @if($heroSnap)
                 <div style="font-size:.65rem;color:rgba(255,255,255,.3);margin-top:.3rem;">
-                    Basado en {{ $saleMeta['total_listings'] }} listings
+                    {{ $heroSnap->es_anuncios_reales ? $heroSnap->sample_size . ' anuncios' : 'Estimado' }} · {{ ucfirst(\Carbon\Carbon::parse($heroSnap->period)->translatedFormat('F Y')) }}
                 </div>
                 @endif
             </div>
@@ -179,9 +181,9 @@
         <div>
             <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:.25rem;">Precios de referencia · {{ $zone->name }}</h2>
             <p style="font-size:.82rem;color:#9ca3af;">
-                Por m² de construcción · Actualizado
-                @if($saleMeta['last_period']) {{ \Carbon\Carbon::parse($saleMeta['last_period'])->translatedFormat('F Y') }} @else {{ now()->isoFormat('MMMM YYYY') }} @endif
-                · Referencias de mercado, no avalúos
+                Por m² de construcción · Dato más reciente:
+                @if($saleMeta['last_period']) {{ \Carbon\Carbon::parse($saleMeta['last_period'])->translatedFormat('F Y') }} @else — @endif
+                · Precios de oferta, no avalúos
             </p>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;">
@@ -193,8 +195,7 @@
             @elseif($saleMeta['total_listings'] > 0)
             <div style="display:flex;align-items:center;gap:.4rem;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:.35rem .75rem;font-size:.72rem;color:#6b7280;">
                 <span style="width:7px;height:7px;border-radius:50%;background:{{ match($saleMeta['confidence'] ?? '') {'high'=>'#16a34a','medium'=>'#d97706',default=>'#94a3b8'} }};flex-shrink:0;display:inline-block;"></span>
-                {{ $saleMeta['total_listings'] }} anuncios analizados ·
-                {{ match($saleMeta['confidence'] ?? '') {'high'=>'Alta confianza','medium'=>'Confianza media',default=>'Confianza estimada'} }}
+                {{ $saleMeta['total_listings'] }} anuncios reales{{ $saleMeta['estimadas'] ? ' · ' . $saleMeta['estimadas'] . ' casillas estimadas' : '' }}
             </div>
             @endif
         </div>
@@ -245,8 +246,7 @@
             @if($rentMeta['total_listings'] > 0)
             <div style="display:flex;align-items:center;gap:.4rem;background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:.35rem .75rem;font-size:.72rem;color:#6d28d9;margin-bottom:1rem;width:fit-content;">
                 <span style="width:7px;height:7px;border-radius:50%;background:{{ match($rentMeta['confidence'] ?? '') {'high'=>'#16a34a','medium'=>'#d97706',default=>'#94a3b8'} }};flex-shrink:0;display:inline-block;"></span>
-                Basado en {{ $rentMeta['total_listings'] }} listings ·
-                {{ match($rentMeta['confidence'] ?? '') {'high'=>'Alta confianza','medium'=>'Confianza media',default=>'Confianza estimada'} }}
+                {{ $rentMeta['total_listings'] }} anuncios reales{{ $rentMeta['estimadas'] ? ' · ' . $rentMeta['estimadas'] . ' casillas estimadas' : '' }}
             </div>
             @endif
             @include('public.mercado._price-table', [
@@ -284,19 +284,19 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem;">
                     <div>
                         <div style="font-weight:600;color:#111827;margin-bottom:.3rem;">📊 Fuentes de datos</div>
-                        Analizamos anuncios publicados en Inmuebles24, Lamudi, Propiedades.com, Metros Cúbicos, MercadoLibre Inmuebles y otros portales inmobiliarios.
+                        Anuncios publicados en portales inmobiliarios de la zona. Cada anuncio se guarda con su liga y solo cuenta si se pudo comprobar; se quitan repetidos.
                     </div>
                     <div>
                         <div style="font-weight:600;color:#111827;margin-bottom:.3rem;">📐 Metodología</div>
-                        Calculamos el precio por m² de construcción de cada anuncio, eliminamos valores atípicos (método IQR) y segmentamos por antigüedad del inmueble.
+                        Precio por m² de construcción de cada anuncio, sin valores atípicos (método IQR), por tipo y antigüedad. Publicamos la mediana y la mitad central del mercado (del 25% al 75%). Una casilla con menos de 5 anuncios o demasiado dispersa no se publica: se muestra el dato anterior. Las marcadas "estimado" son estimaciones anteriores sin conteo de anuncios.
                     </div>
                     <div>
                         <div style="font-weight:600;color:#111827;margin-bottom:.3rem;">📅 Actualización</div>
-                        Promedio móvil de los últimos 3 meses. Se actualiza el 1° de cada mes. Los rangos mostrados (±10%) reflejan la variación real del mercado.
+                        Se revisa cada mes con los anuncios de los últimos 90 días. Cada casilla indica el mes de su dato. Son precios de oferta: el precio de cierre suele ser menor.
                     </div>
                     <div>
                         <div style="font-weight:600;color:#111827;margin-bottom:.3rem;">🏷️ Clasificación de edad</div>
-                        Estándar bancario SHF: <strong>Nuevo</strong> (0–5 años), <strong>Seminuevo</strong> (6–20 años), <strong>Antiguo</strong> (+20 años).
+                        <strong>Nuevo</strong> (0–5 años), <strong>Seminuevo</strong> (6–20 años), <strong>Antiguo</strong> (+20 años).
                     </div>
                 </div>
                 @if($isValidated)
@@ -371,7 +371,7 @@
 
     {{-- Nota aclaratoria --}}
     <p style="font-size:.7rem;color:#9ca3af;margin-top:.75rem;text-align:center;">
-        Promedio móvil 3 meses · Fuente: análisis de anuncios publicados en portales inmobiliarios · Se actualiza el 1° de cada mes
+        Mediana mensual de anuncios publicados en portales inmobiliarios · El último punto es el dato vigente de la tabla
     </p>
 </section>
 
@@ -408,7 +408,7 @@
                         tension: .4,
                     },
                     {
-                        label: 'Promedio',
+                        label: 'Mediana',
                         data: data.map(d => d.avg),
                         borderColor: color,
                         backgroundColor: 'transparent',
@@ -557,7 +557,7 @@
         @if(!empty($saleSnaps['apartment']['mid']))
         @php $faqs[] = [
             'q' => '¿Cuánto cuesta un departamento en ' . $zone->name . '?',
-            'a' => 'El precio promedio de un departamento seminuevo (10–25 años) en ' . $zone->name . ' es de $' . number_format($saleSnaps['apartment']['mid']->price_m2_avg) . ' por m² de construcción. ' .
+            'a' => 'El precio típico (mediana) de un departamento seminuevo (6–20 años) en ' . $zone->name . ' es de $' . number_format($saleSnaps['apartment']['mid']->price_m2_avg) . ' por m² de construcción. ' .
                    'El rango de mercado va de $' . number_format($saleSnaps['apartment']['mid']->price_m2_low) . ' a $' . number_format($saleSnaps['apartment']['mid']->price_m2_high) . '/m². ' .
                    (!empty($saleSnaps['apartment']['new']) ? 'Un departamento nuevo puede alcanzar $' . number_format($saleSnaps['apartment']['new']->price_m2_avg) . '/m². ' : '') .
                    'Un departamento de 80 m² costaría aproximadamente $' . number_format($saleSnaps['apartment']['mid']->price_m2_avg * 80) . ' MXN como referencia de mercado.',
@@ -568,7 +568,7 @@
         @php $faqs[] = [
             'q' => '¿Cuánto cuesta rentar un departamento en ' . $zone->name . '?',
             'a' => 'La renta de un departamento seminuevo en ' . $zone->name . ' tiene un precio de mercado de aproximadamente $' . number_format($rentSnaps['apartment']['mid']->price_m2_avg) . '/m²/mes. ' .
-                   'Para un departamento de 80 m², eso equivale a una renta mensual de aproximadamente $' . number_format($rentSnaps['apartment']['mid']->price_m2_avg * 80) . ' MXN.',
+                   'Para un departamento de 75 m², eso equivale a una renta mensual de aproximadamente $' . number_format($rentSnaps['apartment']['mid']->price_m2_avg * 75) . ' MXN.',
         ]; @endphp
         @endif
 
@@ -580,17 +580,17 @@
         @php $faqs[] = [
             'q' => '¿Cuál es la diferencia entre un inmueble nuevo, seminuevo y antiguo?',
             'a' => 'En el mercado inmobiliario de Benito Juárez usamos tres segmentos: ' .
-                   'Nuevo (0–10 años de construcción): suele tener amenidades modernas, acabados actuales y menor costo de mantenimiento a corto plazo. ' .
-                   'Seminuevo (10–25 años): es el segmento más abundante en BJ con buena relación precio-valor. ' .
-                   'Antiguo (más de 25 años): puede ofrecer oportunidades de precio con mayor espacio o ubicaciones privilegiadas, pero puede requerir inversión en renovación.',
+                   'Nuevo (0–5 años de construcción): suele tener amenidades modernas, acabados actuales y menor costo de mantenimiento a corto plazo. ' .
+                   'Seminuevo (6–20 años): es el segmento más abundante en BJ con buena relación precio-valor. ' .
+                   'Antiguo (más de 20 años): puede ofrecer oportunidades de precio con mayor espacio o ubicaciones privilegiadas, pero puede requerir inversión en renovación.',
         ]; @endphp
 
         @php $faqs[] = [
             'q' => '¿Cómo calcula Home del Valle estos precios?',
-            'a' => 'Los precios del Observatorio se obtienen mediante análisis estadístico de anuncios publicados en portales inmobiliarios (Inmuebles24, Lamudi, Propiedades.com, Metros Cúbicos, entre otros). ' .
+            'a' => 'Los precios del Observatorio se obtienen mediante análisis estadístico de anuncios publicados en portales inmobiliarios; cada anuncio se comprueba y se quitan repetidos y valores atípicos. ' .
                    'Eliminamos valores atípicos, clasificamos por tipo y antigüedad del inmueble, y calculamos medianas y rangos por zona. ' .
-                   ($saleMeta['total_listings'] > 0 ? 'Los datos de ' . $zone->name . ' se basan en ' . $saleMeta['total_listings'] . ' listings analizados. ' : '') .
-                   'Se actualizan mensualmente. Son referencias de mercado, no avalúos formales.',
+                   ($saleMeta['total_listings'] > 0 ? 'Los datos de ' . $zone->name . ' se basan en ' . $saleMeta['total_listings'] . ' anuncios analizados. ' : '') .
+                   'Se revisan cada mes. Son precios de oferta (el de cierre suele ser menor), no avalúos formales.',
         ]; @endphp
 
         @foreach($faqs as $i => $faq)

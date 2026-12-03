@@ -125,64 +125,40 @@ class MarketZoneSnapshot extends Model
     }
 
     /**
-     * Rolling average de los últimos N meses por zona.
-     * Devuelve un snapshot "virtual" (no persistido) con los valores promediados.
+     * EL dato oficial de cada casilla (operación × tipo × antigüedad) de una zona: el snapshot publicable MÁS
+     * RECIENTE de los últimos 12 meses — nunca un promedio de meses (2026-12-02, docs/funcionalidades/observatorio-y-valuacion.md).
+     * Antes era un "promedio móvil de 3 meses" que mezclaba datos viejos de la IA con anuncios reales: la página
+     * de Del Valle mostraba $57,389 en el encabezado, $57,000 en la tabla y $62,000 en la gráfica para el mismo
+     * depto seminuevo, y sumaba los anuncios de 3 meses. Lo usan /precios (portada, zona, colonia, gráfica), la
+     * Presentación y cualquier pantalla que muestre "el precio del Observatorio".
      * Resultado: ['sale' => ['apartment' => ['new' => snap, 'mid' => snap, ...], ...], 'rent' => ...]
      */
-    public static function summaryForZone(int $zoneId, int $rollingMonths = 3): array
+    public static function oficialesDeZona(int $zoneId, int $meses = 12): array
     {
-        $cutoff = now()->subMonths($rollingMonths)->startOfMonth();
-
         $snaps = static::where('market_zone_id', $zoneId)
-            ->where('period', '>=', $cutoff)
+            ->where('period', '>=', now()->subMonths($meses)->startOfMonth())
             ->publicable()
             ->orderByDesc('period')
             ->get();
 
-        // Agrupar por operación / tipo / antigüedad
-        $groups = [];
+        $result = [];
         foreach ($snaps as $snap) {
-            $key = "{$snap->operation_type}.{$snap->property_type}.{$snap->age_category}";
-            $groups[$key]['snaps'][]     = $snap;
-            $groups[$key]['op']          = $snap->operation_type;
-            $groups[$key]['prop']        = $snap->property_type;
-            $groups[$key]['age']         = $snap->age_category;
-        }
-
-        $confWeight = ['high' => 3, 'medium' => 2, 'low' => 1];
-        $result     = [];
-
-        foreach ($groups as $group) {
-            $col = collect($group['snaps']);
-
-            // Promediar precio
-            $avgLow  = $col->avg(fn($s) => (float) $s->price_m2_low);
-            $avgMid  = $col->avg(fn($s) => (float) $s->price_m2_avg);
-            $avgHigh = $col->avg(fn($s) => (float) $s->price_m2_high);
-
-            // Mejor confianza del período
-            $bestConf = $col->sortByDesc(fn($s) => $confWeight[$s->confidence] ?? 0)
-                            ->first()->confidence;
-
-            // Sumar listings de todos los meses
-            $totalSamples = $col->sum('sample_size');
-
-            // Período más reciente para mostrar
-            $latestPeriod = $col->sortByDesc('period')->first()->period;
-
-            // Snapshot virtual (no se persiste)
-            $virtual                  = new static();
-            $virtual->price_m2_low    = round($avgLow);
-            $virtual->price_m2_avg    = round($avgMid);
-            $virtual->price_m2_high   = round($avgHigh);
-            $virtual->sample_size     = $totalSamples;
-            $virtual->confidence      = $bestConf;
-            $virtual->period          = $latestPeriod;
-
-            $result[$group['op']][$group['prop']][$group['age']] = $virtual;
+            $result[$snap->operation_type][$snap->property_type][$snap->age_category] ??= $snap;   // el primero = el más reciente
         }
 
         return $result;
+    }
+
+    /** Compatibilidad: hoy devuelve el dato oficial (ver oficialesDeZona). */
+    public static function summaryForZone(int $zoneId, int $rollingMonths = 12): array
+    {
+        return self::oficialesDeZona($zoneId, max(12, $rollingMonths));
+    }
+
+    /** ¿Viene de anuncios reales contados por el sistema? (si no, es el dato anterior calculado por la IA: "estimado") */
+    public function getEsAnunciosRealesAttribute(): bool
+    {
+        return $this->source === 'portales';
     }
 
     /**
