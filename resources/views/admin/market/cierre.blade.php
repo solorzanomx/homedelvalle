@@ -25,6 +25,7 @@
         </p>
     </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <a href="{{ route('admin.market.verificador') }}" class="btn btn-outline" title="Comparación mensual con un portal grande (lo lee Claude in Chrome)">🔎 Verificador externo</a>
         <a href="{{ route('admin.market.reporte') }}" class="btn btn-primary" title="PDF con los precios publicados, para prensa, LinkedIn, constructoras y propietarios">📄 Reporte trimestral (PDF)</a>
         <a href="{{ route('precios.metodologia') }}" target="_blank" class="btn btn-outline">Metodología pública</a>
         <a href="{{ route('admin.market.prices') }}" class="btn btn-outline">← Observatorio</a>
@@ -55,7 +56,7 @@
         <p style="padding:1rem;color:var(--text-muted);font-size:.85rem;margin:0;">Nada por revisar.</p>
         @else
         <table class="cierre-tabla">
-            <thead><tr><th>Zona</th><th>Casilla</th><th>Nuevo dato</th><th>Mitad central</th><th>Anuncios</th><th>Antes</th><th>Cambio</th><th>Por qué se retuvo</th><th></th></tr></thead>
+            <thead><tr><th>Zona</th><th>Casilla</th><th>Nuevo dato</th><th>Mitad central</th><th>Anuncios</th><th>Antes</th><th>Cambio</th><th>Por qué se retuvo</th><th title="Mediana de un portal grande que leemos una vez al mes (todas las antigüedades) contra la nuestra">Verificación</th><th></th></tr></thead>
             <tbody>
             @foreach($retenidos as $s)
             @php $cambio = $s->anterior_avg > 0 ? round(($s->price_m2_avg / $s->anterior_avg - 1) * 100) : null; @endphp
@@ -68,6 +69,7 @@
                 <td>{{ $s->anterior_avg ? '$' . number_format($s->anterior_avg) : '—' }}</td>
                 <td>@if($cambio !== null)<span class="{{ $cambio >= 0 ? 'cierre-sube' : 'cierre-baja' }}">{{ $cambio >= 0 ? '+' : '' }}{{ $cambio }}%</span>@else — @endif</td>
                 <td style="font-size:.76rem;color:#92400e;">{{ $s->retenido_motivo }}</td>
+                <td>@include('admin.market._verif', ['v' => $verif["{$s->market_zone_id}|{$s->operation_type}|{$s->property_type}"] ?? null])</td>
                 <td>
                     @if($s->sample_size >= \App\Models\MarketZoneSnapshot::MIN_PUBLICAR)
                     <form method="POST" action="{{ route('admin.market.cierre.publicar', $s) }}">@csrf<button class="btn btn-sm btn-outline" style="color:#15803d;border-color:#86efac;">Publicar</button></form>
@@ -88,7 +90,7 @@
         <p style="padding:1rem;color:var(--text-muted);font-size:.85rem;margin:0;">Todavía nada.</p>
         @else
         <table class="cierre-tabla">
-            <thead><tr><th>Zona</th><th>Casilla</th><th>Dato</th><th>Mitad central</th><th>Anuncios</th><th>Antes</th><th>Publicado</th></tr></thead>
+            <thead><tr><th>Zona</th><th>Casilla</th><th>Dato</th><th>Mitad central</th><th>Anuncios</th><th>Antes</th><th>Verificación</th><th>Publicado</th></tr></thead>
             <tbody>
             @foreach($publicados as $s)
             <tr>
@@ -98,6 +100,7 @@
                 <td style="color:var(--text-muted);">${{ number_format($s->price_m2_low) }} – ${{ number_format($s->price_m2_high) }}</td>
                 <td>{{ $s->sample_size }} · {{ $s->fuentes }} portal(es)</td>
                 <td>{{ $s->anterior_avg ? '$' . number_format($s->anterior_avg) : '—' }}</td>
+                <td>@include('admin.market._verif', ['v' => $verif["{$s->market_zone_id}|{$s->operation_type}|{$s->property_type}"] ?? null])</td>
                 <td style="font-size:.76rem;color:var(--text-muted);">{{ $s->publicado_at?->format('d/m H:i') }}{{ $s->validated_by ? ' · ' . $s->validated_by : ' · automático' }}</td>
             </tr>
             @endforeach

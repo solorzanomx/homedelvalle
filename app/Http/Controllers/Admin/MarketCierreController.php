@@ -31,6 +31,9 @@ class MarketCierreController extends Controller
             'runs' => $runs->take(20), 'hechos' => $hechos, 'total' => $total, 'mes' => $mes,
             'fallidos' => $runs->where('status', 'failed')->count(),
             'zonas' => MarketZone::pluck('name', 'id'),
+            // Verificador externo (2026-12-03): mediana de un portal grande leída por Claude in Chrome
+            'verif' => \App\Models\MarketExternalCheck::whereDate('period', $mes->toDateString())->get()
+                ->keyBy(fn ($c) => "{$c->market_zone_id}|{$c->operation_type}|{$c->property_type}"),
         ]);
     }
 

@@ -598,6 +598,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/market/colonias/{colonia}/toggle',    [\App\Http\Controllers\Admin\MarketPricesController::class, 'toggle'])->name('market.colonias.toggle');
         // Cierre mensual del Observatorio v3: revisar y publicar (docs/funcionalidades/observatorio-y-valuacion.md)
         Route::get('/market/cierre',                        [\App\Http\Controllers\Admin\MarketCierreController::class, 'index'])->name('market.cierre');
+        // Verificador externo del Observatorio (2026-12-03): lo alimenta el skill revisar-precios-inmuebles24
+        Route::get('/market/verificador', [\App\Http\Controllers\Admin\MarketVerificadorController::class, 'index'])->name('market.verificador');
+        Route::post('/market/verificador', [\App\Http\Controllers\Admin\MarketVerificadorController::class, 'recibir'])->name('market.verificador.recibir');
         Route::get('/market/reporte',                       [\App\Http\Controllers\Admin\MarketCierreController::class, 'reporte'])->name('market.reporte');
         Route::post('/market/cierre/todos',                 [\App\Http\Controllers\Admin\MarketCierreController::class, 'publicarTodos'])->name('market.cierre.publicar-todos');
         Route::post('/market/cierre/{snapshot}',            [\App\Http\Controllers\Admin\MarketCierreController::class, 'publicar'])->name('market.cierre.publicar');
