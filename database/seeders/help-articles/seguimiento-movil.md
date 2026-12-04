@@ -22,4 +22,7 @@ Arriba tienes **Hoy · Leads · Clientes · Inmuebles**:
 - **Inmuebles:** con fotos y datos; **Compartir por WhatsApp** manda la liga del anuncio al cliente.
 - **+ Lead:** si alguien te llamó o escribió, lo das de alta en 10 segundos.
 
+## Avisos en el teléfono
+En **Hoy** toca **🔔 Activar avisos** y acepta. Te avisa cuando entra un lead, cuando una visita confirma o pide cambiar la fecha, cuando llega la opinión de una visita, y cada mañana a cuántas personas les toca seguimiento. En iPhone primero tiene que estar en la pantalla de inicio. Abajo, en **🔔 Avisos**, eliges cuáles quieres y puedes mandarte uno de prueba.
+
 Si tocaste algo por error: **"Me equivoqué"** lo deshace. Para lo demás, abajo está **"Abrir la versión completa"**.

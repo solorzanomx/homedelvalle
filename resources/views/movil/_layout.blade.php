@@ -93,7 +93,42 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
             <button class="btn rojo" type="submit">↩️ Me equivoqué: deshacer «{{ $deshacer['texto'] }}»</button>
         </form>
     @endif
-    <div class="pie"><a href="{{ route('admin.dashboard') }}">Abrir la versión completa</a></div>
+    <div class="pie"><a href="{{ route('movil.avisos') }}">🔔 Avisos</a> · <a href="{{ route('admin.dashboard') }}">Abrir la versión completa</a></div>
 </main>
+<script>
+// Avisos en el teléfono (2026-12-04): registra el service worker y maneja el botón "🔔 Activar avisos" (#avisos-box).
+(function () {
+    var VAPID = @json(config('services.webpush.public_key'));
+    var CSRF = @json(csrf_token());
+    var box = document.getElementById('avisos-box');
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    function ver(id) { if (!box) return; box.hidden = false; box.querySelectorAll('[data-av]').forEach(function (e) { e.hidden = e.getAttribute('data-av') !== id; }); }
+    function clave(b64) { var p = '='.repeat((4 - b64.length % 4) % 4), r = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+    function guardar(sub) { return fetch(@json(route('movil.push.suscribir')), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: JSON.stringify(sub.toJSON()) }); }
+    if (navigator.clearAppBadge) { navigator.clearAppBadge().catch(function () {}); }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        if (ios && !instalada) ver('instalar');
+        return;
+    }
+    navigator.serviceWorker.register(@json(route('movil.sw', [], false)), { scope: '/m/' }).catch(function () {});
+    if (!box || !VAPID) return;
+    navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+            if (Notification.permission === 'denied') return ver('bloqueados');
+            if (sub) { guardar(sub); box.hidden = true; return; }   // ya activados: se asegura que el CRM tenga este teléfono
+            ver('activar');
+            var btn = box.querySelector('[data-av-btn]');
+            btn.onclick = function () {
+                btn.disabled = true; btn.textContent = 'Activando…';
+                Notification.requestPermission().then(function (p) {
+                    if (p !== 'granted') { ver(p === 'denied' ? 'bloqueados' : 'activar'); btn.disabled = false; btn.textContent = '🔔 Activar avisos'; return; }
+                    return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave(VAPID) }).then(guardar).then(function () { ver('listo'); });
+                }).catch(function () { btn.disabled = false; btn.textContent = '🔔 Activar avisos'; });
+            };
+        });
+    });
+})();
+</script>
 </body>
 </html>

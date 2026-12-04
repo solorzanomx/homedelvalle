@@ -67,6 +67,8 @@ class VisitResponseController extends Controller
             }
         }
 
+        \App\Support\AvisosEquipo::visitaConfirmada($interaction);   // aviso al teléfono del asesor (2026-12-04)
+
         // Notify property owner if opted in
         if ($interaction->property?->owner?->portalUser) {
             $ownerUser = $interaction->property->owner->portalUser;
@@ -103,6 +105,7 @@ class VisitResponseController extends Controller
             'reschedule_requested_at' => now(),
             'reschedule_message'      => $request->mensaje,
         ]);
+        \App\Support\AvisosEquipo::visitaReagendar($interaction);   // aviso al teléfono del asesor (2026-12-04)
 
         // Scoring: reagendar es interés activo del cliente
         if ($interaction->client_id) {
@@ -183,6 +186,7 @@ class VisitResponseController extends Controller
 
         // 2026-12-03: el dueño se entera de cada opinión (anónima) y del acumulado para la conversación de precio
         \App\Support\AvisosDueno::opinionRecibida($interaction);
+        \App\Support\AvisosEquipo::opinion($interaction);   // aviso al teléfono del asesor (2026-12-04)
 
         // Alerta al broker si la calificación pide atención inmediata —
         // sensibilización del dueño no puede esperar a que alguien revise

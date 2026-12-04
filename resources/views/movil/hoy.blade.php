@@ -1,6 +1,7 @@
 @extends('movil._layout')
 @section('titulo', 'Hoy te toca')
 @section('contenido')
+    @include('movil._avisos_box')
     <form method="GET" action="{{ route('movil.hoy') }}" style="margin-bottom:14px;">
         <input type="search" name="q" value="{{ $buscar }}" placeholder="🔎 Buscar a alguien por nombre">
     </form>

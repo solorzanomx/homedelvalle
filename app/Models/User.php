@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 
 class User extends Authenticatable
 {
-    protected $fillable = ['name', 'last_name', 'email', 'password', 'phone', 'whatsapp', 'address', 'avatar_path', 'role', 'is_active', 'show_on_website', 'website_order', 'can_read', 'can_edit', 'can_delete', 'bio', 'title', 'branch', 'language', 'timezone', 'email_signature', 'show_phone_on_properties', 'shared_card_type'];
+    protected $fillable = ['push_avisos', 'name', 'last_name', 'email', 'password', 'phone', 'whatsapp', 'address', 'avatar_path', 'role', 'is_active', 'show_on_website', 'website_order', 'can_read', 'can_edit', 'can_delete', 'bio', 'title', 'branch', 'language', 'timezone', 'email_signature', 'show_phone_on_properties', 'shared_card_type'];
     protected $hidden = ['password', 'remember_token'];
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -27,6 +27,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'push_avisos' => 'array',   // avisos en el teléfono que quiere recibir (App\Support\AvisosPush::TIPOS)
             'password' => 'hashed',
             'can_read' => 'boolean',
             'can_edit' => 'boolean',

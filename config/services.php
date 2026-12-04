@@ -18,6 +18,13 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    // Avisos en el teléfono (Web Push) de la app /m. Claves VAPID: php artisan push:claves
+    'webpush' => [
+        'public_key' => env('WEBPUSH_PUBLIC_KEY'),
+        'private_key' => env('WEBPUSH_PRIVATE_KEY'),
+        'subject' => env('WEBPUSH_SUBJECT', 'mailto:contacto@homedelvalle.mx'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

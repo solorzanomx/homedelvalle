@@ -37,6 +37,17 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
 - Sin nombres de personas en el código: la lista es la del usuario conectado.
 - Agendar nunca en fecha/hora pasada.
 
+## Avisos en el teléfono (2026-12-04)
+- **Web Push estándar** (`minishlink/web-push` ^11, sin gmp): iPhone 16.4+ con la app en la pantalla de inicio;
+  Android con Chrome. Service worker en `/m/sw.js` (ruta con sesión, `Service-Worker-Allowed: /m/`), suscripciones en
+  `push_subscriptions` (una por teléfono), preferencias en `users.push_avisos` (todo prendido por default).
+- **🔔 Activar avisos** en "Hoy": el permiso solo se pide al tocar el botón (iPhone lo exige). Si no está instalada en
+  iPhone, explica cómo; si está bloqueado, cómo desbloquear. **/m/avisos**: elegir cuáles y "aviso de prueba".
+- Avisos (`App\Support\AvisosEquipo`): lead nuevo (evento `created` de FormSubmission; las altas manuales no avisan)
+  a su responsable o a todo el equipo; resumen 9:00 L–V y 9:30 sábado (`push:resumen`, número en el ícono); visita
+  confirmada / pidió cambiar fecha; opinión de una visita. Ligas relativas `/m/…`. Se mandan después de responder.
+- Claves VAPID: `php artisan push:claves` → `WEBPUSH_PUBLIC_KEY` / `WEBPUSH_PRIVATE_KEY` en `.env` (nunca en el repo).
+  Cambiarlas obliga a todos a reactivar. Al equipo, no a clientes: no pasa por el modo prueba.
+
 ## Pendientes (fase 2)
-- Avisos en el teléfono (push) cuando entra un lead suyo y resumen de la mañana.
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.

@@ -348,6 +348,54 @@ class MovilController extends Controller
         return [$l, SeguimientoMovil::nombre($l->full_name), $propia];
     }
 
+    // ── Avisos en el teléfono (Web Push, 2026-12-04) ─────────────────────────────────────────────────────────
+
+    public function serviceWorker()
+    {
+        return response(view('movil.sw')->render(), 200, ['Content-Type' => 'application/javascript; charset=utf-8',
+            'Service-Worker-Allowed' => '/m/', 'Cache-Control' => 'no-cache']);
+    }
+
+    public function suscribir(Request $request)
+    {
+        $d = $request->validate(['endpoint' => 'required|url|max:2000', 'keys.p256dh' => 'required|string|max:255', 'keys.auth' => 'required|string|max:255']);
+        \App\Models\PushSubscription::updateOrCreate(['endpoint_hash' => hash('sha256', $d['endpoint'])], [
+            'user_id' => $request->user()->id, 'endpoint' => $d['endpoint'], 'p256dh' => $d['keys']['p256dh'], 'auth' => $d['keys']['auth'],
+            'dispositivo' => Str::limit((string) $request->userAgent(), 115, ''),
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function desuscribir(Request $request)
+    {
+        $e = (string) $request->input('endpoint');
+        \App\Models\PushSubscription::where('user_id', $request->user()->id)
+            ->when($e !== '', fn ($q) => $q->where('endpoint_hash', hash('sha256', $e)))->delete();
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('ok', 'Avisos apagados en este teléfono.');
+    }
+
+    public function avisos(Request $request)
+    {
+        return view('movil.avisos', ['u' => $request->user(), 'tipos' => \App\Support\AvisosPush::TIPOS,
+            'telefonos' => \App\Models\PushSubscription::where('user_id', $request->user()->id)->count(), 'configurado' => \App\Support\AvisosPush::configurado()]);
+    }
+
+    public function avisosGuardar(Request $request)
+    {
+        $request->user()->update(['push_avisos' => collect(\App\Support\AvisosPush::TIPOS)->map(fn ($l, $k) => $request->boolean($k))->all()]);
+
+        return back()->with('ok', 'Guardado ✓');
+    }
+
+    public function probarAviso(Request $request)
+    {
+        $n = \App\Support\AvisosPush::enviar($request->user(), 'resumen', '🔔 Avisos activados', 'Así te llegarán los avisos de Home del Valle.', route('movil.hoy'), null, true);
+
+        return back()->with('ok', $n ? 'Te mandé un aviso de prueba ✓' : 'No se pudo mandar el aviso. Revisa que los avisos estén activados en este teléfono.');
+    }
+
     public function manifest()
     {
         $icono = asset('favicon.ico');
