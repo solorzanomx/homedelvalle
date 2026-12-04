@@ -135,8 +135,14 @@ class MovilController extends Controller
     {
         $visita = Interaction::where('form_submission_id', $lead->id)->where('type', 'visit')->where('scheduled_at', '>=', now()->startOfDay())->orderBy('scheduled_at')->first();
 
+        $inm = \App\Support\LeadMovil::inmueble($lead);
+
         return view('movil.lead', [
             'lead' => $lead, 'accion' => SeguimientoMovil::accionLead($lead), 'visita' => $visita,
+            'inm' => $inm, 'deDonde' => \App\Support\LeadMovil::deDonde($lead, $inm), 'mensaje' => \App\Support\LeadMovil::mensaje($lead),
+            'datos' => \App\Support\LeadMovil::datos($lead), 'situacion' => \App\Support\LeadMovil::situacion($lead),
+            'parecidos' => \App\Support\LeadMovil::parecidos($lead),
+            'tieneRespuesta' => ! empty(($lead->payload ?? [])['ai_respuesta']),
             'tel' => LeadResumen::tel10($lead->phone), 'preguntar' => session('movil_preguntar') === 'lead:' . $lead->id,
             'deshacer' => session('movil_deshacer'),
             'notas' => Interaction::where('form_submission_id', $lead->id)->latest()->limit(5)->get(),
@@ -148,7 +154,12 @@ class MovilController extends Controller
     {
         $tel = LeadResumen::tel10($lead->phone);
         abort_unless($tel, 404);
-        $mensaje = LeadWhatsAppMessage::build($lead, $request->user());
+        return $this->abrirWhatsApp($request, $lead, $tel, LeadWhatsAppMessage::build($lead, $request->user()));
+    }
+
+    /** Cuenta el intento (una vez cada 15 min), lo toma si no tiene responsable y abre WhatsApp con el texto. */
+    private function abrirWhatsApp(Request $request, FormSubmission $lead, string $tel, string $mensaje)
+    {
         $reciente = Interaction::where('form_submission_id', $lead->id)->where('outcome', 'whatsapp_enviado')->where('created_at', '>=', now()->subMinutes(15))->exists();
         if (! $reciente && ! in_array($lead->status, ['lost', 'won'], true)) {
             $antes = $lead->only(self::CAMPOS_LEAD);
@@ -161,6 +172,92 @@ class MovilController extends Controller
         session(['movil_preguntar' => 'lead:' . $lead->id]);
 
         return redirect()->away('https://wa.me/52' . $tel . '?text=' . rawurlencode($mensaje));
+    }
+
+    // ── Respuesta con IA (2026-12-04): la escribe la IA con todo el contexto, ella la revisa y la manda ──────────
+
+    public const AJUSTES = [
+        'otra' => 'Escribe una versión DISTINTA a la anterior (otras palabras y otro enfoque, misma intención y mismas reglas). La anterior fue: «%s»',
+        'corta' => 'Hazla MÁS CORTA: máximo 200 caracteres, misma intención, mismo saludo y una sola pregunta. La anterior fue: «%s»',
+    ];
+
+    public function leadIA(Request $request, FormSubmission $lead, \App\Services\AILeadClassifierService $ia)
+    {
+        $modo = $request->input('modo');
+        $prev = (string) (($lead->payload ?? [])['ai_respuesta'] ?? '');
+        $ajuste = isset(self::AJUSTES[$modo]) && $prev !== '' ? sprintf(self::AJUSTES[$modo], $prev) : null;
+        $asesor = trim((string) $request->user()->full_name) ?: null;
+        $texto = $ia->suggestReply($lead, $asesor, $ajuste);
+        if ($texto === null) {
+            return redirect()->route('movil.lead', $lead)->with('error', 'La IA no respondió. Intenta otra vez en un momento.');
+        }
+        $payload = $lead->payload ?? [];
+        $payload['ai_respuesta'] = $texto;
+        $payload['ai_situacion'] = $ia->ultimaSituacion ?? ($payload['ai_situacion'] ?? null);
+        FormSubmission::withoutEvents(fn () => $lead->update(['payload' => $payload]));
+
+        return redirect()->route('movil.lead.responder', $lead);
+    }
+
+    public function leadResponder(FormSubmission $lead)
+    {
+        $texto = (string) (($lead->payload ?? [])['ai_respuesta'] ?? '');
+        if ($texto === '') {
+            return redirect()->route('movil.lead', $lead);
+        }
+        $correo = LeadResumen::correoReal($lead->email);
+
+        return view('movil.responder', ['lead' => $lead, 'texto' => $texto, 'extras' => \App\Support\LeadMovil::extras($lead),
+            'tel' => LeadResumen::tel10($lead->phone), 'correo' => $correo,
+            'correoDetenido' => $correo && ! \App\Support\ModoPrueba::permitido($correo)]);
+    }
+
+    public function leadEnviar(Request $request, FormSubmission $lead)
+    {
+        $d = $request->validate(['texto' => 'required|string|max:3000', 'canal' => 'required|in:whatsapp,email', 'extras' => 'array', 'extras.*' => 'string']);
+        $extras = \App\Support\LeadMovil::extras($lead);
+        $texto = trim($d['texto']);
+        foreach ($d['extras'] ?? [] as $k) {
+            if (isset($extras[$k])) {
+                $texto .= "\n\n" . $extras[$k][1];
+            }
+        }
+        // Lo que escribió (o corrigió) queda como la última respuesta
+        $payload = $lead->payload ?? [];
+        $payload['ai_respuesta'] = trim($d['texto']);
+        FormSubmission::withoutEvents(fn () => $lead->update(['payload' => $payload]));
+
+        if ($d['canal'] === 'whatsapp') {
+            $tel = LeadResumen::tel10($lead->phone);
+            abort_unless($tel, 404);
+
+            return $this->abrirWhatsApp($request, $lead, $tel, $texto);
+        }
+
+        $correo = LeadResumen::correoReal($lead->email);
+        abort_unless($correo, 404);
+        if (! \App\Support\ModoPrueba::permitido($correo)) {
+            return redirect()->route('movil.lead', $lead)->with('error', 'El sistema está en modo prueba: los correos a clientes están detenidos. Mándalo por WhatsApp.');
+        }
+        $user = $request->user();
+        $sitio = \App\Models\SiteSetting::first()?->site_name ?? 'Home del Valle';
+        $asunto = 'Respuesta a tu consulta — ' . $sitio;
+        $msg = \App\Models\Message::create(['client_id' => $lead->client_id, 'user_id' => $user->id, 'trackable_type' => FormSubmission::class,
+            'trackable_id' => $lead->id, 'channel' => 'email', 'direction' => 'outbound', 'subject' => $asunto, 'body' => $texto, 'status' => 'queued']);
+        $html = app(\App\Http\Controllers\Admin\FormSubmissionController::class)->buildLeadReplyEmailHtml($texto, $lead, $user, $sitio);
+        $ok = app(\App\Services\EmailService::class)->send($correo, $asunto, $html, $lead->full_name, null, $user, [], $msg->id);
+        $msg->update(['status' => $ok ? 'sent' : 'failed', 'sent_at' => $ok ? now() : null]);
+        if (! $ok) {
+            return redirect()->route('movil.lead.responder', $lead)->with('error', 'No se pudo mandar el correo. Intenta por WhatsApp.');
+        }
+        if (! $lead->contacted_at) {
+            $lead->update(['contacted_at' => now(), 'status' => $lead->status === 'new' ? 'contacted' : $lead->status]);
+        }
+        if (! $lead->assigned_to) {
+            $lead->update(['assigned_to' => $user->id]);
+        }
+
+        return redirect()->route('movil.lead', $lead)->with('ok', 'Correo enviado a ' . $correo . ' ✓');
     }
 
     /** "¿Qué pasó?" — contestó / no contestó / ya no le interesa. ("Quiere ver un inmueble" va a agendar.) */

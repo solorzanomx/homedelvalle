@@ -22,6 +22,11 @@ Arriba tienes **Hoy · Leads · Clientes · Inmuebles**:
 - **Inmuebles:** con fotos y datos; **Compartir por WhatsApp** manda la liga del anuncio al cliente.
 - **+ Lead:** si alguien te llamó o escribió, lo das de alta en 10 segundos.
 
+## Qué pide cada lead y responder con IA
+Cada tarjeta dice qué quiere, sus datos clave (presupuesto, recámaras…) y de dónde llegó (por ejemplo, el anuncio que vio, con su foto). Al abrir el lead ves **Lo que pidió** con su mensaje tal cual, el inmueble que vio y otras opciones que le pueden cuadrar.
+
+Toca **✨ Escribir respuesta con IA**: en unos segundos aparece el mensaje ya escrito con todo ese contexto. Puedes corregirlo, pedir **🔁 Otra versión** o **✂️ Más corto**, y marcar qué agregar (la ficha del inmueble, las opciones parecidas o la guía de herencias). Luego **💬 Enviar por WhatsApp** (se abre WhatsApp con todo listo y tú lo mandas) o por correo. Nada se manda solo.
+
 ## Avisos en el teléfono
 En **Hoy** toca **🔔 Activar avisos** y acepta. Te avisa cuando entra un lead, cuando una visita confirma o pide cambiar la fecha, cuando llega la opinión de una visita, y cada mañana a cuántas personas les toca seguimiento. En iPhone primero tiene que estar en la pantalla de inicio. Abajo, en **🔔 Avisos**, eliges cuáles quieres y puedes mandarte uno de prueba.
 

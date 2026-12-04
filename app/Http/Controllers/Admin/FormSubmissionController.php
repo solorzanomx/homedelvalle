@@ -746,7 +746,7 @@ class FormSubmissionController extends Controller
         return redirect('https://wa.me/' . $phone . '?text=' . urlencode($message));
     }
 
-    private function buildLeadReplyEmailHtml(string $message, FormSubmission $formSubmission, $user, string $siteName): string
+    public function buildLeadReplyEmailHtml(string $message, FormSubmission $formSubmission, $user, string $siteName): string
     {
         $senderName = $user->full_name ?? $user->name;
         $senderTitle = $user->title ?? 'Asesor Inmobiliario';

@@ -194,7 +194,7 @@ REGLAS;
      * (formularios del sitio o portales) usando todo su contexto. Devuelve
      * null si la IA no responde.
      */
-    public function suggestReply(\App\Models\FormSubmission $lead, ?string $asesor = null): ?string
+    public function suggestReply(\App\Models\FormSubmission $lead, ?string $asesor = null, ?string $ajuste = null): ?string
     {
         $payload = $lead->payload ?? [];
 
@@ -231,6 +231,10 @@ REGLAS;
         $lineaNotas  = trim((string) $lead->notes) !== ''
             ? "OBSERVACIONES INTERNAS del asesor sobre este lead:\n{$lead->notes}"
             : 'OBSERVACIONES INTERNAS del asesor: (ninguna)';
+        // App del celular (2026-12-04): "Otra versión" / "Más corto" sobre la respuesta anterior
+        if ($ajuste) {
+            $lineaNotas .= "\n\nAJUSTE QUE PIDE EL ASESOR: {$ajuste}";
+        }
 
         $prompt = <<<PROMPT
 Eres el asistente comercial de Home del Valle, inmobiliaria boutique de Benito Juárez, CDMX.

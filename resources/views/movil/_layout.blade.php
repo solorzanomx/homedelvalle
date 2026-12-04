@@ -34,6 +34,10 @@ main { padding: 14px 12px calc(28px + env(safe-area-inset-bottom)); max-width: 6
 .tarjeta .lin { color: #334155; margin-top: 1px; }
 .tarjeta .cuando { color: #64748b; font-size: 14px; margin-top: 3px; }
 .tarjeta .acc { margin-top: 6px; font-weight: 700; color: #1d4ed8; }
+.tarjeta .det { color: #0f172a; font-size: 15px; margin-top: 3px; }
+.tarjeta .ori { color: #7c3aed; font-size: 14px; margin-top: 2px; }
+.tarjeta .mini { float: right; width: 64px; height: 52px; border-radius: 8px; object-fit: cover; margin-left: 10px; background: #e2e8f0; }
+.tarjeta::after { content: ''; display: block; clear: both; }
 .tarjeta.con-foto { display: flex; gap: 12px; align-items: center; }
 .tarjeta.con-foto img, .tarjeta.con-foto .sinfoto { width: 76px; height: 60px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #e2e8f0; }
 .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 13px 14px; font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; margin-bottom: 10px; cursor: pointer; font-family: inherit; }
@@ -87,6 +91,7 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
 </div>
 <main>
     @if(session('ok'))<div class="ok">{{ session('ok') }}</div>@endif
+    @if(session('error'))<div class="ok" style="background:#fef2f2;color:#991b1b;border-color:#fecaca;">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="err">@foreach($errors->all() as $e){{ $e }}<br>@endforeach</div>@endif
     @yield('contenido')
     @if(! empty($deshacer) && now()->timestamp - $deshacer['at'] < 1800)

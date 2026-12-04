@@ -50,14 +50,16 @@ class SeguimientoMovil
         foreach ($nuevos as $l) {
             $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => self::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l),
                 'cuando' => 'Nuevo · llegó ' . $l->created_at->locale('es')->diffForHumans(), 'accion' => 'Escríbele para presentarte',
-                'orden' => 1, 'urgente' => $l->created_at->lt(now()->subHours(2)), 'url' => route('movil.lead', $l), 'sin_responsable' => ! $l->assigned_to]);
+                'orden' => 1, 'urgente' => $l->created_at->lt(now()->subHours(2)), 'url' => route('movil.lead', $l), 'sin_responsable' => ! $l->assigned_to]
+                + self::contexto($l));
         }
         $hoy = LeadResumen::aplicarBandeja(FormSubmission::query(), 'hoy')->where('assigned_to', $u->id)->orderBy('next_follow_up_at')->limit(30)->get();
         foreach ($hoy as $l) {
             $atrasado = $l->next_follow_up_at->lt(now()->startOfDay());
             $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => self::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l),
                 'cuando' => $atrasado ? 'Atrasado desde ' . $l->next_follow_up_at->locale('es')->isoFormat('D [de] MMMM') : 'Hoy le toca',
-                'accion' => self::accionLead($l), 'orden' => 2, 'urgente' => $atrasado, 'url' => route('movil.lead', $l), 'sin_responsable' => false]);
+                'accion' => self::accionLead($l), 'orden' => 2, 'urgente' => $atrasado, 'url' => route('movil.lead', $l), 'sin_responsable' => false]
+                + self::contexto($l));
         }
 
         // 5) Pendientes (tareas) de hoy o atrasados
@@ -69,6 +71,14 @@ class SeguimientoMovil
         }
 
         return $items->unique(fn ($i) => $i['tipo'] . $i['id'])->sortBy([['orden', 'asc'], ['urgente', 'desc']])->values();
+    }
+
+    /** Contexto del lead para su tarjeta (2026-12-04): datos clave, de dónde viene y foto del anuncio que vio. */
+    public static function contexto(FormSubmission $l): array
+    {
+        $inm = LeadMovil::inmueble($l);
+
+        return ['detalle' => LeadMovil::linea($l), 'origen' => LeadMovil::deDonde($l, $inm), 'foto' => $inm?->cover_photo_url];
     }
 
     /** Qué hacer con un lead, en palabras simples (según cuántas veces se le ha escrito sin respuesta). */

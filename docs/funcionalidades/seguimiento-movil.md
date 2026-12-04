@@ -49,5 +49,23 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
 - Claves VAPID: `php artisan push:claves` → `WEBPUSH_PUBLIC_KEY` / `WEBPUSH_PRIVATE_KEY` en `.env` (nunca en el repo).
   Cambiarlas obliga a todos a reactivar. Al equipo, no a clientes: no pasa por el modo prueba.
 
+## Contexto del lead y respuesta con IA (2026-12-04)
+- **Tarjetas de Hoy y Leads** con 3 renglones: qué quiere (`LeadResumen::queQuiere`), datos clave (`LeadMovil::linea`:
+  presupuesto/renta, recámaras, cuándo…) y de dónde viene (`LeadMovil::deDonde`: «Del anuncio X (Inmuebles24)», «Usó la
+  calculadora…»), con la foto del inmueble que consultó (`SeguimientoMovil::contexto`).
+- **Ficha del lead**: «Lo que pidió» (su mensaje tal cual, datos clave ordenados por utilidad, 🧭 situación =
+  `payload.ai_situacion` o `LeadSituacion::para()['busca']`), «El inmueble que vio» y «Otras opciones que le pueden
+  cuadrar» (`LeadMovil::parecidos`: solo compradores/inquilinos, disponibles, misma operación y familia de tipo, precio
+  ±20% de su presupuesto o del anuncio; sin precio de referencia no sugiere nada).
+- **✨ Escribir respuesta con IA** → `MovilController::leadIA` usa el MISMO `AILeadClassifierService::suggestReply` del
+  CRM (mismas reglas: corto, sin repreguntar, firma con el nombre del asesor) y guarda en `payload.ai_respuesta` /
+  `ai_situacion` (el CRM y el teléfono ven la misma). Parámetro nuevo `$ajuste` para «🔁 Otra versión» / «✂️ Más corto»
+  (`MovilController::AJUSTES`). Pantalla `/m/lead/{id}/responder`: texto editable + casillas para agregar ficha PDF del
+  inmueble que vio, opciones parecidas (con liga pública) y la guía «Herencia sin testamento» (tema sucesión).
+- **Enviar**: WhatsApp abre wa.me con el texto (cuenta como intento, igual que el botón de WhatsApp, `abrirWhatsApp`);
+  correo por `EmailService` con registro en `Message` (reutiliza `FormSubmissionController::buildLeadReplyEmailHtml`).
+  **INVARIANTE:** nunca se manda solo; el correo respeta el modo prueba (si está detenido, la pantalla lo dice y no
+  ofrece el botón). Propietarios: sin PDF de Propuesta de Servicios aquí (necesita una Captación), solo el mensaje.
+
 ## Pendientes (fase 2)
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.

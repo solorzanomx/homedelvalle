@@ -15,14 +15,43 @@
 
     <div class="caja">
         <div style="font-size:17px;font-weight:700;">{{ \App\Support\LeadResumen::queQuiere($lead) }}</div>
-        <div style="color:#64748b;margin-top:4px;">Llegó {{ $lead->created_at->locale('es')->diffForHumans() }}@if($lead->unanswered_attempts) · le has escrito {{ $lead->unanswered_attempts }} {{ $lead->unanswered_attempts == 1 ? 'vez' : 'veces' }} sin respuesta @endif</div>
+        <div style="color:#7c3aed;font-size:15px;margin-top:2px;">{{ $deDonde }}</div>
+        <div style="color:#64748b;margin-top:4px;font-size:15px;">Llegó {{ $lead->created_at->locale('es')->diffForHumans() }}@if($lead->unanswered_attempts) · le has escrito {{ $lead->unanswered_attempts }} {{ $lead->unanswered_attempts == 1 ? 'vez' : 'veces' }} sin respuesta @endif</div>
         <div style="margin-top:6px;font-size:15px;">📱 {{ $lead->phone }}@if(\App\Support\LeadResumen::correoReal($lead->email)) · ✉️ {{ $lead->email }}@endif</div>
-        <div style="font-size:14px;color:#64748b;">Llegó por: {{ \App\Support\LeadResumen::origen($lead)[0] }}</div>
         @if($visita)<div style="margin-top:8px;font-weight:800;color:#15803d;">📅 Visita {{ $visita->scheduled_at->locale('es')->isoFormat('dddd D [a las] h:mm a') }}</div>@endif
     </div>
 
+    {{-- Lo que pidió (2026-12-04): su mensaje, el anuncio que vio, sus datos y su situación --}}
+    @if($mensaje || $datos || $situacion)
+        <div class="titulo">Lo que pidió</div>
+        <div class="caja">
+            @if($mensaje)<div style="font-style:italic;color:#0f172a;margin-bottom:8px;">«{{ \Illuminate\Support\Str::limit($mensaje, 500) }}»</div>@endif
+            @foreach($datos as [$k, $v])
+                <div style="font-size:15px;padding:3px 0;"><span style="color:#64748b;">{{ $k }}:</span> <strong>{{ $v }}</strong></div>
+            @endforeach
+            @if($situacion)<div style="margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9;font-size:15px;color:#334155;">🧭 {{ \Illuminate\Support\Str::limit($situacion, 260) }}</div>@endif
+        </div>
+    @endif
+    @if($inm)
+        <div class="titulo">El inmueble que vio</div>
+        <a class="tarjeta con-foto" href="{{ route('movil.inmueble', $inm) }}">
+            @if($inm->cover_photo_url)<img src="{{ $inm->cover_photo_url }}" alt="" loading="lazy">@else<div class="sinfoto"></div>@endif
+            <div>
+                <div class="nom" style="font-size:16px;">{{ \Illuminate\Support\Str::limit($inm->title, 60) }}</div>
+                <div class="lin">{{ \App\Services\InteresadosService::dinero(\App\Services\InteresadosService::precio($inm)) }}{{ in_array($inm->operation_type, ['rental', 'temporary_rental'], true) ? ' /mes' : '' }}{{ $inm->colony ? ' · ' . $inm->colony : '' }}</div>
+                @if($inm->status !== 'available')<div class="cuando" style="color:#b45309;">{{ \App\Models\Property::STATUSES[$inm->status] ?? $inm->status }}</div>@endif
+            </div>
+        </a>
+    @endif
+
     @if(! $preguntar)<div class="que">👉 {{ $accion }}</div>@endif
 
+    @if($tel || \App\Support\LeadResumen::correoReal($lead->email))
+        <form method="POST" action="{{ route('movil.lead.ia', $lead) }}" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='✨ Escribiendo… (unos segundos)';">@csrf
+            <button class="btn azul" type="submit">✨ Escribir respuesta con IA</button>
+        </form>
+        @if($tieneRespuesta)<a class="btn gris" href="{{ route('movil.lead.responder', $lead) }}" style="margin-top:-4px;">Ver la última respuesta</a>@endif
+    @endif
     @if($tel)
         <div class="dos" style="margin-bottom:10px;">
             <a class="btn verde" href="{{ route('movil.lead.whatsapp', $lead) }}">💬 WhatsApp</a>
@@ -35,6 +64,18 @@
 
     @if(! $lead->assigned_to)
         <form method="POST" action="{{ route('movil.lead.tomar', $lead) }}">@csrf<button class="btn gris" type="submit">🙋 Lo tomo yo</button></form>
+    @endif
+
+    @if($parecidos->count())
+        <div class="titulo">Otras opciones que le pueden cuadrar</div>
+        @foreach($parecidos as $x)
+            <a class="tarjeta con-foto" href="{{ route('movil.inmueble', $x) }}">
+                @if($x->cover_photo_url)<img src="{{ $x->cover_photo_url }}" alt="" loading="lazy">@else<div class="sinfoto"></div>@endif
+                <div><div class="nom" style="font-size:16px;">{{ \Illuminate\Support\Str::limit($x->title, 60) }}</div>
+                <div class="lin">{{ \App\Services\InteresadosService::dinero(\App\Services\InteresadosService::precio($x)) }}{{ $x->colony ? ' · ' . $x->colony : '' }}</div></div>
+            </a>
+        @endforeach
+        <div style="font-size:14px;color:#64748b;margin:-4px 2px 8px;">Puedes mandárselas con la respuesta de IA.</div>
     @endif
 
     <div class="titulo">Dejar una nota</div>

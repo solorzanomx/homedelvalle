@@ -16,8 +16,11 @@
     @else
         @forelse($items as $i)
             <a class="tarjeta {{ $i['urgente'] ? 'urgente' : '' }}" href="{{ $i['url'] }}">
+                @if(! empty($i['foto']))<img src="{{ $i['foto'] }}" alt="" loading="lazy" class="mini">@endif
                 <div class="nom">{{ $i['nombre'] }}</div>
                 <div class="lin">{{ $i['linea'] }}</div>
+                @if(! empty($i['detalle']))<div class="det">{{ $i['detalle'] }}</div>@endif
+                @if(! empty($i['origen']))<div class="ori">{{ $i['origen'] }}</div>@endif
                 <div class="cuando">{{ $i['cuando'] }}@if($i['sin_responsable']) · <strong>sin responsable</strong>@endif</div>
                 <div class="acc">👉 {{ $i['accion'] }}</div>
             </a>
