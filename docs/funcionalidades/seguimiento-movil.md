@@ -78,5 +78,13 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   («· respuesta lista ✨»). Sin responsable: abre el lead con `?ia=1` y la escribe al abrir, firmada por quien lo tome.
   Costo de IA solo si alguien va a recibir el aviso.
 
+- **2026-12-04 (correcciones):** (a) los leads de portales (`SyncEasyBrokerLeads`, `Inmuebles24LeadImporter`) se crean
+  con `withoutEvents` (sin acuse por correo) y por eso NO avisaban: ahora llaman `AvisosEquipo::leadNuevo($lead)`
+  explícito; `esNuevoDeVerdad` descarta spam y solicitudes de EasyBroker de más de 48 h (el sync trae historial).
+  (b) Service worker con **scope `/m` sin diagonal**: con `/m/` la pantalla Hoy (`/m`) quedaba fuera y salía "No se
+  pudieron preparar los avisos". (c) **Jalar para actualizar** en todas las pantallas y recarga sola al volver a la
+  app tras 1 min (solo listas: `body[data-recargar]`). (d) La tarjeta ya no muestra datos técnicos de portales
+  (fecha/código/portal de origen); `LeadMovil::linea` solo usa datos útiles.
+
 ## Pendientes (fase 2)
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.

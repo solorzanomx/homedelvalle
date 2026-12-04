@@ -48,4 +48,22 @@ class LeadMovilTest extends TestCase
         $this->assertStringContainsString("route('movil.lead.responder'", $a);
         $this->assertStringContainsString("'?ia=1'", $a);
     }
+
+    public function test_leads_de_portales_avisan_y_la_app_se_actualiza(): void
+    {
+        // Los portales crean el lead sin eventos (sin correo de acuse) pero SÍ avisan al teléfono
+        foreach (['Console/Commands/SyncEasyBrokerLeads.php', 'Services/Inmuebles24LeadImporter.php'] as $f) {
+            $this->assertStringContainsString('AvisosEquipo::leadNuevo($lead)', file_get_contents(app_path($f)));
+        }
+        $viejo = new \App\Models\FormSubmission(['payload' => ['fecha_en_easybroker' => now()->subDays(5)->toIso8601String()]]);
+        $this->assertFalse(\App\Support\AvisosEquipo::esNuevoDeVerdad($viejo));
+        $this->assertFalse(\App\Support\AvisosEquipo::esNuevoDeVerdad(new \App\Models\FormSubmission(['payload' => ['ai_rol' => 'spam']])));
+        // Scope '/m' (sin diagonal): con '/m/' la pantalla Hoy quedaba fuera y nunca se activaban los avisos
+        $layout = file_get_contents(resource_path('views/movil/_layout.blade.php'));
+        $this->assertStringContainsString("scope: '/m' }", $layout);
+        $this->assertStringContainsString('Suelta para actualizar', $layout);
+        // Nada técnico de portales en la tarjeta
+        $l = new \App\Models\FormSubmission(['form_type' => 'easybroker', 'payload' => ['portal_origen' => 'MLS', 'fecha_en_easybroker' => '2026-12-03T16:00:04-06:00']]);
+        $this->assertNull(LeadMovil::linea($l));
+    }
 }

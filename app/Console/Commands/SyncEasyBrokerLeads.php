@@ -182,7 +182,7 @@ class SyncEasyBrokerLeads extends Command
         // atendidos por el portal y muchos correos son de meses atrás —
         // mandarles un acuse ahora sería spam (y en una importación inicial
         // serían cientos de correos de golpe).
-        FormSubmission::withoutEvents(fn () => FormSubmission::create([
+        $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
             'form_type'        => 'easybroker',
             'source_page'      => 'easybroker:' . ($cr['property_id'] ?? 'sin-propiedad'),
             'full_name'        => $cr['name'] ?: 'Sin nombre (EasyBroker)',
@@ -214,5 +214,7 @@ class SyncEasyBrokerLeads extends Command
                 'eb_url'             => $ebProp['url'] ?? null,
             ],
         ]));
+        // Sin eventos no hay correo de acuse, pero el equipo SÍ debe enterarse en su teléfono (2026-12-04)
+        \App\Support\AvisosEquipo::leadNuevo($lead);
     }
 }

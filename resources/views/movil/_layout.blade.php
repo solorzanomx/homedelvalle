@@ -75,7 +75,7 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
 .pie a { color: #475569; }
 </style>
 </head>
-<body>
+<body data-recargar="{{ request()->routeIs('movil.hoy', 'movil.leads', 'movil.clientes', 'movil.inmuebles') ? '1' : '0' }}">
 <div class="top">
     <div class="fila">
         @hasSection('atras')<a class="atras" href="@yield('atras')">←</a>@endif
@@ -118,8 +118,9 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
         if (ios) ver(instalada ? 'version' : 'instalar');
         return;
     }
-    // Archivo fijo en public/ (el servidor atiende *.js directo; una ruta de Laravel daba 404)
-    var registro = navigator.serviceWorker.register('/hdv-sw.js', { scope: '/m/' });
+    // Archivo fijo en public/ (el servidor atiende *.js directo; una ruta de Laravel daba 404). Scope '/m' SIN diagonal:
+    // con '/m/' la pantalla Hoy (/m) quedaba fuera y nunca se activaban los avisos ahí (2026-12-04)
+    var registro = navigator.serviceWorker.register('/hdv-sw.js', { scope: '/m' });
     registro.catch(function (e) { if (box) { ver('error'); var d = box.querySelector('[data-av-det]'); if (d) d.textContent = String(e && e.message || e); } });
     if (!box || !VAPID) return;
     var listo = setTimeout(function () { if (box.hidden) ver('error'); }, 8000);
@@ -141,5 +142,31 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
     });
 })();
 </script>
-</body>
-</html>
+<div id="ptr" style="position:fixed;top:0;left:0;right:0;text-align:center;font-size:14px;font-weight:700;color:#1e3a8a;background:#eff6ff;padding:8px;transform:translateY(-100%);transition:transform .15s;z-index:50;">↓ Suelta para actualizar</div>
+<script>
+// Actualizar (2026-12-04): la app instalada en iPhone no trae "jalar para recargar" ni se refresca al volver a abrirla.
+(function () {
+    // 1) Jalar hacia abajo desde arriba → recargar (no si empieza en un campo de texto)
+    var y0 = null, listo = false, ptr = document.getElementById('ptr');
+    document.addEventListener('touchstart', function (e) {
+        y0 = (window.scrollY <= 0 && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) ? e.touches[0].clientY : null; listo = false;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+        if (y0 === null) return;
+        var d = e.touches[0].clientY - y0;
+        listo = d > 90 && window.scrollY <= 0;
+        ptr.style.transform = d > 30 ? 'translateY(0)' : 'translateY(-100%)';
+        ptr.textContent = listo ? '↻ Suelta para actualizar' : '↓ Jala para actualizar';
+    }, { passive: true });
+    document.addEventListener('touchend', function () {
+        if (listo) { ptr.textContent = 'Actualizando…'; location.reload(); return; }
+        ptr.style.transform = 'translateY(-100%)'; y0 = null;
+    });
+    // 2) Al volver a la app después de 1 minuto o más, se actualiza sola (solo en listas, para no perder lo que escribías)
+    var oculta = 0;
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { oculta = Date.now(); return; }
+        if (oculta && Date.now() - oculta > 60000 && document.body.dataset.recargar === '1') location.reload();
+    });
+})();
+</script>

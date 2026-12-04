@@ -16,7 +16,7 @@ class AvisosEquipo
     /** Entró un lead (formularios del sitio, portales, cartas): a su responsable o, si no tiene, a todo el equipo. */
     public static function leadNuevo(FormSubmission $l): void
     {
-        if (! AvisosPush::configurado()) {
+        if (! AvisosPush::configurado() || ! self::esNuevoDeVerdad($l)) {
             return;
         }
         // Después de responder (o al terminar el comando que lo importó): la IA tarda unos segundos
@@ -34,6 +34,24 @@ class AvisosEquipo
             AvisosPush::enviar($quienes, 'lead_nuevo', '🆕 Nuevo lead: ' . SeguimientoMovil::nombre($l->full_name),
                 LeadResumen::queQuiere($l) . ($a ? ' · respuesta lista ✨' : ' · sin responsable'), $url, null, true);
         });
+    }
+
+    /** Nada de spam ni de solicitudes viejas que un importador trae tarde (EasyBroker trae historial). */
+    public static function esNuevoDeVerdad(FormSubmission $l): bool
+    {
+        $p = $l->payload ?? [];
+        if (($p['ai_rol'] ?? null) === 'spam' || $l->status === 'spam') {
+            return false;
+        }
+        if (! empty($p['fecha_en_easybroker'])) {
+            try {
+                return \Carbon\Carbon::parse($p['fecha_en_easybroker'])->gte(now()->subHours(48));
+            } catch (\Throwable) {
+                return true;
+            }
+        }
+
+        return true;
     }
 
     /** Escribe la respuesta con IA (la misma del botón ✨) para que el aviso abra el mensaje listo. */

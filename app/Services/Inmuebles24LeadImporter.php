@@ -153,7 +153,7 @@ class Inmuebles24LeadImporter
         // 2026-08-06 que NO se manda acuse automatico por correo (el contacto
         // real con estos leads es por WhatsApp), asi que no se dispara
         // FormSubmitted (SendAcuseMail/NotifyAdminsNewLead/etc.).
-        return FormSubmission::withoutEvents(fn () => FormSubmission::create([
+        $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
             // form_type se queda 'inmuebles24' para AMBOS portales — el bloque
             // "Aviso que consultó" del panel de leads filtra por este valor,
             // y la plantilla de correo es identica para los dos. El portal
@@ -189,6 +189,10 @@ class Inmuebles24LeadImporter
                 'propiedad_local'    => $propiedadLocal?->title,
             ],
         ]));
+        // Sin eventos no hay correo de acuse, pero el equipo SÍ debe enterarse en su teléfono (2026-12-04)
+        \App\Support\AvisosEquipo::leadNuevo($lead);
+
+        return $lead;
     }
 
     private function normalizeHtml(string $html): string

@@ -19,6 +19,9 @@ class LeadMovil
     private const CLAVE = ['Presupuesto', 'Renta mensual', 'Recámaras', 'Precio que espera', 'Renta que espera', 'Cuándo', 'Plazo',
         'Motivo', 'Forma de pago', 'Mascotas', 'Indispensable', 'Relación con el inmueble', 'Intención de vender', 'Situación', 'Terreno (m²)'];
 
+    /** Además de CLAVE, lo que sí vale en la tarjeta (herencias, predios). */
+    private const TARJETA = ['Valor inmueble', 'Con testamento', 'Herederos', 'Presupuesto de compra'];
+
     /** Llaves que se muestran aparte (mensaje, anuncio) y no en "datos". */
     private const APARTE = ['Mensaje', 'Aviso', 'Precio del aviso', 'Código de aviso', 'Referencia', 'Propiedad', 'Colonia', 'Zonas', 'Tipo de inmueble', 'Busca'];
 
@@ -65,7 +68,9 @@ class LeadMovil
     /** Datos clave como [etiqueta, valor], los más útiles primero (máx. $max). */
     public static function datos(FormSubmission $l, int $max = 8): array
     {
-        $todos = collect(LeadResumen::pedido($l))->reject(fn ($f) => in_array($f[0], self::APARTE, true));
+        // Fuera lo técnico de los portales ("Fecha en easybroker: 2026-12-03T16:00…", "Codigo anunciante", "Portal origen")
+        $todos = collect(LeadResumen::pedido($l))->reject(fn ($f) => in_array($f[0], self::APARTE, true)
+            || preg_match('/fecha|c[oó]digo|portal|^ref|url|^id\b|operaci[oó]n|ubicaci[oó]n|anunciante/iu', $f[0]));
         $orden = array_flip(self::CLAVE);
 
         return $todos->sortBy(fn ($f) => $orden[$f[0]] ?? 99)->unique(fn ($f) => $f[0])->take($max)
@@ -75,7 +80,9 @@ class LeadMovil
     /** Una línea para la tarjeta de "Hoy": "Presupuesto: $18,000 · Recámaras: 2". */
     public static function linea(FormSubmission $l): ?string
     {
-        $d = collect(self::datos($l, 2))->map(fn ($f) => "{$f[0]}: {$f[1]}")->implode(' · ');
+        // En la tarjeta solo lo que sirve para decidir (presupuesto, recámaras, cuándo…), nunca relleno
+        $d = collect(self::datos($l))->filter(fn ($f) => in_array($f[0], self::CLAVE, true) || in_array($f[0], self::TARJETA, true))
+            ->take(2)->map(fn ($f) => "{$f[0]}: {$f[1]}")->implode(' · ');
 
         return $d !== '' ? Str::limit($d, 90) : null;
     }
