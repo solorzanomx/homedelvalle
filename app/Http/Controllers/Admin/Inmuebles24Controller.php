@@ -31,8 +31,10 @@ class Inmuebles24Controller extends Controller
 
     public function subir(Request $request, PropertyPortalReportImportService $svc)
     {
-        $request->validate(['files' => 'required|array|max:60', 'files.*' => 'file|mimes:xlsx|max:5120'], [
-            'files.*.mimes' => 'Solo archivos .xlsx (el reporte de Rendimiento de Inmuebles24).',
+        // Por extensión, no por tipo: el Excel de Inmuebles24 se detecta como application/zip y "mimes:xlsx" lo
+        // rechazaba (primera corrida real, 2026-12-03). El importador valida el contenido al leerlo.
+        $request->validate(['files' => 'required|array|max:60', 'files.*' => 'file|extensions:xlsx|max:5120'], [
+            'files.*.extensions' => 'Solo archivos .xlsx (el reporte de Rendimiento de Inmuebles24).',
         ]);
         $porCodigo = Property::whereNotNull('inmuebles24_ad_code')->get()->keyBy(fn ($p) => preg_replace('/\D/', '', (string) $p->inmuebles24_ad_code));
         $res = [];

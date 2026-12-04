@@ -26,16 +26,19 @@ Bajas el Excel de "Rendimiento" de cada anuncio de Home del Valle en Inmuebles24
    - Si no hay pendientes, dilo y termina.
 
 3. **Por cada anuncio** (uno a la vez):
-   1. Abre en una **pestaña nueva** `https://www.inmuebles24.com/panel/desempeno?postingId=<ID>`. Dentro de la misma pestaña su sitio a veces se queda cargando (ChunkLoadError); en pestaña nueva sí carga.
+   1. Abre `https://www.inmuebles24.com/panel/desempeno?postingId=<ID>&show=statistics` (con `&show=statistics` entra directo a "Estadísticas del aviso"). Navega con la URL completa (carga nueva); si se queda cargando (ChunkLoadError), usa una pestaña nueva.
+   - Si aparece **"Validación de datos de contacto"**, pulsa **"Omitir por ahora"**: no llenes ni guardes nada.
    2. Si pide iniciar sesión, detente y pídele a Alejandro que entre a Inmuebles24.
    3. Si después de ~20 s sigue en esqueleto o en blanco, ciérrala y ábrela otra vez en pestaña nueva **una sola vez**. Si vuelve a fallar, anota el anuncio como "no cargó" y sigue con el siguiente.
-   4. Pulsa **"Ver Estadísticas"**. Junto a las pestañas Exposición / Visualizaciones / Interesados está el **ícono de descarga (⬇)**: púlsalo. Se descarga `Rendimiento_..._<ID>.xlsx`.
+   4. Si no entraste directo, pulsa **"Ver Estadísticas"**. Junto a las pestañas Exposición / Visualizaciones / Interesados está el **ícono de descarga (⬇)**: púlsalo. Sale "¡Exportado con éxito!" y se descarga `Rendimiento_período_<ID>.xlsx` (tarda unos segundos en aparecer en Descargas).
+   - **Comprueba que el archivo llegó** antes de seguir. Si dice "Exportado con éxito" pero no aparece, Chrome está bloqueando "varias descargas automáticas" de inmuebles24.com: detente y pídele a Alejandro que lo permita (ícono en la barra de direcciones, o Configuración → Privacidad → Configuración de sitios → Descargas automáticas → Permitir inmuebles24.com). No cambies tú esa configuración.
    5. Cierra la pestaña y espera unos segundos antes del siguiente.
    - Ojo: `/panel/estadisticas` (menú superior) es de toda la cuenta y **no** sirve.
 
 4. **Subir al CRM.** Vuelve a la pestaña `.../properties/inmuebles24`.
    - Sube los archivos descargados (en Descargas; el más reciente de cada `<ID>`) al input `#i24-files` con file_upload, todos juntos, y pulsa **"Subir reportes"**.
-   - Si no puedes acceder a la carpeta de Descargas, dile a Alejandro qué archivos arrastrar ahí.
+   - Si file_upload rechaza la ruta de Descargas, copia los archivos a una carpeta de la sesión (scratchpad o la de salidas) y súbelos desde ahí; si no puedes, dile a Alejandro qué archivos arrastrar.
+   - Si arriba sale un aviso rojo (`[data-i24-errores]`), repórtalo tal cual.
 
 5. **Verificar y reportar.** Lee `#i24-resultados`: cada `[data-i24-resultado]` trae `data-ok`.
    - Un "OK" solo cuenta si dice cuántas semanas entraron.

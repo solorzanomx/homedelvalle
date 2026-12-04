@@ -166,7 +166,7 @@ class PropertyController extends Controller
     {
         $validated = $request->validate([
             'portal' => 'required|in:' . implode(',', array_keys(\App\Models\PropertyPortalReport::PORTALS)),
-            'file' => 'required|file|mimes:xlsx|max:5120',
+            'file' => 'required|file|extensions:xlsx|max:5120',   // Inmuebles24 sale como application/zip
         ]);
 
         $result = app(\App\Services\PropertyPortalReportImportService::class)->import(

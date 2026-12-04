@@ -11,6 +11,12 @@
     <a href="{{ route('properties.index') }}" class="btn btn-outline">← Propiedades</a>
 </div>
 
+@if($errors->any())
+<div class="card" style="margin-bottom:1rem;border-color:#fecaca;" data-i24-errores>
+    <div class="card-body" style="color:#b91c1c;font-size:.85rem;">@foreach($errors->all() as $e)<div>⚠️ {{ $e }}</div>@endforeach</div>
+</div>
+@endif
+
 @if($resultados)
 <div class="card" style="margin-bottom:1rem;" id="i24-resultados">
     <div class="card-header"><strong>Resultado de la importación</strong></div>
