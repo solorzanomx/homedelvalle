@@ -243,6 +243,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::post('/push/probar', 'probarAviso')->name('push.probar');
         Route::get('/avisos', 'avisos')->name('avisos');
         Route::post('/avisos', 'avisosGuardar')->name('avisos.guardar');
+        Route::post('/avisos/telefono/{sub}/quitar', 'quitarTelefono')->name('avisos.quitar');
         Route::get('/leads', 'leads')->name('leads');
         Route::get('/clientes', 'clientes')->name('clientes');
         Route::get('/inmuebles', 'inmuebles')->name('inmuebles');

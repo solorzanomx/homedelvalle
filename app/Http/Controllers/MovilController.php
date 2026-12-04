@@ -372,8 +372,23 @@ class MovilController extends Controller
 
     public function avisos(Request $request)
     {
-        return view('movil.avisos', ['u' => $request->user(), 'tipos' => \App\Support\AvisosPush::TIPOS,
-            'telefonos' => \App\Models\PushSubscription::where('user_id', $request->user()->id)->count(), 'configurado' => \App\Support\AvisosPush::configurado()]);
+        $u = $request->user();
+        $mios = \App\Models\PushSubscription::where('user_id', $u->id)->latest()->get();
+        // Admin: quién del equipo tiene avisos y en qué teléfono (2026-12-04)
+        $equipo = in_array($u->role, ['admin', 'super_admin'], true)
+            ? \App\Support\AvisosPush::equipo()->map(fn ($m) => ['u' => $m, 'subs' => \App\Models\PushSubscription::where('user_id', $m->id)->latest()->get()])->sortByDesc(fn ($x) => $x['subs']->count())->values()
+            : collect();
+
+        return view('movil.avisos', ['u' => $u, 'tipos' => \App\Support\AvisosPush::TIPOS, 'mios' => $mios, 'telefonos' => $mios->count(),
+            'equipo' => $equipo, 'configurado' => \App\Support\AvisosPush::configurado()]);
+    }
+
+    public function quitarTelefono(Request $request, \App\Models\PushSubscription $sub)
+    {
+        abort_unless($sub->user_id === $request->user()->id || in_array($request->user()->role, ['admin', 'super_admin'], true), 403);
+        $sub->delete();
+
+        return back()->with('ok', 'Ese teléfono ya no recibirá avisos.');
     }
 
     public function avisosGuardar(Request $request)
