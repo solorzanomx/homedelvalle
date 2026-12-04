@@ -86,5 +86,18 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   app tras 1 min (solo listas: `body[data-recargar]`). (e) En Hoy los leads nuevos van del más reciente al más viejo y el filtro "Míos y sin asignar" de Leads incluye los que no tienen responsable (los de portales no salían). (d) La tarjeta ya no muestra datos técnicos de portales
   (fecha/código/portal de origen); `LeadMovil::linea` solo usa datos útiles.
 
+## Citas de hoy y "Terminó la visita" (2026-12-04)
+- **📅 Citas de hoy** arriba de Hoy (`SeguimientoMovil::citas`): TODAS las visitas del día (confirmadas o no; antes una
+  confirmada desaparecía de Hoy), suyas, de sus leads/clientes o sin asesor, por hora, con foto y estado
+  (`estadoCita`: por confirmar / confirmada / pasó → márcala / terminó · falta cuestionario / ya opinó / no llegó).
+  Las por confirmar de MAÑANA siguen como pendiente; las pasadas sin cerrar de días anteriores, como "pregúntale".
+- **Terminó la visita** (aparece desde 1 h antes de la cita): 😊 Le interesó / 🔁 Quiere ver otro / 😐 No le interesó /
+  ✋ No llegó → `completed_at` + `outcome` (`visita_interesado|visita_otra|visita_no_interesado|no_asistio`; `no_asistio`
+  es el valor que `visits:pedir-opinion` ya salta). Si tiene correo y el modo prueba lo permite, el cuestionario sale por
+  correo; si no, botón **Mandar el cuestionario por WhatsApp** (`visitaCuestionario`: marca `feedback_requested_at`
+  para que el automático no lo repita). Con interés: **⭐ hacerlo cliente** (`visitaCliente` = mismo
+  `LeadConversionService::convert` + `processNewClient` del CRM; propietarios → CRM) y **📅 Agendar otra visita**.
+  Al responder, la opinión le llega al asesor (aviso) y al dueño (`AvisosDueno`), como ya funcionaba.
+
 ## Pendientes (fase 2)
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.

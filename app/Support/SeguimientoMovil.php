@@ -25,18 +25,19 @@ class SeguimientoMovil
 
         // 1) Visitas de hoy y mañana sin confirmar (de leads o clientes suyos, o que ella agendó)
         $visitas = Interaction::with(['client', 'formSubmission', 'property'])->where('type', 'visit')
-            ->whereBetween('scheduled_at', [now()->startOfDay(), now()->addDay()->endOfDay()])->whereNull('confirmed_at')
+            ->whereBetween('scheduled_at', [now()->addDay()->startOfDay(), now()->addDay()->endOfDay()])->whereNull('confirmed_at')
             ->where(fn ($q) => $q->where('user_id', $u->id)
                 ->orWhereHas('client', fn ($c) => $c->where('assigned_user_id', $u->id))
                 ->orWhereHas('formSubmission', fn ($l) => $l->where('assigned_to', $u->id)))
             ->get();
         foreach ($visitas as $v) {
-            $items->push(self::item($v, 'visita', 'Confírmale la visita', ($v->scheduled_at->isToday() ? 'Hoy' : 'Mañana') . ' a las ' . $v->scheduled_at->format('g:i a'), 0, true));
+            $items->push(self::item($v, 'visita', 'Confírmale la visita', 'Mañana a las ' . $v->scheduled_at->format('g:i a'), 0, true));
         }
 
         // 2) Visitas que ya pasaron (2 h a 3 días) sin opinión: preguntarle qué le pareció
         $pasadas = Interaction::with(['client', 'formSubmission', 'property'])->where('type', 'visit')
-            ->whereBetween('scheduled_at', [now()->subDays(3), now()->subHours(2)])->whereNull('feedback_submitted_at')->whereNull('reschedule_requested_at')
+            ->whereBetween('scheduled_at', [now()->subDays(3), now()->startOfDay()])->whereNull('feedback_submitted_at')->whereNull('reschedule_requested_at')
+            ->whereNull('completed_at')->whereNull('feedback_requested_at')
             ->where(fn ($q) => $q->where('user_id', $u->id)
                 ->orWhereHas('client', fn ($c) => $c->where('assigned_user_id', $u->id))
                 ->orWhereHas('formSubmission', fn ($l) => $l->where('assigned_to', $u->id)))
@@ -74,6 +75,37 @@ class SeguimientoMovil
         // Los nuevos, el más reciente PRIMERO (antes los de +2 h iban arriba y el que acababa de llegar quedaba al final)
         return $items->unique(fn ($i) => $i['tipo'] . $i['id'])
             ->sortBy([['orden', 'asc'], fn ($a, $b) => ($b['llego'] ?? 0) <=> ($a['llego'] ?? 0), ['urgente', 'desc']])->values();
+    }
+
+    /**
+     * Citas de hoy (2026-12-04): TODAS las visitas del día —confirmadas o no— de leads/clientes suyos, que ella agendó o
+     * sin asesor, en orden de hora. Antes Hoy solo mostraba las que faltaba confirmar y una confirmada desaparecía.
+     *
+     * @return Collection<int, Interaction>
+     */
+    public static function citas(User $u): Collection
+    {
+        return Interaction::with(['client', 'formSubmission', 'property.photos'])->where('type', 'visit')
+            ->whereBetween('scheduled_at', [now()->startOfDay(), now()->endOfDay()])
+            ->where(fn ($q) => $q->whereNull('outcome')->orWhereNotIn('outcome', ['cancelada', 'cancelled']))
+            ->where(fn ($q) => $q->where('user_id', $u->id)->orWhereNull('user_id')
+                ->orWhereHas('client', fn ($c) => $c->where('assigned_user_id', $u->id))
+                ->orWhereHas('formSubmission', fn ($l) => $l->where('assigned_to', $u->id)))
+            ->orderBy('scheduled_at')->get();
+    }
+
+    /** Estado de una cita en palabras: [texto, color]. */
+    public static function estadoCita(Interaction $v): array
+    {
+        return match (true) {
+            $v->outcome === 'no_asistio' => ['No llegó', '#b91c1c'],
+            (bool) $v->feedback_submitted_at => ['Terminó · ya dio su opinión ⭐', '#15803d'],
+            (bool) $v->completed_at => ['Terminó' . ($v->feedback_requested_at ? ' · cuestionario enviado' : ' · falta mandar el cuestionario'), $v->feedback_requested_at ? '#15803d' : '#b45309'],
+            (bool) $v->reschedule_requested_at => ['Pidió cambiar la fecha', '#b45309'],
+            $v->scheduled_at->lt(now()) => ['En curso o ya pasó · márcala como terminada', '#1d4ed8'],
+            (bool) $v->confirmed_at => ['✓ Confirmada', '#15803d'],
+            default => ['Por confirmar', '#b45309'],
+        };
     }
 
     /** Contexto del lead para su tarjeta (2026-12-04): datos clave, de dónde viene y foto del anuncio que vio. */

@@ -66,4 +66,19 @@ class LeadMovilTest extends TestCase
         $l = new \App\Models\FormSubmission(['form_type' => 'easybroker', 'payload' => ['portal_origen' => 'MLS', 'fecha_en_easybroker' => '2026-12-03T16:00:04-06:00']]);
         $this->assertNull(LeadMovil::linea($l));
     }
+
+    public function test_citas_de_hoy_y_termino_de_visita(): void
+    {
+        $this->assertSame(['interesado', 'otra', 'no_interesado', 'no_asistio'], array_keys(MovilController::RESULTADOS_VISITA));
+        foreach (['movil.visita.termino', 'movil.visita.cuestionario', 'movil.visita.cliente'] as $r) {
+            $this->assertTrue(\Illuminate\Support\Facades\Route::has($r));
+        }
+        // Una cita confirmada de hoy se ve (antes desaparecía de Hoy al confirmarse)
+        $v = new \App\Models\Interaction(['scheduled_at' => now()->addHours(2), 'confirmed_at' => now()]);
+        $this->assertSame('✓ Confirmada', \App\Support\SeguimientoMovil::estadoCita($v)[0]);
+        $v = new \App\Models\Interaction(['scheduled_at' => now()->subHour(), 'completed_at' => now()]);
+        $this->assertStringContainsString('falta mandar el cuestionario', \App\Support\SeguimientoMovil::estadoCita($v)[0]);
+        // "No llegó" usa el mismo valor que el automático de opiniones salta
+        $this->assertStringContainsString("'no_asistio'", file_get_contents(app_path('Console/Commands/PedirOpinionVisitas.php')));
+    }
 }

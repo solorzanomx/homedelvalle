@@ -22,6 +22,9 @@ Arriba tienes **Hoy · Leads · Clientes · Inmuebles**:
 - **Inmuebles:** con fotos y datos; **Compartir por WhatsApp** manda la liga del anuncio al cliente.
 - **+ Lead:** si alguien te llamó o escribió, lo das de alta en 10 segundos.
 
+## Citas de hoy
+Arriba de **Hoy** están todas tus citas del día con la hora, la persona, el inmueble y cómo van (por confirmar, confirmada, terminó…). Al terminar una visita, ábrela y toca cómo le fue: **Le interesó**, **Quiere ver otro inmueble**, **No le interesó** o **No llegó**. Luego manda el cuestionario de 3 preguntas por WhatsApp con un toque (si tiene correo, le llega solo). Si sigue adelante, **⭐ hacerlo cliente** lo da de alta como cliente, y **📅 Agendar otra visita** te lleva a agendar la siguiente.
+
 ## Qué pide cada lead y responder con IA
 Cada tarjeta dice qué quiere, sus datos clave (presupuesto, recámaras…) y de dónde llegó (por ejemplo, el anuncio que vio, con su foto). Al abrir el lead ves **Lo que pidió** con su mensaje tal cual, el inmueble que vio y otras opciones que le pueden cuadrar.
 

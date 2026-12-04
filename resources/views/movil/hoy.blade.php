@@ -14,6 +14,19 @@
         @endforelse
         <a class="btn gris" href="{{ route('movil.hoy') }}">Volver a mi lista</a>
     @else
+        @if($citas->count())
+            <div class="titulo" style="margin-top:0;">📅 Citas de hoy</div>
+            @foreach($citas as $c)
+                @php([$estTxt, $estColor] = \App\Support\SeguimientoMovil::estadoCita($c))
+                <a class="tarjeta" href="{{ route('movil.visita', $c) }}" style="border-left:5px solid {{ $estColor }};">
+                    @if($c->property?->cover_photo_url)<img src="{{ $c->property->cover_photo_url }}" alt="" loading="lazy" class="mini">@endif
+                    <div class="nom">{{ $c->scheduled_at->format('g:i a') }} · {{ \App\Support\SeguimientoMovil::nombre($c->contactName() ?? 'Visitante') }}</div>
+                    <div class="lin">{{ \Illuminate\Support\Str::limit($c->property?->title ?? 'Visita', 60) }}</div>
+                    <div class="cuando" style="color:{{ $estColor }};font-weight:700;">{{ $estTxt }}</div>
+                </a>
+            @endforeach
+            <div class="titulo">Te toca</div>
+        @endif
         @forelse($items as $i)
             <a class="tarjeta {{ $i['urgente'] ? 'urgente' : '' }}" href="{{ $i['url'] }}">
                 @if(! empty($i['foto']))<img src="{{ $i['foto'] }}" alt="" loading="lazy" class="mini">@endif

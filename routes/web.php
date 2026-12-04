@@ -263,6 +263,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::get('/llamar/{tipo}/{id}', 'llamar')->whereIn('tipo', ['lead', 'cliente'])->name('llamar');
         Route::get('/visita/{visita}', 'visita')->name('visita');
         Route::post('/visita/{visita}/confirmada', 'visitaConfirmada')->name('visita.confirmada');
+        Route::post('/visita/{visita}/termino', 'visitaTermino')->name('visita.termino');
+        Route::get('/visita/{visita}/cuestionario', 'visitaCuestionario')->name('visita.cuestionario');
+        Route::post('/visita/{visita}/cliente', 'visitaCliente')->name('visita.cliente');
         Route::get('/pendiente/{task}', 'tarea')->name('tarea');
         Route::post('/pendiente/{task}/hecho', 'tareaHecha')->name('tarea.hecha');
         Route::post('/nota/{tipo}/{id}', 'nota')->whereIn('tipo', ['lead', 'cliente'])->name('nota');

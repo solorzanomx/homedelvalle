@@ -36,7 +36,7 @@ class MovilController extends Controller
                     ->map(fn ($c) => ['nombre' => SeguimientoMovil::nombre($c->name), 'linea' => 'Cliente', 'url' => route('movil.cliente', $c)]));
         }
 
-        return view('movil.hoy', ['items' => $items, 'buscar' => $buscar, 'encontrados' => $encontrados, 'deshacer' => session('movil_deshacer')]);
+        return view('movil.hoy', ['items' => $items, 'citas' => SeguimientoMovil::citas($request->user()), 'buscar' => $buscar, 'encontrados' => $encontrados, 'deshacer' => session('movil_deshacer')]);
     }
 
     // ── Listas del menú (2026-12-03 v2: Leads · Clientes · Inmuebles) ──────────────────────────────────────────
@@ -358,7 +358,85 @@ class MovilController extends Controller
         abort_unless($visita->type === 'visit', 404);
         $visita->loadMissing(['client', 'formSubmission', 'property']);
 
-        return view('movil.visita', ['v' => $visita, 'tel' => LeadResumen::tel10($visita->contactPhone())]);
+        $lead = $visita->formSubmission;
+
+        return view('movil.visita', ['v' => $visita, 'tel' => LeadResumen::tel10($visita->contactPhone()),
+            'estado' => SeguimientoMovil::estadoCita($visita),
+            // ¿Se puede volver cliente desde aquí? Solo un lead que aún no lo es (los propietarios van a captación en el CRM)
+            'convertible' => $lead && ! $lead->client_id && ! $visita->client_id,
+            'clienteId' => $visita->client_id ?? $lead?->client_id]);
+    }
+
+    // ── Terminó la visita (2026-12-04): cómo le fue → cuestionario → ¿sigue? cliente / otra visita ──────────────
+
+    public const RESULTADOS_VISITA = [
+        'interesado' => '😊 Le interesó',
+        'otra' => '🔁 Quiere ver otro inmueble',
+        'no_interesado' => '😐 No le interesó',
+        'no_asistio' => '✋ No llegó',
+    ];
+
+    public function visitaTermino(Request $request, Interaction $visita)
+    {
+        abort_unless($visita->type === 'visit', 404);
+        $r = $request->validate(['resultado' => 'required|in:' . implode(',', array_keys(self::RESULTADOS_VISITA))])['resultado'];
+        $visita->update(['completed_at' => $visita->completed_at ?? now(), 'outcome' => $r === 'no_asistio' ? 'no_asistio' : 'visita_' . $r,
+            'visit_token' => $visita->visit_token ?: (string) Str::uuid()]);
+        $msg = 'Listo ✓';
+        if ($r !== 'no_asistio' && ! $visita->feedback_submitted_at && ! $visita->feedback_requested_at) {
+            // Con correo (y fuera de modo prueba) el cuestionario sale solo; si no, el botón de WhatsApp queda primero
+            $email = $visita->contactEmail();
+            $quien = $visita->client ?? $visita->formSubmission;
+            if ($email && $quien && \App\Support\ModoPrueba::permitido($email)) {
+                try {
+                    $addr = collect([$visita->property?->address, $visita->property?->colony])->filter()->implode(', ');
+                    \Illuminate\Support\Facades\Mail::to($email)->send(new \App\Mail\V4\Mailables\VisitFeedbackRequestMail($visita, $quien, $addr));
+                    $visita->update(['feedback_requested_at' => now()]);
+                    $msg = 'Listo ✓ Le mandé el cuestionario por correo.';
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Movil visitaTermino: ' . $e->getMessage());
+                }
+            }
+        }
+
+        return redirect()->route('movil.visita', $visita)->with('ok', $msg);
+    }
+
+    /** Abre WhatsApp con el cuestionario de 3 preguntas y lo marca como pedido (el automático ya no lo repite). */
+    public function visitaCuestionario(Interaction $visita)
+    {
+        abort_unless($visita->type === 'visit', 404);
+        if (! $visita->visit_token) {
+            $visita->update(['visit_token' => (string) Str::uuid()]);
+        }
+        $wa = $visita->whatsappFeedbackUrl();
+        abort_unless($wa, 404);
+        $visita->update(['feedback_requested_at' => $visita->feedback_requested_at ?? now()]);
+
+        return redirect()->away($wa);
+    }
+
+    /** El lead de la visita sigue adelante → cliente (mismo servicio que "Convertir a cliente" del CRM). */
+    public function visitaCliente(Request $request, Interaction $visita, \App\Services\LeadConversionService $conversion)
+    {
+        $lead = $visita->formSubmission;
+        abort_unless($visita->type === 'visit' && $lead, 404);
+        if (in_array($lead->form_type, ['vendedor', 'vendedor_predio', 'propietario_renta'], true)) {
+            return back()->with('error', 'Es propietario: conviértelo desde la versión completa (arma su captación).');
+        }
+        $res = $conversion->convert($lead);
+        if (! $res['was_existing']) {
+            try {
+                app(\App\Services\AutomationEngine::class)->processNewClient($res['client']);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Movil visitaCliente: ' . $e->getMessage());
+            }
+        }
+        if (! $res['client']->assigned_user_id) {
+            $res['client']->update(['assigned_user_id' => $lead->assigned_to ?: $request->user()->id]);
+        }
+
+        return redirect()->route('movil.cliente', $res['client'])->with('ok', ($res['was_existing'] ? 'Lo ligué a su ficha de cliente' : 'Ya es cliente') . ' ✓');
     }
 
     public function visitaConfirmada(Interaction $visita)
