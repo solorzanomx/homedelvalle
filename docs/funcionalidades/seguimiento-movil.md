@@ -76,7 +76,7 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   lead tiene responsable con avisos activos, escribe la respuesta con IA firmada por esa persona
   (`prepararRespuesta`, solo si tiene teléfono o correo, nunca si ya hay una) y el aviso abre `/m/lead/{id}/responder`
   («· respuesta lista ✨»). Sin responsable: abre el lead con `?ia=1` y la escribe al abrir, firmada por quien lo tome.
-  Costo de IA solo si alguien va a recibir el aviso.
+  Costo de IA solo si alguien va a recibir el aviso. **Probar en el servidor:** `php artisan push:prueba-lead` (lead ficticio por el camino real, `--sin-responsable` para simular portal, `--usuario=correo`) y `--borrar` para quitarlo.
 
 - **2026-12-04 (correcciones):** (a) los leads de portales (`SyncEasyBrokerLeads`, `Inmuebles24LeadImporter`) se crean
   con `withoutEvents` (sin acuse por correo) y por eso NO avisaban: ahora llaman `AvisosEquipo::leadNuevo($lead)`
