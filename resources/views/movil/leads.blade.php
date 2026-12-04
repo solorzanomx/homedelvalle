@@ -3,7 +3,7 @@
 @section('contenido')
     <form method="GET"><input type="hidden" name="f" value="{{ $f }}"><input type="search" name="q" value="{{ $buscar }}" placeholder="🔎 Buscar por nombre o teléfono" style="margin-bottom:10px;"></form>
     <div class="chips">
-        @foreach(['mios' => 'Míos', 'nuevos' => 'Nuevos', 'hoy' => 'Toca hoy', 'sin_respuesta' => 'Sin respuesta', 'todos' => 'Todos', 'cerrados' => 'Cerrados'] as $k => $l)
+        @foreach(['mios' => 'Míos y sin asignar', 'nuevos' => 'Nuevos', 'hoy' => 'Toca hoy', 'sin_respuesta' => 'Sin respuesta', 'todos' => 'Todos', 'cerrados' => 'Cerrados'] as $k => $l)
             <a href="{{ route('movil.leads', ['f' => $k]) }}" class="{{ $f === $k ? 'on' : '' }}">{{ $l }}</a>
         @endforeach
     </div>

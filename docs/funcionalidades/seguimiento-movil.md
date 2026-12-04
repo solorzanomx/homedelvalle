@@ -83,7 +83,7 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   explícito; `esNuevoDeVerdad` descarta spam y solicitudes de EasyBroker de más de 48 h (el sync trae historial).
   (b) Service worker con **scope `/m` sin diagonal**: con `/m/` la pantalla Hoy (`/m`) quedaba fuera y salía "No se
   pudieron preparar los avisos". (c) **Jalar para actualizar** en todas las pantallas y recarga sola al volver a la
-  app tras 1 min (solo listas: `body[data-recargar]`). (d) La tarjeta ya no muestra datos técnicos de portales
+  app tras 1 min (solo listas: `body[data-recargar]`). (e) En Hoy los leads nuevos van del más reciente al más viejo y el filtro "Míos y sin asignar" de Leads incluye los que no tienen responsable (los de portales no salían). (d) La tarjeta ya no muestra datos técnicos de portales
   (fecha/código/portal de origen); `LeadMovil::linea` solo usa datos útiles.
 
 ## Pendientes (fase 2)

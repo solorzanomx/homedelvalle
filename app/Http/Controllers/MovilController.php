@@ -51,7 +51,8 @@ class MovilController extends Controller
             'sin_respuesta' => LeadResumen::aplicarBandeja($q, 'sin_respuesta'),
             'cerrados' => $q->where('status', 'lost'),
             'todos' => $q->where('status', '!=', 'lost'),
-            default => $q->where('status', '!=', 'lost')->where('assigned_to', $request->user()->id),
+            // "Míos" incluye los que no tienen responsable (los de portales llegan así y no salían en ningún lado)
+            default => $q->where('status', '!=', 'lost')->where(fn ($w) => $w->where('assigned_to', $request->user()->id)->orWhereNull('assigned_to')),
         };
         if (mb_strlen($b = trim((string) $request->input('q'))) >= 2) {
             $q->where(fn ($w) => $w->where('full_name', 'like', "%{$b}%")->orWhere('phone', 'like', "%{$b}%"));

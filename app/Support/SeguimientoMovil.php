@@ -50,7 +50,8 @@ class SeguimientoMovil
         foreach ($nuevos as $l) {
             $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => self::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l),
                 'cuando' => 'Nuevo · llegó ' . $l->created_at->locale('es')->diffForHumans(), 'accion' => 'Escríbele para presentarte',
-                'orden' => 1, 'urgente' => $l->created_at->lt(now()->subHours(2)), 'url' => route('movil.lead', $l), 'sin_responsable' => ! $l->assigned_to]
+                'orden' => 1, 'urgente' => $l->created_at->lt(now()->subHours(2)), 'url' => route('movil.lead', $l), 'sin_responsable' => ! $l->assigned_to,
+                'llego' => $l->created_at->timestamp]
                 + self::contexto($l));
         }
         $hoy = LeadResumen::aplicarBandeja(FormSubmission::query(), 'hoy')->where('assigned_to', $u->id)->orderBy('next_follow_up_at')->limit(30)->get();
@@ -70,7 +71,9 @@ class SeguimientoMovil
                 'accion' => 'Hazlo y márcalo como hecho', 'orden' => 4, 'urgente' => $t->due_date->lt(today()), 'url' => route('movil.tarea', $t), 'sin_responsable' => false]);
         }
 
-        return $items->unique(fn ($i) => $i['tipo'] . $i['id'])->sortBy([['orden', 'asc'], ['urgente', 'desc']])->values();
+        // Los nuevos, el más reciente PRIMERO (antes los de +2 h iban arriba y el que acababa de llegar quedaba al final)
+        return $items->unique(fn ($i) => $i['tipo'] . $i['id'])
+            ->sortBy([['orden', 'asc'], fn ($a, $b) => ($b['llego'] ?? 0) <=> ($a['llego'] ?? 0), ['urgente', 'desc']])->values();
     }
 
     /** Contexto del lead para su tarjeta (2026-12-04): datos clave, de dónde viene y foto del anuncio que vio. */
