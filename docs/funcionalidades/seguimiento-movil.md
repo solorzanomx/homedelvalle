@@ -40,7 +40,7 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
 ## Avisos en el teléfono (2026-12-04)
 - **Web Push estándar** (`minishlink/web-push` ^11, sin gmp): iPhone 16.4+ con la app en la pantalla de inicio;
   Android con Chrome. Service worker = **archivo fijo `public/hdv-sw.js`** registrado con `scope: '/m/'` (el nginx de aaPanel atiende todo `*.js` directo: como ruta de Laravel `/m/sw.js` daba 404 y el botón nunca salía), suscripciones en
-  `push_subscriptions` (una por teléfono), preferencias en `users.push_avisos` (todo prendido por default). En **/m/avisos** se ve qué teléfonos tiene cada quien (modelo e iOS/Android, cuándo se activó, último aviso), con "Quitar"; los admins ven también al equipo.
+  `push_subscriptions` (una por teléfono), preferencias en `users.push_avisos` (todo prendido por default). En **/m/avisos** se ve qué teléfonos tiene cada quien (modelo e iOS/Android, cuándo se activó, último aviso), con "Quitar"; los admins ven también al equipo. En el CRM, el perfil de cada usuario (`admin/users/show`, pestaña Información) dice "Activados" con sus teléfonos o "No activados".
 - **🔔 Activar avisos** en "Hoy": el permiso solo se pide al tocar el botón (iPhone lo exige). Si no está instalada en
   iPhone, explica cómo; si está bloqueado, cómo desbloquear. **/m/avisos**: elegir cuáles y "aviso de prueba".
 - Avisos (`App\Support\AvisosEquipo`): lead nuevo (evento `created` de FormSubmission; las altas manuales no avisan)

@@ -190,6 +190,26 @@
             </div>
             @endif
         </div>
+
+        {{-- App del celular: ¿recibe avisos? (2026-12-04, docs/funcionalidades/seguimiento-movil.md) --}}
+        @php($telefonosAvisos = \App\Models\PushSubscription::where('user_id', $user->id)->latest()->get())
+        <div class="p-section-title">App del celular · avisos</div>
+        <div class="info-grid">
+            <div class="info-item info-full">
+                <div class="info-label">Avisos en el teléfono</div>
+                <div class="info-value">
+                    @if($telefonosAvisos->isEmpty())
+                        <span class="badge" style="background:#fef3c7; color:#92400e; font-size:0.72rem;">No activados</span>
+                        <span style="font-weight:400; color:var(--text-muted); font-size:0.8rem;"> — no le llegan avisos de leads nuevos ni de visitas. Se activan en la app (admin.homedelvalle.mx/m) con «🔔 Activar avisos».</span>
+                    @else
+                        <span class="badge badge-green" style="font-size:0.72rem;">Activados</span>
+                        @foreach($telefonosAvisos as $t)
+                            <div style="font-weight:400; font-size:0.82rem; margin-top:0.35rem;">📱 {{ $t->nombreTelefono() }} · activado {{ $t->created_at->locale('es')->isoFormat('D MMM YYYY') }} · último aviso: {{ $t->ultimo_envio_at ? $t->ultimo_envio_at->locale('es')->diffForHumans() : 'todavía ninguno' }}</div>
+                        @endforeach
+                    @endif
+                </div>
+            </div>
+        </div>
     </div>
 
     {{-- Tab: Config --}}
