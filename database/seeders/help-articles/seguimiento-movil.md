@@ -25,6 +25,16 @@ Arriba tienes **Hoy · Leads · Clientes · Inmuebles**:
 ## Citas de hoy
 Arriba de **Hoy** están todas tus citas del día con la hora, la persona, el inmueble y cómo van (por confirmar, confirmada, terminó…). Al terminar una visita, ábrela y toca cómo le fue: **Le interesó**, **Quiere ver otro inmueble**, **No le interesó** o **No llegó**. Luego manda el cuestionario de 3 preguntas por WhatsApp con un toque (si tiene correo, le llega solo). Si sigue adelante, **⭐ hacerlo cliente** lo da de alta como cliente, y **📅 Agendar otra visita** te lleva a agendar la siguiente.
 
+## Citas
+En **Citas** ves todas tus visitas: las próximas (hoy, mañana, esta semana), las **Por cerrar** (ya pasaron y no se marcaron como terminadas) y las pasadas. Al abrir una cita te aparece solo lo que toca:
+
+- **Por confirmar**: mándale la confirmación por WhatsApp (o correo) y, cuando te diga que sí, toca **Ya me confirmó**.
+- **El día de la visita**: mándale un recordatorio por WhatsApp.
+- **Pidió otra fecha**: **Cambiar la fecha** y luego avísale la nueva.
+- **Al terminar**: toca cómo le fue y mándale el cuestionario (3 preguntas) por WhatsApp o correo. Si sigue adelante, hazlo cliente o agenda otra visita.
+
+Abajo de cada botón ves cuándo y por dónde se lo mandaste. También puedes cambiar la fecha o cancelar la cita en cualquier momento.
+
 ## Qué pide cada lead y responder con IA
 Cada tarjeta dice qué quiere, sus datos clave (presupuesto, recámaras…) y de dónde llegó (por ejemplo, el anuncio que vio, con su foto). Al abrir el lead ves **Lo que pidió** con su mensaje tal cual, el inmueble que vio y otras opciones que le pueden cuadrar.
 

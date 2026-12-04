@@ -99,5 +99,24 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   `LeadConversionService::convert` + `processNewClient` del CRM; propietarios → CRM) y **📅 Agendar otra visita**.
   Al responder, la opinión le llega al asesor (aviso) y al dueño (`AvisosDueno`), como ya funcionaba.
 
+## Pestaña Citas: la visita completa (2026-12-04)
+- **Menú: Hoy · Citas · Leads · Clientes · Inmuebles.** `/m/citas`: Próximas (Hoy / Mañana / Esta semana / Después),
+  **Por cerrar** (pasaron en los últimos 30 días sin marcarse terminadas, con número), Pasadas, y "Del equipo" (todas).
+- **La cita muestra UN paso según su estado** (`movil/visita`): por confirmar → pedir confirmación (WhatsApp/correo) +
+  Ya me confirmó; confirmada hoy → recordatorio por WhatsApp; pidió otra fecha → Cambiar la fecha; fecha cambiada →
+  avisar la nueva fecha; cancelada → avisarle + ponerle otra fecha; desde 1 h antes → ¿Cómo le fue?; terminada →
+  cuestionario (WhatsApp/correo) + hacerlo cliente / otra visita. Siempre: Llamar, Cambiar fecha, Cancelar.
+- **Envíos** (`MovilController::visitaEnviar`, `movil/_envio`): WhatsApp con los textos de `Interaction`
+  (`whatsappConfirmationMessage|ReminderMessage|CancelMessage|FeedbackMessage`, todos por `waUrl` con **52**: antes la
+  confirmación iba sin 52 y abría otro número); correo solo confirmación/nueva fecha (`VisitSchedulingService::
+  sendConfirmationEmail` = CitaMail) y cuestionario (`VisitFeedbackRequestMail`), con el candado `ModoPrueba::permitido`
+  (si está detenido la pantalla lo dice). Recordatorio y cancelación solo WhatsApp (el recordatorio por correo ya sale
+  a las 7:00 con `visits:send-reminders`, que ahora salta las canceladas). "Terminó" ya NO manda el correo solo: ella elige.
+- **Registro**: `interactions.envios` (JSON `[{tipo, via, at, user}]`, `registrarEnvio/ultimoEnvio/enviosTexto`) → "✓ Enviado
+  por WhatsApp hoy 5:10 pm" bajo cada botón, "Lo que le has mandado" en la cita y 📨 en la línea de tiempo del cliente.
+- **Cambiar fecha** (`visitaFecha`): 14 días sin domingos, horas 9–19 + "otra hora"; nunca en el pasado
+  (`after_or_equal:today` + hora futura); limpia `confirmed_at`, `reminder_sent_at`, `reschedule_requested_at`.
+  **Cancelar** = `outcome = 'cancelada'` (ya lo saltan opinión y recordatorios).
+
 ## Pendientes (fase 2)
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.

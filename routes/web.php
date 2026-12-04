@@ -265,6 +265,11 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::post('/visita/{visita}/confirmada', 'visitaConfirmada')->name('visita.confirmada');
         Route::post('/visita/{visita}/termino', 'visitaTermino')->name('visita.termino');
         Route::get('/visita/{visita}/cuestionario', 'visitaCuestionario')->name('visita.cuestionario');
+        Route::get('/citas', 'citas')->name('citas');
+        Route::post('/visita/{visita}/enviar', 'visitaEnviar')->name('visita.enviar');
+        Route::get('/visita/{visita}/fecha', 'visitaFecha')->name('visita.fecha');
+        Route::post('/visita/{visita}/fecha', 'visitaFechaGuardar')->name('visita.fecha.guardar');
+        Route::post('/visita/{visita}/cancelar', 'visitaCancelar')->name('visita.cancelar');
         Route::post('/visita/{visita}/cliente', 'visitaCliente')->name('visita.cliente');
         Route::get('/pendiente/{task}', 'tarea')->name('tarea');
         Route::post('/pendiente/{task}/hecho', 'tareaHecha')->name('tarea.hecha');

@@ -382,38 +382,152 @@ class MovilController extends Controller
         $r = $request->validate(['resultado' => 'required|in:' . implode(',', array_keys(self::RESULTADOS_VISITA))])['resultado'];
         $visita->update(['completed_at' => $visita->completed_at ?? now(), 'outcome' => $r === 'no_asistio' ? 'no_asistio' : 'visita_' . $r,
             'visit_token' => $visita->visit_token ?: (string) Str::uuid()]);
-        $msg = 'Listo ✓';
-        if ($r !== 'no_asistio' && ! $visita->feedback_submitted_at && ! $visita->feedback_requested_at) {
-            // Con correo (y fuera de modo prueba) el cuestionario sale solo; si no, el botón de WhatsApp queda primero
-            $email = $visita->contactEmail();
-            $quien = $visita->client ?? $visita->formSubmission;
-            if ($email && $quien && \App\Support\ModoPrueba::permitido($email)) {
-                try {
-                    $addr = collect([$visita->property?->address, $visita->property?->colony])->filter()->implode(', ');
-                    \Illuminate\Support\Facades\Mail::to($email)->send(new \App\Mail\V4\Mailables\VisitFeedbackRequestMail($visita, $quien, $addr));
-                    $visita->update(['feedback_requested_at' => now()]);
-                    $msg = 'Listo ✓ Le mandé el cuestionario por correo.';
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Movil visitaTermino: ' . $e->getMessage());
-                }
-            }
-        }
+        $msg = $r === 'no_asistio' ? 'Listo ✓' : 'Listo ✓ Ahora mándale el cuestionario.';
 
         return redirect()->route('movil.visita', $visita)->with('ok', $msg);
     }
 
-    /** Abre WhatsApp con el cuestionario de 3 preguntas y lo marca como pedido (el automático ya no lo repite). */
-    public function visitaCuestionario(Interaction $visita)
+    /** Compatibilidad: liga vieja del cuestionario por WhatsApp. */
+    public function visitaCuestionario(Request $request, Interaction $visita)
+    {
+        return $this->visitaEnviar($request->merge(['tipo' => 'cuestionario', 'via' => 'whatsapp']), $visita);
+    }
+
+    // ── Citas (2026-12-04): lista completa + mandar confirmación/recordatorio/nueva fecha/cancelación/cuestionario ──
+
+    public function citas(Request $request)
+    {
+        $u = $request->user();
+        $f = $request->input('f', 'proximas');
+        $mias = fn ($q) => $q->where(fn ($w) => $w->where('user_id', $u->id)->orWhereNull('user_id')
+            ->orWhereHas('client', fn ($c) => $c->where('assigned_user_id', $u->id))
+            ->orWhereHas('formSubmission', fn ($l) => $l->where('assigned_to', $u->id)));
+        $q = Interaction::with(['client', 'formSubmission', 'property.photos'])->where('type', 'visit')->whereNotNull('scheduled_at')
+            ->when($request->input('todas') !== '1', $mias);
+        $citas = match ($f) {
+            // Ya pasaron y nadie las cerró (ni terminada, ni opinión, ni cancelada)
+            'por_cerrar' => $q->where('scheduled_at', '<', now())->where('scheduled_at', '>=', now()->subDays(30))
+                ->whereNull('completed_at')->whereNull('feedback_submitted_at')
+                ->where(fn ($w) => $w->whereNull('outcome')->orWhereNotIn('outcome', ['cancelada', 'cancelled', 'no_asistio']))
+                ->orderByDesc('scheduled_at')->limit(40)->get(),
+            'pasadas' => $q->where('scheduled_at', '<', now()->startOfDay())->orderByDesc('scheduled_at')->limit(40)->get(),
+            default => $q->where('scheduled_at', '>=', now()->startOfDay())
+                ->where(fn ($w) => $w->whereNull('outcome')->orWhereNotIn('outcome', ['cancelada', 'cancelled']))
+                ->orderBy('scheduled_at')->limit(60)->get(),
+        };
+        $grupos = $f === 'proximas'
+            ? $citas->groupBy(fn ($v) => match (true) {
+                $v->scheduled_at->isToday() => 'Hoy',
+                $v->scheduled_at->isTomorrow() => 'Mañana',
+                $v->scheduled_at->lte(now()->endOfWeek()) => 'Esta semana',
+                default => 'Después',
+            })
+            : collect([$f === 'por_cerrar' ? 'Ya pasaron y falta cerrarlas' : 'Ya pasaron' => $citas]);
+        $nPorCerrar = Interaction::where('type', 'visit')->where('scheduled_at', '<', now())->where('scheduled_at', '>=', now()->subDays(30))
+            ->whereNull('completed_at')->whereNull('feedback_submitted_at')
+            ->where(fn ($w) => $w->whereNull('outcome')->orWhereNotIn('outcome', ['cancelada', 'cancelled', 'no_asistio']))
+            ->where($mias)->count();
+
+        return view('movil.citas', ['grupos' => $grupos, 'f' => $f, 'nPorCerrar' => $nPorCerrar, 'todas' => $request->input('todas') === '1']);
+    }
+
+    /** Lo que se le puede mandar desde la cita, y por dónde. */
+    public const ENVIOS_VISITA = ['confirmacion', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario'];
+
+    public function visitaEnviar(Request $request, Interaction $visita)
     {
         abort_unless($visita->type === 'visit', 404);
+        $d = $request->validate(['tipo' => 'required|in:' . implode(',', self::ENVIOS_VISITA), 'via' => 'required|in:whatsapp,email']);
         if (! $visita->visit_token) {
             $visita->update(['visit_token' => (string) Str::uuid()]);
         }
-        $wa = $visita->whatsappFeedbackUrl();
-        abort_unless($wa, 404);
-        $visita->update(['feedback_requested_at' => $visita->feedback_requested_at ?? now()]);
+        $visita->loadMissing(['client', 'formSubmission', 'property', 'user']);
+        $user = $request->user();
 
-        return redirect()->away($wa);
+        if ($d['via'] === 'whatsapp') {
+            $texto = match ($d['tipo']) {
+                'confirmacion', 'nueva_fecha' => $visita->whatsappConfirmationMessage(),
+                'recordatorio' => $visita->whatsappReminderMessage(),
+                'cancelacion' => $visita->whatsappCancelMessage(),
+                'cuestionario' => $visita->whatsappFeedbackMessage(),
+            };
+            $wa = $visita->waUrl($texto);
+            if (! $wa) {
+                return back()->with('error', 'No tiene un teléfono válido.');
+            }
+            $visita->registrarEnvio($d['tipo'], 'whatsapp', $user);
+            if ($d['tipo'] === 'cuestionario') {
+                $visita->update(['feedback_requested_at' => $visita->feedback_requested_at ?? now()]);
+            }
+
+            return redirect()->away($wa);
+        }
+
+        // Correo: por el Mailer de Laravel (candado del modo prueba). Recordatorio y cancelación solo por WhatsApp
+        // (el recordatorio por correo ya sale solo a las 7:00).
+        $email = $visita->contactEmail();
+        if (! $email || ! in_array($d['tipo'], ['confirmacion', 'nueva_fecha', 'cuestionario'], true)) {
+            return back()->with('error', 'Eso solo se puede mandar por WhatsApp.');
+        }
+        if (! \App\Support\ModoPrueba::permitido($email)) {
+            return back()->with('error', 'El sistema está en modo prueba: los correos a clientes están detenidos. Mándalo por WhatsApp.');
+        }
+        try {
+            if ($d['tipo'] === 'cuestionario') {
+                $quien = $visita->client ?? $visita->formSubmission;
+                $addr = collect([$visita->property?->address, $visita->property?->colony])->filter()->implode(', ');
+                \Illuminate\Support\Facades\Mail::to($email)->send(new \App\Mail\V4\Mailables\VisitFeedbackRequestMail($visita, $quien, $addr));
+                $visita->update(['feedback_requested_at' => $visita->feedback_requested_at ?? now()]);
+            } else {
+                app(\App\Services\VisitSchedulingService::class)->sendConfirmationEmail($visita, $visita->user ?? $user);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Movil visitaEnviar: ' . $e->getMessage());
+
+            return back()->with('error', 'No se pudo mandar el correo. Mándalo por WhatsApp.');
+        }
+        $visita->registrarEnvio($d['tipo'], 'email', $user);
+
+        return back()->with('ok', 'Correo enviado a ' . $email . ' ✓');
+    }
+
+    public function visitaFecha(Interaction $visita)
+    {
+        abort_unless($visita->type === 'visit', 404);
+        $dias = collect(range(0, 13))->map(fn ($n) => now()->addDays($n))->reject(fn ($d) => $d->isSunday());
+
+        return view('movil.visita-fecha', ['v' => $visita->loadMissing(['client', 'formSubmission', 'property']), 'dias' => $dias,
+            'horas' => ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00']]);
+    }
+
+    public function visitaFechaGuardar(Request $request, Interaction $visita)
+    {
+        abort_unless($visita->type === 'visit', 404);
+        $d = $request->validate(['dia' => 'required|date|after_or_equal:today', 'hora' => 'nullable|date_format:H:i', 'otra_hora' => 'nullable|date_format:H:i'],
+            ['dia.required' => 'Elige el día.']);
+        $hora = $d['otra_hora'] ?? $d['hora'] ?? null;
+        if (! $hora) {
+            return back()->withErrors(['hora' => 'Elige la hora.'])->withInput();
+        }
+        $cuando = Carbon::parse($d['dia'] . ' ' . $hora);
+        if ($cuando->isPast()) {
+            return back()->withErrors(['hora' => 'Esa hora ya pasó. Elige otra.'])->withInput();
+        }
+        // Nueva fecha = hay que volver a confirmar; el recordatorio por correo vuelve a salir ese día
+        $visita->update(['scheduled_at' => $cuando, 'confirmed_at' => null, 'reminder_sent_at' => null,
+            'reschedule_requested_at' => null, 'outcome' => in_array($visita->outcome, ['cancelada', 'cancelled'], true) ? null : $visita->outcome]);
+        $visita->registrarEnvio('cambio_fecha', 'app', $request->user());
+
+        return redirect()->route('movil.visita', $visita)->with('ok', 'Nueva fecha: ' . $cuando->locale('es')->isoFormat('dddd D [a las] h:mm a') . '. Ahora avísale.');
+    }
+
+    public function visitaCancelar(Request $request, Interaction $visita)
+    {
+        abort_unless($visita->type === 'visit', 404);
+        $visita->update(['outcome' => 'cancelada']);
+        $visita->registrarEnvio('cancelada', 'app', $request->user());
+
+        return redirect()->route('movil.visita', $visita)->with('ok', 'Visita cancelada. Avísale por WhatsApp.');
     }
 
     /** El lead de la visita sigue adelante → cliente (mismo servicio que "Convertir a cliente" del CRM). */

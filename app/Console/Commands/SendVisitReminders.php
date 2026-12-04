@@ -23,6 +23,8 @@ class SendVisitReminders extends Command
             ->where('type', 'visit')
             ->whereBetween('scheduled_at', [$todayStart, $todayEnd])
             ->whereNull('reminder_sent_at')
+            // 2026-12-04: una visita cancelada desde la app no recibe recordatorio
+            ->where(fn ($q) => $q->whereNull('outcome')->orWhereNotIn('outcome', ['cancelada', 'cancelled']))
             ->whereNotNull('visit_token')
             ->get();
 

@@ -81,4 +81,23 @@ class LeadMovilTest extends TestCase
         // "No llegó" usa el mismo valor que el automático de opiniones salta
         $this->assertStringContainsString("'no_asistio'", file_get_contents(app_path('Console/Commands/PedirOpinionVisitas.php')));
     }
+
+    public function test_citas_envios_y_whatsapp_con_52(): void
+    {
+        foreach (['movil.citas', 'movil.visita.enviar', 'movil.visita.fecha', 'movil.visita.fecha.guardar', 'movil.visita.cancelar'] as $r) {
+            $this->assertTrue(\Illuminate\Support\Facades\Route::has($r));
+        }
+        $this->assertSame(['confirmacion', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario'], MovilController::ENVIOS_VISITA);
+        // Confirmación por WhatsApp con 52 (antes abría otro número con 10 dígitos)
+        $v = new \App\Models\Interaction(['scheduled_at' => now()->addDay(), 'visit_token' => 'abc']);
+        $v->setRelation('formSubmission', new \App\Models\FormSubmission(['phone' => '55 1234 5678', 'full_name' => 'Ana Prueba']));
+        $v->setRelation('client', null);
+        $v->setRelation('property', null);
+        $v->setRelation('user', null);
+        $this->assertStringStartsWith('https://wa.me/525512345678?text=', (string) $v->whatsappConfirmationUrl());
+        // Un recordatorio automático por correo no le llega a una visita cancelada
+        $this->assertStringContainsString("'cancelada'", file_get_contents(app_path('Console/Commands/SendVisitReminders.php')));
+        // Correo de la visita: siempre con el candado del modo prueba
+        $this->assertStringContainsString('ModoPrueba::permitido($email)', file_get_contents(app_path('Http/Controllers/MovilController.php')));
+    }
 }

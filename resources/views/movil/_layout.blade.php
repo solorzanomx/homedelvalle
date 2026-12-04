@@ -23,7 +23,7 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Ar
 .top h1 { font-size: 17px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top .mas { background: #16a34a; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px; }
 .menu { display: flex; margin: 8px -14px 0; border-top: 1px solid rgba(255,255,255,.12); }
-.menu a { flex: 1; text-align: center; color: rgba(255,255,255,.7); text-decoration: none; font-size: 14px; font-weight: 700; padding: 10px 2px; border-bottom: 3px solid transparent; }
+.menu a { flex: 1; text-align: center; color: rgba(255,255,255,.7); text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 10px 2px; border-bottom: 3px solid transparent; }
 .menu a.on { color: #fff; border-bottom-color: #60a5fa; }
 main { padding: 14px 12px calc(28px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
 .ok { background: #dcfce7; color: #14532d; border-radius: 12px; padding: 11px 14px; font-weight: 600; margin-bottom: 12px; }
@@ -75,7 +75,7 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
 .pie a { color: #475569; }
 </style>
 </head>
-<body data-recargar="{{ request()->routeIs('movil.hoy', 'movil.leads', 'movil.clientes', 'movil.inmuebles') ? '1' : '0' }}">
+<body data-recargar="{{ request()->routeIs('movil.hoy', 'movil.citas', 'movil.leads', 'movil.clientes', 'movil.inmuebles') ? '1' : '0' }}">
 <div class="top">
     <div class="fila">
         @hasSection('atras')<a class="atras" href="@yield('atras')">←</a>@endif
@@ -84,6 +84,7 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
     </div>
     <nav class="menu">
         <a href="{{ route('movil.hoy') }}" class="{{ request()->routeIs('movil.hoy') ? 'on' : '' }}">Hoy</a>
+        <a href="{{ route('movil.citas') }}" class="{{ request()->routeIs('movil.citas', 'movil.visita', 'movil.visita.*') ? 'on' : '' }}">Citas</a>
         <a href="{{ route('movil.leads') }}" class="{{ request()->routeIs('movil.leads', 'movil.lead', 'movil.lead.*') ? 'on' : '' }}">Leads</a>
         <a href="{{ route('movil.clientes') }}" class="{{ request()->routeIs('movil.clientes', 'movil.cliente', 'movil.cliente.*') ? 'on' : '' }}">Clientes</a>
         <a href="{{ route('movil.inmuebles') }}" class="{{ request()->routeIs('movil.inmuebles', 'movil.inmueble') ? 'on' : '' }}">Inmuebles</a>

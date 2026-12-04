@@ -1,51 +1,93 @@
 @extends('movil._layout')
 @section('titulo', 'Visita')
-@section('atras', route('movil.hoy'))
+@section('atras', route('movil.citas'))
 @section('contenido')
-    @php $pasada = $v->scheduled_at->lt(now()); @endphp
+    {{-- La cita paso a paso (2026-12-04, docs/funcionalidades/seguimiento-movil.md): un paso según su estado --}}
+    @php
+        $cancelada = in_array($v->outcome, ['cancelada', 'cancelled'], true);
+        $noLlego = $v->outcome === 'no_asistio';
+        $antes = ! $cancelada && ! $v->completed_at && ! $noLlego && $v->scheduled_at->gt(now()->addHour());
+        $puedeTerminar = ! $cancelada && ! $v->completed_at && ! $noLlego && $v->scheduled_at->lte(now()->addHour());
+        $email = $v->contactEmail() && \App\Support\LeadResumen::correoReal($v->contactEmail()) ? $v->contactEmail() : null;
+        $correoOk = $email && \App\Support\ModoPrueba::permitido($email);
+        $avisarFecha = ($c = $v->ultimoEnvio('cambio_fecha')) && (! ($n = $v->ultimoEnvio('nueva_fecha')) || $n['at']->lt($c['at']));
+        $env = fn ($tipo) => $v->ultimoEnvio($tipo);
+    @endphp
     <div class="caja">
-        <div class="nom" style="font-size:18px;font-weight:700;">{{ \App\Support\SeguimientoMovil::nombre($v->contactName()) }}</div>
+        <div class="nom" style="font-size:18px;font-weight:700;">{{ \App\Support\SeguimientoMovil::nombre($v->contactName() ?? 'Visitante') }}</div>
         <div style="margin-top:4px;">{{ $v->property?->title ?? 'Visita' }}</div>
         <div style="margin-top:6px;font-weight:800;">📅 {{ ucfirst($v->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm a')) }}</div>
-        <div style="color:{{ $estado[1] }};font-weight:800;margin-top:6px;">{{ $estado[0] }}</div>
+        <div style="color:{{ $cancelada ? '#b91c1c' : $estado[1] }};font-weight:800;margin-top:6px;">{{ $cancelada ? 'Cancelada' : $estado[0] }}</div>
         @if($v->property?->colony)<div style="color:#64748b;font-size:15px;margin-top:2px;">📍 {{ $v->property->colony }}</div>@endif
+        <div style="font-size:15px;margin-top:4px;">@if($tel)📱 {{ $v->contactPhone() }}@endif @if($email) · ✉️ {{ $email }}@endif</div>
     </div>
 
-    @php($puedeTerminar = ! $v->completed_at && $v->outcome !== 'no_asistio' && $v->scheduled_at->lte(now()->addHour()))
-    @if($puedeTerminar)
-        {{-- Terminó la visita (2026-12-04): cómo le fue → cuestionario → ¿sigue? --}}
+    @if($cancelada)
+        <div class="que">👉 Avísale que se canceló</div>
+        @include('movil._envio', ['tipo' => 'cancelacion', 'texto' => 'Avisarle', 'conCorreo' => false])
+        <a class="btn gris" href="{{ route('movil.visita.fecha', $v) }}">📅 Ponerle otra fecha</a>
+
+    @elseif($v->reschedule_requested_at && ! $v->completed_at)
+        <div class="pregunta"><h2>Pidió cambiar la fecha</h2>@if($v->reschedule_message)<div style="font-style:italic;margin-bottom:10px;">«{{ $v->reschedule_message }}»</div>@endif
+            <a class="btn azul" href="{{ route('movil.visita.fecha', $v) }}">📅 Cambiar la fecha</a></div>
+
+    @elseif($avisarFecha && ! $v->completed_at)
+        <div class="que">👉 Avísale la nueva fecha</div>
+        @include('movil._envio', ['tipo' => 'nueva_fecha', 'texto' => 'Mandar la nueva fecha'])
+
+    @elseif($antes)
+        @unless($v->confirmed_at)
+            <div class="que">👉 Pídele que confirme</div>
+            @include('movil._envio', ['tipo' => 'confirmacion', 'texto' => 'Pedir confirmación'])
+            <form method="POST" action="{{ route('movil.visita.confirmada', $v) }}">@csrf<button class="btn blanco" type="submit">✓ Ya me confirmó</button></form>
+        @else
+            @if($v->scheduled_at->isToday())
+                <div class="que">👉 Mándale un recordatorio</div>
+                @include('movil._envio', ['tipo' => 'recordatorio', 'texto' => 'Recordatorio', 'conCorreo' => false])
+            @else
+                <div class="que" style="background:#f0fdf4;border-color:#bbf7d0;color:#14532d;">✓ Ya confirmó. El día de la visita te pido mandarle un recordatorio.</div>
+            @endif
+        @endunless
+
+    @elseif($puedeTerminar)
         <div class="pregunta">
             <h2>¿Ya terminó la visita? ¿Cómo le fue?</h2>
             @foreach(\App\Http\Controllers\MovilController::RESULTADOS_VISITA as $k => $txt)
                 <form method="POST" action="{{ route('movil.visita.termino', $v) }}">@csrf<input type="hidden" name="resultado" value="{{ $k }}">
                     <button class="btn {{ $k === 'interesado' ? 'azul' : ($k === 'no_asistio' ? 'rojo' : 'blanco') }}" type="submit">{{ $txt }}</button></form>
             @endforeach
+            @unless($v->confirmed_at)<div style="font-size:14px;color:#92400e;">Aún no confirmaba. Si todavía no llega: @include('movil._envio', ['tipo' => 'recordatorio', 'texto' => 'Escribirle', 'conCorreo' => false, 'chico' => true])</div>@endunless
         </div>
-    @elseif($v->completed_at && $v->outcome !== 'no_asistio')
-        @unless($v->feedback_submitted_at)
-            @if(! $v->feedback_requested_at)<div class="que">👉 Mándale el cuestionario (3 preguntas)</div>@endif
-            @if($v->contactPhone())<a class="btn {{ $v->feedback_requested_at ? 'blanco' : 'verde' }}" href="{{ route('movil.visita.cuestionario', $v) }}">💬 {{ $v->feedback_requested_at ? 'Volver a mandar' : 'Mandar' }} el cuestionario por WhatsApp</a>@endif
-        @else
+
+    @elseif($v->completed_at && ! $noLlego)
+        @if($v->feedback_submitted_at)
             <div class="caja">⭐ Ya respondió: {{ ['liked' => '👍 le gustó', 'neutral' => '😐 regular', 'disliked' => '👎 no le gustó'][$v->visitor_reaction] ?? '' }}{{ $v->price_perception ? ' · precio ' . (['fair' => 'justo', 'negotiable' => 'negociable', 'high' => 'alto'][$v->price_perception] ?? '') : '' }}@if($v->visitor_comment)<div style="font-style:italic;margin-top:4px;">«{{ $v->visitor_comment }}»</div>@endif</div>
-        @endunless
+        @else
+            @unless($env('cuestionario'))<div class="que">👉 Mándale el cuestionario: ¿qué le pareció? (3 preguntas)</div>@endunless
+            @include('movil._envio', ['tipo' => 'cuestionario', 'texto' => $env('cuestionario') ? 'Volver a mandar el cuestionario' : 'Mandar el cuestionario', 'secundario' => (bool) $env('cuestionario')])
+        @endif
         @if($convertible && in_array($v->outcome, ['visita_interesado', 'visita_otra'], true))
             <form method="POST" action="{{ route('movil.visita.cliente', $v) }}">@csrf<button class="btn azul" type="submit">⭐ Sigue adelante: hacerlo cliente</button></form>
         @endif
-        @if($v->outcome === 'visita_otra' || $v->outcome === 'visita_interesado')
+        @if(in_array($v->outcome, ['visita_interesado', 'visita_otra'], true))
             @if($v->form_submission_id && ! $clienteId)<a class="btn gris" href="{{ route('movil.agendar', ['lead', $v->form_submission_id]) }}">📅 Agendar otra visita</a>
             @elseif($clienteId)<a class="btn gris" href="{{ route('movil.agendar', ['cliente', $clienteId]) }}">📅 Agendar otra visita</a>@endif
         @endif
     @endif
 
-    @if(! $pasada)
-        <div class="que">👉 Confírmale la visita</div>
-        @if($wa = $v->whatsappConfirmationUrl())<a class="btn verde" href="{{ $wa }}">💬 Mandar confirmación por WhatsApp</a>@endif
-        @unless($v->confirmed_at)
-            <form method="POST" action="{{ route('movil.visita.confirmada', $v) }}">@csrf<button class="btn azul" type="submit">✓ Ya me confirmó</button></form>
-        @endunless
-    @endif
     @if($tel)<a class="btn blanco" href="tel:+52{{ $tel }}">📞 Llamar</a>@endif
+    @if(! $cancelada && ! $v->completed_at && ! $noLlego)
+        <div class="dos" style="margin-bottom:10px;">
+            <a class="btn gris" href="{{ route('movil.visita.fecha', $v) }}" style="margin:0;">📅 Cambiar fecha</a>
+            <form method="POST" action="{{ route('movil.visita.cancelar', $v) }}" onsubmit="return confirm('¿Cancelar esta visita?')">@csrf<button class="btn rojo" type="submit" style="margin:0;">✕ Cancelar</button></form>
+        </div>
+    @endif
     @if($v->form_submission_id)<a class="btn gris" href="{{ route('movil.lead', $v->form_submission_id) }}">Ver a la persona</a>
     @elseif($v->client_id)<a class="btn gris" href="{{ route('movil.cliente', $v->client_id) }}">Ver a la persona</a>@endif
     @if($v->property)<a class="btn gris" href="{{ route('movil.inmueble', $v->property) }}">Ver el inmueble</a>@endif
+
+    @if($envios = $v->enviosTexto())
+        <div class="titulo">Lo que le has mandado</div>
+        <div class="caja" style="font-size:15px;">@foreach(array_reverse($envios) as $e)<div style="padding:4px 0;border-bottom:1px solid #f1f5f9;">{{ $e }}</div>@endforeach</div>
+    @endif
 @endsection
