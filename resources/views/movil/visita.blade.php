@@ -4,7 +4,7 @@
 @section('contenido')
     @php $pasada = $v->scheduled_at->lt(now()); @endphp
     <div class="caja">
-        <div class="nom" style="font-size:22px;font-weight:800;">{{ \App\Support\SeguimientoMovil::nombre($v->contactName()) }}</div>
+        <div class="nom" style="font-size:18px;font-weight:700;">{{ \App\Support\SeguimientoMovil::nombre($v->contactName()) }}</div>
         <div style="margin-top:4px;">{{ $v->property?->title ?? 'Visita' }}</div>
         <div style="margin-top:6px;font-weight:800;">📅 {{ ucfirst($v->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm a')) }}</div>
         @if($v->confirmed_at)<div style="color:#15803d;font-weight:800;margin-top:6px;">✓ Confirmada</div>@endif

@@ -238,7 +238,13 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::prefix('m')->name('movil.')->controller(\App\Http\Controllers\MovilController::class)->group(function () {
         Route::get('/', 'hoy')->name('hoy');
         Route::get('/manifest.webmanifest', 'manifest')->name('manifest');   // en el subdominio admin (las rutas públicas se redirigen)
-        Route::get('/lead/{lead}', 'lead')->name('lead');
+        Route::get('/leads', 'leads')->name('leads');
+        Route::get('/clientes', 'clientes')->name('clientes');
+        Route::get('/inmuebles', 'inmuebles')->name('inmuebles');
+        Route::get('/inmueble/{property}', 'inmueble')->name('inmueble');
+        Route::get('/lead/nuevo', 'leadNuevo')->name('lead.nuevo');
+        Route::post('/lead/nuevo', 'leadNuevoGuardar')->name('lead.nuevo.guardar');
+        Route::get('/lead/{lead}', 'lead')->name('lead')->whereNumber('lead');
         Route::get('/lead/{lead}/whatsapp', 'leadWhatsApp')->name('lead.whatsapp');
         Route::post('/lead/{lead}/resultado', 'leadResultado')->name('lead.resultado');
         Route::post('/lead/{lead}/tomar', 'tomar')->name('lead.tomar');

@@ -21,7 +21,7 @@
                 <div class="acc">👉 {{ $i['accion'] }}</div>
             </a>
         @empty
-            <div class="caja" style="text-align:center;font-size:22px;font-weight:800;padding:30px 18px;">Hoy no te toca nadie más 👏</div>
+            <div class="caja" style="text-align:center;font-size:17px;font-weight:700;padding:26px 16px;">Hoy no te toca nadie más 👏</div>
         @endforelse
     @endif
 @endsection

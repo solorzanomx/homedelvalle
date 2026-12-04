@@ -39,6 +39,96 @@ class MovilController extends Controller
         return view('movil.hoy', ['items' => $items, 'buscar' => $buscar, 'encontrados' => $encontrados, 'deshacer' => session('movil_deshacer')]);
     }
 
+    // ── Listas del menú (2026-12-03 v2: Leads · Clientes · Inmuebles) ──────────────────────────────────────────
+
+    public function leads(Request $request)
+    {
+        $f = $request->input('f', 'mios');
+        $q = FormSubmission::query()->whereNull('client_id')->whereNotIn('status', ['won']);
+        $q = match ($f) {
+            'nuevos' => LeadResumen::aplicarBandeja($q, 'por_contactar'),
+            'hoy' => LeadResumen::aplicarBandeja($q, 'hoy'),
+            'sin_respuesta' => LeadResumen::aplicarBandeja($q, 'sin_respuesta'),
+            'cerrados' => $q->where('status', 'lost'),
+            'todos' => $q->where('status', '!=', 'lost'),
+            default => $q->where('status', '!=', 'lost')->where('assigned_to', $request->user()->id),
+        };
+        if (mb_strlen($b = trim((string) $request->input('q'))) >= 2) {
+            $q->where(fn ($w) => $w->where('full_name', 'like', "%{$b}%")->orWhere('phone', 'like', "%{$b}%"));
+        }
+        $leads = $q->latest()->limit(60)->get();
+
+        return view('movil.leads', ['leads' => $leads, 'f' => $f, 'buscar' => $b ?? '', 'deshacer' => session('movil_deshacer')]);
+    }
+
+    public function clientes(Request $request)
+    {
+        $f = $request->input('f', 'mios');
+        $q = Client::query()->with('assignedUser:id,name');
+        if ($f === 'mios') {
+            $q->where('assigned_user_id', $request->user()->id);
+        }
+        if (mb_strlen($b = trim((string) $request->input('q'))) >= 2) {
+            $q->where(fn ($w) => $w->where('name', 'like', "%{$b}%")->orWhere('phone', 'like', "%{$b}%")->orWhere('email', 'like', "%{$b}%"));
+        }
+
+        return view('movil.clientes', ['clientes' => $q->latest('updated_at')->limit(60)->get(), 'f' => $f, 'buscar' => $b ?? '', 'deshacer' => session('movil_deshacer')]);
+    }
+
+    public function inmuebles(Request $request)
+    {
+        $op = $request->input('op');
+        $q = Property::with(['photos', 'marketColonia'])->whereIn('status', ['available', 'reserved', 'captacion']);
+        if (in_array($op, ['sale', 'rental'], true)) {
+            $q->where('operation_type', $op === 'rental' ? 'rental' : 'sale');
+        }
+        if (mb_strlen($b = trim((string) $request->input('q'))) >= 2) {
+            $q->where(fn ($w) => $w->where('title', 'like', "%{$b}%")->orWhere('colony', 'like', "%{$b}%")->orWhere('address', 'like', "%{$b}%"));
+        }
+
+        return view('movil.inmuebles', ['props' => $q->orderByRaw("status = 'available' desc")->latest('updated_at')->limit(60)->get(), 'op' => $op, 'buscar' => $b ?? '']);
+    }
+
+    public function inmueble(Property $property)
+    {
+        $property->loadMissing(['photos', 'owner', 'marketColonia']);
+        $visitas = Interaction::with(['client', 'formSubmission'])->where('property_id', $property->id)->where('type', 'visit')
+            ->whereNotNull('scheduled_at')->orderByDesc('scheduled_at')->limit(8)->get();
+        $publico = in_array($property->status, ['available', 'reserved'], true)
+            ? rtrim(config('app.url'), '/') . route('propiedades.show', ['id' => $property->id, 'slug' => Str::slug($property->title)], false) : null;
+
+        return view('movil.inmueble', ['p' => $property, 'visitas' => $visitas, 'publico' => $publico,
+            'telDueno' => LeadResumen::tel10($property->owner?->whatsapp ?: $property->owner?->phone)]);
+    }
+
+    /** Alta rápida de un lead (alguien llamó o escribió): mismo criterio que el alta manual del CRM. */
+    public function leadNuevo()
+    {
+        return view('movil.lead-nuevo', ['quiere' => \App\Http\Controllers\Admin\FormSubmissionController::ALTA_QUIERE,
+            'canal' => \App\Http\Controllers\Admin\FormSubmissionController::ALTA_CANAL]);
+    }
+
+    public function leadNuevoGuardar(Request $request)
+    {
+        $alta = \App\Http\Controllers\Admin\FormSubmissionController::class;
+        $d = $request->validate([
+            'full_name' => 'required|string|max:255', 'phone' => 'required|string|max:50',
+            'form_type' => 'required|in:' . implode(',', array_keys($alta::ALTA_QUIERE)),
+            'como_llego' => 'required|in:' . implode(',', array_keys($alta::ALTA_CANAL)),
+            'mensaje' => 'nullable|string|max:2000',
+        ], ['full_name.required' => 'Escribe su nombre.', 'phone.required' => 'Escribe su teléfono.']);
+        [$interests, $clientType] = $alta::ALTA_QUIERE[$d['form_type']][1];
+        // Igual que el alta manual del CRM: sin acuse automático (ya hablaste con la persona)
+        $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
+            'form_type' => $d['form_type'], 'source_page' => $d['form_type'] . ':manual', 'full_name' => $d['full_name'],
+            'phone' => $d['phone'], 'client_type' => $clientType, 'interest_types' => $interests ?: null, 'lead_temperature' => 'warm',
+            'status' => 'new', 'assigned_to' => $request->user()->id,
+            'payload' => array_filter(['origen' => $alta::ALTA_CANAL[$d['como_llego']], 'mensaje' => $d['mensaje'] ?? null, 'alta_manual' => true, 'alta_celular' => true]),
+        ]));
+
+        return redirect()->route('movil.lead', $lead)->with('ok', 'Lead guardado ✓');
+    }
+
     // ── Lead ─────────────────────────────────────────────────────────────────────────────────────────────────
 
     public function lead(FormSubmission $lead)
@@ -122,7 +212,9 @@ class MovilController extends Controller
         $tel = LeadResumen::tel10($client->whatsapp ?: $client->phone);
         $visita = Interaction::where('client_id', $client->id)->where('type', 'visit')->where('scheduled_at', '>=', now()->startOfDay())->orderBy('scheduled_at')->first();
 
-        return view('movil.cliente', ['client' => $client, 'tel' => $tel, 'visita' => $visita,
+        $inmuebles = Property::where('client_id', $client->id)->latest()->limit(5)->get();
+
+        return view('movil.cliente', ['client' => $client, 'tel' => $tel, 'visita' => $visita, 'inmuebles' => $inmuebles,
             'notas' => Interaction::where('client_id', $client->id)->latest()->limit(5)->get(), 'deshacer' => session('movil_deshacer')]);
     }
 

@@ -3,7 +3,7 @@
 @section('atras', $tipo === 'lead' ? route('movil.lead', $id) : route('movil.cliente', $id))
 @section('contenido')
     <form method="POST" action="{{ route('movil.agendar.guardar', [$tipo, $id]) }}">@csrf
-        <div class="caja" style="font-size:20px;"><strong>{{ $nombre }}</strong></div>
+        <div class="caja" style="font-size:17px;"><strong>{{ $nombre }}</strong></div>
 
         <div class="titulo">1. ¿Qué inmueble?</div>
         @foreach($props->take(8) as $p)

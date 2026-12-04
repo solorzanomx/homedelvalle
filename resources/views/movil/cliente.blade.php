@@ -3,16 +3,34 @@
 @section('atras', route('movil.hoy'))
 @section('contenido')
     <div class="caja">
-        <div style="font-size:20px;font-weight:700;">Cliente</div>
+        @foreach(array_filter([
+            'Teléfono' => $client->whatsapp ?: $client->phone,
+            'Correo' => $client->email,
+            'Qué hace' => collect((array) $client->interest_types)->map(fn ($i) => ['venta' => 'Vende', 'compra' => 'Compra', 'renta_propietario' => 'Renta su inmueble', 'renta_inquilino' => 'Busca rentar'][$i] ?? null)->filter()->implode(' · '),
+            'Presupuesto' => $client->budget_max ? '$' . number_format($client->budget_min ?: 0) . ' – $' . number_format($client->budget_max) : null,
+            'Zonas' => $client->zone_of_interest,
+            'Responsable' => $client->assignedUser?->name,
+        ]) as $k => $v)
+            <div class="dato"><span>{{ $k }}</span><span>{{ $v }}</span></div>
+        @endforeach
         @if($visita)<div style="margin-top:8px;font-weight:800;color:#15803d;">📅 Visita {{ $visita->scheduled_at->locale('es')->isoFormat('dddd D [a las] h:mm a') }}</div>@endif
     </div>
     @if($tel)
-        <a class="btn verde" href="{{ route('movil.cliente.whatsapp', $client) }}">💬 Mandar WhatsApp</a>
-        <a class="btn blanco" href="{{ route('movil.llamar', ['cliente', $client->id]) }}">📞 Llamar</a>
+        <div class="dos" style="margin-bottom:10px;">
+            <a class="btn verde" href="{{ route('movil.cliente.whatsapp', $client) }}">💬 WhatsApp</a>
+            <a class="btn blanco" href="{{ route('movil.llamar', ['cliente', $client->id]) }}">📞 Llamar</a>
+        </div>
     @else
         <div class="caja">No tiene teléfono. Revísalo en la versión completa.</div>
     @endif
     <a class="btn gris" href="{{ route('movil.agendar', ['cliente', $client->id]) }}">📅 Agendar una visita</a>
+
+    @if($inmuebles->count())
+        <div class="titulo">Sus inmuebles</div>
+        @foreach($inmuebles as $p)
+            <a class="tarjeta" href="{{ route('movil.inmueble', $p) }}"><div class="nom" style="font-size:15px;">{{ $p->title }}</div><div class="cuando">{{ \App\Models\Property::STATUSES[$p->status] ?? $p->status }} · ${{ number_format($p->price) }}</div></a>
+        @endforeach
+    @endif
 
     <div class="titulo">Dejar una nota</div>
     <form method="POST" action="{{ route('movil.nota', ['cliente', $client->id]) }}" class="caja">@csrf

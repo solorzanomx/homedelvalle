@@ -14,16 +14,20 @@
     @endif
 
     <div class="caja">
-        <div style="font-size:20px;font-weight:700;">{{ \App\Support\LeadResumen::queQuiere($lead) }}</div>
+        <div style="font-size:17px;font-weight:700;">{{ \App\Support\LeadResumen::queQuiere($lead) }}</div>
         <div style="color:#64748b;margin-top:4px;">Llegó {{ $lead->created_at->locale('es')->diffForHumans() }}@if($lead->unanswered_attempts) · le has escrito {{ $lead->unanswered_attempts }} {{ $lead->unanswered_attempts == 1 ? 'vez' : 'veces' }} sin respuesta @endif</div>
+        <div style="margin-top:6px;font-size:15px;">📱 {{ $lead->phone }}@if(\App\Support\LeadResumen::correoReal($lead->email)) · ✉️ {{ $lead->email }}@endif</div>
+        <div style="font-size:14px;color:#64748b;">Llegó por: {{ \App\Support\LeadResumen::origen($lead)[0] }}</div>
         @if($visita)<div style="margin-top:8px;font-weight:800;color:#15803d;">📅 Visita {{ $visita->scheduled_at->locale('es')->isoFormat('dddd D [a las] h:mm a') }}</div>@endif
     </div>
 
     @if(! $preguntar)<div class="que">👉 {{ $accion }}</div>@endif
 
     @if($tel)
-        <a class="btn verde" href="{{ route('movil.lead.whatsapp', $lead) }}">💬 Mandar WhatsApp</a>
-        <a class="btn blanco" href="{{ route('movil.llamar', ['lead', $lead->id]) }}">📞 Llamar</a>
+        <div class="dos" style="margin-bottom:10px;">
+            <a class="btn verde" href="{{ route('movil.lead.whatsapp', $lead) }}">💬 WhatsApp</a>
+            <a class="btn blanco" href="{{ route('movil.llamar', ['lead', $lead->id]) }}">📞 Llamar</a>
+        </div>
     @else
         <div class="caja">No tiene teléfono. Revísalo en la versión completa.</div>
     @endif

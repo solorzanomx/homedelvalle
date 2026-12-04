@@ -11,7 +11,10 @@ class SeguimientoMovilTest extends TestCase
     {
         $layout = file_get_contents(resource_path('views/movil/_layout.blade.php'));
         // Letra grande y "Me equivoqué" siempre que haya algo que deshacer
-        $this->assertStringContainsString('font-size: 19px', $layout);
+        $this->assertStringContainsString('font-size: 16px', $layout);   // letra normal: el celular la agranda si el usuario lo pide
+        foreach (['movil.hoy', 'movil.leads', 'movil.clientes', 'movil.inmuebles', 'movil.lead.nuevo'] as $r) {
+            $this->assertStringContainsString("route('{$r}')", $layout);
+        }
         $this->assertStringContainsString('Me equivoqué', $layout);
         $ctl = file_get_contents(app_path('Http/Controllers/MovilController.php'));
         // Reutiliza la cadencia y los mensajes del CRM (una sola regla)

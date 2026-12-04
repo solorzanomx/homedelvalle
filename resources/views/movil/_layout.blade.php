@@ -13,46 +13,76 @@
 <link rel="apple-touch-icon" href="{{ url('img/email/logo-azul.png') }}">
 <title>@yield('titulo', 'Mis seguimientos')</title>
 <style>
+/* v2 (2026-12-03): letra normal (16 px): el celular de quien la usa ya agranda el texto desde su configuración */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 19px; line-height: 1.4; color: #0f172a; background: #f1f5f9; }
-.top { background: #0E304B; color: #fff; padding: calc(14px + env(safe-area-inset-top)) 18px 14px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
-.top a { color: #fff; text-decoration: none; font-size: 18px; font-weight: 700; }
-.top h1 { font-size: 21px; margin: 0; flex: 1; }
-main { padding: 16px 14px calc(30px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
-.ok { background: #dcfce7; color: #14532d; border-radius: 14px; padding: 14px 16px; font-weight: 700; margin-bottom: 14px; }
-.err { background: #fee2e2; color: #7f1d1d; border-radius: 14px; padding: 14px 16px; font-weight: 700; margin-bottom: 14px; }
-.tarjeta { display: block; background: #fff; border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; text-decoration: none; color: inherit; border: 2px solid #e2e8f0; }
-.tarjeta.urgente { border-color: #f59e0b; }
-.tarjeta .nom { font-size: 22px; font-weight: 800; }
-.tarjeta .lin { color: #334155; margin-top: 2px; }
-.tarjeta .cuando { color: #64748b; font-size: 16px; margin-top: 4px; }
-.tarjeta .acc { margin-top: 10px; font-weight: 800; color: #1d4ed8; }
-.btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 18px 16px; font-size: 21px; font-weight: 800; text-align: center; text-decoration: none; margin-bottom: 12px; cursor: pointer; font-family: inherit; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 16px; line-height: 1.4; color: #0f172a; background: #f1f5f9; }
+.top { background: #0E304B; color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 0; position: sticky; top: 0; z-index: 5; }
+.top .fila { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.top a.atras { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; }
+.top h1 { font-size: 17px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .mas { background: #16a34a; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px; }
+.menu { display: flex; margin: 8px -14px 0; border-top: 1px solid rgba(255,255,255,.12); }
+.menu a { flex: 1; text-align: center; color: rgba(255,255,255,.7); text-decoration: none; font-size: 14px; font-weight: 700; padding: 10px 2px; border-bottom: 3px solid transparent; }
+.menu a.on { color: #fff; border-bottom-color: #60a5fa; }
+main { padding: 14px 12px calc(28px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+.ok { background: #dcfce7; color: #14532d; border-radius: 12px; padding: 11px 14px; font-weight: 600; margin-bottom: 12px; }
+.err { background: #fee2e2; color: #7f1d1d; border-radius: 12px; padding: 11px 14px; font-weight: 600; margin-bottom: 12px; }
+.tarjeta { display: block; background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; text-decoration: none; color: inherit; border: 1px solid #e2e8f0; }
+.tarjeta.urgente { border-color: #f59e0b; border-width: 2px; }
+.tarjeta .nom { font-size: 17px; font-weight: 700; }
+.tarjeta .lin { color: #334155; margin-top: 1px; }
+.tarjeta .cuando { color: #64748b; font-size: 14px; margin-top: 3px; }
+.tarjeta .acc { margin-top: 6px; font-weight: 700; color: #1d4ed8; }
+.tarjeta.con-foto { display: flex; gap: 12px; align-items: center; }
+.tarjeta.con-foto img, .tarjeta.con-foto .sinfoto { width: 76px; height: 60px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #e2e8f0; }
+.btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 13px 14px; font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; margin-bottom: 10px; cursor: pointer; font-family: inherit; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dos .btn { margin-bottom: 0; }
 .verde { background: #16a34a; color: #fff; }
 .azul { background: #1d4ed8; color: #fff; }
-.blanco { background: #fff; color: #0f172a; border: 2px solid #cbd5e1; }
+.blanco { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
 .gris { background: #e2e8f0; color: #0f172a; }
-.rojo { background: #fff; color: #b91c1c; border: 2px solid #fecaca; }
-.caja { background: #fff; border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
-.titulo { font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 18px 4px 8px; }
-.que { background: #eff6ff; border: 2px solid #bfdbfe; color: #1e3a8a; border-radius: 16px; padding: 16px 18px; font-size: 22px; font-weight: 800; margin-bottom: 14px; }
-.pregunta { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 18px; padding: 16px; margin-bottom: 16px; }
-.pregunta h2 { margin: 0 0 12px; font-size: 24px; }
-textarea, input[type=search] { width: 100%; font-size: 19px; padding: 14px; border-radius: 14px; border: 2px solid #cbd5e1; font-family: inherit; }
-.rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rojo { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
+.caja { background: #fff; border-radius: 12px; padding: 13px 14px; margin-bottom: 12px; }
+.dato { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #f1f5f9; }
+.dato:last-child { border-bottom: 0; }
+.dato span:first-child { color: #64748b; }
+.dato span:last-child { text-align: right; font-weight: 600; }
+.titulo { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 16px 2px 7px; }
+.que { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 12px; padding: 12px 14px; font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+.pregunta { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 14px; padding: 13px; margin-bottom: 14px; }
+.pregunta h2 { margin: 0 0 10px; font-size: 19px; }
+.chips { display: flex; gap: 7px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
+.chips a { white-space: nowrap; text-decoration: none; font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+.chips a.on { background: #0E304B; color: #fff; border-color: #0E304B; }
+textarea, input[type=search], input[type=text], input[type=tel], select { width: 100%; font-size: 16px; padding: 11px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-family: inherit; background: #fff; }
+label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
+.rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opcion { position: relative; }
 .opcion input { position: absolute; opacity: 0; }
-.opcion span { display: block; background: #fff; border: 2px solid #cbd5e1; border-radius: 14px; padding: 16px 10px; text-align: center; font-weight: 800; font-size: 19px; }
+.opcion span { display: block; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 11px 8px; text-align: center; font-weight: 700; }
 .opcion input:checked + span { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
-.prop img { width: 100%; height: 150px; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 8px; }
-.pie { text-align: center; margin-top: 24px; font-size: 16px; }
+.prop img { width: 100%; height: 130px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
+.fotos { display: flex; gap: 8px; overflow-x: auto; margin: -2px -12px 12px; padding: 0 12px; scroll-snap-type: x mandatory; }
+.fotos img { width: 86%; height: 220px; object-fit: cover; border-radius: 12px; scroll-snap-align: center; flex-shrink: 0; }
+.vacio { background: #fff; border-radius: 12px; padding: 22px 14px; text-align: center; color: #64748b; }
+.pie { text-align: center; margin-top: 20px; font-size: 14px; }
 .pie a { color: #475569; }
 </style>
 </head>
 <body>
 <div class="top">
-    @hasSection('atras')<a href="@yield('atras')">← Atrás</a>@endif
-    <h1>@yield('titulo', 'Mis seguimientos')</h1>
+    <div class="fila">
+        @hasSection('atras')<a class="atras" href="@yield('atras')">←</a>@endif
+        <h1>@yield('titulo', 'Mis seguimientos')</h1>
+        <a class="mas" href="{{ route('movil.lead.nuevo') }}">+ Lead</a>
+    </div>
+    <nav class="menu">
+        <a href="{{ route('movil.hoy') }}" class="{{ request()->routeIs('movil.hoy') ? 'on' : '' }}">Hoy</a>
+        <a href="{{ route('movil.leads') }}" class="{{ request()->routeIs('movil.leads', 'movil.lead', 'movil.lead.*') ? 'on' : '' }}">Leads</a>
+        <a href="{{ route('movil.clientes') }}" class="{{ request()->routeIs('movil.clientes', 'movil.cliente', 'movil.cliente.*') ? 'on' : '' }}">Clientes</a>
+        <a href="{{ route('movil.inmuebles') }}" class="{{ request()->routeIs('movil.inmuebles', 'movil.inmueble') ? 'on' : '' }}">Inmuebles</a>
+    </nav>
 </div>
 <main>
     @if(session('ok'))<div class="ok">{{ session('ok') }}</div>@endif

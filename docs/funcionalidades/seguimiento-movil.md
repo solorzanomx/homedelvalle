@@ -21,8 +21,18 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
 - **Me equivoqué:** deshace lo último que registró (30 min): borra la interacción y regresa el lead como estaba.
 - **Se instala como app:** "Agregar a pantalla de inicio" (manifest `/m/manifest.webmanifest`, standalone).
 
+## v2 (2026-12-03, tras la prueba de Alejandro)
+- **Letra normal (16 px)**: quien la usa ya agranda el texto desde la configuración de su celular.
+- **Menú arriba: Hoy · Leads · Clientes · Inmuebles** y botón **+ Lead**:
+  - Leads: Míos / Nuevos / Toca hoy / Sin respuesta / Todos / Cerrados, búsqueda por nombre o teléfono.
+  - Clientes: Míos / Todos, búsqueda; ficha con teléfono, correo, qué hace, presupuesto, zonas, responsable, sus inmuebles.
+  - Inmuebles: Todos / Venta / Renta, búsqueda; ficha con fotos deslizables, datos, **Compartir por WhatsApp** (liga
+    pública), "Ver como lo ve el cliente", propietario (WhatsApp/Llamar) y sus visitas con la opinión.
+  - **+ Lead**: alta rápida (nombre, teléfono, qué quiere, cómo llegó, qué busca), mismo criterio que el alta manual
+    del CRM (`FormSubmissionController::ALTA_QUIERE/ALTA_CANAL`, sin acuse automático), asignado a quien lo captura.
+
 ## INVARIANTES
-- Una decisión por pantalla, botones del ancho de la pantalla con palabras, letra ≥ 19 px. No agregar filtros ni menús.
+- Una decisión por pantalla en el seguimiento, botones con palabras, letra normal (16 px; el usuario la agranda desde su celular). El menú se queda en 4 secciones.
 - Toda acción usa la misma lógica del CRM (LeadSeguimiento, LeadWhatsAppMessage, VisitSchedulingService): nada propio.
 - Sin nombres de personas en el código: la lista es la del usuario conectado.
 - Agendar nunca en fecha/hora pasada.

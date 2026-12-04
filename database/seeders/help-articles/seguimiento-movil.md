@@ -15,4 +15,11 @@ Aparece el ícono **Seguimientos** y se abre como una app.
 4. **Quiere ver un inmueble:** eliges el inmueble, el día y la hora. Listo.
 5. **Dejar nota:** toca el cuadro y el 🎤 del teclado para dictar.
 
+## El menú
+Arriba tienes **Hoy · Leads · Clientes · Inmuebles**:
+- **Leads:** los tuyos, los nuevos, a los que toca hoy, sin respuesta… y buscar por nombre o teléfono.
+- **Clientes:** tus clientes con sus datos, sus inmuebles y su historial.
+- **Inmuebles:** con fotos y datos; **Compartir por WhatsApp** manda la liga del anuncio al cliente.
+- **+ Lead:** si alguien te llamó o escribió, lo das de alta en 10 segundos.
+
 Si tocaste algo por error: **"Me equivoqué"** lo deshace. Para lo demás, abajo está **"Abrir la versión completa"**.
