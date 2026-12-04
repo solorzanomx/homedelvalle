@@ -234,6 +234,27 @@ Route::middleware('auth')->get('contracts/{contract}/download', [ContractControl
 // Rutas autenticadas del CRM (solo personal)
 Route::middleware(['auth', 'viewer'])->group(function () {
 
+    // "Mis seguimientos" en el celular (2026-12-03, docs/funcionalidades/seguimiento-movil.md)
+    Route::prefix('m')->name('movil.')->controller(\App\Http\Controllers\MovilController::class)->group(function () {
+        Route::get('/', 'hoy')->name('hoy');
+        Route::get('/manifest.webmanifest', 'manifest')->name('manifest');   // en el subdominio admin (las rutas públicas se redirigen)
+        Route::get('/lead/{lead}', 'lead')->name('lead');
+        Route::get('/lead/{lead}/whatsapp', 'leadWhatsApp')->name('lead.whatsapp');
+        Route::post('/lead/{lead}/resultado', 'leadResultado')->name('lead.resultado');
+        Route::post('/lead/{lead}/tomar', 'tomar')->name('lead.tomar');
+        Route::get('/cliente/{client}', 'cliente')->name('cliente');
+        Route::get('/cliente/{client}/whatsapp', 'clienteWhatsApp')->name('cliente.whatsapp');
+        Route::get('/llamar/{tipo}/{id}', 'llamar')->whereIn('tipo', ['lead', 'cliente'])->name('llamar');
+        Route::get('/visita/{visita}', 'visita')->name('visita');
+        Route::post('/visita/{visita}/confirmada', 'visitaConfirmada')->name('visita.confirmada');
+        Route::get('/pendiente/{task}', 'tarea')->name('tarea');
+        Route::post('/pendiente/{task}/hecho', 'tareaHecha')->name('tarea.hecha');
+        Route::post('/nota/{tipo}/{id}', 'nota')->whereIn('tipo', ['lead', 'cliente'])->name('nota');
+        Route::post('/deshacer', 'deshacer')->name('deshacer');
+        Route::get('/agendar/{tipo}/{id}', 'agendar')->whereIn('tipo', ['lead', 'cliente'])->name('agendar');
+        Route::post('/agendar/{tipo}/{id}', 'agendarGuardar')->whereIn('tipo', ['lead', 'cliente'])->name('agendar.guardar');
+    });
+
     // CRUD protegido por autenticación
     // Antes del resource() para que "analytics" no choque con el wildcard {property}.
     Route::get('properties/analytics', [PropertyController::class, 'analytics'])->name('properties.analytics');
