@@ -39,7 +39,7 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
 
 ## Avisos en el teléfono (2026-12-04)
 - **Web Push estándar** (`minishlink/web-push` ^11, sin gmp): iPhone 16.4+ con la app en la pantalla de inicio;
-  Android con Chrome. Service worker en `/m/sw.js` (ruta con sesión, `Service-Worker-Allowed: /m/`), suscripciones en
+  Android con Chrome. Service worker = **archivo fijo `public/hdv-sw.js`** registrado con `scope: '/m/'` (el nginx de aaPanel atiende todo `*.js` directo: como ruta de Laravel `/m/sw.js` daba 404 y el botón nunca salía), suscripciones en
   `push_subscriptions` (una por teléfono), preferencias en `users.push_avisos` (todo prendido por default).
 - **🔔 Activar avisos** en "Hoy": el permiso solo se pide al tocar el botón (iPhone lo exige). Si no está instalada en
   iPhone, explica cómo; si está bloqueado, cómo desbloquear. **/m/avisos**: elegir cuáles y "aviso de prueba".

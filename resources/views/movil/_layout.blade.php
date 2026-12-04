@@ -108,12 +108,17 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
     function guardar(sub) { return fetch(@json(route('movil.push.suscribir')), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: JSON.stringify(sub.toJSON()) }); }
     if (navigator.clearAppBadge) { navigator.clearAppBadge().catch(function () {}); }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-        if (ios && !instalada) ver('instalar');
+        // En iPhone: fuera de la pantalla de inicio no hay avisos; dentro, hace falta iOS 16.4 o más nuevo
+        if (ios) ver(instalada ? 'version' : 'instalar');
         return;
     }
-    navigator.serviceWorker.register(@json(route('movil.sw', [], false)), { scope: '/m/' }).catch(function () {});
+    // Archivo fijo en public/ (el servidor atiende *.js directo; una ruta de Laravel daba 404)
+    var registro = navigator.serviceWorker.register('/hdv-sw.js', { scope: '/m/' });
+    registro.catch(function (e) { if (box) { ver('error'); var d = box.querySelector('[data-av-det]'); if (d) d.textContent = String(e && e.message || e); } });
     if (!box || !VAPID) return;
+    var listo = setTimeout(function () { if (box.hidden) ver('error'); }, 8000);
     navigator.serviceWorker.ready.then(function (reg) {
+        clearTimeout(listo);
         return reg.pushManager.getSubscription().then(function (sub) {
             if (Notification.permission === 'denied') return ver('bloqueados');
             if (sub) { guardar(sub); box.hidden = true; return; }   // ya activados: se asegura que el CRM tenga este teléfono

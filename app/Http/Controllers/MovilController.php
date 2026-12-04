@@ -350,12 +350,6 @@ class MovilController extends Controller
 
     // ── Avisos en el teléfono (Web Push, 2026-12-04) ─────────────────────────────────────────────────────────
 
-    public function serviceWorker()
-    {
-        return response(view('movil.sw')->render(), 200, ['Content-Type' => 'application/javascript; charset=utf-8',
-            'Service-Worker-Allowed' => '/m/', 'Cache-Control' => 'no-cache']);
-    }
-
     public function suscribir(Request $request)
     {
         $d = $request->validate(['endpoint' => 'required|url|max:2000', 'keys.p256dh' => 'required|string|max:255', 'keys.auth' => 'required|string|max:255']);

@@ -238,7 +238,6 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::prefix('m')->name('movil.')->controller(\App\Http\Controllers\MovilController::class)->group(function () {
         Route::get('/', 'hoy')->name('hoy');
         Route::get('/manifest.webmanifest', 'manifest')->name('manifest');   // en el subdominio admin (las rutas públicas se redirigen)
-        Route::get('/sw.js', 'serviceWorker')->name('sw');
         Route::post('/push/suscribir', 'suscribir')->name('push.suscribir');
         Route::post('/push/desuscribir', 'desuscribir')->name('push.desuscribir');
         Route::post('/push/probar', 'probarAviso')->name('push.probar');

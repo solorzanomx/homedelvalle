@@ -1,4 +1,5 @@
-// Service worker de la app "Home del Valle" (/m), 2026-12-04. Recibe los avisos aunque la app esté cerrada.
+// Service worker de la app "Home del Valle" (/m), 2026-12-04. Archivo FIJO en public/: el servidor (aaPanel/nginx)
+// atiende directo todo *.js, así que una ruta de Laravel para esto daba 404. Se registra con scope '/m/'.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -6,7 +7,7 @@ self.addEventListener('push', (e) => {
     let d = {};
     try { d = e.data ? e.data.json() : {}; } catch (_) { d = { titulo: 'Home del Valle', cuerpo: e.data ? e.data.text() : '' }; }
     const tareas = [self.registration.showNotification(d.titulo || 'Home del Valle', {
-        body: d.cuerpo || '', icon: '{{ url('img/email/logo-azul.png') }}', badge: '{{ url('img/email/logo-azul.png') }}',
+        body: d.cuerpo || '', icon: '/img/email/logo-azul.png', badge: '/img/email/logo-azul.png',
         tag: d.tipo || 'hdv', renotify: true, data: { url: d.url || '/m' },
     })];
     // Número en el ícono (como WhatsApp), si el teléfono lo soporta

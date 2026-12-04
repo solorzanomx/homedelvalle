@@ -11,6 +11,12 @@
     <div data-av="bloqueados" hidden>
         <strong>Los avisos están bloqueados.</strong> Actívalos en <strong>Configuración → Notificaciones → Home del Valle</strong> (o en los ajustes del sitio en Chrome) y vuelve a abrir la app.
     </div>
+    <div data-av="version" hidden>
+        <strong>Tu iPhone necesita actualizarse para recibir avisos</strong> (iOS 16.4 o más nuevo). Revísalo en Configuración → General → Información → Versión de iOS.
+    </div>
+    <div data-av="error" hidden>
+        <strong>No se pudieron preparar los avisos en este teléfono.</strong> Cierra la app por completo y vuelve a abrirla. Si sigue igual, avísale a sistemas. <span data-av-det style="display:block;font-size:12px;color:#64748b;margin-top:4px;"></span>
+    </div>
     <div data-av="listo" hidden style="font-weight:700;color:#15803d;">✓ Avisos activados. <a href="{{ route('movil.avisos') }}">Elegir cuáles</a></div>
 </div>
 @endif
