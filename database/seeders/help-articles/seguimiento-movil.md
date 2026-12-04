@@ -6,7 +6,7 @@ Una versión muy sencilla del CRM para dar seguimiento a leads y clientes **desd
 En el celular abre **admin.homedelvalle.mx/m**, inicia sesión (marca "Recordarme") y luego:
 - **iPhone:** botón Compartir → **Agregar a pantalla de inicio**.
 - **Android:** menú ⋮ → **Agregar a pantalla principal** / **Instalar app**.
-Aparece el ícono **Seguimientos** y se abre como una app.
+Aparece el ícono **Home del Valle** y se abre como una app.
 
 ## Cómo se usa
 1. **Hoy te toca:** la lista de personas a las que hay que escribir hoy, cada una con lo que hay que hacer ("Escríbele para presentarte", "Confírmale la visita").

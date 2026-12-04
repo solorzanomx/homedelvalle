@@ -19,7 +19,7 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
 - **Agendar:** inmueble (el que consultó primero, con foto) → día (próximos 7, sin domingo) → hora → listo
   (`VisitSchedulingService`, mismas confirmaciones y avisos al dueño que el resto del CRM).
 - **Me equivoqué:** deshace lo último que registró (30 min): borra la interacción y regresa el lead como estaba.
-- **Se instala como app:** "Agregar a pantalla de inicio" (manifest `/m/manifest.webmanifest`, standalone).
+- **Se instala como app:** "Agregar a pantalla de inicio" (manifest `/m/manifest.webmanifest`, standalone, se llama "Home del Valle").
 
 ## v2 (2026-12-03, tras la prueba de Alejandro)
 - **Letra normal (16 px)**: quien la usa ya agranda el texto desde la configuración de su celular.

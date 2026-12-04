@@ -353,7 +353,7 @@ class MovilController extends Controller
         $icono = asset('favicon.ico');
 
         return response()->json([
-            'name' => 'Mis seguimientos · Home del Valle', 'short_name' => 'Seguimientos', 'start_url' => '/m', 'scope' => '/m',
+            'name' => 'Home del Valle', 'short_name' => 'Home del Valle', 'start_url' => '/m', 'scope' => '/m',
             'display' => 'standalone', 'background_color' => '#ffffff', 'theme_color' => '#0E304B', 'lang' => 'es',
             'icons' => [['src' => url('img/email/logo-azul.png'), 'sizes' => '512x512', 'type' => 'image/png']],
         ])->header('Content-Type', 'application/manifest+json');

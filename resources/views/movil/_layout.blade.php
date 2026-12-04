@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#0E304B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Seguimientos">
+<meta name="apple-mobile-web-app-title" content="Home del Valle">
 <link rel="manifest" href="{{ route('movil.manifest') }}" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="{{ url('img/email/logo-azul.png') }}">
-<title>@yield('titulo', 'Mis seguimientos')</title>
+<title>Home del Valle</title>
 <style>
 /* v2 (2026-12-03): letra normal (16 px): el celular de quien la usa ya agranda el texto desde su configuración */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
