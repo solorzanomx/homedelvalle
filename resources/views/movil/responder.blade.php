@@ -20,6 +20,14 @@
         @endif
 
         @if($tel)<button class="btn verde" type="submit" name="canal" value="whatsapp">💬 Enviar por WhatsApp</button>@endif
+        @if($inm)
+            @include('movil._compartir_pdf', ['url' => route('movil.inmueble.ficha', $inm), 'nombre' => 'Ficha ' . \Illuminate\Support\Str::limit($inm->title, 40, '') . '.pdf'])
+            <div style="font-size:13px;color:#64748b;margin:-4px 2px 10px;">Primero manda el mensaje; luego este botón y elige su chat en WhatsApp.</div>
+            <script>
+            // Si la ficha se puede mandar como archivo, no hace falta también la liga en el texto
+            document.addEventListener('hdv-pdf-listo', function () { var c = document.querySelector('input[name="extras[]"][value="ficha"]'); if (c) c.checked = false; });
+            </script>
+        @endif
         @if($correo)
             @if($correoDetenido)
                 <div class="caja" style="font-size:14px;color:#92400e;background:#fffbeb;">✉️ Correo a {{ $correo }}: detenido mientras el sistema está en modo prueba.</div>

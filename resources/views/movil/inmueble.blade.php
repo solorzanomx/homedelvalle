@@ -25,6 +25,7 @@
     </div>
     @if($publico)
         <a class="btn verde" href="https://wa.me/?text={{ rawurlencode($p->title . ' — ' . $publico) }}">💬 Compartir por WhatsApp</a>
+        @include('movil._compartir_pdf', ['url' => route('movil.inmueble.ficha', $p), 'nombre' => 'Ficha ' . \Illuminate\Support\Str::limit($p->title, 40, '') . '.pdf'])
         <a class="btn blanco" href="{{ $publico }}" target="_blank" rel="noopener">Ver como lo ve el cliente</a>
     @endif
     @if($p->owner)

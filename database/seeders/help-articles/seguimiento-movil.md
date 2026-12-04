@@ -27,6 +27,10 @@ Cada tarjeta dice qué quiere, sus datos clave (presupuesto, recámaras…) y de
 
 Toca **✨ Escribir respuesta con IA**: en unos segundos aparece el mensaje ya escrito con todo ese contexto. Puedes corregirlo, pedir **🔁 Otra versión** o **✂️ Más corto**, y marcar qué agregar (la ficha del inmueble, las opciones parecidas o la guía de herencias). Luego **💬 Enviar por WhatsApp** (se abre WhatsApp con todo listo y tú lo mandas) o por correo. Nada se manda solo.
 
+Si el lead vio un inmueble, **📎 Mandar la ficha como archivo** manda el PDF dentro del chat (eliges su chat en WhatsApp). Primero manda el mensaje y luego la ficha. También está en la ficha de cada inmueble.
+
+Cuando entra un lead tuyo, el aviso dice **«respuesta lista ✨»**: al tocarlo se abre el mensaje ya escrito, solo revisas y lo mandas.
+
 ## Avisos en el teléfono
 En **Hoy** toca **🔔 Activar avisos** y acepta. Te avisa cuando entra un lead, cuando una visita confirma o pide cambiar la fecha, cuando llega la opinión de una visita, y cada mañana a cuántas personas les toca seguimiento. En iPhone primero tiene que estar en la pantalla de inicio. Abajo, en **🔔 Avisos**, eliges cuáles quieres y puedes mandarte uno de prueba.
 

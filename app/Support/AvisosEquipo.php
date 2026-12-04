@@ -16,9 +16,53 @@ class AvisosEquipo
     /** Entró un lead (formularios del sitio, portales, cartas): a su responsable o, si no tiene, a todo el equipo. */
     public static function leadNuevo(FormSubmission $l): void
     {
-        $a = $l->assigned_to ? User::find($l->assigned_to) : null;
-        AvisosPush::enviar($a ? [$a] : AvisosPush::equipo(), 'lead_nuevo', '🆕 Nuevo lead: ' . SeguimientoMovil::nombre($l->full_name),
-            LeadResumen::queQuiere($l) . ($a ? '' : ' · sin responsable'), route('movil.lead', $l, false));
+        if (! AvisosPush::configurado()) {
+            return;
+        }
+        // Después de responder (o al terminar el comando que lo importó): la IA tarda unos segundos
+        app()->terminating(function () use ($l) {
+            $l = $l->fresh() ?? $l;
+            $a = $l->assigned_to ? User::find($l->assigned_to) : null;
+            $quienes = collect($a ? [$a] : AvisosPush::equipo())->filter(fn ($u) => AvisosPush::quiere($u, 'lead_nuevo'));
+            if ($quienes->isEmpty() || ! PushSubscription::whereIn('user_id', $quienes->pluck('id'))->exists()) {
+                return;
+            }
+            // Con responsable: la respuesta ya va escrita y firmada por esa persona → el aviso abre la pantalla para mandarla.
+            // Sin responsable: abre el lead y la escribe al entrar, firmada por quien lo tome (?ia=1).
+            $url = $a && self::prepararRespuesta($l, $a) ? route('movil.lead.responder', $l, false)
+                : route('movil.lead', $l, false) . ($a ? '' : '?ia=1');
+            AvisosPush::enviar($quienes, 'lead_nuevo', '🆕 Nuevo lead: ' . SeguimientoMovil::nombre($l->full_name),
+                LeadResumen::queQuiere($l) . ($a ? ' · respuesta lista ✨' : ' · sin responsable'), $url, null, true);
+        });
+    }
+
+    /** Escribe la respuesta con IA (la misma del botón ✨) para que el aviso abra el mensaje listo. */
+    public static function prepararRespuesta(FormSubmission $l, User $asesor): bool
+    {
+        $p = $l->payload ?? [];
+        if (! empty($p['ai_respuesta'])) {
+            return true;
+        }
+        if (! LeadResumen::tel10($l->phone) && ! LeadResumen::correoReal($l->email)) {
+            return false;
+        }
+        try {
+            $ia = app(\App\Services\AILeadClassifierService::class);
+            $texto = $ia->suggestReply($l, trim((string) $asesor->full_name) ?: null);
+            if (! $texto) {
+                return false;
+            }
+            $p = ($l->fresh() ?? $l)->payload ?? [];
+            $p['ai_respuesta'] = $texto;
+            $p['ai_situacion'] = $ia->ultimaSituacion ?? ($p['ai_situacion'] ?? null);
+            FormSubmission::withoutEvents(fn () => $l->update(['payload' => $p]));
+
+            return true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Aviso lead: respuesta IA ' . $e->getMessage());
+
+            return false;
+        }
     }
 
     public static function visitaConfirmada(Interaction $v): void

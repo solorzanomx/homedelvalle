@@ -47,9 +47,13 @@
     @if(! $preguntar)<div class="que">👉 {{ $accion }}</div>@endif
 
     @if($tel || \App\Support\LeadResumen::correoReal($lead->email))
-        <form method="POST" action="{{ route('movil.lead.ia', $lead) }}" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='✨ Escribiendo… (unos segundos)';">@csrf
+        <form method="POST" action="{{ route('movil.lead.ia', $lead) }}" id="form-ia" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='✨ Escribiendo… (unos segundos)';">@csrf
             <button class="btn azul" type="submit">✨ Escribir respuesta con IA</button>
         </form>
+        @if(request('ia') && ! $tieneRespuesta && ! $preguntar)
+            {{-- Llegó desde el aviso de lead nuevo: la escribe sola al abrir (una vez) --}}
+            <script>document.addEventListener('DOMContentLoaded', function () { var f = document.getElementById('form-ia'); if (f && f.requestSubmit) f.requestSubmit(); });</script>
+        @endif
         @if($tieneRespuesta)<a class="btn gris" href="{{ route('movil.lead.responder', $lead) }}" style="margin-top:-4px;">Ver la última respuesta</a>@endif
     @endif
     @if($tel)

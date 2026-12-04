@@ -67,5 +67,16 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   **INVARIANTE:** nunca se manda solo; el correo respeta el modo prueba (si está detenido, la pantalla lo dice y no
   ofrece el botón). Propietarios: sin PDF de Propuesta de Servicios aquí (necesita una Captación), solo el mensaje.
 
+- **Ficha como ARCHIVO por WhatsApp** (`movil/_compartir_pdf`): «📎 Mandar la ficha como archivo» en la respuesta y en
+  la ficha del inmueble. Usa el menú de compartir del teléfono (`navigator.share` con el PDF). **INVARIANTE:** el PDF se
+  baja al abrir la pantalla, no al tocar (iPhone solo permite compartir dentro del gesto), desde
+  `/m/inmueble/{id}/ficha.pdf` (mismo dominio; guardado en `storage/app/fichas-movil/{id}-{updated_at}.pdf`). Si el
+  teléfono no comparte archivos, el botón abre el PDF. Con archivo listo se desmarca la liga de la ficha en el texto.
+- **Aviso de lead nuevo → respuesta lista**: `AvisosEquipo::leadNuevo` corre al terminar la petición/comando; si el
+  lead tiene responsable con avisos activos, escribe la respuesta con IA firmada por esa persona
+  (`prepararRespuesta`, solo si tiene teléfono o correo, nunca si ya hay una) y el aviso abre `/m/lead/{id}/responder`
+  («· respuesta lista ✨»). Sin responsable: abre el lead con `?ia=1` y la escribe al abrir, firmada por quien lo tome.
+  Costo de IA solo si alguien va a recibir el aviso.
+
 ## Pendientes (fase 2)
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.

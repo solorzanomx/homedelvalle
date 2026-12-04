@@ -89,6 +89,27 @@ class MovilController extends Controller
         return view('movil.inmuebles', ['props' => $q->orderByRaw("status = 'available' desc")->latest('updated_at')->limit(60)->get(), 'op' => $op, 'buscar' => $b ?? '']);
     }
 
+    /**
+     * Ficha del inmueble en PDF para COMPARTIRLA COMO ARCHIVO desde el teléfono (2026-12-04): mismo dominio que la app
+     * (el botón de compartir necesita bajarla antes) y guardada por versión del inmueble (generarla tarda segundos).
+     */
+    public function inmuebleFicha(Property $property)
+    {
+        abort_if($property->status === 'archived', 404);
+        $ruta = storage_path('app/fichas-movil/' . $property->id . '-' . ($property->updated_at?->timestamp ?? 0) . '.pdf');
+        if (! file_exists($ruta)) {
+            \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($ruta));
+            foreach (glob(dirname($ruta) . '/' . $property->id . '-*.pdf') ?: [] as $viejo) {
+                @unlink($viejo);
+            }
+            file_put_contents($ruta, app(\App\Http\Controllers\PropertyFichaController::class)->generar($property));
+        }
+        $d = \App\Support\FichaInmuebleData::para($property, false);
+
+        return response()->file($ruta, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Ficha-' . Str::slug($d['titulo']) . '.pdf"', 'Cache-Control' => 'private, max-age=600']);
+    }
+
     public function inmueble(Property $property)
     {
         $property->loadMissing(['photos', 'owner', 'marketColonia']);
@@ -207,7 +228,10 @@ class MovilController extends Controller
         }
         $correo = LeadResumen::correoReal($lead->email);
 
+        $inm = \App\Support\LeadMovil::inmueble($lead);
+
         return view('movil.responder', ['lead' => $lead, 'texto' => $texto, 'extras' => \App\Support\LeadMovil::extras($lead),
+            'inm' => $inm && in_array($inm->status, ['available', 'reserved'], true) ? $inm : null,
             'tel' => LeadResumen::tel10($lead->phone), 'correo' => $correo,
             'correoDetenido' => $correo && ! \App\Support\ModoPrueba::permitido($correo)]);
     }

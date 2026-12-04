@@ -35,4 +35,17 @@ class LeadMovilTest extends TestCase
         $this->assertStringContainsString('ModoPrueba::permitido($correo)', $c);
         $this->assertStringContainsString('<textarea name="texto"', file_get_contents(resource_path('views/movil/responder.blade.php')));
     }
+
+    public function test_ficha_como_archivo_y_aviso_con_respuesta_lista(): void
+    {
+        // El PDF se baja ANTES del toque (el iPhone exige compartir dentro del gesto) y desde el mismo dominio de la app
+        $v = file_get_contents(resource_path('views/movil/_compartir_pdf.blade.php'));
+        $this->assertStringContainsString('navigator.canShare', $v);
+        $this->assertStringContainsString("credentials: 'same-origin'", $v);
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('movil.inmueble.ficha'));
+        // El aviso de lead nuevo abre la respuesta ya escrita (con responsable) o la escribe al abrir (?ia=1)
+        $a = file_get_contents(app_path('Support/AvisosEquipo.php'));
+        $this->assertStringContainsString("route('movil.lead.responder'", $a);
+        $this->assertStringContainsString("'?ia=1'", $a);
+    }
 }

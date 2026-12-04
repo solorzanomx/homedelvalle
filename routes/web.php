@@ -252,6 +252,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::post('/lead/nuevo', 'leadNuevoGuardar')->name('lead.nuevo.guardar');
         Route::get('/lead/{lead}', 'lead')->name('lead')->whereNumber('lead');
         Route::get('/lead/{lead}/whatsapp', 'leadWhatsApp')->name('lead.whatsapp');
+        Route::get('/inmueble/{property}/ficha.pdf', 'inmuebleFicha')->name('inmueble.ficha')->middleware('throttle:30,1');
         Route::post('/lead/{lead}/ia', 'leadIA')->name('lead.ia')->middleware('throttle:20,1');
         Route::get('/lead/{lead}/responder', 'leadResponder')->name('lead.responder');
         Route::post('/lead/{lead}/enviar', 'leadEnviar')->name('lead.enviar');
