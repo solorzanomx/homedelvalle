@@ -10,7 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Home del Valle">
 <link rel="manifest" href="{{ route('movil.manifest') }}" crossorigin="use-credentials">
-<link rel="apple-touch-icon" href="{{ url('img/email/logo-azul.png') }}">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/app/icono-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/app/icono-192.png">
 <title>Home del Valle</title>
 <style>
 /* v2 (2026-12-03): letra normal (16 px): el celular de quien la usa ya agranda el texto desde su configuración */

@@ -397,7 +397,12 @@ class MovilController extends Controller
         return response()->json([
             'name' => 'Home del Valle', 'short_name' => 'Home del Valle', 'start_url' => '/m', 'scope' => '/m',
             'display' => 'standalone', 'background_color' => '#ffffff', 'theme_color' => '#0E304B', 'lang' => 'es',
-            'icons' => [['src' => url('img/email/logo-azul.png'), 'sizes' => '512x512', 'type' => 'image/png']],
+            // Ícono = el favicon del sitio (casita) sobre azul completo: public/img/app/icono-*.png (2026-12-04)
+            'icons' => [
+                ['src' => '/img/app/icono-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/img/app/icono-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/img/app/icono-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
         ])->header('Content-Type', 'application/manifest+json');
     }
 }

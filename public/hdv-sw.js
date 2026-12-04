@@ -7,7 +7,7 @@ self.addEventListener('push', (e) => {
     let d = {};
     try { d = e.data ? e.data.json() : {}; } catch (_) { d = { titulo: 'Home del Valle', cuerpo: e.data ? e.data.text() : '' }; }
     const tareas = [self.registration.showNotification(d.titulo || 'Home del Valle', {
-        body: d.cuerpo || '', icon: '/img/email/logo-azul.png', badge: '/img/email/logo-azul.png',
+        body: d.cuerpo || '', icon: '/img/app/icono-192.png', badge: '/img/app/icono-192.png',
         tag: d.tipo || 'hdv', renotify: true, data: { url: d.url || '/m' },
     })];
     // Número en el ícono (como WhatsApp), si el teléfono lo soporta
