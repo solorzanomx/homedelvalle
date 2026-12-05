@@ -197,7 +197,10 @@ class VisitResponseController extends Controller
 
         $request->validate([
             'visitor_reaction'  => 'required|in:liked,neutral,disliked',
-            'visitor_comment'   => 'nullable|string|max:300',
+            'visitor_comment'   => 'nullable|string|max:600',
+            'feedback_tags'     => 'nullable|array|max:8',
+            'feedback_tags.*'   => 'in:' . implode(',', array_keys(\App\Support\OpinionesInmueble::GUSTO + \App\Support\OpinionesInmueble::DUDA)),
+            'price_suggested'   => 'nullable|string|max:20',
             'price_perception'  => 'nullable|in:fair,negotiable,high',
             'advisor_rating'    => 'nullable|integer|min:1|max:5',
         ]);
@@ -205,6 +208,9 @@ class VisitResponseController extends Controller
         $interaction->update([
             'visitor_reaction'      => $request->visitor_reaction,
             'visitor_comment'       => $request->visitor_comment,
+            'feedback_tags'         => array_values(array_unique((array) $request->input('feedback_tags', []))) ?: null,
+            // "4,100,000" o "4.1 millones" → número; fuera de rango razonable se ignora
+            'price_suggested'       => self::monto($request->input('price_suggested')),
             'price_perception'      => $request->price_perception,
             'advisor_rating'        => $request->advisor_rating,
             'feedback_submitted_at' => now(),
@@ -243,5 +249,19 @@ class VisitResponseController extends Controller
         }
 
         return view('visit-response.feedback-sent', compact('interaction'));
+    }
+
+    /** "4,100,000", "$4.1M", "4.1 millones", "41000" → número; null si no es razonable (2026-12-05). */
+    private static function monto(?string $t): ?float
+    {
+        $t = mb_strtolower(trim((string) $t));
+        if ($t === '') {
+            return null;
+        }
+        $mult = preg_match('/m(illones?)?\b|mdp/u', $t) ? 1_000_000 : (preg_match('/mil\b|k\b/u', $t) ? 1_000 : 1);
+        $n = (float) str_replace(',', '', preg_replace('/[^\d.,]/', '', $t));
+        $n = $n * ($mult > 1 && $n < 1000 ? $mult : 1);
+
+        return $n >= 1000 && $n <= 1_000_000_000 ? round($n, 2) : null;
     }
 }

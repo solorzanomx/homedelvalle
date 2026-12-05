@@ -149,7 +149,10 @@ class AvisosEquipo
     {
         if ($a = $v->asesor()) {
             $txt = collect([['liked' => '👍 le gustó', 'neutral' => '😐 regular', 'disliked' => '👎 no le gustó'][$v->visitor_reaction] ?? null,
-                ['fair' => 'precio justo', 'negotiable' => 'precio negociable', 'high' => 'precio alto'][$v->price_perception] ?? null])->filter()->implode(' · ');
+                ['fair' => 'precio justo', 'negotiable' => 'precio negociable', 'high' => 'precio alto'][$v->price_perception] ?? null,
+                $v->price_suggested ? 'lo vería bien en $' . number_format((float) $v->price_suggested) : null,
+                collect((array) ($v->feedback_tags ?? []))->take(2)->map(fn ($t) => OpinionesInmueble::etiqueta($t))->implode(', ') ?: null,
+                $v->visitor_comment ? '«' . \Illuminate\Support\Str::limit($v->visitor_comment, 60) . '»' : null])->filter()->implode(' · ');
             AvisosPush::enviar($a, 'opiniones', '⭐ Opinión de ' . SeguimientoMovil::nombre($v->contactName()), $txt ?: 'Ya respondió el cuestionario de la visita.', route('movil.visita', $v, false));
         }
     }

@@ -16,4 +16,19 @@ class OpinionesInmuebleTest extends TestCase
         // El dueño nunca ve nombres: la frase es la misma anónima de PromocionInmueble
         $this->assertStringContainsString('PromocionInmueble::opiniones', file_get_contents(app_path('Support/OpinionesInmueble.php')));
     }
+
+    public function test_cuestionario_movil_y_datos_nuevos(): void
+    {
+        $v = file_get_contents(resource_path('views/visit-response/feedback-form.blade.php'));
+        // 16 px en los campos (iOS hace zoom con menos) y la pregunta concreta según la respuesta
+        $this->assertStringContainsString('font-size:16px', $v);
+        $this->assertStringContainsString('¿Qué te hizo dudar?', $v);
+        $this->assertStringContainsString('name="feedback_tags[]"', $v);
+        $this->assertStringContainsString('name="price_suggested"', $v);
+        $this->assertStringNotContainsString('anónima', $v);   // "nunca verá tu nombre" (el equipo sí lo ve)
+        $m = new \ReflectionMethod(\App\Http\Controllers\VisitResponseController::class, 'monto');
+        $this->assertSame(4100000.0, $m->invoke(null, '$4.1M'));
+        $this->assertSame(4100000.0, $m->invoke(null, '4,100,000'));
+        $this->assertNull($m->invoke(null, '12'));
+    }
 }

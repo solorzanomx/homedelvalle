@@ -17,6 +17,8 @@ class Interaction extends Model
         'outcome',
         // Lo que se le mandó de esta visita: [{tipo, via, at, user}] (2026-12-04)
         'envios',
+        // Cuestionario más útil (2026-12-05): qué mencionó, en cuánto lo vería bien, lo que comentó en la visita
+        'feedback_tags', 'price_suggested', 'comentario_visita',
     ];
 
     /** 2026-12-03: al agendar una visita (por cualquier camino) se avisa al dueño si tiene Portal y lo quiere. */
@@ -35,6 +37,8 @@ class Interaction extends Model
             'scheduled_at'             => 'datetime',
             'completed_at'             => 'datetime',
             'envios'                   => 'array',
+            'feedback_tags'            => 'array',
+            'price_suggested'          => 'decimal:2',
             'confirmed_at'             => 'datetime',
             'reminder_sent_at'         => 'datetime',
             'reschedule_requested_at'  => 'datetime',

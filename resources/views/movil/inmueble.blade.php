@@ -44,12 +44,15 @@
         <div class="caja" style="font-size:15px;">
             <div style="font-weight:700;">{{ \App\Support\OpinionesInmueble::termometro($op) }}</div>
             @if($op['resumen']['frase'])<div style="color:#475569;margin-top:4px;">{{ $op['resumen']['frase'] }}</div>@endif
+            @if($op['menciones']->isNotEmpty())<div style="margin-top:6px;">Mencionan: {{ $op['menciones']->take(4)->map(fn ($m) => $m['texto'] . ' (' . $m['n'] . ')')->implode(' · ') }}</div>@endif
+            @if($op['precio_sugerido'])<div style="margin-top:4px;">💲 Lo verían bien en <strong>${{ number_format($op['precio_sugerido']['mediana']) }}</strong></div>@endif
             @if($op['senal_precio'])<div style="color:#b91c1c;font-weight:700;margin-top:6px;">⚠ Señal de precio: las más recientes lo sienten alto.</div>@endif
             @foreach($op['opiniones']->take(5) as $v)
                 <div style="padding:8px 0;border-top:1px solid #f1f5f9;margin-top:6px;">
                     <strong>{{ \App\Support\OpinionesInmueble::REACCION[$v->visitor_reaction] ?? 'Opinó' }}</strong>{{ $v->price_perception ? ' · precio ' . (\App\Support\OpinionesInmueble::PRECIO[$v->price_perception] ?? '') : '' }}
                     <span style="color:#94a3b8;font-size:13px;">· {{ $v->feedback_submitted_at->locale('es')->isoFormat('D MMM') }}</span>
                     @if($v->visitor_comment)<div style="font-style:italic;color:#334155;">«{{ $v->visitor_comment }}»</div>@endif
+                    @if($v->comentario_visita)<div style="color:#475569;">📝 En la visita: {{ $v->comentario_visita }}</div>@endif
                 </div>
             @endforeach
         </div>

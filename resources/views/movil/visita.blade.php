@@ -62,14 +62,23 @@
     @elseif($puedeTerminar)
         <div class="pregunta">
             <h2>¿Ya terminó la visita? ¿Cómo le fue?</h2>
-            @foreach(\App\Http\Controllers\MovilController::RESULTADOS_VISITA as $k => $txt)
-                <form method="POST" action="{{ route('movil.visita.termino', $v) }}">@csrf<input type="hidden" name="resultado" value="{{ $k }}">
-                    <button class="btn {{ $k === 'interesado' ? 'azul' : ($k === 'no_asistio' ? 'rojo' : 'blanco') }}" type="submit">{{ $txt }}</button></form>
-            @endforeach
+            {{-- Lo que dijo en persona suele ser lo más honesto (2026-12-05): se puede dictar --}}
+            <form method="POST" action="{{ route('movil.visita.termino', $v) }}">@csrf
+                <textarea name="comentario_visita" rows="2" placeholder="¿Qué comentó? (opcional · toca el 🎤 del teclado para dictar)" style="margin-bottom:10px;">{{ old('comentario_visita', $v->comentario_visita) }}</textarea>
+                @foreach(\App\Http\Controllers\MovilController::RESULTADOS_VISITA as $k => $txt)
+                    <button class="btn {{ $k === 'interesado' ? 'azul' : ($k === 'no_asistio' ? 'rojo' : 'blanco') }}" type="submit" name="resultado" value="{{ $k }}">{{ $txt }}</button>
+                @endforeach
+            </form>
             @unless($v->confirmed_at)<div style="font-size:14px;color:#92400e;">Aún no confirmaba. Si todavía no llega: @include('movil._envio', ['tipo' => 'recordatorio', 'texto' => 'Escribirle', 'conCorreo' => false, 'chico' => true])</div>@endunless
         </div>
 
     @elseif($v->completed_at && ! $noLlego)
+        {{-- Lo que comentó en la visita: se puede agregar o corregir después --}}
+        <form method="POST" action="{{ route('movil.visita.comentario', $v) }}" class="caja">@csrf
+            <div style="font-weight:700;margin-bottom:6px;">📝 Lo que comentó en la visita</div>
+            <textarea name="comentario_visita" rows="2" placeholder="Ej. le gustó la luz, le pareció caro el mantenimiento… (toca el 🎤 para dictar)">{{ $v->comentario_visita }}</textarea>
+            <button class="btn gris" type="submit" style="margin:8px 0 0;">Guardar</button>
+        </form>
         @if($v->feedback_submitted_at)
             <div class="caja">⭐ Ya respondió: {{ ['liked' => '👍 le gustó', 'neutral' => '😐 regular', 'disliked' => '👎 no le gustó'][$v->visitor_reaction] ?? '' }}{{ $v->price_perception ? ' · precio ' . (['fair' => 'justo', 'negotiable' => 'negociable', 'high' => 'alto'][$v->price_perception] ?? '') : '' }}@if($v->visitor_comment)<div style="font-style:italic;margin-top:4px;">«{{ $v->visitor_comment }}»</div>@endif</div>
         @else

@@ -277,6 +277,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::get('/visita/{visita}', 'visita')->name('visita');
         Route::post('/visita/{visita}/confirmada', 'visitaConfirmada')->name('visita.confirmada');
         Route::post('/visita/{visita}/termino', 'visitaTermino')->name('visita.termino');
+        Route::post('/visita/{visita}/comentario', 'visitaComentario')->name('visita.comentario');
         Route::get('/visita/{visita}/cuestionario', 'visitaCuestionario')->name('visita.cuestionario');
         Route::get('/citas', 'citas')->name('citas');
         Route::post('/visita/{visita}/enviar', 'visitaEnviar')->name('visita.enviar');

@@ -47,3 +47,16 @@ El flujo era: agendar → confirmación al visitante (correo + botón WhatsApp) 
 - `push:opiniones-semana` (lunes 9:15): al responsable del inmueble (o admins) "Vértiz: 2 opiniones nuevas · todas dicen
   precio alto ⚠".
 
+## Cuestionario rehecho para el teléfono (2026-12-05)
+- `visit-response/feedback-form`: botones grandes en columna, 16 px (iOS no hace zoom), botón Enviar fijo abajo.
+  Tras "¿Qué te pareció?" aparece la **pregunta concreta** (👍 ¿Qué fue lo que más te gustó? · 🤔 ¿Qué te hizo dudar? ·
+  ❌ ¿Qué le faltó?) con **opciones de un toque** (`OpinionesInmueble::GUSTO|DUDA` → `interactions.feedback_tags`) y el
+  comentario (600 car., "puedes dictarlo"). Precio alto o negociable → **"¿En cuánto lo verías bien?"**
+  (`price_suggested`, `VisitResponseController::monto` entiende "4,100,000", "$4.1M", "4.1 millones"). Texto: "nunca
+  verá tu nombre" (el equipo sí). Mismos nombres de campos; `?r=` sigue preseleccionando.
+- **Lo que dijo en la visita** (`comentario_visita`): el asesor lo captura (se puede dictar) al marcar "¿Cómo le fue?"
+  o después en la cita (`movil.visita.comentario`).
+- La ficha de la propiedad (CRM y app) suma: "Lo que más mencionan" (conteo de opciones), "💲 Lo verían bien en $X"
+  (mediana) y "📝 En la visita". El aviso de opinión al asesor incluye precio sugerido, opciones y comentario.
+- Pendiente: que el dueño vea en su Portal "lo verían bien en" (hoy solo el equipo).
+

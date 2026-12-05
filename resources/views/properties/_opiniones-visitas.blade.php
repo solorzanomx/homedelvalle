@@ -14,6 +14,14 @@
             <div style="font-size:.9rem;font-weight:600;">{{ \App\Support\OpinionesInmueble::termometro($op) }}</div>
             @if($op['resumen']['frase'])<div style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem;">Para hablar con el dueño (es lo mismo que él ve, anónimo): <strong>{{ $op['resumen']['frase'] }}</strong></div>@endif
         @endif
+        @if($op['menciones']->isNotEmpty())
+            <div style="margin-top:.5rem;font-size:.82rem;">Lo que más mencionan:
+                @foreach($op['menciones']->take(6) as $m)<span style="display:inline-block;margin:.15rem .2rem;padding:.1rem .55rem;border-radius:99px;background:{{ $m['gusto'] ? '#ecfdf5' : '#fef2f2' }};color:{{ $m['gusto'] ? '#166534' : '#991b1b' }};font-weight:600;">{{ $m['texto'] }} · {{ $m['n'] }}</span>@endforeach
+            </div>
+        @endif
+        @if($op['precio_sugerido'])
+            <div style="margin-top:.4rem;font-size:.84rem;">💲 Lo verían bien en <strong>${{ number_format($op['precio_sugerido']['mediana']) }}</strong> <span style="color:var(--text-muted);">(mediana de {{ $op['precio_sugerido']['n'] }} {{ $op['precio_sugerido']['n'] === 1 ? 'respuesta' : 'respuestas' }}{{ $property->price > 0 ? ' · publicado en $' . number_format((float) $property->price) : '' }})</span></div>
+        @endif
         @if($op['senal_precio'])
             <div style="margin-top:.6rem;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:.5rem .75rem;font-size:.82rem;">⚠ <strong>Señal de precio:</strong> las opiniones más recientes sienten el precio alto. Considera hablar con el dueño.</div>
         @endif
@@ -24,8 +32,14 @@
                     <span><strong>{{ $R[$v->visitor_reaction] ?? 'Opinó' }}</strong>{{ $v->price_perception ? ' · precio ' . ($P[$v->price_perception] ?? '') : '' }}{{ $v->advisor_rating ? ' · asesor ' . str_repeat('★', (int) $v->advisor_rating) : '' }}</span>
                     <span style="color:var(--text-muted);font-size:.78rem;">{{ $v->feedback_submitted_at->translatedFormat('d M Y') }} · visitó {{ $v->contactName() ?? 'visitante' }}</span>
                 </div>
+                @if($v->feedback_tags)<div style="margin-top:.2rem;color:var(--text-muted);">{{ collect($v->feedback_tags)->map(fn ($t) => \App\Support\OpinionesInmueble::etiqueta($t))->implode(' · ') }}</div>@endif
+                @if($v->price_suggested)<div style="margin-top:.2rem;">💲 Lo vería bien en ${{ number_format((float) $v->price_suggested) }}</div>@endif
                 @if($v->visitor_comment)<div style="margin-top:.25rem;font-style:italic;">«{{ $v->visitor_comment }}»</div>@endif
+                @if($v->comentario_visita)<div style="margin-top:.25rem;color:#475569;">📝 En la visita: {{ $v->comentario_visita }}</div>@endif
             </div>
+        @endforeach
+        @foreach($op['en_visita']->whereNull('feedback_submitted_at') as $v)
+            <div style="padding:.5rem 0;border-bottom:1px solid var(--border);font-size:.84rem;">📝 <strong>Comentó en la visita</strong> ({{ $v->scheduled_at->translatedFormat('d M') }}, {{ $v->contactName() ?? 'visitante' }}): {{ $v->comentario_visita }}</div>
         @endforeach
 
         @if($op['pendientes']->isNotEmpty())

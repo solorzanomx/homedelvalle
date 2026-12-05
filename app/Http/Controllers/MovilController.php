@@ -461,7 +461,11 @@ class MovilController extends Controller
     public function visitaTermino(Request $request, Interaction $visita)
     {
         abort_unless($visita->type === 'visit', 404);
-        $r = $request->validate(['resultado' => 'required|in:' . implode(',', array_keys(self::RESULTADOS_VISITA))])['resultado'];
+        $val = $request->validate(['resultado' => 'required|in:' . implode(',', array_keys(self::RESULTADOS_VISITA)), 'comentario_visita' => 'nullable|string|max:1000']);
+        $r = $val['resultado'];
+        if (filled($val['comentario_visita'] ?? null)) {
+            $visita->update(['comentario_visita' => trim($val['comentario_visita'])]);
+        }
         // Si llegó, confirmó: ya no queda "sin confirmar" (2026-12-04)
         $visita->update(['completed_at' => $visita->completed_at ?? now(), 'outcome' => $r === 'no_asistio' ? 'no_asistio' : 'visita_' . $r,
             'confirmed_at' => $r === 'no_asistio' ? $visita->confirmed_at : ($visita->confirmed_at ?? now()),
@@ -472,6 +476,16 @@ class MovilController extends Controller
         }
 
         return redirect()->route('movil.visita', $visita)->with('ok', $msg);
+    }
+
+    /** Lo que comentó la persona EN la visita (lo captura el asesor; 2026-12-05). */
+    public function visitaComentario(Request $request, Interaction $visita)
+    {
+        abort_unless($visita->type === 'visit', 404);
+        $c = $request->validate(['comentario_visita' => 'nullable|string|max:1000'])['comentario_visita'] ?? null;
+        $visita->update(['comentario_visita' => filled($c) ? trim($c) : null]);
+
+        return back()->with('ok', 'Guardado ✓');
     }
 
     /** Compatibilidad: liga vieja del cuestionario por WhatsApp. */

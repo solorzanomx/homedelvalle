@@ -1,254 +1,173 @@
+{{--
+  Cuestionario de la visita (rehecho 2026-12-05 pensado en el TELÉFONO, docs/funcionalidades/visitas-opinion-y-promocion.md):
+  1) ¿Qué te pareció? → 2) pregunta concreta según su respuesta + opciones de un toque + comentario (16 px: el iPhone no
+  hace zoom) → 3) precio (si es alto o negociable: ¿en cuánto lo verías bien?) → 4) atención del asesor.
+  Mismos nombres de campos que antes (+ feedback_tags[], price_suggested). ?r=liked|neutral|disliked preselecciona.
+--}}
+@php
+    $property = $interaction->property;
+    $property?->loadMissing('photos');
+    $coverPhoto = $property?->cover_photo_url;
+    $GUSTO = \App\Support\OpinionesInmueble::GUSTO;
+    $DUDA = \App\Support\OpinionesInmueble::DUDA;
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Tu opinión — Home del Valle</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Arial,sans-serif;background:#F1F4F8;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;}
-.card{background:#fff;border-radius:20px;border:1px solid #E6EAF1;max-width:540px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.06);overflow:hidden;}
-.logo{display:block;height:34px;margin:0 auto;}
-.card-header{padding:24px 36px;border-bottom:1px solid #EEF1F6;text-align:center;}
-.cover-img{width:100%;height:200px;object-fit:cover;display:block;}
-.section{padding:28px 36px;border-bottom:1px solid #EEF1F6;}
-.section:last-of-type{border-bottom:none;}
-.section-num{font-size:11px;font-weight:700;color:#9AA6B5;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
-.section-title{font-size:17px;font-weight:800;color:#0E304B;margin-bottom:18px;letter-spacing:-.3px;}
-
-/* Reaction buttons */
-.reaction-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
-.reaction-btn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 16px;border-radius:13px;border:2px solid #E6EAF1;background:#fff;cursor:pointer;font-size:12px;font-weight:700;color:#5A6573;transition:all .14s;min-width:90px;flex:1;}
-.reaction-btn:hover{border-color:#0E304B;background:#F6F8FB;}
-.reaction-btn input[type="radio"]{display:none;}
-.reaction-btn .emoji{font-size:24px;line-height:1;}
-.reaction-btn.selected{border-color:#0E304B;background:#EFF6FF;color:#0E304B;}
-.reaction-btn.liked.selected{border-color:#22C55E;background:#ECFDF5;color:#166534;}
-.reaction-btn.disliked.selected{border-color:#EF4444;background:#FEF2F2;color:#991B1B;}
-.reaction-btn.neutral.selected{border-color:#F59E0B;background:#FFFBEB;color:#92400E;}
-
-/* Price buttons */
-.price-row{display:flex;gap:10px;}
-.price-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 10px;border-radius:13px;border:2px solid #E6EAF1;background:#fff;cursor:pointer;font-size:12px;font-weight:700;color:#5A6573;transition:all .14s;flex:1;}
-.price-btn:hover{border-color:#0E304B;background:#F6F8FB;}
-.price-btn input[type="radio"]{display:none;}
-.price-btn .p-icon{font-size:22px;line-height:1;}
-.price-btn.selected{border-color:#0E304B;background:#EFF6FF;color:#0E304B;}
-.price-btn.fair.selected{border-color:#22C55E;background:#ECFDF5;color:#166534;}
-.price-btn.negotiable.selected{border-color:#F59E0B;background:#FFFBEB;color:#92400E;}
-.price-btn.high.selected{border-color:#EF4444;background:#FEF2F2;color:#991B1B;}
-
-/* Stars */
-.stars{display:flex;gap:8px;justify-content:center;flex-direction:row-reverse;}
+body{font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Arial,sans-serif;background:#F1F4F8;color:#0E304B;padding:12px 10px 0;-webkit-text-size-adjust:100%;}
+.card{background:#fff;border-radius:18px;border:1px solid #E6EAF1;max-width:520px;margin:0 auto;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.05);}
+.cover{width:100%;height:180px;object-fit:cover;display:block;background:#E6EAF1;}
+.intro{padding:18px 18px 16px;text-align:center;border-bottom:1px solid #EEF1F6;}
+.logo{height:26px;display:block;margin:0 auto 12px;}
+h1{font-size:22px;font-weight:800;letter-spacing:-.3px;}
+.chip-dir{display:inline-block;background:#F6F8FB;border:1px solid #E6EAF1;border-radius:8px;padding:5px 12px;font-size:14px;font-weight:600;margin-top:8px;}
+.sub{font-size:15px;color:#5A6573;margin-top:10px;line-height:1.45;}
+.sec{padding:20px 18px;border-bottom:1px solid #EEF1F6;}
+.num{font-size:12px;font-weight:700;color:#9AA6B5;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.tit{font-size:19px;font-weight:800;margin-bottom:14px;letter-spacing:-.2px;}
+.opc{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:12px 16px;margin-bottom:10px;border:2px solid #E6EAF1;border-radius:14px;background:#fff;font-size:17px;font-weight:700;color:#334155;cursor:pointer;}
+.opc input{display:none;}
+.opc .e{font-size:26px;line-height:1;width:32px;text-align:center;}
+.opc.sel{border-color:#0E304B;background:#EFF6FF;color:#0E304B;}
+.opc.liked.sel{border-color:#22C55E;background:#ECFDF5;color:#166534;}
+.opc.neutral.sel{border-color:#F59E0B;background:#FFFBEB;color:#92400E;}
+.opc.disliked.sel{border-color:#EF4444;background:#FEF2F2;color:#991B1B;}
+.fila3{display:flex;gap:8px;}
+.fila3 .opc{flex-direction:column;justify-content:center;gap:4px;padding:10px 6px;font-size:15px;margin:0;min-height:72px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.chip{display:inline-block;padding:10px 14px;border-radius:999px;border:1.5px solid #CBD5E1;background:#fff;font-size:15px;font-weight:600;color:#334155;cursor:pointer;user-select:none;}
+.chip input{display:none;}
+.chip.on{background:#0E304B;border-color:#0E304B;color:#fff;}
+textarea,input.monto{width:100%;border:1.5px solid #CBD5E1;border-radius:12px;padding:12px 14px;font-family:inherit;font-size:16px;color:#1E293B;outline:none;background:#fff;}
+textarea{min-height:92px;resize:vertical;}
+textarea:focus,input.monto:focus{border-color:#0E304B;}
+.ayuda{font-size:13px;color:#7A8594;margin-top:6px;}
+.pesos{position:relative;margin-top:12px;}
+.pesos span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:700;color:#64748b;font-size:16px;}
+.pesos input{padding-left:28px;}
+.stars{display:flex;gap:6px;justify-content:center;flex-direction:row-reverse;}
 .stars input{display:none;}
-.stars label{font-size:36px;cursor:pointer;color:#D1D5DB;transition:color .12s;line-height:1;}
-.stars label:hover,.stars label:hover ~ label,
+.stars label{font-size:40px;cursor:pointer;color:#D1D5DB;line-height:1;padding:2px;}
 .stars input:checked ~ label{color:#F59E0B;}
-
-/* Comment */
-textarea.comment-box{width:100%;border:1px solid #E6EAF1;border-radius:12px;padding:12px 14px;font-family:inherit;font-size:14px;resize:vertical;min-height:85px;color:#1E293B;outline:none;}
-textarea.comment-box:focus{border-color:#0E304B;}
-
-/* Submit */
-.submit-area{padding:24px 36px;background:#F8FAFC;border-top:1px solid #EEF1F6;}
-.btn-submit{display:block;width:100%;padding:14px;background:#0E304B;color:#fff;border:none;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .15s;}
-.btn-submit:disabled{opacity:.35;cursor:default;}
-.btn-submit:not(:disabled):hover{opacity:.88;}
-.addr-chip{display:inline-block;background:#F6F8FB;border:1px solid #E6EAF1;border-radius:8px;padding:5px 13px;font-size:13px;font-weight:600;color:#0E304B;margin-top:10px;}
-.footer{text-align:center;padding:18px 36px;font-size:12px;color:#9AA6B5;}
-.progress-dots{display:flex;gap:6px;justify-content:center;margin-top:14px;}
-.dot{width:8px;height:8px;border-radius:50%;background:#E6EAF1;}
-.dot.active{background:#0E304B;}
+.enviar{position:sticky;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:rgba(248,250,252,.96);border-top:1px solid #EEF1F6;}
+.btn{display:block;width:100%;padding:15px;background:#0E304B;color:#fff;border:0;border-radius:14px;font-family:inherit;font-size:17px;font-weight:700;}
+.btn:disabled{opacity:.35;}
+.oculto{display:none;}
+.pie{text-align:center;padding:16px;font-size:12px;color:#9AA6B5;}
 </style>
 </head>
 <body>
 <div class="card">
-
-    {{-- Header --}}
-    <div class="card-header">
+@if($interaction->feedback_submitted_at)
+    <div class="intro" style="padding:44px 22px;border:0;">
         <img src="{{ url('img/email/logo-azul.png') }}" alt="Home del Valle" class="logo">
+        <div style="font-size:44px;margin-bottom:12px;">💬</div>
+        <h1>¡Gracias por tu opinión!</h1>
+        <p class="sub">Ya quedó registrada. Nos ayuda a mostrarte mejores opciones.</p>
+    </div>
+@else
+    @if($coverPhoto)<img src="{{ $coverPhoto }}" alt="" class="cover">@endif
+    <div class="intro">
+        <img src="{{ url('img/email/logo-azul.png') }}" alt="Home del Valle" class="logo">
+        <h1>¿Qué te pareció?</h1>
+        @if($property?->address)<div class="chip-dir">{{ $property->address }}{{ $property->colony ? ', ' . $property->colony : '' }}</div>@endif
+        <p class="sub">3 preguntas, menos de un minuto. Tu opinión ayuda al dueño a decidir; <strong>nunca verá tu nombre</strong>.</p>
     </div>
 
-    @if($interaction->feedback_submitted_at)
-        {{-- Already submitted --}}
-        <div class="section" style="text-align:center;padding:48px 36px;">
-            <div style="font-size:44px;margin-bottom:16px;">💬</div>
-            <h1 style="font-size:22px;font-weight:800;color:#0E304B;margin-bottom:10px;">¡Gracias por tu opinión!</h1>
-            <p style="font-size:14.5px;color:#5A6573;line-height:1.6;">Tu respuesta ya fue registrada. Nos ayuda a ofrecerte mejores opciones.</p>
-        </div>
-    @else
-
-        {{-- Cover photo --}}
-        @php
-            $property = $interaction->property;
-            $coverPhoto = null;
-            if ($property) {
-                $property->loadMissing('photos');
-                $coverPhoto = $property->cover_photo_url;
-            }
-        @endphp
-        @if($coverPhoto)
-            <img src="{{ $coverPhoto }}" alt="Inmueble" class="cover-img">
-        @endif
-
-        {{-- Intro --}}
-        <div class="section" style="border-bottom:1px solid #EEF1F6;text-align:center;padding-bottom:20px;">
-            <h1 style="font-size:20px;font-weight:800;color:#0E304B;margin-bottom:8px;">¿Qué te pareció?</h1>
-            @if($property?->address)
-            <div class="addr-chip">{{ $property->address }}{{ $property->colony ? ', ' . $property->colony : '' }}</div>
-            @endif
-            <p style="font-size:13.5px;color:#5A6573;margin-top:12px;line-height:1.5;">Son 3 preguntas rápidas. Tu opinión es anónima.</p>
-            <div class="progress-dots">
-                <div class="dot active" id="dot-1"></div>
-                <div class="dot" id="dot-2"></div>
-                <div class="dot" id="dot-3"></div>
-            </div>
+    <form action="{{ route('visit.feedback', $interaction->visit_token) }}" method="POST" id="f">@csrf
+        <div class="sec">
+            <div class="num">Pregunta 1 de 3</div>
+            <div class="tit">¿Qué te pareció el inmueble?</div>
+            <label class="opc liked"><input type="radio" name="visitor_reaction" value="liked"><span class="e">👍</span>Me gustó</label>
+            <label class="opc neutral"><input type="radio" name="visitor_reaction" value="neutral"><span class="e">🤔</span>Tengo dudas</label>
+            <label class="opc disliked"><input type="radio" name="visitor_reaction" value="disliked"><span class="e">❌</span>No era lo que buscaba</label>
         </div>
 
-        <form action="{{ route('visit.feedback', $interaction->visit_token) }}" method="POST" id="feedbackForm">
-            @csrf
-
-            {{-- Sección 1: Reacción --}}
-            <div class="section">
-                <div class="section-num">Pregunta 1 de 3</div>
-                <div class="section-title">¿Qué te pareció el inmueble?</div>
-                <div class="reaction-row">
-                    <label class="reaction-btn liked" id="btn-liked">
-                        <input type="radio" name="visitor_reaction" value="liked" onchange="selectReaction('liked')">
-                        <span class="emoji">👍</span>
-                        Me gustó
-                    </label>
-                    <label class="reaction-btn neutral" id="btn-neutral">
-                        <input type="radio" name="visitor_reaction" value="neutral" onchange="selectReaction('neutral')">
-                        <span class="emoji">🤔</span>
-                        Tengo dudas
-                    </label>
-                    <label class="reaction-btn disliked" id="btn-disliked">
-                        <input type="radio" name="visitor_reaction" value="disliked" onchange="selectReaction('disliked')">
-                        <span class="emoji">❌</span>
-                        No era lo que buscaba
-                    </label>
-                </div>
+        {{-- Seguimiento según su respuesta: la pregunta concreta hace que escriban --}}
+        <div class="sec oculto" id="sigue">
+            <div class="tit" id="sigue-tit">¿Qué fue lo que más te gustó?</div>
+            <div class="chips oculto" id="chips-gusto">
+                @foreach($GUSTO as $k => $l)<label class="chip"><input type="checkbox" name="feedback_tags[]" value="{{ $k }}">{{ $l }}</label>@endforeach
             </div>
-
-            {{-- Sección 2: Percepción del precio --}}
-            <div class="section" id="section-price" style="display:none;">
-                <div class="section-num">Pregunta 2 de 3</div>
-                <div class="section-title">¿Cómo viste el precio?</div>
-                <div class="price-row">
-                    <label class="price-btn fair" id="btn-fair">
-                        <input type="radio" name="price_perception" value="fair" onchange="selectPrice('fair')">
-                        <span class="p-icon">✅</span>
-                        Justo
-                    </label>
-                    <label class="price-btn negotiable" id="btn-negotiable">
-                        <input type="radio" name="price_perception" value="negotiable" onchange="selectPrice('negotiable')">
-                        <span class="p-icon">💬</span>
-                        Negociable
-                    </label>
-                    <label class="price-btn high" id="btn-high">
-                        <input type="radio" name="price_perception" value="high" onchange="selectPrice('high')">
-                        <span class="p-icon">💸</span>
-                        Alto
-                    </label>
-                </div>
+            <div class="chips oculto" id="chips-duda">
+                @foreach($DUDA as $k => $l)<label class="chip"><input type="checkbox" name="feedback_tags[]" value="{{ $k }}">{{ $l }}</label>@endforeach
             </div>
+            <textarea name="visitor_comment" id="comentario" maxlength="600" placeholder="Cuéntanos con tus palabras (opcional)"></textarea>
+            <div class="ayuda">🎤 Puedes dictarlo con el micrófono de tu teclado.</div>
+        </div>
 
-            {{-- Sección 3: Calificación del asesor --}}
-            <div class="section" id="section-advisor" style="display:none;">
-                <div class="section-num">Pregunta 3 de 3</div>
-                <div class="section-title">¿Cómo fue la atención de tu asesor?</div>
-                <div class="stars" id="starRow">
-                    <input type="radio" name="advisor_rating" id="s5" value="5" onchange="selectStar(5)">
-                    <label for="s5" title="Excelente">★</label>
-                    <input type="radio" name="advisor_rating" id="s4" value="4" onchange="selectStar(4)">
-                    <label for="s4" title="Muy buena">★</label>
-                    <input type="radio" name="advisor_rating" id="s3" value="3" onchange="selectStar(3)">
-                    <label for="s3" title="Buena">★</label>
-                    <input type="radio" name="advisor_rating" id="s2" value="2" onchange="selectStar(2)">
-                    <label for="s2" title="Regular">★</label>
-                    <input type="radio" name="advisor_rating" id="s1" value="1" onchange="selectStar(1)">
-                    <label for="s1" title="Mejorable">★</label>
-                </div>
-                <p id="star-label" style="text-align:center;font-size:13px;color:#9AA6B5;margin-top:12px;min-height:20px;"></p>
-
-                <div style="margin-top:20px;">
-                    <textarea name="visitor_comment" class="comment-box"
-                              placeholder="¿Algo que quieras comentar sobre el inmueble o la atención? (opcional)" maxlength="300"></textarea>
-                </div>
+        <div class="sec oculto" id="sec-precio">
+            <div class="num">Pregunta 2 de 3</div>
+            <div class="tit">¿Cómo viste el precio?</div>
+            <div class="fila3">
+                <label class="opc"><input type="radio" name="price_perception" value="fair"><span class="e">✅</span>Justo</label>
+                <label class="opc"><input type="radio" name="price_perception" value="negotiable"><span class="e">💬</span>Negociable</label>
+                <label class="opc"><input type="radio" name="price_perception" value="high"><span class="e">💸</span>Alto</label>
             </div>
-
-            {{-- Submit --}}
-            <div class="submit-area">
-                <button type="submit" class="btn-submit" id="btnSubmit" disabled>Enviar mi opinión</button>
+            <div class="oculto" id="cuanto">
+                <div style="font-size:16px;font-weight:700;margin-top:14px;">¿En cuánto lo verías bien? <span style="font-weight:500;color:#7A8594;">(opcional)</span></div>
+                <div class="pesos"><span>$</span><input type="text" class="monto" name="price_suggested" inputmode="numeric" autocomplete="off" placeholder="Ej. 4,100,000"></div>
             </div>
-        </form>
-    @endif
+        </div>
 
-    <div class="footer">&copy; Home del Valle {{ date('Y') }}</div>
+        <div class="sec oculto" id="sec-asesor" style="border-bottom:0;">
+            <div class="num">Pregunta 3 de 3</div>
+            <div class="tit">¿Cómo fue la atención de tu asesor?</div>
+            <div class="stars">
+                @foreach([5 => 'Excelente', 4 => 'Muy buena', 3 => 'Buena', 2 => 'Regular', 1 => 'Mejorable'] as $n => $t)
+                    <input type="radio" name="advisor_rating" id="s{{ $n }}" value="{{ $n }}"><label for="s{{ $n }}" title="{{ $t }}">★</label>
+                @endforeach
+            </div>
+            <p id="star-label" style="text-align:center;font-size:14px;color:#7A8594;margin-top:8px;min-height:20px;"></p>
+        </div>
+
+        <div class="enviar"><button type="submit" class="btn" id="btn" disabled>Enviar mi opinión</button></div>
+    </form>
+@endif
+    <div class="pie">© Home del Valle {{ date('Y') }}</div>
 </div>
-
 <script>
-var step = 1;
-var reactionSelected = false;
-var priceSelected = false;
-var starSelected = false;
-
-var starLabels = {1:'Mejorable',2:'Regular',3:'Buena',4:'Muy buena',5:'Excelente'};
-
-// Pre-select reaction from ?r= email click
-(function(){
-    var params = new URLSearchParams(window.location.search);
-    var preReaction = params.get('r');
-    if (preReaction && ['liked','neutral','disliked'].includes(preReaction)) {
-        var radio = document.querySelector('input[value="' + preReaction + '"]');
-        if (radio) { radio.checked = true; selectReaction(preReaction); }
+(function () {
+    var f = document.getElementById('f'); if (!f) return;
+    var $ = function (id) { return document.getElementById(id); };
+    var TIT = { liked: '¿Qué fue lo que más te gustó?', neutral: '¿Qué te hizo dudar?', disliked: '¿Qué le faltó para ser lo que buscas?' };
+    var PH = { liked: 'Por ejemplo: la luz de la sala, la cocina… (opcional)', neutral: 'Por ejemplo: me preocupa el ruido, el precio… (opcional)', disliked: 'Por ejemplo: buscaba algo más grande… (opcional)' };
+    function marcar(name) { f.querySelectorAll('input[name="' + name + '"]').forEach(function (i) { i.closest('label').classList.toggle('sel', i.checked); }); }
+    function reaccion(v) {
+        marcar('visitor_reaction');
+        var primera = $('sigue').classList.contains('oculto');
+        $('sigue').classList.remove('oculto'); $('sec-precio').classList.remove('oculto'); $('sec-asesor').classList.remove('oculto');
+        $('sigue-tit').textContent = TIT[v]; $('comentario').placeholder = PH[v];
+        $('chips-gusto').classList.toggle('oculto', v !== 'liked'); $('chips-duda').classList.toggle('oculto', v === 'liked');
+        // Las opciones del otro grupo no se mandan
+        f.querySelectorAll(v === 'liked' ? '#chips-duda input' : '#chips-gusto input').forEach(function (i) { i.checked = false; i.closest('label').classList.remove('on'); });
+        $('btn').disabled = false;
+        if (primera) setTimeout(function () { $('sigue').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     }
+    f.querySelectorAll('input[name="visitor_reaction"]').forEach(function (i) { i.addEventListener('change', function () { reaccion(i.value); }); });
+    f.querySelectorAll('input[name="price_perception"]').forEach(function (i) { i.addEventListener('change', function () {
+        marcar('price_perception'); $('cuanto').classList.toggle('oculto', i.value === 'fair');
+    }); });
+    f.querySelectorAll('.chip input').forEach(function (i) { i.addEventListener('change', function () { i.closest('label').classList.toggle('on', i.checked); }); });
+    f.querySelectorAll('input[name="advisor_rating"]').forEach(function (i) { i.addEventListener('change', function () {
+        $('star-label').textContent = { 1: 'Mejorable', 2: 'Regular', 3: 'Buena', 4: 'Muy buena', 5: 'Excelente' }[i.value] || '';
+    }); });
+    // Miles mientras escribe: 4100000 → 4,100,000
+    var m = f.querySelector('input[name="price_suggested"]');
+    if (m) m.addEventListener('input', function () { var d = m.value.replace(/\D/g, ''); m.value = d ? Number(d).toLocaleString('en-US') : ''; });
+    // Desde el correo: ?r=liked|neutral|disliked
+    var r = new URLSearchParams(location.search).get('r');
+    var pre = r && f.querySelector('input[name="visitor_reaction"][value="' + r + '"]');
+    if (pre) { pre.checked = true; reaccion(r); }
+    f.addEventListener('submit', function () { $('btn').disabled = true; $('btn').textContent = 'Enviando…'; });
 })();
-
-function selectReaction(val) {
-    ['liked','neutral','disliked'].forEach(function(v) {
-        document.getElementById('btn-' + v).classList.toggle('selected', v === val);
-    });
-    reactionSelected = true;
-    if (step < 2) advanceTo(2);
-    checkSubmit();
-}
-
-function selectPrice(val) {
-    ['fair','negotiable','high'].forEach(function(v) {
-        document.getElementById('btn-' + v).classList.toggle('selected', v === val);
-    });
-    priceSelected = true;
-    if (step < 3) advanceTo(3);
-    checkSubmit();
-}
-
-function selectStar(val) {
-    starSelected = true;
-    document.getElementById('star-label').textContent = starLabels[val] || '';
-    checkSubmit();
-}
-
-function advanceTo(newStep) {
-    step = newStep;
-    if (newStep >= 2) document.getElementById('section-price').style.display = 'block';
-    if (newStep >= 3) document.getElementById('section-advisor').style.display = 'block';
-    // Update progress dots
-    for (var i = 1; i <= 3; i++) {
-        document.getElementById('dot-' + i).classList.toggle('active', i <= newStep);
-    }
-    // Smooth scroll to new section
-    var sectionId = newStep === 2 ? 'section-price' : 'section-advisor';
-    var el = document.getElementById(sectionId);
-    if (el) setTimeout(function(){ el.scrollIntoView({behavior:'smooth',block:'start'}); }, 80);
-}
-
-function checkSubmit() {
-    // Enable submit when at least reaction is selected (price + advisor optional but revealed)
-    document.getElementById('btnSubmit').disabled = !reactionSelected;
-}
 </script>
 </body>
 </html>

@@ -17,6 +17,18 @@ class OpinionesInmueble
 
     public const PRECIO = ['fair' => 'justo', 'negotiable' => 'negociable', 'high' => 'alto'];
 
+    /** Opciones de un toque del cuestionario (2026-12-05): lo que más le gustó / lo que le hizo dudar o le faltó. */
+    public const GUSTO = ['luz' => 'La luz', 'ubicacion' => 'La ubicación', 'tamano' => 'El tamaño', 'distribucion' => 'La distribución',
+        'acabados' => 'Los acabados', 'edificio' => 'El edificio', 'vista' => 'La vista', 'precio_ok' => 'El precio'];
+
+    public const DUDA = ['precio' => 'El precio', 'arreglos' => 'Necesita arreglos', 'ruido' => 'El ruido', 'chico' => 'Muy chico',
+        'distribucion_mal' => 'La distribución', 'zona' => 'La zona', 'estacionamiento' => 'El estacionamiento', 'luz_poca' => 'Poca luz'];
+
+    public static function etiqueta(string $tag): string
+    {
+        return self::GUSTO[$tag] ?? self::DUDA[$tag] ?? $tag;
+    }
+
     /**
      * @return array{visitas: int, resumen: array, opiniones: Collection, pendientes: Collection, senal_precio: bool}
      */
@@ -32,8 +44,17 @@ class OpinionesInmueble
         // Señal de precio: al menos 2 de las últimas 3 opiniones con precio dicen "alto"
         $ultimas = $opiniones->whereNotNull('price_perception')->take(3);
 
+        // Lo que más mencionan (opciones de un toque) y en cuánto lo verían bien (mediana)
+        $tags = $opiniones->flatMap(fn ($v) => (array) ($v->feedback_tags ?? []))->countBy()->sortDesc();
+        $sugeridos = $opiniones->pluck('price_suggested')->filter()->map(fn ($x) => (float) $x)->sort()->values();
+        $mediana = $sugeridos->isEmpty() ? null : ($sugeridos->count() % 2 ? $sugeridos[intdiv($sugeridos->count(), 2)]
+            : ($sugeridos[$sugeridos->count() / 2 - 1] + $sugeridos[$sugeridos->count() / 2]) / 2);
+
         return [
             'visitas' => $visitas->count(),
+            'menciones' => $tags->map(fn ($n, $t) => ['tag' => $t, 'texto' => self::etiqueta($t), 'n' => $n, 'gusto' => isset(self::GUSTO[$t])])->values(),
+            'precio_sugerido' => $mediana ? ['mediana' => $mediana, 'n' => $sugeridos->count()] : null,
+            'en_visita' => $visitas->filter(fn ($v) => filled($v->comentario_visita))->values(),
             'resumen' => PromocionInmueble::opiniones($visitas),
             'opiniones' => $opiniones,
             'pendientes' => $pendientes,
