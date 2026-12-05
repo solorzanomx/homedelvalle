@@ -60,6 +60,12 @@
             <button type="submit" class="btn btn-outline" style="font-size:.78rem;border-color:#bbf7d0;color:#166534;">💬 Avisarle que se canceló</button></form>
     @endif
 </div>
+@if($vAbierta && ! $vCancelada && $visit->scheduled_at?->isFuture() && ! $vTel)
+    <div style="margin-top:.35rem;font-size:.75rem;color:#92400e;">📵 No dejó teléfono: no se le puede mandar por WhatsApp. Solo por correo{{ \App\Support\ModoPrueba::activo() ? ' (detenido mientras esté el modo prueba)' : '' }}.</div>
+@endif
+@if($vAbierta && ! $vCancelada && $visit->scheduled_at && ($visit->scheduled_at->hour < 7 || $visit->scheduled_at->hour >= 21))
+    <div style="margin-top:.35rem;font-size:.75rem;color:#b91c1c;">⚠ La hora es {{ $visit->scheduled_at->format('g:i a') }} (de noche o madrugada). ¿Es correcta? Si no, usa Cambiar fecha.</div>
+@endif
 @if($vEnvios = $visit->enviosTexto())
     <div style="margin-top:.35rem;font-size:.75rem;color:var(--text-muted);">📨 {{ implode(' · ', $vEnvios) }}</div>
 @endif
