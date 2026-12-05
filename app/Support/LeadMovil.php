@@ -47,8 +47,8 @@ class LeadMovil
         if ($inm) {
             return 'Del anuncio «' . Str::limit($inm->title, 50) . '»' . $portal;
         }
-        if (! empty($p['titulo_aviso']) || ! empty($p['eb_titulo'])) {
-            return 'Del anuncio «' . Str::limit((string) ($p['titulo_aviso'] ?? $p['eb_titulo']), 50) . '»' . $portal;
+        if ($t = self::texto($p['titulo_aviso'] ?? $p['eb_titulo'] ?? null)) {
+            return 'Del anuncio «' . Str::limit($t, 50) . '»' . $portal;
         }
         $hizo = LeadSituacion::para($l)['hizo'] ?? null;
         $origen = LeadResumen::origen($l)[0];
@@ -60,9 +60,7 @@ class LeadMovil
     public static function mensaje(FormSubmission $l): ?string
     {
         $p = is_array($l->payload) ? $l->payload : [];
-        $m = trim((string) ($p['mensaje'] ?? $p['message'] ?? $p['comentarios'] ?? $p['comentario'] ?? ''));
-
-        return $m !== '' ? $m : null;
+        return self::texto($p['mensaje'] ?? $p['message'] ?? $p['comentarios'] ?? $p['comentario'] ?? null);
     }
 
     /** Datos clave como [etiqueta, valor], los más útiles primero (máx. $max). */
@@ -124,12 +122,15 @@ class LeadMovil
         }
         $p = is_array($l->payload) ? $l->payload : [];
         $ref = (float) ($l->budget_max ?: 0)
-            ?: (InteresadosService::montoDeTexto((string) ($p['presupuesto'] ?? $p['busca_presupuesto'] ?? $p['renta_mensual'] ?? '')) ?? 0)
+            ?: (InteresadosService::montoDeTexto(self::texto($p['presupuesto'] ?? $p['busca_presupuesto'] ?? $p['renta_mensual'] ?? null)) ?? 0)
             ?: ($inm ? InteresadosService::precio($inm) : 0);
         if ($ref <= 0) {
             return collect();
         }
-        $familia = InteresadosService::familia($inm?->property_type ?? $p['tipo_inmueble'] ?? $p['tipo_propiedad'] ?? $p['busca_tipo'] ?? $l->property_type);
+        // Un lead puede buscar varios tipos ("Departamento, Casa"): con varios no se filtra por tipo
+        $tipos = $inm ? [$inm->property_type] : (array) ($p['tipo_inmueble'] ?? $p['tipo_propiedad'] ?? $p['busca_tipo'] ?? $l->property_type ?? []);
+        $familias = collect($tipos)->filter(fn ($t) => is_scalar($t))->map(fn ($t) => InteresadosService::familia((string) $t))->filter()->unique();
+        $familia = $familias->count() === 1 ? $familias->first() : null;
 
         return Property::with('photos')->available()
             ->whereIn('operation_type', $op === 'rental' ? ['rental', 'temporary_rental'] : ['sale'])
@@ -139,6 +140,16 @@ class LeadMovil
                 && (! $familia || InteresadosService::familia($x->property_type) === $familia))
             ->sortBy(fn ($x) => abs(InteresadosService::precio($x) - $ref))
             ->take($n)->values();
+    }
+
+    /** Valor del payload como texto: las listas (["Departamento","Casa"]) se unen con coma; nunca truena. */
+    public static function texto(mixed $v): ?string
+    {
+        if (is_array($v)) {
+            $v = implode(', ', array_filter($v, 'is_scalar'));
+        }
+
+        return is_scalar($v) && trim((string) $v) !== '' ? trim((string) $v) : null;
     }
 
     /** Liga pública del inmueble (para mandar por WhatsApp o correo). */

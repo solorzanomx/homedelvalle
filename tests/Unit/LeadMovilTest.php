@@ -100,4 +100,17 @@ class LeadMovilTest extends TestCase
         // Correo de la visita: siempre con el candado del modo prueba
         $this->assertStringContainsString('ModoPrueba::permitido($email)', file_get_contents(app_path('Http/Controllers/MovilController.php')));
     }
+
+    public function test_datos_como_lista_no_truenan(): void
+    {
+        // Incidente 2026-12-04: un lead con tipo_inmueble = ["Departamento","Casa"] daba 500 en la app del celular
+        $lista = ['Departamento', 'Casa'];
+        $l = new FormSubmission(['form_type' => 'comprador', 'payload' => [
+            'tipo_inmueble' => $lista, 'presupuesto' => $lista, 'mensaje' => $lista, 'colonia' => $lista, 'titulo_aviso' => $lista,
+        ]]);
+        $this->assertSame('Departamento, Casa', LeadMovil::texto($lista));
+        $this->assertSame('Departamento, Casa', LeadMovil::mensaje($l));
+        $this->assertSame('Departamento, Casa', \App\Support\LeadResumen::colonia($l));
+        $this->assertStringContainsString('Departamento, Casa', \App\Support\LeadResumen::queQuiere(new FormSubmission(['form_type' => 'inmuebles24', 'payload' => ['titulo_aviso' => $lista]])));
+    }
 }

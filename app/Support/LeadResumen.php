@@ -57,7 +57,7 @@ class LeadResumen
             $s->form_type === 'comprador' => 'Comprar' . ($tipo ? ' ' . mb_strtolower($tipo) : ''),
             $s->form_type === 'arrendatario' => 'Rentar' . ($tipo ? ' ' . mb_strtolower($tipo) : ''),
             $s->form_type === 'b2b' => 'Constructora / inversionista',
-            in_array($s->form_type, ['easybroker', 'inmuebles24'], true) => 'Pregunta por ' . Str::limit((string) ($p['titulo_aviso'] ?? $p['eb_titulo'] ?? 'un anuncio'), 45),
+            in_array($s->form_type, ['easybroker', 'inmuebles24'], true) => 'Pregunta por ' . Str::limit(self::valor($p['titulo_aviso'] ?? $p['eb_titulo'] ?? 'un anuncio') ?: 'un anuncio', 45),
             $s->form_type === 'contacto' && ! empty($p['intento']) => ucfirst(self::valor($p['intento'])),
             default => $s->getFormTypeLabel() ?: 'Sin definir',
         };
@@ -70,6 +70,9 @@ class LeadResumen
     {
         $p = $s->payload ?? [];
         $c = $p['colonia'] ?? $p['predio_colonia'] ?? null;
+        if (is_array($c)) {   // algunos formularios guardan varias colonias (2026-12-04: tumbaba la app del celular)
+            $c = implode(', ', array_slice(array_filter($c, 'is_scalar'), 0, 2));
+        }
         if (! $c && ! empty($p['zonas'])) {
             $c = is_array($p['zonas']) ? implode(', ', array_slice($p['zonas'], 0, 2)) : $p['zonas'];
         }
