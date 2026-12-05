@@ -31,7 +31,7 @@ class LeadSeguimientoTest extends TestCase
             $t->decimal('budget_min', 14, 2)->nullable(); $t->decimal('budget_max', 14, 2)->nullable();
             $t->unsignedBigInteger('landing_post_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
             $t->string('utm_source')->nullable(); $t->string('utm_medium')->nullable(); $t->string('utm_campaign')->nullable();
-            $t->string('referrer')->nullable(); $t->string('ip')->nullable(); $t->text('notes')->nullable(); $t->unsignedBigInteger('assigned_to')->nullable();
+            $t->string('referrer')->nullable(); $t->string('ip')->nullable(); $t->text('notes')->nullable(); $t->unsignedBigInteger('assigned_to')->nullable(); $t->unsignedBigInteger('duplicate_of_id')->nullable();
             $t->dateTime('contacted_at')->nullable(); $t->dateTime('seen_at')->nullable(); $t->timestamps();
         });
         Schema::create('interactions', function (Blueprint $t) {

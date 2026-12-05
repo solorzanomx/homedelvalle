@@ -19,6 +19,14 @@ class SendAcuseMail {
             return;
         }
 
+        // Repetido: el acuse no se repite si su primera solicitud ya fue por el sitio (los de portales no recibieron acuse)
+        if (\App\Support\LeadDuplicado::esRepetido($submission)) {
+            $principal = \App\Models\FormSubmission::find(\App\Models\FormSubmission::whereKey($submission->id)->value('duplicate_of_id'));
+            if ($principal && ! in_array($principal->form_type, ['easybroker', 'inmuebles24'], true)) {
+                return;
+            }
+        }
+
         $cacheKey = 'acuse_sent_' . $event->submission->id;
         if (Cache::has($cacheKey)) return;
         Cache::put($cacheKey, true, now()->addMinutes(10));

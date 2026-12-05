@@ -214,7 +214,7 @@ class SyncEasyBrokerLeads extends Command
                 'eb_url'             => $ebProp['url'] ?? null,
             ],
         ]));
-        // Sin eventos no hay correo de acuse, pero el equipo SÍ debe enterarse en su teléfono (2026-12-04)
-        \App\Support\AvisosEquipo::leadNuevo($lead);
+        // Sin eventos no hay correo de acuse, pero sí: ¿ya la teníamos? (se une) y aviso al teléfono (2026-12-04)
+        \App\Support\LeadEntrante::llego($lead);
     }
 }

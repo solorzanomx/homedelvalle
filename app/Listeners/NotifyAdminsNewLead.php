@@ -11,6 +11,10 @@ class NotifyAdminsNewLead
 {
     public function handle(FormSubmitted $event): void
     {
+        // Repetido de un lead que ya teníamos: no es nuevo (el responsable ya recibió "volvió a escribir")
+        if (\App\Support\LeadDuplicado::esRepetido($event->submission)) {
+            return;
+        }
         $cacheKey = 'notif_lead_sent_' . $event->submission->id;
         if (Cache::has($cacheKey)) return;
         Cache::put($cacheKey, true, now()->addMinutes(10));

@@ -608,6 +608,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::post('/form-submissions/{formSubmission}/nota', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'nota'])->name('form-submissions.nota');
     Route::post('/form-submissions/{formSubmission}/convert-client', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'convertToClient'])->name('form-submissions.convert-client');
     Route::post('/form-submissions/{formSubmission}/send-tenant-checklist', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'sendTenantChecklist'])->name('form-submissions.send-tenant-checklist');
+    Route::post('/form-submissions/{formSubmission}/unir', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'unir'])->name('form-submissions.unir');
+    Route::post('/form-submissions/{formSubmission}/separar', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'separar'])->name('form-submissions.separar');
     Route::post('/form-submissions/{formSubmission}/schedule-visit', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'scheduleVisit'])->name('form-submissions.schedule-visit');
     Route::post('/form-submissions/{formSubmission}/visits/{interaction}/send-confirmation', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'resendVisitConfirmation'])->name('form-submissions.visit.send-confirmation');
     Route::post('/form-submissions/{formSubmission}/visits/{interaction}/send-feedback', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'sendVisitFeedbackRequest'])->name('form-submissions.visit.send-feedback');

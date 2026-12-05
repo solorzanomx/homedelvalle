@@ -66,6 +66,39 @@ class AvisosEquipo
         return true;
     }
 
+    /** La misma persona volvió a pedir informes por otro canal: señal caliente para su responsable (2026-12-04). */
+    public static function volvioAEscribir(FormSubmission $principal, FormSubmission $nuevo): void
+    {
+        if (! AvisosPush::configurado() || ! self::esNuevoDeVerdad($nuevo)) {
+            return;
+        }
+        app()->terminating(function () use ($principal, $nuevo) {
+            try {
+                $a = $principal->assigned_to ? User::find($principal->assigned_to) : null;
+                AvisosPush::enviar($a ? [$a] : AvisosPush::equipo(), 'lead_nuevo', '🔥 ' . SeguimientoMovil::nombre($principal->full_name) . ' volvió a escribir',
+                    'Ahora desde ' . LeadDuplicado::canal($nuevo) . ' · ' . LeadResumen::queQuiere($principal) . '. Contéstale hoy.', route('movil.lead', $principal, false), null, true);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Aviso volvió a escribir: ' . $e->getMessage());
+            }
+        });
+    }
+
+    public static function clienteVolvio(\App\Models\Client $c, FormSubmission $nuevo): void
+    {
+        if (! AvisosPush::configurado() || ! self::esNuevoDeVerdad($nuevo)) {
+            return;
+        }
+        app()->terminating(function () use ($c, $nuevo) {
+            try {
+                $a = $c->assigned_user_id ? User::find($c->assigned_user_id) : null;
+                AvisosPush::enviar($a ? [$a] : AvisosPush::equipo(), 'lead_nuevo', '🔥 ' . SeguimientoMovil::nombre($c->name) . ' (cliente) volvió a pedir informes',
+                    'Desde ' . LeadDuplicado::canal($nuevo) . ' · ' . LeadResumen::queQuiere($nuevo), route('movil.cliente', $c, false), null, true);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Aviso cliente volvió: ' . $e->getMessage());
+            }
+        });
+    }
+
     /** Escribe la respuesta con IA (la misma del botón ✨) para que el aviso abra el mensaje listo. */
     public static function prepararRespuesta(FormSubmission $l, User $asesor): bool
     {

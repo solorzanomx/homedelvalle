@@ -53,7 +53,7 @@ class LeadMovilTest extends TestCase
     {
         // Los portales crean el lead sin eventos (sin correo de acuse) pero SÍ avisan al teléfono
         foreach (['Console/Commands/SyncEasyBrokerLeads.php', 'Services/Inmuebles24LeadImporter.php'] as $f) {
-            $this->assertStringContainsString('AvisosEquipo::leadNuevo($lead)', file_get_contents(app_path($f)));
+            $this->assertStringContainsString('LeadEntrante::llego($lead)', file_get_contents(app_path($f)));   // une repetidos y avisa
         }
         $viejo = new \App\Models\FormSubmission(['payload' => ['fecha_en_easybroker' => now()->subDays(5)->toIso8601String()]]);
         $this->assertFalse(\App\Support\AvisosEquipo::esNuevoDeVerdad($viejo));

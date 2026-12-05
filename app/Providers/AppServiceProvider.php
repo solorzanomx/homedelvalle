@@ -39,14 +39,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Avisos al teléfono del equipo cuando entra un lead (2026-12-04). Las altas manuales usan withoutEvents: no avisan.
-        \App\Models\FormSubmission::created(function ($l) {
-            try {
-                \App\Support\AvisosEquipo::leadNuevo($l);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Aviso lead nuevo: ' . $e->getMessage());
-            }
-        });
+        // Cuando entra un lead (2026-12-04): ¿es la misma persona que ya teníamos? (se une al principal) y aviso al
+        // teléfono del equipo. Las altas manuales usan withoutEvents: no pasan por aquí.
+        \App\Models\FormSubmission::created(fn ($l) => \App\Support\LeadEntrante::llego($l));
 
         // ─── Load helper functions ────────────────────────────
         require_once app_path('Helpers/helpers.php');

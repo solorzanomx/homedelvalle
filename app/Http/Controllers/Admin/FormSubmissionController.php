@@ -335,6 +335,44 @@ class FormSubmissionController extends Controller
         return back()->with('success', 'Datos guardados' . (isset($cambios['email']) && \App\Support\LeadNutricion::activa($formSubmission) ? ': su nutrición ahora le llega por correo.' : '.'));
     }
 
+    /** Unir con otro lead de la misma persona: el más antiguo queda como principal (2026-12-04). */
+    public function unir(Request $request, FormSubmission $formSubmission)
+    {
+        $otro = FormSubmission::findOrFail($request->validate(['otro' => 'required|integer'])['otro']);
+        if ($otro->id === $formSubmission->id || $otro->client_id || $formSubmission->client_id) {
+            return back()->with('error', 'No se puede unir: uno de los dos ya es cliente (se liga al convertir).');
+        }
+        // Si alguno ya es repetido de otro, se une a SU principal
+        $a = $formSubmission->duplicate_of_id ? $formSubmission->duplicateOf : $formSubmission;
+        $b = $otro->duplicate_of_id ? $otro->duplicateOf : $otro;
+        if (! $a || ! $b || $a->id === $b->id) {
+            return back()->with('success', 'Ya estaban unidos.');
+        }
+        [$principal, $repetido] = $a->created_at <= $b->created_at ? [$a, $b] : [$b, $a];
+        if (in_array($principal->status, ['lost', 'won'], true) && ! in_array($repetido->status, ['lost', 'won'], true)) {
+            [$principal, $repetido] = [$repetido, $principal];   // el que sigue abierto manda
+        }
+        \App\Support\LeadDuplicado::unir($repetido, $principal, auth()->user());
+
+        return redirect()->route('admin.form-submissions.show', $principal)->with('success', 'Unidos: este es el lead principal y el otro quedó como repetido.');
+    }
+
+    /** "No es la misma persona": el repetido vuelve a ser un lead aparte. */
+    public function separar(FormSubmission $formSubmission)
+    {
+        $principal = $formSubmission->duplicateOf;
+        FormSubmission::withoutEvents(fn () => $formSubmission->update(['duplicate_of_id' => null,
+            'status' => $formSubmission->contacted_at ? 'contacted' : 'new', 'lost_reason' => null]));
+        if ($principal) {
+            $p = $principal->payload ?? [];
+            $p['tambien_por'] = array_values(array_filter($p['tambien_por'] ?? [], fn ($t) => ($t['lead_id'] ?? null) !== $formSubmission->id));
+            FormSubmission::withoutEvents(fn () => $principal->update(['payload' => $p]));
+            \App\Support\LeadSeguimiento::nota($principal, 'Se separó el lead #' . $formSubmission->id . ' (no era la misma persona)', auth()->user());
+        }
+
+        return back()->with('success', 'Separado: vuelve a ser un lead aparte.');
+    }
+
     /** Mandar a nutrición o sacarlo (docs/funcionalidades/nutricion-leads.md). */
     public function nutricion(Request $request, FormSubmission $formSubmission)
     {

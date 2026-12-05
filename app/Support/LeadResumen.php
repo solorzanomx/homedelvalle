@@ -139,7 +139,7 @@ class LeadResumen
             'nutricion' => $q->whereNotNull('nutricion_desde'),
             'con_visita' => $q->whereHas('visits'),
             'convertidos' => $q->whereNotNull('client_id'),
-            'perdidos' => $q->where('status', 'lost'),
+            'perdidos' => $q->where('status', 'lost')->whereNull('duplicate_of_id'),   // los repetidos no son perdidos
             default => $q,
         };
     }

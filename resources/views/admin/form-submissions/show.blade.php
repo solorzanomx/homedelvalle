@@ -79,6 +79,37 @@
     </div></div>
 </div>
 
+{{-- Leads repetidos (2026-12-04, docs/funcionalidades/leads-repetidos.md) --}}
+@if($submission->duplicate_of_id && $submission->duplicateOf)
+<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#9a3412;display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap;align-items:center">
+    <span>🔁 <strong>Repetido:</strong> esta persona ya había pedido informes. Todo se lleva en su lead principal:
+        <a href="{{ route('admin.form-submissions.show', $submission->duplicate_of_id) }}" style="font-weight:700">{{ $submission->duplicateOf->full_name }} · {{ \App\Support\LeadResumen::queQuiere($submission->duplicateOf) }} →</a></span>
+    <form method="POST" action="{{ route('admin.form-submissions.separar', $submission) }}" onsubmit="return confirm('¿No es la misma persona? Se separa y vuelve a ser un lead aparte.')">@csrf
+        <button class="btn btn-sm btn-outline" type="submit">No es la misma persona: separar</button></form>
+</div>
+@endif
+@php
+    $tambienPor = collect(($submission->payload ?? [])['tambien_por'] ?? []);
+    $posibles = $submission->duplicate_of_id ? collect() : \App\Support\LeadDuplicado::posibles($submission)->reject(fn ($o) => $o->duplicate_of_id === $submission->id || $o->id === $submission->duplicate_of_id);
+@endphp
+@if($tambienPor->isNotEmpty())
+<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#991b1b">
+    🔥 <strong>Volvió a escribir.</strong> También llegó por:
+    @foreach($tambienPor as $t)<a href="{{ route('admin.form-submissions.show', $t['lead_id']) }}">{{ $t['canal'] }}{{ ! empty($t['at']) ? ' (' . \Carbon\Carbon::parse($t['at'])->translatedFormat('d M H:i') . ')' : '' }}</a>@if(! $loop->last) · @endif @endforeach
+    — pidió informes {{ $tambienPor->count() + 1 }} veces: está interesado.
+</div>
+@endif
+@if($posibles->isNotEmpty())
+<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#334155">
+    🤔 <strong>¿Es la misma persona?</strong> Mismo nombre y mismo inmueble, pero otro correo/teléfono (no se unen solos):
+    @foreach($posibles->take(3) as $o)
+        <form method="POST" action="{{ route('admin.form-submissions.unir', $submission) }}" style="display:inline">@csrf<input type="hidden" name="otro" value="{{ $o->id }}">
+            <a href="{{ route('admin.form-submissions.show', $o) }}">{{ $o->full_name }} ({{ \App\Support\LeadDuplicado::canal($o) }}, {{ $o->created_at->translatedFormat('d M') }})</a>
+            <button class="btn btn-sm btn-outline" type="submit" style="font-size:.72rem;padding:.1rem .5rem">Unir</button></form>@if(! $loop->last) · @endif
+    @endforeach
+</div>
+@endif
+
 @if($dup['cliente'] || $dup['leads']->isNotEmpty())
 <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#1e3a8a">
     @if($dup['cliente'])
@@ -86,7 +117,7 @@
     @endif
     @if($dup['leads']->isNotEmpty())
         <div @if($dup['cliente']) style="margin-top:.3rem" @endif>🔁 Esta persona dejó {{ $dup['leads']->count() }} {{ $dup['leads']->count() === 1 ? 'lead más' : 'leads más' }}:
-            @foreach($dup['leads']->take(4) as $d)<a href="{{ route('admin.form-submissions.show', $d) }}">{{ \App\Support\LeadResumen::queQuiere($d) }} ({{ $d->created_at->translatedFormat('d M') }})</a>@if(! $loop->last) · @endif @endforeach
+            @foreach($dup['leads']->take(4) as $d)<a href="{{ route('admin.form-submissions.show', $d) }}">{{ \App\Support\LeadResumen::queQuiere($d) }} ({{ $d->created_at->translatedFormat('d M') }}){{ $d->lost_reason === 'repetido' ? ' · repetido' : '' }}</a>@if(! $d->client_id && $d->id !== $submission->duplicate_of_id && $d->lost_reason !== 'repetido' && ! $submission->duplicate_of_id && ! $submission->client_id)<form method="POST" action="{{ route('admin.form-submissions.unir', $submission) }}" style="display:inline">@csrf<input type="hidden" name="otro" value="{{ $d->id }}"><button class="btn btn-sm btn-outline" type="submit" style="font-size:.72rem;padding:.1rem .5rem;margin-left:.25rem" title="Unir: queda un solo lead (el más antiguo) y el otro como repetido">Unir</button></form>@endif @if(! $loop->last) · @endif @endforeach
         </div>
     @endif
 </div>
@@ -774,7 +805,7 @@
                     <div id="motivoPerdido" style="display:none">
                         <label class="form-label">Motivo</label>
                         <select name="lost_reason" class="form-select" style="margin-bottom:.5rem">
-                            @foreach(\App\Support\LeadSeguimiento::MOTIVOS_PERDIDO as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
+                            @foreach(\Illuminate\Support\Arr::except(\App\Support\LeadSeguimiento::MOTIVOS_PERDIDO, ['repetido']) as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
                         </select>
                         <button type="submit" class="btn btn-sm btn-outline" style="color:#b91c1c;width:100%;justify-content:center">Cerrar como perdido</button>
                     </div>

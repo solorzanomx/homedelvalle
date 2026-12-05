@@ -43,6 +43,7 @@ class FormSubmission extends Model implements HasMedia
         'assigned_to',
         'notes',
         'client_id',
+        'duplicate_of_id',   // lead repetido → su lead principal (2026-12-04)
         // Seguimiento (docs/funcionalidades/leads-seguimiento.md)
         'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason', 'zona',
         // Nutrición (docs/funcionalidades/nutricion-leads.md)
@@ -146,6 +147,18 @@ class FormSubmission extends Model implements HasMedia
     /**
      * Get the client associated with this submission
      */
+    /** El lead principal de un repetido (la misma persona que volvió a pedir informes). */
+    public function duplicateOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'duplicate_of_id');
+    }
+
+    /** Los repetidos ligados a este lead (llegaron por otro canal o más tarde). */
+    public function repetidos(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(self::class, 'duplicate_of_id');
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

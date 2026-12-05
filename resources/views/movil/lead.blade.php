@@ -16,6 +16,8 @@
     <div class="caja">
         <div style="font-size:17px;font-weight:700;">{{ \App\Support\LeadResumen::queQuiere($lead) }}</div>
         <div style="color:#7c3aed;font-size:15px;margin-top:2px;">{{ $deDonde }}</div>
+        @if($tp = ($lead->payload ?? [])['tambien_por'] ?? null)<div style="color:#b91c1c;font-size:15px;font-weight:700;margin-top:2px;">🔥 Volvió a escribir: también por {{ collect($tp)->pluck('canal')->implode(', ') }}</div>@endif
+        @if($lead->duplicate_of_id)<div style="margin-top:4px;"><a href="{{ route('movil.lead', $lead->duplicate_of_id) }}" style="font-weight:700;">🔁 Repetido: ver su lead principal →</a></div>@endif
         <div style="color:#64748b;margin-top:4px;font-size:15px;">Llegó {{ $lead->created_at->locale('es')->diffForHumans() }}@if($lead->unanswered_attempts) · le has escrito {{ $lead->unanswered_attempts }} {{ $lead->unanswered_attempts == 1 ? 'vez' : 'veces' }} sin respuesta @endif</div>
         <div style="margin-top:6px;font-size:15px;">📱 {{ $lead->phone }}@if(\App\Support\LeadResumen::correoReal($lead->email)) · ✉️ {{ $lead->email }}@endif</div>
         @if($visita)<div style="margin-top:8px;font-weight:800;color:#15803d;">📅 Visita {{ $visita->scheduled_at->locale('es')->isoFormat('dddd D [a las] h:mm a') }}</div>@endif

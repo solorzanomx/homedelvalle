@@ -47,6 +47,7 @@ class LeadSeguimiento
         'fuera_de_zona' => 'Fuera de nuestra zona',
         'referido' => 'Referido a un colega',
         'otro' => 'Otro',
+        'repetido' => 'Repetido (ya teníamos su solicitud)',   // lo pone LeadDuplicado, no se elige a mano
     ];
 
     public static function registrar(FormSubmission $lead, string $resultado, ?string $nota = null, ?User $user = null, ?Carbon $ahora = null): Interaction

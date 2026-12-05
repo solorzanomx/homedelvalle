@@ -49,7 +49,7 @@ class MovilController extends Controller
             'nuevos' => LeadResumen::aplicarBandeja($q, 'por_contactar'),
             'hoy' => LeadResumen::aplicarBandeja($q, 'hoy'),
             'sin_respuesta' => LeadResumen::aplicarBandeja($q, 'sin_respuesta'),
-            'cerrados' => $q->where('status', 'lost'),
+            'cerrados' => $q->where('status', 'lost')->whereNull('duplicate_of_id'),
             'todos' => $q->where('status', '!=', 'lost'),
             // "Míos" incluye los que no tienen responsable (los de portales llegan así y no salían en ningún lado)
             default => $q->where('status', '!=', 'lost')->where(fn ($w) => $w->where('assigned_to', $request->user()->id)->orWhereNull('assigned_to')),
