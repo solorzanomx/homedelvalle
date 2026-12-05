@@ -21,6 +21,18 @@ class AvisosEquipo
         }
         // Después de responder (o al terminar el comando que lo importó): la IA tarda unos segundos
         app()->terminating(function () use ($l) {
+            // Un aviso que falla NUNCA debe tumbar el formulario del cliente: se registra y ya
+            try {
+                self::avisarLeadNuevo($l);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Aviso lead nuevo: ' . $e->getMessage());
+            }
+        });
+    }
+
+    private static function avisarLeadNuevo(FormSubmission $l): void
+    {
+        {
             $l = $l->fresh() ?? $l;
             $a = $l->assigned_to ? User::find($l->assigned_to) : null;
             $quienes = collect($a ? [$a] : AvisosPush::equipo())->filter(fn ($u) => AvisosPush::quiere($u, 'lead_nuevo'));
@@ -33,7 +45,7 @@ class AvisosEquipo
                 : route('movil.lead', $l, false) . ($a ? '' : '?ia=1');
             AvisosPush::enviar($quienes, 'lead_nuevo', '🆕 Nuevo lead: ' . SeguimientoMovil::nombre($l->full_name),
                 LeadResumen::queQuiere($l) . ($a ? ' · respuesta lista ✨' : ' · sin responsable'), $url, null, true);
-        });
+        }
     }
 
     /** Nada de spam ni de solicitudes viejas que un importador trae tarde (EasyBroker trae historial). */
