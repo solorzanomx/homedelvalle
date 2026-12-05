@@ -114,7 +114,7 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   a las 7:00 con `visits:send-reminders`, que ahora salta las canceladas). "Terminó" ya NO manda el correo solo: ella elige.
 - **Registro**: `interactions.envios` (JSON `[{tipo, via, at, user}]`, `registrarEnvio/ultimoEnvio/enviosTexto`) → "✓ Enviado
   por WhatsApp hoy 5:10 pm" bajo cada botón, "Lo que le has mandado" en la cita y 📨 en la línea de tiempo del cliente.
-- **Cambiar fecha** (`visitaFecha`): 14 días sin domingos, horas 9–19 + "otra hora"; nunca en el pasado
+- **Día y hora** (parcial `movil/_dia_hora`, en Agendar y en Cambiar fecha): atajos de los próximos 7 días **con domingo** + **📅 calendario** (`otro_dia`, cualquier fecha, `min` = hoy), horas 9–19 + "otra hora"; el calendario manda sobre el atajo (`MovilController::cuando`). **Cambiar fecha** (`visitaFecha`): nunca en el pasado
   (`after_or_equal:today` + hora futura); limpia `confirmed_at`, `reminder_sent_at`, `reschedule_requested_at`.
   **Cancelar** = `outcome = 'cancelada'` (ya lo saltan opinión y recordatorios).
 

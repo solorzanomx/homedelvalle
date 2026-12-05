@@ -13,19 +13,7 @@
             </label>
         @endforeach
 
-        <div class="titulo">2. ¿Qué día?</div>
-        <div class="rejilla">
-            @foreach($dias as $d)
-                <label class="opcion"><input type="radio" name="dia" value="{{ $d->toDateString() }}" @checked(old('dia') === $d->toDateString())><span>{{ $d->isToday() ? 'Hoy' : ($d->isTomorrow() ? 'Mañana' : ucfirst($d->locale('es')->isoFormat('dddd'))) }}<br><small style="font-weight:600;">{{ $d->locale('es')->isoFormat('D MMM') }}</small></span></label>
-            @endforeach
-        </div>
-
-        <div class="titulo">3. ¿A qué hora?</div>
-        <div class="rejilla">
-            @foreach($horas as $h)
-                <label class="opcion"><input type="radio" name="hora" value="{{ $h }}" @checked(old('hora') === $h)><span>{{ \Carbon\Carbon::createFromFormat('H:i', $h)->format('g:i a') }}</span></label>
-            @endforeach
-        </div>
+        @include('movil._dia_hora', ['paso' => 2])
 
         <button class="btn azul" type="submit" style="margin-top:18px;">✓ Agendar</button>
     </form>

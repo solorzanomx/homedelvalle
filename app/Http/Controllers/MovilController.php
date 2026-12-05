@@ -494,22 +494,19 @@ class MovilController extends Controller
     public function visitaFecha(Interaction $visita)
     {
         abort_unless($visita->type === 'visit', 404);
-        $dias = collect(range(0, 13))->map(fn ($n) => now()->addDays($n))->reject(fn ($d) => $d->isSunday());
+        $dias = collect(range(0, 6))->map(fn ($n) => now()->addDays($n));
 
-        return view('movil.visita-fecha', ['v' => $visita->loadMissing(['client', 'formSubmission', 'property']), 'dias' => $dias,
-            'horas' => ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00']]);
+        return view('movil.visita-fecha', ['v' => $visita->loadMissing(['client', 'formSubmission', 'property']), 'dias' => $dias, 'horas' => self::HORAS]);
     }
 
     public function visitaFechaGuardar(Request $request, Interaction $visita)
     {
         abort_unless($visita->type === 'visit', 404);
-        $d = $request->validate(['dia' => 'required|date|after_or_equal:today', 'hora' => 'nullable|date_format:H:i', 'otra_hora' => 'nullable|date_format:H:i'],
-            ['dia.required' => 'Elige el día.']);
-        $hora = $d['otra_hora'] ?? $d['hora'] ?? null;
-        if (! $hora) {
-            return back()->withErrors(['hora' => 'Elige la hora.'])->withInput();
+        $d = $request->validate(self::REGLAS_FECHA, self::MENSAJES_FECHA);
+        $cuando = self::cuando($d);
+        if (! $cuando) {
+            return back()->withErrors(['dia' => 'Elige el día y la hora.'])->withInput();
         }
-        $cuando = Carbon::parse($d['dia'] . ' ' . $hora);
         if ($cuando->isPast()) {
             return back()->withErrors(['hora' => 'Esa hora ya pasó. Elige otra.'])->withInput();
         }
@@ -519,6 +516,24 @@ class MovilController extends Controller
         $visita->registrarEnvio('cambio_fecha', 'app', $request->user());
 
         return redirect()->route('movil.visita', $visita)->with('ok', 'Nueva fecha: ' . $cuando->locale('es')->isoFormat('dddd D [a las] h:mm a') . '. Ahora avísale.');
+    }
+
+    // ── Día y hora de una visita: atajos de 7 días (con domingo) o calendario, hora de la lista u "otra hora" ──
+    public const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
+
+    /** Nunca en el pasado (incidente 2026-10-01: correo de "visita agendada" con fecha ya pasada). */
+    private const REGLAS_FECHA = ['dia' => 'nullable|date|after_or_equal:today', 'otro_dia' => 'nullable|date|after_or_equal:today',
+        'hora' => 'nullable|date_format:H:i', 'otra_hora' => 'nullable|date_format:H:i'];
+
+    private const MENSAJES_FECHA = ['dia.after_or_equal' => 'Ese día ya pasó.', 'otro_dia.after_or_equal' => 'Ese día ya pasó.'];
+
+    /** El calendario y "otra hora" mandan sobre los atajos. */
+    private static function cuando(array $d): ?Carbon
+    {
+        $dia = $d['otro_dia'] ?? $d['dia'] ?? null;
+        $hora = $d['otra_hora'] ?? $d['hora'] ?? null;
+
+        return $dia && $hora ? Carbon::parse($dia . ' ' . $hora) : null;
     }
 
     public function visitaCancelar(Request $request, Interaction $visita)
@@ -620,17 +635,20 @@ class MovilController extends Controller
         if ($propia) {
             $props = $props->reject(fn ($p) => $p->id === $propia->id)->prepend($propia);
         }
-        $dias = collect(range(0, 7))->map(fn ($n) => now()->addDays($n))->reject(fn ($d) => $d->isSunday());
+        // Atajos de los próximos 7 días (con domingo) + calendario para cualquier fecha (2026-12-04)
+        $dias = collect(range(0, 6))->map(fn ($n) => now()->addDays($n));
 
         return view('movil.agendar', ['tipo' => $tipo, 'id' => $id, 'nombre' => $nombre, 'props' => $props, 'propia' => $propia, 'dias' => $dias,
-            'horas' => ['09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00']]);
+            'horas' => self::HORAS]);
     }
 
     public function agendarGuardar(Request $request, string $tipo, int $id)
     {
-        $d = $request->validate(['property_id' => 'nullable|exists:properties,id', 'dia' => 'required|date|after_or_equal:today', 'hora' => 'required|date_format:H:i'],
-            ['dia.required' => 'Elige el día.', 'hora.required' => 'Elige la hora.']);
-        $cuando = Carbon::parse($d['dia'] . ' ' . $d['hora']);
+        $d = $request->validate(['property_id' => 'nullable|exists:properties,id'] + self::REGLAS_FECHA, self::MENSAJES_FECHA);
+        $cuando = self::cuando($d);
+        if (! $cuando) {
+            return back()->withErrors(['dia' => 'Elige el día y la hora.'])->withInput();
+        }
         if ($cuando->isPast()) {
             return back()->withErrors(['hora' => 'Esa hora ya pasó. Elige otra.'])->withInput();
         }

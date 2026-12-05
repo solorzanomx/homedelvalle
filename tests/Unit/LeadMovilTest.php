@@ -113,4 +113,16 @@ class LeadMovilTest extends TestCase
         $this->assertSame('Departamento, Casa', \App\Support\LeadResumen::colonia($l));
         $this->assertStringContainsString('Departamento, Casa', \App\Support\LeadResumen::queQuiere(new FormSubmission(['form_type' => 'inmuebles24', 'payload' => ['titulo_aviso' => $lista]])));
     }
+
+    public function test_agendar_con_calendario_y_domingo(): void
+    {
+        $v = file_get_contents(resource_path('views/movil/_dia_hora.blade.php'));
+        $this->assertStringContainsString('type="date" name="otro_dia"', $v);
+        foreach (['agendar', 'visita-fecha'] as $vista) {
+            $this->assertStringContainsString("@include('movil._dia_hora'", file_get_contents(resource_path("views/movil/{$vista}.blade.php")));
+        }
+        $c = file_get_contents(app_path('Http/Controllers/MovilController.php'));
+        $this->assertStringNotContainsString('isSunday()', $c);   // los domingos también se agendan
+        $this->assertStringContainsString("'otro_dia' => 'nullable|date|after_or_equal:today'", $c);
+    }
 }
