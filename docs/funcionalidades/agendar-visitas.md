@@ -95,6 +95,9 @@ olvida). Dos momentos, iguales en correo y WhatsApp:
   `Interaction::urlVisita`). **INVARIANTE: abrir una liga nunca confirma** — WhatsApp (vista previa al pegar el mensaje)
   y los filtros de correo abren las ligas solos; `GET /visit/{token}/confirm` (correos viejos) muestra la página y
   solo `POST` confirma. Antes el GET confirmaba y el aviso abría un evento .ics (2026-12-04, reporte de Alejandro).
+- **WhatsApp en el CRM** (`admin/visitas/_acciones`): en toda visita futura abierta, confirmada o no, "💬 Mandar aviso de
+  la cita" (o "recordatorio para confirmar" el día de la cita sin confirmar), registrado en `envios`. Ya no hay el botón
+  wa.me suelto dentro de "sin confirmar" (desaparecía al confirmarse y no dejaba registro).
 - **Visita que ya pasó = se cierra, no se confirma.** "¿Cómo le fue?" (app y CRM, `admin/visitas/_acciones` postea a
   `movil.visita.termino` con `volver=1`) marca `completed_at` y, si llegó, también `confirmed_at` (asistió = confirmó).
   Los botones de "Enviar confirmación" del CRM solo salen para visitas futuras sin cerrar.

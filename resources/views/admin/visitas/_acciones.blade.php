@@ -42,6 +42,15 @@
                 <button type="submit" class="btn btn-outline" style="font-size:.78rem;color:#b91c1c;border-color:#fecaca;">✕ Cancelar</button></form>
         @endif
     @endif
+    @if($vTel && $vAbierta && ! $vCancelada && $visit->scheduled_at?->isFuture() && ! $vAvisoCambio)
+        @php
+            // El día de la cita (sin confirmar): recordatorio para confirmar; antes: el aviso de la cita (2026-12-04)
+            $vTipo = $visit->scheduled_at->isToday() && ! $visit->confirmed_at ? 'recordatorio' : 'aviso';
+            $vYa = $visit->ultimoEnvio($vTipo) ?? ($vTipo === 'aviso' ? $visit->ultimoEnvio('confirmacion') : null);
+        @endphp
+        <form method="POST" action="{{ route('movil.visita.enviar', $visit) }}" target="_blank">@csrf<input type="hidden" name="tipo" value="{{ $vTipo }}"><input type="hidden" name="via" value="whatsapp">
+            <button type="submit" class="btn btn-outline" style="font-size:.78rem;border-color:#bbf7d0;color:#166534;">💬 {{ $vYa ? 'Volver a mandar' : 'Mandar' }} {{ $vTipo === 'recordatorio' ? 'recordatorio para confirmar' : 'aviso de la cita' }} por WhatsApp</button></form>
+    @endif
     @if($vTel && $vAvisoCambio && ! $vCancelada)
         <form method="POST" action="{{ route('movil.visita.enviar', $visit) }}" target="_blank">@csrf<input type="hidden" name="tipo" value="nueva_fecha"><input type="hidden" name="via" value="whatsapp">
             <button type="submit" class="btn btn-outline" style="font-size:.78rem;border-color:#bbf7d0;color:#166534;">💬 Avisarle la nueva fecha</button></form>
