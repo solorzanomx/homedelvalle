@@ -353,6 +353,12 @@ class LeadResumen
         return $t->sortByDesc(fn ($x) => $x['fecha']?->timestamp ?? 0)->values();
     }
 
+    /** El responsable del lead (activo), o null. Firma los mensajes que alguien del equipo prepara por él/ella. */
+    public static function responsable(FormSubmission $s): ?\App\Models\User
+    {
+        return $s->assigned_to ? \App\Models\User::where('id', $s->assigned_to)->where('is_active', true)->first() : null;
+    }
+
     public static function tel10(?string $phone): ?string
     {
         $d = preg_replace('/\D/', '', (string) $phone);

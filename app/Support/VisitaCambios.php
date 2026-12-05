@@ -70,7 +70,7 @@ class VisitaCambios
         return 'https://calendar.google.com/calendar/render?' . http_build_query([
             'action' => 'TEMPLATE', 'text' => self::titulo($v),
             'dates' => $ini->format('Ymd\THis\Z') . '/' . $ini->copy()->addMinutes(45)->format('Ymd\THis\Z'),
-            'details' => 'Home del Valle Bienes Raíces' . ($v->user?->name ? ' · Te atiende ' . $v->user->name : ''),
+            'details' => 'Home del Valle Bienes Raíces' . ($v->asesor()?->name ? ' · Te atiende ' . $v->asesor()->name : ''),
             'location' => self::direccion($v),
         ]);
     }
@@ -90,7 +90,8 @@ class VisitaCambios
     {
         $esc = fn ($s) => str_replace(["\\", ';', ',', "\n"], ['\\\\', '\;', '\,', '\n'], (string) $s);
         $ini = $v->scheduled_at->copy()->utc();
-        $tel = $v->user?->whatsapp ?: $v->user?->phone;
+        $a = $v->asesor();
+        $tel = $a?->whatsapp ?: $a?->phone;
         $lineas = [
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Home del Valle//Visitas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
             'BEGIN:VEVENT',
@@ -100,7 +101,7 @@ class VisitaCambios
             'DTEND:' . $ini->copy()->addMinutes(45)->format('Ymd\THis\Z'),
             'SUMMARY:' . $esc(self::titulo($v)),
             'LOCATION:' . $esc(self::direccion($v)),
-            'DESCRIPTION:' . $esc('Te atiende ' . ($v->user?->name ?? 'tu asesor de Home del Valle') . ($tel ? ' · WhatsApp ' . $tel : '')
+            'DESCRIPTION:' . $esc('Te atiende ' . ($a?->name ?? 'tu asesor de Home del Valle') . ($tel ? ' · WhatsApp ' . $tel : '')
                 . "\nSi necesitas cambiar: " . url("/visit/{$v->visit_token}/reschedule")),
             'STATUS:' . (in_array($v->outcome, ['cancelada', 'cancelled'], true) ? 'CANCELLED' : 'CONFIRMED'),
             'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:' . $esc(self::titulo($v)), 'END:VALARM',

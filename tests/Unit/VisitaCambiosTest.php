@@ -59,4 +59,15 @@ class VisitaCambiosTest extends TestCase
         $post = \Illuminate\Support\Facades\Route::getRoutes()->match(\Illuminate\Http\Request::create('/visit/abc/confirm', 'POST'));
         $this->assertSame('confirm', $post->getActionMethod());
     }
+
+    public function test_el_cliente_ve_al_responsable_no_a_quien_agendo(): void
+    {
+        // Alguien del equipo prepara la visita o el mensaje; todo sale a nombre de quien lleva al cliente
+        $c = file_get_contents(app_path('Models/Interaction.php'));
+        $this->assertStringContainsString('public function asesor(): ?User', $c);
+        $this->assertStringContainsString('$this->formSubmission?->assigned_to ?: $this->client?->assigned_user_id', $c);
+        $this->assertStringContainsString('$v->asesor()', file_get_contents(resource_path('views/visit-response/visita.blade.php')));
+        $this->assertStringContainsString('LeadResumen::responsable($lead)', file_get_contents(app_path('Support/LeadWhatsAppMessage.php')));
+        $this->assertStringContainsString('LeadResumen::responsable($lead)', file_get_contents(app_path('Http/Controllers/MovilController.php')));
+    }
 }

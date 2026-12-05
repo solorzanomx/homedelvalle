@@ -126,6 +126,8 @@ class VisitSchedulingService
         if (!$email || !$interaction->scheduled_at) {
             return;
         }
+        // El correo lleva al responsable del cliente, aunque haya agendado otra persona del equipo (2026-12-04)
+        $asesor = $interaction->asesor() ?? $asesor;
 
         try {
             $scheduled = $interaction->scheduled_at;

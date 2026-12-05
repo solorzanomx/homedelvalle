@@ -104,7 +104,8 @@ class Interaction extends Model
     public function whatsappAvisoMessage(): string
     {
         $fecha = $this->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm a');
-        $asesor = $this->user?->name ? ', soy ' . $this->user->name . ' de Home del Valle' : ', te escribo de Home del Valle';
+        $a = $this->asesor();
+        $asesor = $a?->name ? ', soy ' . $a->name . ' de Home del Valle' : ', te escribo de Home del Valle';
 
         return $this->saludo() . $asesor . ". Tu visita quedó agendada para el {$fecha} en " . $this->dondeTexto() . '. '
             . 'Aquí tienes la dirección, el mapa y puedes confirmar tu asistencia: ' . $this->urlVisita() . ' ¡Nos vemos!';
@@ -233,4 +234,19 @@ class Interaction extends Model
     public function property() { return $this->belongsTo(Property::class); }
     public function valuation() { return $this->belongsTo(PropertyValuation::class, 'valuation_id'); }
     public function user() { return $this->belongsTo(User::class); }
+
+    /**
+     * Quién atiende a la persona (2026-12-04): el RESPONSABLE del lead o cliente; si no tiene, quien agendó.
+     * Es el nombre que ve el cliente (página "Tu visita", mensajes, calendario) y a quien le llegan los avisos.
+     * Así alguien del equipo puede preparar la visita o los mensajes y todo sale a nombre de quien lleva al cliente.
+     */
+    public function asesor(): ?User
+    {
+        $id = $this->formSubmission?->assigned_to ?: $this->client?->assigned_user_id;
+        if ($id && ($u = User::where('id', $id)->where('is_active', true)->first())) {
+            return $u;
+        }
+
+        return $this->user;
+    }
 }

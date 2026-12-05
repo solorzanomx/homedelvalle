@@ -9,7 +9,7 @@
     $direccion = collect([$p?->address, $p?->interior_number ? 'Int. ' . $p->interior_number : null, $p?->marketColonia?->name ?? $p?->colony, 'CDMX'])->filter()->implode(', ');
     $mapa = $p?->google_maps_url ?: ($direccion ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($direccion) : null);
     $foto = $p?->cover_photo_url;
-    $asesor = $v->user;
+    $asesor = $v->asesor();   // el responsable del cliente (no quien agendó)
     $telAsesor = preg_replace('/\D/', '', (string) ($asesor?->whatsapp ?: $asesor?->phone ?: '5513450978'));
     $telAsesor = strlen($telAsesor) === 10 ? '52' . $telAsesor : $telAsesor;
     $nombre = explode(' ', trim((string) $v->contactName()))[0] ?? '';

@@ -52,7 +52,8 @@ class LeadWhatsAppMessage
     public static function build(FormSubmission $lead, ?User $asesor = null): string
     {
         $payload = $lead->payload ?? [];
-        $asesor ??= auth()->user();
+        // Firma quien LLEVA al lead; si no tiene responsable, quien lo manda (2026-12-04)
+        $asesor = LeadResumen::responsable($lead) ?? $asesor ?? auth()->user();
         if (LeadNutricion::activa($lead)) {
             return LeadNutricion::mensajeWhatsApp($lead, LeadNutricion::ultimoArticulo($lead) ?? LeadNutricion::siguienteArticulo($lead), $asesor);
         }

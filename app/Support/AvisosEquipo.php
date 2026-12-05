@@ -98,26 +98,26 @@ class AvisosEquipo
 
     public static function visitaConfirmada(Interaction $v): void
     {
-        if ($v->user) {
-            AvisosPush::enviar($v->user, 'visitas', '✅ ' . SeguimientoMovil::nombre($v->contactName()) . ' confirmó su visita',
+        if ($a = $v->asesor()) {
+            AvisosPush::enviar($a, 'visitas', '✅ ' . SeguimientoMovil::nombre($v->contactName()) . ' confirmó su visita',
                 ucfirst($v->scheduled_at->locale('es')->isoFormat('dddd D [a las] h:mm a')) . ($v->property ? ' · ' . $v->property->title : ''), route('movil.visita', $v, false));
         }
     }
 
     public static function visitaReagendar(Interaction $v): void
     {
-        if ($v->user) {
-            AvisosPush::enviar($v->user, 'visitas', '🔁 ' . SeguimientoMovil::nombre($v->contactName()) . ' pidió cambiar la fecha',
+        if ($a = $v->asesor()) {
+            AvisosPush::enviar($a, 'visitas', '🔁 ' . SeguimientoMovil::nombre($v->contactName()) . ' pidió cambiar la fecha',
                 $v->reschedule_message ? '«' . \Illuminate\Support\Str::limit($v->reschedule_message, 90) . '»' : 'Escríbele para acordar otra fecha.', route('movil.visita', $v, false));
         }
     }
 
     public static function opinion(Interaction $v): void
     {
-        if ($v->user) {
+        if ($a = $v->asesor()) {
             $txt = collect([['liked' => '👍 le gustó', 'neutral' => '😐 regular', 'disliked' => '👎 no le gustó'][$v->visitor_reaction] ?? null,
                 ['fair' => 'precio justo', 'negotiable' => 'precio negociable', 'high' => 'precio alto'][$v->price_perception] ?? null])->filter()->implode(' · ');
-            AvisosPush::enviar($v->user, 'opiniones', '⭐ Opinión de ' . SeguimientoMovil::nombre($v->contactName()), $txt ?: 'Ya respondió el cuestionario de la visita.', route('movil.visita', $v, false));
+            AvisosPush::enviar($a, 'opiniones', '⭐ Opinión de ' . SeguimientoMovil::nombre($v->contactName()), $txt ?: 'Ya respondió el cuestionario de la visita.', route('movil.visita', $v, false));
         }
     }
 

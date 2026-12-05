@@ -943,7 +943,7 @@ class ClientController extends Controller
         try {
             $scheduled = $interaction->scheduled_at;
             $prop      = $interaction->property;
-            $asesor    = $interaction->user;
+            $asesor    = $interaction->asesor();
 
             $addressParts = array_filter([
                 $prop?->address ?? '',

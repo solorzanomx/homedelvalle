@@ -506,7 +506,7 @@ class FormSubmissionController extends Controller
         try {
             $scheduled = $interaction->scheduled_at;
             $prop      = $interaction->property;
-            $asesor    = $interaction->user;
+            $asesor    = $interaction->asesor();   // el responsable del cliente (2026-12-04)
 
             $addressParts = array_filter([
                 $prop?->address ?? '',
@@ -646,7 +646,8 @@ class FormSubmissionController extends Controller
         // Ana Laura Monsiváis…) — la respuesta la envía una persona, no "la empresa".
         // Antes solo tomaba el nombre de pila (2 primeras palabras de `name`, sin
         // apellido) — más formal con el nombre completo (decisión 2026-10-06).
-        $asesor = trim((string) auth()->user()?->full_name) ?: null;
+        // 2026-12-04: firma quien LLEVA al lead (si tiene responsable), aunque la genere otra persona del equipo
+        $asesor = trim((string) (\App\Support\LeadResumen::responsable($formSubmission) ?? auth()->user())?->full_name) ?: null;
 
         $respuesta = $classifier->suggestReply($formSubmission, $asesor);
 
@@ -684,7 +685,7 @@ class FormSubmissionController extends Controller
         $siteName = SiteSetting::first()?->site_name ?? 'Home del Valle';
         $subject = 'Respuesta a tu consulta — ' . $siteName;
 
-        $bodyHtml = $this->buildLeadReplyEmailHtml($texto, $formSubmission, $user, $siteName);
+        $bodyHtml = $this->buildLeadReplyEmailHtml($texto, $formSubmission, \App\Support\LeadResumen::responsable($formSubmission) ?? $user, $siteName);
 
         $msg = Message::create([
             'client_id' => $formSubmission->client_id,

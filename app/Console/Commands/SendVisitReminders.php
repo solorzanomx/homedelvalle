@@ -37,7 +37,7 @@ class SendVisitReminders extends Command
             }
 
             $scheduled = $interaction->scheduled_at;
-            $asesor    = $interaction->user?->name ?? 'Tu asesor';
+            $asesor    = $interaction->asesor()?->name ?? 'Tu asesor';   // el responsable del cliente (2026-12-04)
 
             try {
                 Mail::to($email)->send(

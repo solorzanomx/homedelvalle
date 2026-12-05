@@ -221,7 +221,9 @@ class MovilController extends Controller
         $modo = $request->input('modo');
         $prev = (string) (($lead->payload ?? [])['ai_respuesta'] ?? '');
         $ajuste = isset(self::AJUSTES[$modo]) && $prev !== '' ? sprintf(self::AJUSTES[$modo], $prev) : null;
-        $asesor = trim((string) $request->user()->full_name) ?: null;
+        // Firma quien lleva al lead (alguien del equipo puede prepararla por él/ella)
+        $firma = \App\Support\LeadResumen::responsable($lead) ?? $request->user();
+        $asesor = trim((string) $firma->full_name) ?: null;
         $texto = $ia->suggestReply($lead, $asesor, $ajuste);
         if ($texto === null) {
             return redirect()->route('movil.lead', $lead)->with('error', 'La IA no respondió. Intenta otra vez en un momento.');
@@ -283,7 +285,7 @@ class MovilController extends Controller
         $asunto = 'Respuesta a tu consulta — ' . $sitio;
         $msg = \App\Models\Message::create(['client_id' => $lead->client_id, 'user_id' => $user->id, 'trackable_type' => FormSubmission::class,
             'trackable_id' => $lead->id, 'channel' => 'email', 'direction' => 'outbound', 'subject' => $asunto, 'body' => $texto, 'status' => 'queued']);
-        $html = app(\App\Http\Controllers\Admin\FormSubmissionController::class)->buildLeadReplyEmailHtml($texto, $lead, $user, $sitio);
+        $html = app(\App\Http\Controllers\Admin\FormSubmissionController::class)->buildLeadReplyEmailHtml($texto, $lead, \App\Support\LeadResumen::responsable($lead) ?? $user, $sitio);
         $ok = \App\Support\ModoPrueba::manual(fn () => app(\App\Services\EmailService::class)->send($correo, $asunto, $html, $lead->full_name, null, $user, [], $msg->id));
         $msg->update(['status' => $ok ? 'sent' : 'failed', 'sent_at' => $ok ? now() : null]);
         if (! $ok) {
@@ -502,7 +504,7 @@ class MovilController extends Controller
                 $visita->registrarEnvio('cuestionario', 'email', $user);
             } else {
                 // CitaMail (con el evento de calendario); el servicio deja el registro en el historial
-                app(\App\Services\VisitSchedulingService::class)->sendConfirmationEmail($visita, $visita->user ?? $user);
+                app(\App\Services\VisitSchedulingService::class)->sendConfirmationEmail($visita, $visita->asesor() ?? $user);
             }
             });
         } catch (\Throwable $e) {

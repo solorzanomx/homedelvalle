@@ -98,6 +98,10 @@ olvida). Dos momentos, iguales en correo y WhatsApp:
 - **WhatsApp en el CRM** (`admin/visitas/_acciones`): en toda visita futura abierta, confirmada o no, "💬 Mandar aviso de
   la cita" (o "recordatorio para confirmar" el día de la cita sin confirmar), registrado en `envios`. Ya no hay el botón
   wa.me suelto dentro de "sin confirmar" (desaparecía al confirmarse y no dejaba registro).
+- **El cliente ve al RESPONSABLE, no a quien agendó** (`Interaction::asesor()` = responsable activo del lead
+  `assigned_to` o del cliente `assigned_user_id`; si no hay, `user_id`): página "Tu visita" (nombre y WhatsApp), mensajes
+  de WhatsApp, calendario, correos de cita/recordatorio y avisos al teléfono. La respuesta con IA y las plantillas de
+  WhatsApp se firman con `LeadResumen::responsable()`. Así otra persona del equipo puede preparar todo por él/ella.
 - **Visita que ya pasó = se cierra, no se confirma.** "¿Cómo le fue?" (app y CRM, `admin/visitas/_acciones` postea a
   `movil.visita.termino` con `volver=1`) marca `completed_at` y, si llegó, también `confirmed_at` (asistió = confirmó).
   Los botones de "Enviar confirmación" del CRM solo salen para visitas futuras sin cerrar.
