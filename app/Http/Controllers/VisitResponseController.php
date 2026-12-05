@@ -23,6 +23,18 @@ class VisitResponseController extends Controller
         ]);
     }
 
+    /**
+     * "Tu visita" (2026-12-04): el inmueble con dirección y mapa, fecha, quién lo atiende y el botón para confirmar.
+     * Abrirla NO confirma nada (WhatsApp y los filtros de correo abren las ligas solos para armar la vista previa).
+     */
+    public function pagina(string $token)
+    {
+        $v = Interaction::with(['client', 'formSubmission', 'property.photos', 'property.marketColonia', 'user'])
+            ->where('visit_token', $token)->where('type', 'visit')->whereNotNull('scheduled_at')->firstOrFail();
+
+        return response()->view('visit-response.visita', ['v' => $v], 200, ['X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
     public function confirm(string $token)
     {
         $interaction = Interaction::with(['client', 'property', 'user'])
@@ -31,6 +43,9 @@ class VisitResponseController extends Controller
 
         if ($interaction->confirmed_at) {
             return view('visit-response.already-confirmed');
+        }
+        if (in_array($interaction->outcome, ['cancelada', 'cancelled'], true) || $interaction->completed_at) {
+            return redirect()->route('visit.pagina', $token);   // cancelada o ya pasó: la página lo explica
         }
 
         $interaction->update(['confirmed_at' => now()]);

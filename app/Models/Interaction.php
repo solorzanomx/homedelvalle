@@ -107,7 +107,7 @@ class Interaction extends Model
         $asesor = $this->user?->name ? ', soy ' . $this->user->name . ' de Home del Valle' : ', te escribo de Home del Valle';
 
         return $this->saludo() . $asesor . ". Tu visita quedó agendada para el {$fecha} en " . $this->dondeTexto() . '. '
-            . 'Guárdala en tu calendario aquí: ' . $this->urlCalendario() . ' · El día de la cita te escribo para confirmar. ¡Nos vemos!';
+            . 'Aquí tienes la dirección, el mapa y puedes confirmar tu asistencia: ' . $this->urlVisita() . ' ¡Nos vemos!';
     }
 
     /** Nueva fecha después de un cambio. */
@@ -116,7 +116,13 @@ class Interaction extends Model
         $fecha = $this->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm a');
 
         return $this->saludo() . ", quedó el cambio: tu visita ahora es el {$fecha} en " . $this->dondeTexto() . '. '
-            . 'Guárdala en tu calendario: ' . $this->urlCalendario() . ' · Ese día te escribo para confirmar.';
+            . 'Confírmala aquí (también tienes la dirección y el mapa): ' . $this->urlVisita();
+    }
+
+    /** Página "Tu visita": inmueble, dirección, mapa, fecha, asesor y botón para confirmar (abrirla no confirma). */
+    public function urlVisita(): string
+    {
+        return url("/visit/{$this->visit_token}");
     }
 
     public function urlCalendario(): string
@@ -173,8 +179,7 @@ class Interaction extends Model
 
         // El recordatorio ES la confirmación: ligas para confirmar o pedir cambio (las mismas del correo)
         return 'Hola' . ($nombre ? " {$nombre}" : '') . ", ¿nos vemos {$cuando} a las " . $this->scheduled_at->format('g:i a')
-            . " en {$donde}? Confírmame aquí: " . url("/visit/{$this->visit_token}/confirm")
-            . ' · Si necesitas cambiar la hora: ' . url("/visit/{$this->visit_token}/reschedule");
+            . " en {$donde}? Confirma tu asistencia o cambia la hora aquí: " . $this->urlVisita();
     }
 
     /** Aviso de que la visita se canceló. */

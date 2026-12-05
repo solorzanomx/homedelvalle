@@ -79,7 +79,11 @@ use App\Http\Controllers\Admin\PropertyQrController;
 use App\Http\Controllers\VisitResponseController;
 
 // Visit response (public — no auth required)
-Route::get('/visit/{token}/confirm', [VisitResponseController::class, 'confirm'])->name('visit.confirm');
+// 2026-12-04: abrir la liga NO confirma (WhatsApp y los filtros de correo abren las ligas solos para la vista previa):
+// muestra la página de la visita y se confirma con el botón (POST).
+Route::get('/visit/{token}', [VisitResponseController::class, 'pagina'])->middleware('throttle:60,1')->name('visit.pagina');
+Route::get('/visit/{token}/confirm', [VisitResponseController::class, 'pagina'])->middleware('throttle:60,1')->name('visit.confirm');
+Route::post('/visit/{token}/confirm', [VisitResponseController::class, 'confirm'])->middleware('throttle:30,1')->name('visit.confirm.submit');
 Route::get('/visit/{token}/calendario.ics', [VisitResponseController::class, 'calendario'])->middleware('throttle:30,1')->name('visit.calendario');
 Route::get('/visit/{token}/reschedule', [VisitResponseController::class, 'reschedule'])->name('visit.reschedule');
 Route::post('/visit/{token}/reschedule', [VisitResponseController::class, 'rescheduleSubmit'])->name('visit.reschedule.submit');

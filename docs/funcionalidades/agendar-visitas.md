@@ -89,6 +89,12 @@ olvida). Dos momentos, iguales en correo y WhatsApp:
 - CRM: `admin/visitas/_acciones` (ficha del lead y línea de tiempo del cliente) con 📅 Cambiar fecha, ✕ Cancelar /
   🗑 Borrar, 💬 Avisarle la nueva fecha / la cancelación (reutiliza `movil.visita.enviar`) e historial 📨.
   Rutas `visitas.fecha|cancelar|borrar` (`Admin\VisitaAdminController`, auth + viewer).
+- **Página "Tu visita" `/visit/{token}`** (`VisitResponseController::pagina`, `visit-response/visita`): foto, dirección
+  completa con mapa, fecha, quién atiende, ✓ Confirmo mi asistencia (POST), cambiar fecha, WhatsApp al asesor y
+  "guardar en mi calendario" (secundario). Es la liga de TODOS los WhatsApp (aviso, nueva fecha, recordatorio:
+  `Interaction::urlVisita`). **INVARIANTE: abrir una liga nunca confirma** — WhatsApp (vista previa al pegar el mensaje)
+  y los filtros de correo abren las ligas solos; `GET /visit/{token}/confirm` (correos viejos) muestra la página y
+  solo `POST` confirma. Antes el GET confirmaba y el aviso abría un evento .ics (2026-12-04, reporte de Alejandro).
 - **Visita que ya pasó = se cierra, no se confirma.** "¿Cómo le fue?" (app y CRM, `admin/visitas/_acciones` postea a
   `movil.visita.termino` con `volver=1`) marca `completed_at` y, si llegó, también `confirmed_at` (asistió = confirmó).
   Los botones de "Enviar confirmación" del CRM solo salen para visitas futuras sin cerrar.

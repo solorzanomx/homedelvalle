@@ -33,10 +33,11 @@ class VisitaCambiosTest extends TestCase
         foreach (['client', 'formSubmission', 'property', 'user'] as $r) {
             $v->setRelation($r, null);
         }
-        $this->assertStringContainsString('/visit/tk/calendario.ics', $v->whatsappAvisoMessage());
-        $this->assertStringNotContainsString('/confirm', $v->whatsappAvisoMessage());   // al agendar NO pide confirmar
-        $this->assertStringContainsString('/visit/tk/confirm', $v->whatsappReminderMessage());
-        $this->assertStringContainsString('/visit/tk/reschedule', $v->whatsappReminderMessage());
+        // Las ligas abren la página "Tu visita" (dirección, mapa, botón para confirmar), nunca un evento de calendario
+        $this->assertStringContainsString('/visit/tk ', $v->whatsappAvisoMessage() . ' ');
+        $this->assertStringNotContainsString('calendario.ics', $v->whatsappAvisoMessage());
+        $this->assertStringContainsString('/visit/tk', $v->whatsappReminderMessage());
+        $this->assertStringNotContainsString('/confirm', $v->whatsappReminderMessage());
         $ics = VisitaCambios::ics($v);
         $this->assertStringContainsString('BEGIN:VEVENT', $ics);
         $this->assertStringContainsString('TRIGGER:-PT2H', $ics);
@@ -48,5 +49,14 @@ class VisitaCambiosTest extends TestCase
             $this->assertStringContainsString('VisitaCambios::reprogramar', file_get_contents(app_path($f)));
         }
         $this->assertStringContainsString("'fecha' => 'required|date|after_or_equal:today'", file_get_contents(app_path('Http/Controllers/Admin/VisitaAdminController.php')));
+    }
+
+    public function test_abrir_la_liga_no_confirma(): void
+    {
+        // WhatsApp y los filtros de correo abren las ligas solos: GET solo muestra la página; confirma el botón (POST)
+        $get = \Illuminate\Support\Facades\Route::getRoutes()->match(\Illuminate\Http\Request::create('/visit/abc/confirm', 'GET'));
+        $this->assertSame('pagina', $get->getActionMethod());
+        $post = \Illuminate\Support\Facades\Route::getRoutes()->match(\Illuminate\Http\Request::create('/visit/abc/confirm', 'POST'));
+        $this->assertSame('confirm', $post->getActionMethod());
     }
 }
