@@ -9,6 +9,7 @@
         <div style="font-size:20px;font-weight:800;">${{ number_format($p->operation_type === 'sale' ? $p->price : ($p->monthly_rent_price ?: $p->price)) }}{{ $p->operation_type === 'sale' ? '' : ' /mes' }}</div>
         <div style="font-weight:600;margin-top:2px;">{{ $p->title }}</div>
         <div style="color:#64748b;margin-top:2px;">{{ collect([$p->address, $p->interior_number ? 'int. ' . $p->interior_number : null, $p->marketColonia?->name ?? $p->colony])->filter()->implode(', ') }}</div>
+        @foreach($p->ganchosVigentes() as $g)<div style="font-size:15px;color:#7c3aed;margin-top:4px;">🎣 {{ $g['texto'] }}</div>@endforeach
     </div>
     <div class="caja">
         @foreach(array_filter([

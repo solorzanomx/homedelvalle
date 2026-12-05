@@ -500,6 +500,31 @@
                     </div>
                 </div>
 
+                {{-- Ganchos para concretar la cita (2026-12-04, docs/funcionalidades/ganchos-inmueble.md) --}}
+                @php
+                    $gs = old('ganchos', $property->ganchos ?? []);
+                @endphp
+                <div class="card" style="margin-bottom:1rem;">
+                    <div class="card-body">
+                        <div class="section-label">🎣 Ganchos para la cita</div>
+                        <p style="font-size:.8rem;color:var(--text-muted);margin:0 0 .75rem;">La razón para venir a verlo <strong>ya</strong>. La IA usa uno en cada respuesta a quien pide informes de este inmueble, junto con 2 horarios de visita. El primero es el principal. Que sea cierto y verificable: "aplica para", nunca prometer un descuento no garantizado.</p>
+                        @for($i = 0; $i < 3; $i++)
+                            <div style="display:grid;grid-template-columns:1fr 150px 140px;gap:.5rem;margin-bottom:.5rem;">
+                                <input type="text" name="ganchos[{{ $i }}][texto]" class="form-input" maxlength="180" value="{{ $gs[$i]['texto'] ?? '' }}"
+                                    placeholder="{{ ['Ej. Aplica Jornada Notarial: hasta 60% menos en honorarios de escrituración', 'Ej. Acepta crédito Infonavit y bancario', 'Ej. Terraza privada con vista despejada'][$i] }}">
+                                <select name="ganchos[{{ $i }}][tipo]" class="form-select">
+                                    <option value="">Tipo…</option>
+                                    @foreach(\App\Models\Property::GANCHO_TIPOS as $k => $l)<option value="{{ $k }}" @selected(($gs[$i]['tipo'] ?? null) === $k)>{{ ['ahorro' => 'Ahorro', 'urgencia' => 'Urgencia', 'unico' => 'Lo único'][$k] }}</option>@endforeach
+                                </select>
+                                <input type="date" name="ganchos[{{ $i }}][hasta]" class="form-input" value="{{ $gs[$i]['hasta'] ?? '' }}" title="Vigente hasta (opcional)">
+                            </div>
+                        @endfor
+                        @if(collect($property->ganchos ?? [])->count() > count($property->ganchosVigentes()))
+                            <p style="font-size:.78rem;color:#b45309;margin:.25rem 0 0;">⚠ Hay un gancho vencido: ya no se usa. Actualízalo o bórralo.</p>
+                        @endif
+                    </div>
+                </div>
+
                 <div class="card">
                     <div class="card-body">
                         <div class="section-label">Descripción del anuncio</div>

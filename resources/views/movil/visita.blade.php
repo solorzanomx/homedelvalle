@@ -36,7 +36,9 @@
         @include('movil._envio', ['tipo' => 'nueva_fecha', 'texto' => 'Mandar la nueva fecha'])
 
     @elseif($antes)
-        @php($avisoEnviado = $env('aviso') ?? $env('confirmacion') ?? $env('nueva_fecha'))
+        @php
+            $avisoEnviado = $env('aviso') ?? $env('confirmacion') ?? $env('nueva_fecha');
+        @endphp
         @if($v->scheduled_at->isToday())
             {{-- El día de la cita: el recordatorio ES la confirmación (a los clientes se les olvida) --}}
             @if($v->confirmed_at)

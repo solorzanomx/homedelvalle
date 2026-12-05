@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 #[ObservedBy(PropertyObserver::class)]
 class Property extends Model
 {
-    protected $fillable = ['title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation', 'linked_property_id', 'archived_reason', 'strategy_notes',
+    protected $fillable = ['ganchos', 'title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation', 'linked_property_id', 'archived_reason', 'strategy_notes',
         // 2026-12-03 "capturar una vez" (docs/funcionalidades/propiedades-captura.md): inmueble, renta, legal, responsable
         'interior_number', 'floor_number', 'has_elevator', 'exterior_area', 'condition', 'unit_position', 'views', 'has_storage',
         'legal_status', 'assigned_user_id', 'available_since',
@@ -163,9 +163,27 @@ class Property extends Model
         return $this->photos->firstWhere('is_primary', true) ?? $this->photos->first();
     }
 
+    /** Tipos de gancho (docs/funcionalidades/ganchos-inmueble.md). */
+    public const GANCHO_TIPOS = ['ahorro' => 'Ahorro (jornada notarial, acepta crédito, gastos incluidos…)', 'urgencia' => 'Urgencia real (bajó de precio, hay otra oferta…)', 'unico' => 'Lo único (vista, terraza, remodelado…)'];
+
+    /**
+     * Ganchos vigentes (con texto y sin vencer), en el orden en que se capturaron: el primero es el principal.
+     *
+     * @return array<int, array{texto: string, tipo: ?string, hasta: ?string}>
+     */
+    public function ganchosVigentes(): array
+    {
+        return collect($this->ganchos ?? [])
+            ->filter(fn ($g) => is_array($g) && trim((string) ($g['texto'] ?? '')) !== '')
+            ->filter(fn ($g) => empty($g['hasta']) || \Carbon\Carbon::parse($g['hasta'])->endOfDay()->gte(now()))
+            ->map(fn ($g) => ['texto' => trim((string) $g['texto']), 'tipo' => $g['tipo'] ?? null, 'hasta' => $g['hasta'] ?? null])
+            ->values()->all();
+    }
+
     protected function casts(): array
     {
         return [
+            'ganchos' => 'array',   // ganchos para concretar la cita (Property::GANCHO_TIPOS, 2026-12-04)
             'price' => 'decimal:2',
             'area' => 'decimal:2',
             'construction_area' => 'decimal:2',

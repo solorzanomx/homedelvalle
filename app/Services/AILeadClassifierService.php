@@ -22,6 +22,12 @@ class AILeadClassifierService
     /** Más que esto, la respuesta sugerida se manda acortar una vez. */
     public const MAX_CARACTERES = 420;
 
+    /** Con gancho del inmueble cabe una frase más (saludo · inmueble · gancho · 2 horarios), 2026-12-04. */
+    public const MAX_CARACTERES_GANCHO = 480;
+
+    /** El gancho que usó la última respuesta (para medir cuál concreta citas). */
+    public ?string $ultimoGancho = null;
+
     /** Lo que la IA entendió de la situación del lead en el último suggestReply() (se muestra al asesor). */
     public ?string $ultimaSituacion = null;
 
@@ -167,6 +173,47 @@ PROMPT;
      * Reglas de redacción compartidas (tono de la ficha de marca —
      * docs/posicionamiento-marca.md — y política de seguimiento del manual).
      */
+    /**
+     * El inmueble del que pidió informes, con su gancho y 2 horarios libres (docs/funcionalidades/ganchos-inmueble.md).
+     * "Debajo del mercado" solo si el Observatorio lo respalda; nunca se inventa.
+     *
+     * @return array{0: string, 1: ?string} [bloque para el prompt, gancho usado]
+     */
+    private function bloqueInmueble(\App\Models\FormSubmission $lead, bool $yaContesto): array
+    {
+        $p = \App\Support\LeadMovil::inmueble($lead);
+        if (! $p) {
+            return ['', null];
+        }
+        $renta = in_array($p->operation_type, ['rental', 'temporary_rental'], true);
+        $precio = \App\Services\InteresadosService::precio($p);
+        $mercado = \App\Support\PropiedadLista::mercado($p);
+        $ganchos = $p->ganchosVigentes();
+        // Toque 2+ sin respuesta: otro gancho para no repetir el mismo mensaje
+        $gancho = $ganchos[min((int) $lead->unanswered_attempts, max(0, count($ganchos) - 1))]['texto'] ?? null;
+        $asesorUser = $lead->assigned_to ? \App\Models\User::find($lead->assigned_to) : auth()->user();
+        $horarios = \App\Support\HorariosVisita::frase($asesorUser, $p);
+        $lineas = array_filter([
+            'INMUEBLE DEL QUE PIDIÓ INFORMES (usa estos datos reales, no inventes otros):',
+            '- ' . $p->title . ($p->colony ? " · {$p->colony}" : ''),
+            '- ' . ($renta ? 'Renta' : 'Venta') . ($precio > 0 ? ': $' . number_format($precio) . ($renta ? ' al mes' : '') : ''),
+            $p->bedrooms ? "- {$p->bedrooms} recámaras" : null,
+            in_array($p->status, ['available', 'reserved'], true) ? '- Disponible' . ($p->status === 'reserved' ? ' (apartado: dile que hay lista de espera)' : '') : '- YA NO está disponible: no lo ofrezcas; ofrece opciones parecidas.',
+            $mercado && $mercado['texto'] === 'Abajo del mercado' ? '- PRECIO: está DEBAJO del promedio de su zona según nuestro Observatorio (puedes decirlo: "debajo del promedio de la zona").'
+                : '- PRECIO vs mercado: NO afirmes que está debajo del mercado (no hay dato que lo respalde).',
+            $gancho ? "- GANCHO (la razón para venir a verlo YA; úsalo tal cual, sin exagerar ni agregar cifras): {$gancho}" : null,
+            $horarios ? "- HORARIOS LIBRES PARA PROPONER LA VISITA: {$horarios}" : null,
+        ]);
+        $como = $gancho
+            ? 'ESTE LEAD PIDIÓ INFORMES DE UN INMUEBLE CONCRETO: aquí sí, el objetivo del mensaje es CONCRETAR LA VISITA. Estructura (máximo 4 frases): (1) saludo + quién eres + agradece su solicitud y nombra el inmueble, (2) el GANCHO (uno solo)' . ($mercado && $mercado['texto'] === 'Abajo del mercado' ? ' y, si cabe, que su precio está debajo del promedio de la zona' : '') . ', (3) cierra proponiendo la visita con los 2 HORARIOS LIBRES como opciones ("¿te queda … o …?"). Esa es tu única pregunta.'
+            : 'ESTE LEAD PIDIÓ INFORMES DE UN INMUEBLE CONCRETO: el objetivo es concretar la visita. Cierra proponiendo los 2 HORARIOS LIBRES como opciones ("¿te queda … o …?").';
+        if ($yaContesto) {
+            $como .= ' (Ya contestó: no te vuelvas a presentar; si ya hay visita agendada, no propongas otra.)';
+        }
+
+        return [implode("\n", $lineas) . "\n" . $como . "\nEjemplo del tono que le gusta al equipo (no lo copies; es más largo de lo permitido): «Recibimos tu solicitud para conocer este estupendo departamento en Vértiz. Es una excelente oportunidad: su precio está debajo del promedio de la zona y además aplica el programa de Jornada Notarial, con descuentos en los honorarios de escrituración.»", $gancho];
+    }
+
     private function reglasDeRespuesta(): string
     {
         return <<<'REGLAS'
@@ -231,6 +278,9 @@ REGLAS;
         $lineaNotas  = trim((string) $lead->notes) !== ''
             ? "OBSERVACIONES INTERNAS del asesor sobre este lead:\n{$lead->notes}"
             : 'OBSERVACIONES INTERNAS del asesor: (ninguna)';
+        // Inmueble que pidió + gancho + "debajo de mercado" solo si el Observatorio lo respalda + 2 horarios (2026-12-04)
+        [$bloqueInmueble, $this->ultimoGancho] = $this->bloqueInmueble($lead, $yaContesto);
+        $conGancho = $this->ultimoGancho !== null;
         // App del celular (2026-12-04): "Otra versión" / "Más corto" sobre la respuesta anterior
         if ($ajuste) {
             $lineaNotas .= "\n\nAJUSTE QUE PIDE EL ASESOR: {$ajuste}";
@@ -254,6 +304,8 @@ Datos que dejó:
 SITUACIÓN DEL LEAD (armada por el CRM con lo que hizo en el sitio):
 {$situacion}
 
+{$bloqueInmueble}
+
 DATOS POR CONSEGUIR para su perfil (de uno en uno, nunca como interrogatorio):
 {$porPedir}
 
@@ -272,8 +324,10 @@ PROMPT;
             $result = $this->runJson($prompt, ['max_tokens' => 3000]);
             $texto  = trim((string) ($result['respuesta'] ?? ''));
             // Corto o no se lee (decisión de Alejandro 2026-12-02): si se pasó, una sola vuelta para acortarlo.
-            if (mb_strlen($texto) > self::MAX_CARACTERES) {
-                $corto = $this->runJson($prompt . "\n\nTu versión anterior quedó demasiado larga (" . mb_strlen($texto) . " caracteres):\n{$texto}\n\nReescríbela en máximo 300 caracteres: mismo saludo, de dónde viene, una idea útil y UNA pregunta.", ['max_tokens' => 3000]);
+            $max = $conGancho ? self::MAX_CARACTERES_GANCHO : self::MAX_CARACTERES;
+            if (mb_strlen($texto) > $max) {
+                $corto = $this->runJson($prompt . "\n\nTu versión anterior quedó demasiado larga (" . mb_strlen($texto) . " caracteres):\n{$texto}\n\n"
+                    . ($conGancho ? 'Reescríbela en máximo 420 caracteres: mismo saludo, el inmueble, el GANCHO y los 2 horarios.' : 'Reescríbela en máximo 300 caracteres: mismo saludo, de dónde viene, una idea útil y UNA pregunta.'), ['max_tokens' => 3000]);
                 $texto = trim((string) ($corto['respuesta'] ?? '')) ?: $texto;
                 $result['situacion'] = $result['situacion'] ?? ($corto['situacion'] ?? null);
             }

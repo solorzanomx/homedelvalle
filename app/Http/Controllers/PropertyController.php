@@ -386,6 +386,11 @@ class PropertyController extends Controller
         return [
             // En el alta el título es opcional: si no se escribe se arma con tipo, operación y colonia
             'title' => [$property ? 'required' : 'nullable', 'string', 'max:255'],
+            // Ganchos para concretar la cita (2026-12-04): hasta 3, con vigencia opcional
+            'ganchos' => 'nullable|array|max:3',
+            'ganchos.*.texto' => 'nullable|string|max:180',
+            'ganchos.*.tipo' => 'nullable|in:' . implode(',', array_keys(Property::GANCHO_TIPOS)),
+            'ganchos.*.hasta' => 'nullable|date',
             'price' => 'required|numeric|min:0',
             'address' => 'nullable|string|max:500',
             'interior_number' => 'nullable|string|max:20',
@@ -457,6 +462,13 @@ class PropertyController extends Controller
      */
     private function normalizar(array &$v): void
     {
+        // Ganchos: sin renglones vacíos; si no queda ninguno, null
+        if (array_key_exists('ganchos', $v)) {
+            $g = collect($v['ganchos'] ?? [])->filter(fn ($x) => trim((string) ($x['texto'] ?? '')) !== '')
+                ->map(fn ($x) => ['texto' => trim($x['texto']), 'tipo' => $x['tipo'] ?? null, 'hasta' => $x['hasta'] ?? null])->values()->all();
+            $v['ganchos'] = $g ?: null;
+        }
+
         $col = !empty($v['market_colonia_id']) ? MarketColonia::find($v['market_colonia_id']) : null;
         if ($col) {
             $v['colony'] = $col->name;

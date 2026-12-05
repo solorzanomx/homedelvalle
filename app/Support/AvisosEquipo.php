@@ -85,6 +85,7 @@ class AvisosEquipo
             $p = ($l->fresh() ?? $l)->payload ?? [];
             $p['ai_respuesta'] = $texto;
             $p['ai_situacion'] = $ia->ultimaSituacion ?? ($p['ai_situacion'] ?? null);
+            $p['ai_gancho'] = $ia->ultimoGancho;
             FormSubmission::withoutEvents(fn () => $l->update(['payload' => $p]));
 
             return true;

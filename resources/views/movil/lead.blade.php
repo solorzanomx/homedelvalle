@@ -40,6 +40,7 @@
                 <div class="nom" style="font-size:16px;">{{ \Illuminate\Support\Str::limit($inm->title, 60) }}</div>
                 <div class="lin">{{ \App\Services\InteresadosService::dinero(\App\Services\InteresadosService::precio($inm)) }}{{ in_array($inm->operation_type, ['rental', 'temporary_rental'], true) ? ' /mes' : '' }}{{ $inm->colony ? ' · ' . $inm->colony : '' }}</div>
                 @if($inm->status !== 'available')<div class="cuando" style="color:#b45309;">{{ \App\Models\Property::STATUSES[$inm->status] ?? $inm->status }}</div>@endif
+                @foreach(array_slice($inm->ganchosVigentes(), 0, 2) as $g)<div style="font-size:14px;color:#7c3aed;margin-top:3px;">🎣 {{ $g['texto'] }}@if($g['hasta']) <span style="color:#94a3b8;">(hasta {{ \Carbon\Carbon::parse($g['hasta'])->locale('es')->isoFormat('D MMM') }})</span>@endif</div>@endforeach
             </div>
         </a>
     @endif

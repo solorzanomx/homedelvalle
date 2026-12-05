@@ -216,6 +216,7 @@ class MovilController extends Controller
         $payload = $lead->payload ?? [];
         $payload['ai_respuesta'] = $texto;
         $payload['ai_situacion'] = $ia->ultimaSituacion ?? ($payload['ai_situacion'] ?? null);
+        $payload['ai_gancho'] = $ia->ultimoGancho;   // para medir qué gancho concreta citas
         FormSubmission::withoutEvents(fn () => $lead->update(['payload' => $payload]));
 
         return redirect()->route('movil.lead.responder', $lead);

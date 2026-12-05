@@ -85,6 +85,10 @@ class PropiedadLista
         if (mb_strlen(trim(strip_tags((string) $p->description))) < 80) {
             $f[] = 'descripción';
         }
+        // Publicada sin gancho: la respuesta a quien pide informes sale sin razón para venir (2026-12-04)
+        if (in_array($p->status, ['available', 'reserved'], true) && ! $p->ganchosVigentes()) {
+            $f[] = 'gancho';
+        }
 
         return $f;
     }
