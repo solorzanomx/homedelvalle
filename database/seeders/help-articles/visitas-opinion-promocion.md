@@ -13,6 +13,9 @@ Unas **2 horas después** de la visita, el sistema le pide su opinión al visita
 - Si **no tiene correo**, te aparece una **tarea** con el WhatsApp ya escrito: ábrela y dale enviar.
 En la ficha del cliente o del lead también tienes **"Pedir opinión"** por correo o **por WhatsApp**, y ves cuándo se pidió.
 
+## Ver cómo se siente un inmueble
+En la ficha de la propiedad (CRM) está **⭐ Opiniones de las visitas**: cuántos lo visitaron y opinaron, el termómetro (👍 😐 👎 y qué opinan del precio), la frase para hablar con el dueño y **cada comentario**. Si las opiniones recientes sienten el precio alto, aparece **⚠ Señal de precio**. Abajo, quién visitó y aún no responde, con el botón para pedirle su opinión por WhatsApp. En el teléfono, en la ficha del inmueble, está **⭐ Lo que opinan**. Cada lunes te llega un aviso con los inmuebles que tuvieron opiniones nuevas.
+
 ## Lo que se entera el dueño (si tiene Portal)
 - **Cada visita agendada**: fecha y hora (nunca los datos del visitante).
 - **Cada opinión**: si le gustó, qué opina del precio y su comentario, de forma **anónima**, con el acumulado. Cuando hay 3 o más opiniones, por ejemplo: **"2 de 3 personas que lo visitaron sienten el precio alto"**. Úsalo en la conversación de precio: son datos, no tu opinión.

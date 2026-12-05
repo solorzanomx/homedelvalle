@@ -537,6 +537,8 @@
         {{-- ═══════════════════════════════════════════════════════ --}}
         {{-- CRM SECTION: Pipeline / Deals                         --}}
         {{-- ═══════════════════════════════════════════════════════ --}}
+        @include('properties._opiniones-visitas')
+
         <div class="crm-section">
             <div class="crm-section-header">
                 <h4>&#128200; Clientes interesados</h4>

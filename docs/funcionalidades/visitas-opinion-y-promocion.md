@@ -35,3 +35,15 @@ El flujo era: agendar → confirmación al visitante (correo + botón WhatsApp) 
 `app/Mail/Portal/AvisoDuenoMail.php` + `emails/portal/aviso-dueno`, `app/Jobs/SendWeeklyPropertySummary.php` +
 `WeeklyPropertySummaryMail` + `emails/portal/weekly-property-summary`, `Interaction::booted/whatsappFeedback*`,
 `portal/mi-inmueble`, migración `2026_12_03_200000_visitas_opinion_y_avisos_dueno.php`.
+
+## Opiniones por inmueble (2026-12-05)
+- `App\Support\OpinionesInmueble::para($property)`: visitas que ocurrieron (sin canceladas/no llegó), opiniones con
+  comentario, **pendientes** (pasaron en 30 días y no responden), termómetro (gusto y precio) y la frase de
+  `PromocionInmueble::opiniones` (la misma que ve el dueño). **Señal de precio**: ≥2 de las últimas 3 opiniones con
+  precio dicen "alto".
+- CRM: sección "⭐ Opiniones de las visitas" en la ficha de la propiedad (`properties/_opiniones-visitas`, antes de
+  Clientes interesados) con cada comentario, quién visitó (solo equipo) y "💬 Pedirle/Recordarle su opinión"
+  (reutiliza `movil.visita.enviar`). App: "⭐ Lo que opinan" en la ficha del inmueble.
+- `push:opiniones-semana` (lunes 9:15): al responsable del inmueble (o admins) "Vértiz: 2 opiniones nuevas · todas dicen
+  precio alto ⚠".
+

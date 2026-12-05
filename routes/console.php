@@ -66,6 +66,8 @@ Schedule::command('google:check-signatures')
 // nota — este archivo es ahora la unica fuente de verdad del schedule.
 Schedule::command('social:publish-scheduled')->everyMinute()->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('social:publish-scheduled scheduled run failed'));
+// 2026-12-05: opiniones nuevas de visitas por inmueble, cada lunes
+Schedule::command('push:opiniones-semana')->mondays()->at('09:15');
 // 2026-12-04: aviso de la mañana al teléfono del equipo (app /m)
 Schedule::command('push:resumen')->weekdays()->at('09:00')->onFailure(fn () => \Illuminate\Support\Facades\Log::error('push:resumen failed'));
 Schedule::command('push:resumen')->saturdays()->at('09:30');
