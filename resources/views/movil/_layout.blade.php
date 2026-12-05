@@ -119,6 +119,20 @@ label.l { display: block; font-weight: 600; margin: 12px 0 5px; }
         if (ios) ver(instalada ? 'version' : 'instalar');
         return;
     }
+    // Limpieza (2026-12-04): el registro viejo con scope '/m/' tenía su propia suscripción → avisos dobles. Se da de baja.
+    if (navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+            regs.forEach(function (r) {
+                if (!/\/m\/$/.test(r.scope)) return;
+                r.pushManager.getSubscription().then(function (sub) {
+                    if (sub) {
+                        fetch(@json(route('movil.push.desuscribir')), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+                        sub.unsubscribe();
+                    }
+                }).finally(function () { r.unregister(); });
+            });
+        }).catch(function () {});
+    }
     // Archivo fijo en public/ (el servidor atiende *.js directo; una ruta de Laravel daba 404). Scope '/m' SIN diagonal:
     // con '/m/' la pantalla Hoy (/m) quedaba fuera y nunca se activaban los avisos ahí (2026-12-04)
     var registro = navigator.serviceWorker.register('/hdv-sw.js', { scope: '/m' });

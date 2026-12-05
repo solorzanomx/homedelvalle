@@ -118,5 +118,9 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
   (`after_or_equal:today` + hora futura); limpia `confirmed_at`, `reminder_sent_at`, `reschedule_requested_at`.
   **Cancelar** = `outcome = 'cancelada'` (ya lo saltan opinión y recordatorios).
 
+- **Un teléfono = una suscripción** (2026-12-04): al suscribirse se borran las demás del mismo usuario con el mismo
+  navegador (`MovilController::suscribir`), y el layout da de baja el service worker viejo con scope `/m/` (cada registro
+  tenía su propia suscripción → avisos dobles y "2 teléfonos" tras el cambio de scope).
+
 ## Pendientes (fase 2)
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.

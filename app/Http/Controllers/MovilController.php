@@ -719,10 +719,15 @@ class MovilController extends Controller
     public function suscribir(Request $request)
     {
         $d = $request->validate(['endpoint' => 'required|url|max:2000', 'keys.p256dh' => 'required|string|max:255', 'keys.auth' => 'required|string|max:255']);
-        \App\Models\PushSubscription::updateOrCreate(['endpoint_hash' => hash('sha256', $d['endpoint'])], [
+        $hash = hash('sha256', $d['endpoint']);
+        $disp = Str::limit((string) $request->userAgent(), 115, '');
+        \App\Models\PushSubscription::updateOrCreate(['endpoint_hash' => $hash], [
             'user_id' => $request->user()->id, 'endpoint' => $d['endpoint'], 'p256dh' => $d['keys']['p256dh'], 'auth' => $d['keys']['auth'],
-            'dispositivo' => Str::limit((string) $request->userAgent(), 115, ''),
+            'dispositivo' => $disp,
         ]);
+        // Un teléfono = una suscripción: al reinstalar la app o cambiar el service worker quedaba la vieja y los avisos
+        // llegaban dobles ("2 teléfonos"). Se queda la más reciente del mismo usuario y mismo teléfono (2026-12-04).
+        \App\Models\PushSubscription::where('user_id', $request->user()->id)->where('dispositivo', $disp)->where('endpoint_hash', '!=', $hash)->delete();
 
         return response()->json(['ok' => true]);
     }
