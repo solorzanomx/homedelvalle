@@ -24,5 +24,9 @@ class LeadsRepetidosTest extends TestCase
         // Perdidos no incluye repetidos; nunca se borra
         $this->assertStringContainsString("'perdidos' => \$q->where('status', 'lost')->whereNull('duplicate_of_id')", file_get_contents(app_path('Support/LeadResumen.php')));
         $this->assertStringNotContainsString('->delete()', file_get_contents(app_path('Support/LeadDuplicado.php')));
+        // Sin sesión (comando o formulario público) la nota usa al responsable o a un admin, y la unión es todo o nada
+        $c = file_get_contents(app_path('Support/LeadDuplicado.php'));
+        $this->assertStringContainsString("User::whereIn('role', ['admin', 'super_admin'])", $c);
+        $this->assertStringContainsString('DB::transaction', $c);
     }
 }

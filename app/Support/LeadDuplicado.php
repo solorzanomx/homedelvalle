@@ -98,6 +98,17 @@ class LeadDuplicado
         if ($repetido->id === $principal->id) {
             return;
         }
+        // Todo o nada: si algo falla no queda un lead a medio unir
+        \Illuminate\Support\Facades\DB::transaction(fn () => self::unirAhora($repetido, $principal, $user));
+    }
+
+    private static function unirAhora(FormSubmission $repetido, FormSubmission $principal, ?User $user): void
+    {
+        // La nota necesita un usuario (interactions.user_id es obligatorio). Sin sesión (comando o formulario público):
+        // el responsable del lead o, si no tiene, un administrador. Incidente 2026-12-04 en leads:unir-repetidos.
+        $user ??= auth()->user()
+            ?? ($principal->assigned_to ? User::find($principal->assigned_to) : null)
+            ?? User::whereIn('role', ['admin', 'super_admin'])->where('is_active', true)->orderBy('id')->first();
         // Completar al principal con lo que le falte (nunca pisa lo que ya tiene)
         $cambios = [];
         if (! LeadResumen::tel10($principal->phone) && ($t = LeadResumen::tel10($repetido->phone))) {
