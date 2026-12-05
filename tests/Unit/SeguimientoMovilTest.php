@@ -22,7 +22,9 @@ class SeguimientoMovilTest extends TestCase
         $this->assertStringContainsString('LeadWhatsAppMessage::build', $ctl);
         $this->assertStringContainsString('VisitSchedulingService', $ctl);
         // Nunca fecha pasada al agendar
-        $this->assertStringContainsString("'dia' => 'required|date|after_or_equal:today'", $ctl);
+        $this->assertStringContainsString("'dia' => 'nullable|date|after_or_equal:today'", $ctl);
+        $this->assertStringContainsString("'otro_dia' => 'nullable|date|after_or_equal:today'", $ctl);   // también el calendario
+        $this->assertStringContainsString('$cuando->isPast()', $ctl);
         // Sin nombres reales en el código (repo público): la lista es la del usuario conectado
         $this->assertStringNotContainsString('Monsiv', file_get_contents(app_path('Support/SeguimientoMovil.php')) . $ctl);
     }
