@@ -49,7 +49,10 @@ class DashboardController extends Controller
         $visitas = Interaction::with(['client:id,name,phone,whatsapp', 'formSubmission:id,full_name,phone', 'property:id,address,colony'])
             ->where('type', 'visit')->whereNotNull('scheduled_at')
             ->whereBetween('scheduled_at', [now()->startOfDay(), now()->addDay()->endOfDay()])
-            ->orderBy('scheduled_at')->take(15)->get();
+            // Canceladas fuera; las ya cerradas (terminó / no llegó) van al final y no cuentan como pendientes (2026-12-04)
+            ->where(fn ($q) => $q->whereNull('outcome')->orWhereNotIn('outcome', ['cancelada', 'cancelled']))
+            ->orderBy('scheduled_at')->take(15)->get()
+            ->sortBy(fn ($v) => [$v->completed_at ? 1 : 0, $v->scheduled_at->timestamp])->values();
 
         $seguimientos = LeadResumen::aplicarBandeja(FormSubmission::query(), 'hoy')
             ->with('assignedUser:id,name')

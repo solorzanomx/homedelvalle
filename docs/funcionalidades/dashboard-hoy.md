@@ -26,3 +26,9 @@
 ## Pendientes / ideas
 - Ajustar `DIAS_ESTANCADO` por tipo (una captación en "Lead" vs. una venta en "Publicación" envejecen distinto).
 - "Contactados en <24 h" usa `contacted_at`; leads viejos sin ese dato cuentan como no contactados.
+
+## Visitas en "Mi día" (2026-12-04)
+- Canceladas fuera. Estado por visita: No llegó · Terminó (· opinó ⭐) · **Por cerrar** (ya pasó y nadie marcó cómo le
+  fue) · Confirmada · Pide reagendar · Sin confirmar. Las cerradas van al final, atenuadas, y **no cuentan** como
+  pendientes. Se cierran con "¿Cómo le fue?" en la ficha del lead/cliente o en la app (ver agendar-visitas.md).
+

@@ -56,7 +56,7 @@ a.num-card:hover { border-color: var(--primary); }
 @section('content')
 @php
     $saludo = now()->hour < 12 ? 'Buenos días' : (now()->hour < 19 ? 'Buenas tardes' : 'Buenas noches');
-    $pendientes = $tareas->count() + $seguimientos->count() + $visitas->filter(fn ($v) => $v->scheduled_at->isToday())->count() + ($porContactarTotal ?? 0);
+    $pendientes = $tareas->count() + $seguimientos->count() + $visitas->filter(fn ($v) => $v->scheduled_at->isToday() && ! $v->completed_at)->count() + ($porContactarTotal ?? 0);
     $origenUrl = fn ($o) => route('admin.form-submissions.index', ['origen' => $o]);
 @endphp
 
@@ -120,13 +120,17 @@ a.num-card:hover { border-color: var(--primary); }
                         $nombre = $v->contactName() ?? 'Visita';
                         $url = $v->client_id ? route('clients.show', $v->client_id) : ($v->form_submission_id ? route('admin.form-submissions.show', $v->form_submission_id) : null);
                     @endphp
-                    <div class="row">
-                        <div class="row-ico">📅</div>
+                    <div class="row" @if($v->completed_at) style="opacity:.55;" @endif>
+                        <div class="row-ico">{{ $v->completed_at ? '✅' : '📅' }}</div>
                         <div class="row-body">
                             <div class="row-tit">@if($url)<a href="{{ $url }}">{{ $nombre }}</a>@else{{ $nombre }}@endif</div>
                             <div class="row-sub">{{ $v->scheduled_at->isToday() ? 'Hoy' : 'Mañana' }} {{ $v->scheduled_at->format('H:i') }}@if($v->property) · {{ $v->property->address }}{{ $v->property->colony ? ', ' . $v->property->colony : '' }}@endif</div>
                         </div>
-                        @if($v->confirmed_at)<span class="tag tag-green">Confirmada</span>
+                        @if($v->outcome === 'no_asistio')<span class="tag tag-amber">No llegó</span>
+                        @elseif($v->feedback_submitted_at)<span class="tag tag-green">Terminó · opinó ⭐</span>
+                        @elseif($v->completed_at)<span class="tag tag-green">Terminó</span>
+                        @elseif($v->scheduled_at->isPast())<span class="tag tag-amber" title="Ábrela y marca cómo le fue">Por cerrar</span>
+                        @elseif($v->confirmed_at)<span class="tag tag-green">Confirmada</span>
                         @elseif($v->reschedule_requested_at)<span class="tag tag-amber">Pide reagendar</span>
                         @else<span class="tag tag-blue">Sin confirmar</span>@endif
                     </div>
