@@ -76,11 +76,16 @@ class BlogLeadsController extends Controller
             ->sortByDesc('count')
             ->values();
 
+        // Clics a WhatsApp sin formulario por post (2026-12-05): cuántos y cuántos ya se volvieron lead
+        $waClics = rescue(fn () => \App\Models\BlogWaClic::with('post:id,title,slug')->where('created_at', '>=', $since)->get()
+            ->groupBy('post_id')->map(fn ($g) => ['post' => $g->first()->post, 'clics' => $g->count(), 'leads' => $g->whereNotNull('form_submission_id')->count()])
+            ->filter(fn ($r) => $r['post'])->sortByDesc('clics')->values(), collect(), false);
+
         $redirectHits = BlogRedirect::orderByDesc('hits')->take(20)->get();
         $notFoundHits = BlogNotFoundHit::orderByDesc('hits')->take(20)->get();
 
         return view('admin.blog-leads.index', compact(
-            'rangeDays', 'byPost', 'byCluster', 'byCtaVariant', 'redirectHits', 'notFoundHits'
+            'rangeDays', 'byPost', 'byCluster', 'byCtaVariant', 'redirectHits', 'notFoundHits', 'waClics'
         ) + ['totalLeads' => $leads->count()]);
     }
 }

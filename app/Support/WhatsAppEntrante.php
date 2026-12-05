@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\BlogWaClic;
+use App\Models\FormSubmission;
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Support\Str;
+
+/**
+ * Lee un mensaje de WhatsApp que llegó desde el blog (2026-12-05, docs/funcionalidades/blog-whatsapp-rastro.md):
+ * "(ref: p32)" artículo · "(ref: p32-K7Q)" clic sin formulario · "(ref: p32 · L456)" lead que ya dejó sus datos.
+ * Si trae el estimado de la calculadora de sucesión ("mi estimado fue de $108,000 a $219,000"), también lo toma.
+ */
+class WhatsAppEntrante
+{
+    /** @return array{texto: string, post: ?Post, clic: ?BlogWaClic, lead_id: ?int, estimado: ?array{0: int, 1: int}} */
+    public static function leer(string $mensaje): array
+    {
+        $m = trim($mensaje);
+        $post = preg_match('/ref:\s*p(\d+)/i', $m, $a) ? Post::find((int) $a[1]) : null;
+        $clic = preg_match('/ref:\s*p\d+-([A-Z0-9]{4})/i', $m, $b) ? BlogWaClic::where('code', strtoupper($b[1]))->first() : null;
+        $lead = preg_match('/\bL(\d+)\b/', $m, $c) ? (int) $c[1] : null;
+        $est = preg_match('/estimado fue de \$([\d,\.]+) a \$([\d,\.]+)/i', $m, $e)
+            ? [(int) preg_replace('/\D/', '', $e[1]), (int) preg_replace('/\D/', '', $e[2])] : null;
+        $post ??= $clic?->post;
+        $texto = trim(preg_replace('/\s*\(ref:[^)]*\)\s*/i', ' ', $m));
+
+        return ['texto' => $texto, 'post' => $post, 'clic' => $clic, 'lead_id' => $lead, 'estimado' => $est];
+    }
+
+    /** Datos para el lead nuevo (alta manual desde la app: sin eventos, ella ya está atendiéndolo). */
+    public static function datosLead(array $r, string $tel, ?string $nombre, User $u): array
+    {
+        $calc = $r['estimado'] !== null;
+        $p = array_filter([
+            'origen' => $calc ? 'blog_calculadora_sucesion' : 'blog_whatsapp',
+            'mensaje' => Str::limit($r['texto'], 1000, ''),
+            'intento' => $calc ? null : 'Pidió informes por WhatsApp desde el blog',
+            'estimado_min' => $r['estimado'][0] ?? null,
+            'estimado_max' => $r['estimado'][1] ?? null,
+            'wa_clic' => $r['clic']?->code,
+            'cta' => $r['clic']?->location,
+            'cluster' => $r['clic']?->variant,
+            'alta_desde' => 'whatsapp_app',
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return [
+            'form_type' => $calc ? 'vendedor_predio' : 'contacto',
+            'lead_tag' => $calc ? 'LEAD_CALCULADORA_SUCESION' : 'LEAD_BLOG_WHATSAPP',
+            'source_page' => $r['post'] ? '/blog/' . $r['post']->slug : '/blog',
+            'landing_post_id' => $r['post']?->id,
+            'full_name' => trim((string) $nombre) ?: 'WhatsApp del blog',
+            'phone' => $tel,
+            'status' => 'new',
+            'lead_temperature' => 'warm',
+            'assigned_to' => $u->id,
+            'utm_source' => $r['clic']?->utm_source,
+            'utm_campaign' => $r['clic']?->utm_campaign,
+            'payload' => $p,
+        ];
+    }
+}

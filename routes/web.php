@@ -106,6 +106,9 @@ Route::post('/actualizar-datos-broker/{token}', [\App\Http\Controllers\BrokerSel
 // Página pública
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+// Clic a WhatsApp desde el blog sin formulario: guarda el clic con código y abre WhatsApp (2026-12-05)
+Route::get('/wa/{post}', \App\Http\Controllers\BlogWaController::class)->whereNumber('post')->middleware('throttle:30,1')->name('blog.wa');
+
 // Propiedades públicas
 Route::get('/propiedades', [PublicController::class, 'propiedades'])->name('propiedades.index');
 Route::get('/propiedades/{property}/ficha.pdf', [PropertyFichaController::class, 'pdf'])->name('properties.pdf.public');
@@ -130,6 +133,7 @@ Route::get('/newsletter/unsubscribe/{token}', [PublicController::class, 'newslet
 Route::get('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'show'])->middleware('throttle:60,1')->name('cartera.show');
 Route::post('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'guardar'])->middleware('throttle:20,1')->name('cartera.guardar');
 // Guía "Herencia sin testamento" para leads de herencias; con liga firmada registra la apertura (docs/funcionalidades/nutricion-leads.md)
+Route::get('/guias/desglose-sucesion', [\App\Http\Controllers\GuiaController::class, 'desglose'])->middleware('throttle:30,1')->name('guias.desglose');
 Route::get('/guias/herencia-sin-testamento', [\App\Http\Controllers\GuiaController::class, 'intestado'])->middleware('throttle:30,1')->name('guias.intestado');
 // Nutrición de leads: baja desde el correo, solo POST la confirma (docs/funcionalidades/nutricion-leads.md)
 Route::get('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'show'])->middleware('throttle:60,1')->name('nutricion.baja');
@@ -260,6 +264,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::get('/inmueble/{property}/ficha.pdf', 'inmuebleFicha')->name('inmueble.ficha')->middleware('throttle:30,1');
         Route::post('/lead/{lead}/ia', 'leadIA')->name('lead.ia')->middleware('throttle:20,1');
         Route::post('/lead/{lead}/telefono', 'leadTelefono')->name('lead.telefono');
+        Route::get('/lead/{lead}/desglose.pdf', 'leadDesglose')->name('lead.desglose')->middleware('throttle:30,1');
+        Route::get('/whatsapp', 'whatsappEntrante')->name('whatsapp');
+        Route::post('/whatsapp', 'whatsappEntranteGuardar')->name('whatsapp.guardar');
         Route::get('/lead/{lead}/responder', 'leadResponder')->name('lead.responder');
         Route::post('/lead/{lead}/enviar', 'leadEnviar')->name('lead.enviar');
         Route::post('/lead/{lead}/resultado', 'leadResultado')->name('lead.resultado');

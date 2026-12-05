@@ -20,6 +20,11 @@
         @endif
 
         @if($tel)<button class="btn verde" type="submit" name="canal" value="whatsapp">💬 Enviar por WhatsApp</button>@endif
+        @if($desglose)
+            @include('movil._compartir_pdf', ['url' => route('movil.lead.desglose', $lead), 'nombre' => 'Desglose de tu sucesión.pdf'])
+            <div style="font-size:13px;color:#64748b;margin:-4px 2px 10px;">El desglose con sus números, como archivo. Primero manda el mensaje.</div>
+            <script>document.addEventListener('hdv-pdf-listo', function () { var c = document.querySelector('input[name="extras[]"][value="desglose"]'); if (c) c.checked = false; });</script>
+        @endif
         @if($inm)
             @include('movil._compartir_pdf', ['url' => route('movil.inmueble.ficha', $inm), 'nombre' => 'Ficha ' . \Illuminate\Support\Str::limit($inm->title, 40, '') . '.pdf'])
             <div style="font-size:13px;color:#64748b;margin:-4px 2px 10px;">Primero manda el mensaje; luego este botón y elige su chat en WhatsApp.</div>

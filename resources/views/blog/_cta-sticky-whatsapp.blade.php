@@ -5,7 +5,7 @@
      - El flotante genérico del sitio se oculta en celular en todo post (blog/show → hideWhatsappFloatMobile).
      - Estilos en blog/show (.hdv-mbar), CSS propio para no depender del bundle de Tailwind. --}}
 @php
-    $waUrl = \App\Support\BlogWhatsapp::urlFor($post, $copy['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".');
+    $waUrl = \App\Support\BlogWhatsapp::clicUrl($post, $copy['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".', 'cta_barra_movil', $cluster ?? null);   // guarda el clic (2026-12-05)
 @endphp
 <div class="hdv-mbar" id="hdv-mbar" aria-hidden="true">
     @if($accion)

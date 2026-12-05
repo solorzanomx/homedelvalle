@@ -36,6 +36,23 @@
     </div>
 </div>
 
+<div class="card" style="margin-bottom:1rem;">
+    <div class="card-header"><h3>Clics a WhatsApp sin formulario ({{ $rangeDays }}d)</h3></div>
+    <div class="card-body" style="padding:0;">
+        <table class="data-table">
+            <thead><tr><th>Post</th><th>Clics a WhatsApp</th><th>Ya registrados como lead</th></tr></thead>
+            <tbody>
+                @forelse($waClics as $w)
+                <tr><td><a href="{{ route('blog.show', $w['post']->slug) }}" target="_blank">{{ $w['post']->title }}</a></td><td>{{ $w['clics'] }}</td><td>{{ $w['leads'] }}</td></tr>
+                @empty
+                <tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Sin clics a WhatsApp en este rango.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <p style="font-size:.72rem;color:var(--text-muted);padding:.6rem 1rem;">Botones de WhatsApp del artículo (barra fija y recuadro). Cada clic lleva un código en el mensaje ("ref: p32-K7Q"); cuando te escribe, regístralo en la app → 📥 Me escribieron por WhatsApp y queda ligado aquí.</p>
+    </div>
+</div>
+
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
     <div class="card">
         <div class="card-header"><h3>Leads por cluster</h3></div>

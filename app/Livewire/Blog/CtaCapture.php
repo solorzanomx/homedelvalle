@@ -130,7 +130,7 @@ class CtaCapture extends Component
         $config = BlogCtaConfig::forCluster($this->cluster ?: null);
         $formType = $config->form_type ?? 'contacto';
 
-        FormSubmission::create([
+        $lead = FormSubmission::create([
             'form_type' => $formType,
             'source_page' => $post ? '/blog/' . $post->slug : '/blog',
             // full_name es NOT NULL en form_submissions (todos los forms anteriores lo exigían) —
@@ -167,7 +167,7 @@ class CtaCapture extends Component
         }
 
         $template = $config?->copyFor($decided)['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".';
-        $this->whatsappContinueUrl = BlogWhatsapp::urlFor($post, $template);
+        $this->whatsappContinueUrl = BlogWhatsapp::urlFor($post, $template, $lead->fresh()?->duplicate_of_id ?? $lead->id);   // ref con su lead (2026-12-05)
         $this->resetForm();
         $this->dispatch('lead-conversion', formType: $formType, variant: $this->cluster ?: 'default');
     }

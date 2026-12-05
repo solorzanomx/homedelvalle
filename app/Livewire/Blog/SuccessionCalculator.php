@@ -140,7 +140,7 @@ class SuccessionCalculator extends Component
 
         $post = Post::find($this->postId);
 
-        FormSubmission::create([
+        $lead = FormSubmission::create([
             'form_type' => 'vendedor_predio',
             'source_page' => $post ? '/blog/' . $post->slug : '/blog',
             'full_name' => $data['name'] ?: 'Lead del blog',
@@ -178,7 +178,9 @@ class SuccessionCalculator extends Component
 
         $this->whatsappContinueUrl = BlogWhatsapp::urlFor(
             $post,
-            'Hola, vengo del artículo "{titulo}". Usé la calculadora: mi estimado fue de $' . number_format($this->result['total_min']) . ' a $' . number_format($this->result['total_max']) . '. Quiero el desglose exacto para mi caso y saber cuánto pagaría de ISR si vendo después.'
+            'Hola, vengo del artículo "{titulo}". Usé la calculadora: mi estimado fue de $' . number_format($this->result['total_min']) . ' a $' . number_format($this->result['total_max']) . '. Quiero el desglose exacto para mi caso y saber cuánto pagaría de ISR si vendo después.',
+            // Su lead (o el principal, si ya lo teníamos): el WhatsApp dice quién es (2026-12-05)
+            ($lead->fresh()?->duplicate_of_id ?? $lead->id)
         );
 
         $this->reset(['website_url', 'name', 'whatsapp', 'email', 'colonia', 'aviso', 'isProcessing']);

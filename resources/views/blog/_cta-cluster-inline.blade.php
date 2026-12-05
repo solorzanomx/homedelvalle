@@ -11,7 +11,8 @@
         'button_label' => 'Escríbenos por WhatsApp',
         'whatsapp_message' => 'Hola, vengo del artículo "{titulo}".',
     ];
-    $waUrl = \App\Support\BlogWhatsapp::urlFor($post, $copy['whatsapp_message']);
+    // Pasa por /wa/{post}: guarda el clic con un código para ligarlo al lead cuando escriba (2026-12-05)
+    $waUrl = \App\Support\BlogWhatsapp::clicUrl($post, $copy['whatsapp_message'], 'cta_inline', $cluster ?? null);
 @endphp
 @if($waUrl)
 <div class="not-prose my-8">

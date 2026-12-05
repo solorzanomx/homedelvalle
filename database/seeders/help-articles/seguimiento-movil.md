@@ -25,6 +25,9 @@ Arriba tienes **Hoy · Leads · Clientes · Inmuebles**:
 ## Citas de hoy
 Arriba de **Hoy** están todas tus citas del día con la hora, la persona, el inmueble y cómo van (por confirmar, confirmada, terminó…). Al terminar una visita, ábrela y toca cómo le fue: **Le interesó**, **Quiere ver otro inmueble**, **No le interesó** o **No llegó**. Luego manda el cuestionario de 3 preguntas por WhatsApp con un toque (si tiene correo, le llega solo). Si sigue adelante, **⭐ hacerlo cliente** lo da de alta como cliente, y **📅 Agendar otra visita** te lleva a agendar la siguiente.
 
+## Me escribieron por WhatsApp
+Si alguien te escribe directo por WhatsApp (por ejemplo, desde un artículo del blog), en **Hoy** toca **📥 Me escribieron por WhatsApp**: en WhatsApp mantén presionado su mensaje → Copiar, pégalo y escribe su número. Si el mensaje trae "(ref: …)", la app sabe de qué artículo viene; si dice "L" y un número, ya estaba en el CRM y te lleva a su ficha. Si usó la calculadora de sucesión, al responderle con ✨ puedes mandarle **el desglose de su caso en PDF** (con sus números; el ISR siempre lo cotiza el notario).
+
 ## Citas
 En **Citas** ves todas tus visitas: las próximas (hoy, mañana, esta semana), las **Por cerrar** (ya pasaron y no se marcaron como terminadas) y las pasadas. Al abrir una cita te aparece solo lo que toca:
 

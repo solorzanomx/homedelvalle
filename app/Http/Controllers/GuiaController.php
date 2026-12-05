@@ -25,4 +25,21 @@ class GuiaController extends Controller
             'Content-Disposition' => 'inline; filename="Herencia-sin-testamento-Home-del-Valle.pdf"',
         ]);
     }
+
+    /** "Desglose de tu sucesión" personal (liga firmada: tiene sus datos). 2026-12-05 */
+    public function desglose(Request $request)
+    {
+        abort_unless($request->filled('l') && URL::hasValidSignature($request, false), 404);
+        $lead = FormSubmission::findOrFail($request->integer('l'));
+        $pdf = \App\Support\DesgloseSucesion::pdf($lead);
+        abort_unless($pdf, 404);
+        try {
+            \App\Support\DesgloseSucesion::registrarApertura($lead);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->file($pdf, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="Desglose-de-tu-sucesion-Home-del-Valle.pdf"',
+            'X-Robots-Tag' => 'noindex, nofollow']);
+    }
 }

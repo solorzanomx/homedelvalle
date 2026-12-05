@@ -30,7 +30,13 @@ class MovilController extends Controller
         $buscar = trim((string) $request->input('q'));
         $encontrados = collect();
         if (mb_strlen($buscar) >= 2) {
-            $encontrados = FormSubmission::where('full_name', 'like', "%{$buscar}%")->whereNull('client_id')->latest()->limit(8)->get()
+            // Por nombre, por teléfono (dígitos) o por la referencia del WhatsApp del blog ("L456")
+            $digitos = preg_replace('/\D/', '', $buscar);
+            $refLead = preg_match('/\bL(\d+)\b/i', $buscar, $mm) ? (int) $mm[1] : null;
+            $encontrados = FormSubmission::where(fn ($q) => $q->where('full_name', 'like', "%{$buscar}%")
+                ->when(strlen($digitos) >= 7, fn ($w) => $w->orWhere('phone', 'like', '%' . substr($digitos, -10) . '%'))
+                ->when($refLead, fn ($w) => $w->orWhere('id', $refLead)))
+                ->whereNull('client_id')->whereNull('duplicate_of_id')->latest()->limit(8)->get()
                 ->map(fn ($l) => ['nombre' => SeguimientoMovil::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l), 'url' => route('movil.lead', $l)])
                 ->concat(Client::where('name', 'like', "%{$buscar}%")->latest()->limit(8)->get()
                     ->map(fn ($c) => ['nombre' => SeguimientoMovil::nombre($c->name), 'linea' => 'Cliente', 'url' => route('movil.cliente', $c)]));
@@ -196,6 +202,65 @@ class MovilController extends Controller
         return redirect()->away('https://wa.me/52' . $tel . '?text=' . rawurlencode($mensaje));
     }
 
+    /** El desglose de sucesión del lead, para mandarlo como ARCHIVO por WhatsApp (mismo dominio que la app). */
+    public function leadDesglose(FormSubmission $lead)
+    {
+        $pdf = \App\Support\DesgloseSucesion::pdf($lead);
+        abort_unless($pdf, 404);
+
+        return response()->file($pdf, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="Desglose-de-tu-sucesion.pdf"']);
+    }
+
+    // ── 📥 Llegó por WhatsApp (2026-12-05): pegar el mensaje → el lead con su contexto del blog ──────────────────
+
+    public function whatsappEntrante()
+    {
+        return view('movil.whatsapp');
+    }
+
+    public function whatsappEntranteGuardar(Request $request)
+    {
+        $d = $request->validate(['mensaje' => 'required|string|max:3000', 'phone' => 'nullable|string|max:25', 'nombre' => 'nullable|string|max:120'],
+            ['mensaje.required' => 'Pega el mensaje que te mandó.']);
+        $u = $request->user();
+        $r = \App\Support\WhatsAppEntrante::leer($d['mensaje']);
+        $tel = LeadResumen::tel10((string) ($d['phone'] ?? ''));
+
+        // 1) Ya dejó sus datos (calculadora o formulario): "(ref: p32 · L456)"
+        if ($r['lead_id'] && ($lead = FormSubmission::find($r['lead_id']))) {
+            $lead = $lead->duplicateOf ?? $lead;
+            if ($tel && ! LeadResumen::tel10($lead->phone)) {
+                $lead->update(['phone' => $tel]);
+            }
+            LeadSeguimiento::nota($lead, 'Escribió por WhatsApp: «' . Str::limit($r['texto'], 300) . '»', $u);
+
+            return redirect()->route('movil.lead', $lead)->with('ok', 'Ya estaba en el CRM ✓ Es ' . SeguimientoMovil::nombre($lead->full_name) . '.');
+        }
+        if (! $tel) {
+            return back()->withInput()->with('error', 'Escribe su WhatsApp (10 dígitos): el mensaje no trae a qué lead corresponde.');
+        }
+        // 2) Ya lo teníamos por su teléfono (lead abierto o cliente)
+        $tmp = new FormSubmission(['phone' => $tel, 'email' => null]);
+        if ($principal = \App\Support\LeadDuplicado::principalDe($tmp)) {
+            LeadSeguimiento::nota($principal, '🔥 Escribió por WhatsApp' . ($r['post'] ? ' desde el artículo «' . Str::limit($r['post']->title, 80) . '»' : '') . ': «' . Str::limit($r['texto'], 300) . '»', $u);
+            FormSubmission::withoutEvents(fn () => $principal->update(['lead_temperature' => 'hot']));
+
+            return redirect()->route('movil.lead', $principal)->with('ok', 'Ya estaba en el CRM ✓ Le agregué su mensaje.');
+        }
+        if ($c = Client::where('phone', 'like', '%' . $tel)->orWhere('whatsapp', 'like', '%' . $tel)->first()) {
+            Interaction::create(['client_id' => $c->id, 'user_id' => $u->id, 'type' => 'note', 'description' => 'Escribió por WhatsApp: «' . Str::limit($r['texto'], 300) . '»']);
+
+            return redirect()->route('movil.cliente', $c)->with('ok', 'Ya es cliente ✓ Le agregué su mensaje.');
+        }
+        // 3) Nuevo: con el artículo, el botón y (si viene) el estimado de la calculadora
+        $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create(\App\Support\WhatsAppEntrante::datosLead($r, $tel, $d['nombre'] ?? null, $u)));
+        if ($r['clic']) {
+            $r['clic']->update(['form_submission_id' => $lead->id]);
+        }
+
+        return redirect()->route('movil.lead', $lead)->with('ok', 'Lead creado ✓' . ($r['post'] ? ' Viene del artículo «' . Str::limit($r['post']->title, 60) . '».' : ''));
+    }
+
     /** "Ya me escribió por WhatsApp": guardar su número (leads de portales que solo dejaron correo). */
     public function leadTelefono(Request $request, FormSubmission $lead)
     {
@@ -248,6 +313,7 @@ class MovilController extends Controller
         $inm = \App\Support\LeadMovil::inmueble($lead);
 
         return view('movil.responder', ['lead' => $lead, 'texto' => $texto, 'extras' => \App\Support\LeadMovil::extras($lead),
+            'desglose' => \App\Support\DesgloseSucesion::disponible($lead),
             'inm' => $inm && in_array($inm->status, ['available', 'reserved'], true) ? $inm : null,
             'tel' => LeadResumen::tel10($lead->phone), 'correo' => $correo,
             'correoDetenido' => $correo && ! \App\Support\ModoPrueba::permitidoManual($correo)]);

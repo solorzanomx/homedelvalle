@@ -50,8 +50,9 @@ class LeadResumen
 
         $base = match (true) {
             $s->lead_tag === 'LEAD_BROKER' => 'Asesor que pide colaborar',
-            $s->lead_tag === 'LEAD_ANALIZA_PREDIO', $s->form_type === 'vendedor_predio' => 'Vender su predio (constructora)',
+            // La calculadora de sucesión guarda form_type vendedor_predio: va ANTES (salía "Vender su predio", 2026-12-05)
             $s->lead_tag === 'LEAD_CALCULADORA_SUCESION' => 'Calcular su sucesión (herencia)',
+            $s->lead_tag === 'LEAD_ANALIZA_PREDIO', $s->form_type === 'vendedor_predio' => 'Vender su predio (constructora)',
             $s->form_type === 'vendedor' => 'Vender' . ($tipo ? ' ' . mb_strtolower($tipo) : ' su inmueble'),
             $s->form_type === 'propietario_renta' => 'Rentar su ' . ($tipo ? mb_strtolower($tipo) : 'inmueble'),
             $s->form_type === 'comprador' => 'Comprar' . ($tipo ? ' ' . mb_strtolower($tipo) : ''),

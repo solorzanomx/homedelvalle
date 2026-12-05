@@ -181,6 +181,10 @@ class LeadMovil
                 . $par->map(fn ($x) => '• ' . Str::limit($x->title, 60) . ' — ' . InteresadosService::dinero(InteresadosService::precio($x)) . "\n  " . self::ligaInmueble($x))->implode("\n");
             $out['parecidos'] = ['🏠 ' . ($par->count() === 1 ? '1 opción parecida' : $par->count() . ' opciones parecidas'), $txt];
         }
+        // Usó la calculadora de sucesión: su desglose personal en PDF (2026-12-05)
+        if (DesgloseSucesion::disponible($l)) {
+            $out['desglose'] = ['📊 Desglose de su sucesión (PDF con sus números)', 'Te comparto el desglose de tu caso, con los datos que pusiste en la calculadora: ' . DesgloseSucesion::url($l)];
+        }
         if (LeadSituacion::tema($l) === 'sucesion') {
             $out['guia'] = ['📘 Guía «Herencia sin testamento»', 'Te dejo una guía gratuita que te puede servir: ' . GuiaIntestado::url($l)];
         }
