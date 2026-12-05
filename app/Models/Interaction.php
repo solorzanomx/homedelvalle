@@ -19,6 +19,8 @@ class Interaction extends Model
         'envios',
         // Cuestionario más útil (2026-12-05): qué mencionó, en cuánto lo vería bien, lo que comentó en la visita
         'feedback_tags', 'price_suggested', 'comentario_visita',
+        // El comentario llega al dueño solo ya revisado (2026-12-05): pendiente | aprobado | oculto
+        'comentario_dueno_estado', 'comentario_dueno',
     ];
 
     /** 2026-12-03: al agendar una visita (por cualquier camino) se avisa al dueño si tiene Portal y lo quiere. */
@@ -122,6 +124,17 @@ class Interaction extends Model
 
         return $this->saludo() . ", quedó el cambio: tu visita ahora es el {$fecha} en " . $this->dondeTexto() . '. '
             . 'Confírmala aquí (también tienes la dirección y el mapa): ' . $this->urlVisita();
+    }
+
+    /** El comentario tal como lo ve el dueño: solo si el asesor lo aprobó (editado o tal cual). */
+    public function comentarioParaDueno(): ?string
+    {
+        if ($this->comentario_dueno_estado !== 'aprobado') {
+            return null;
+        }
+        $t = trim((string) ($this->comentario_dueno ?: $this->visitor_comment));
+
+        return $t !== '' ? $t : null;
     }
 
     /** Página "Tu visita": inmueble, dirección, mapa, fecha, asesor y botón para confirmar (abrirla no confirma). */

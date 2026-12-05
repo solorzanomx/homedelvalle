@@ -96,9 +96,10 @@ class PortalPropertyController extends Controller
         ];
 
         // Anonymous comments (no names, just comment + date)
-        $comments = $visits->whereNotNull('visitor_comment')
+        // Solo los que el asesor ya revisó (sin nada que identifique a quien visitó) — 2026-12-05
+        $comments = $visits->filter(fn ($v) => $v->comentarioParaDueno() !== null)
             ->map(fn($v) => [
-                'comment'  => $v->visitor_comment,
+                'comment'  => $v->comentarioParaDueno(),
                 'reaction' => $v->visitor_reaction,
                 'date'     => $v->feedback_submitted_at,
             ])

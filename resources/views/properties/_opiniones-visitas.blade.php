@@ -7,7 +7,7 @@
 <div class="crm-section" id="opiniones-visitas">
     <div class="crm-section-header" style="display:flex;justify-content:space-between;align-items:center;">
         <h4>⭐ Opiniones de las visitas</h4>
-        <span style="font-size:.78rem;color:var(--text-muted);">{{ $op['visitas'] }} {{ $op['visitas'] === 1 ? 'visita' : 'visitas' }} · {{ $op['opiniones']->count() }} opinaron</span>
+        <span style="font-size:.78rem;color:var(--text-muted);">{{ $op['visitas'] }} {{ $op['visitas'] === 1 ? 'visita' : 'visitas' }} · {{ $op['opiniones']->count() }} opinaron@php $porRevisar = $op['opiniones']->where('comentario_dueno_estado', 'pendiente')->count(); @endphp @if($porRevisar) · <strong style="color:#b45309;">{{ $porRevisar }} {{ $porRevisar === 1 ? 'comentario' : 'comentarios' }} por revisar</strong>@endif</span>
     </div>
     <div class="crm-section-body">
         @if($op['opiniones']->isNotEmpty())
@@ -34,7 +34,24 @@
                 </div>
                 @if($v->feedback_tags)<div style="margin-top:.2rem;color:var(--text-muted);">{{ collect($v->feedback_tags)->map(fn ($t) => \App\Support\OpinionesInmueble::etiqueta($t))->implode(' · ') }}</div>@endif
                 @if($v->price_suggested)<div style="margin-top:.2rem;">💲 Lo vería bien en ${{ number_format((float) $v->price_suggested) }}</div>@endif
-                @if($v->visitor_comment)<div style="margin-top:.25rem;font-style:italic;">«{{ $v->visitor_comment }}»</div>@endif
+                @if($v->visitor_comment)
+                    <div style="margin-top:.25rem;font-style:italic;">«{{ $v->visitor_comment }}»</div>
+                    {{-- Llega al dueño solo ya revisado: sin nada que identifique a quien visitó ni algo ofensivo (2026-12-05) --}}
+                    @if($v->comentario_dueno_estado === 'pendiente')
+                        <form method="POST" action="{{ route('visitas.comentario-dueno', $v) }}" style="margin-top:.4rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.5rem .6rem;">@csrf
+                            <div style="font-size:.76rem;color:#92400e;font-weight:600;margin-bottom:.3rem;">Por revisar antes de que lo vea el dueño. Quita lo que identifique a quien visitó.</div>
+                            <textarea name="texto" rows="2" class="form-input" style="width:100%;font-size:.8rem;">{{ $v->visitor_comment }}</textarea>
+                            <div style="display:flex;gap:.4rem;margin-top:.35rem;">
+                                <button type="submit" name="accion" value="aprobar" class="btn btn-sm btn-primary" style="font-size:.74rem;">✓ Compartir con el dueño</button>
+                                <button type="submit" name="accion" value="ocultar" class="btn btn-sm btn-outline" style="font-size:.74rem;">Ocultar</button>
+                            </div>
+                        </form>
+                    @elseif($v->comentario_dueno_estado === 'aprobado')
+                        <div style="font-size:.74rem;color:#166534;margin-top:.2rem;">✓ El dueño lo ve{{ $v->comentario_dueno ? ' (editado): «' . $v->comentario_dueno . '»' : '' }}</div>
+                    @elseif($v->comentario_dueno_estado === 'oculto')
+                        <div style="font-size:.74rem;color:var(--text-muted);margin-top:.2rem;">Oculto para el dueño</div>
+                    @endif
+                @endif
                 @if($v->comentario_visita)<div style="margin-top:.25rem;color:#475569;">📝 En la visita: {{ $v->comentario_visita }}</div>@endif
             </div>
         @endforeach

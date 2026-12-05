@@ -60,3 +60,12 @@ El flujo era: agendar → confirmación al visitante (correo + botón WhatsApp) 
   (mediana) y "📝 En la visita". El aviso de opinión al asesor incluye precio sugerido, opciones y comentario.
 - Pendiente: que el dueño vea en su Portal "lo verían bien en" (hoy solo el equipo).
 
+## Sinceridad y revisión de comentarios (2026-12-05)
+- Texto del cuestionario: "Sé completamente sincero. Le hacemos llegar al dueño lo que opinan quienes visitan su
+  inmueble, sin tu nombre, para que ajuste lo que haga falta…". **NUNCA decir "imparciales"**: Home del Valle representa
+  al dueño (Acuerdo de Representación); ni la estrategia interna ("sensibilizar al dueño").
+- **INVARIANTE: el comentario textual llega al dueño solo revisado.** Al enviarse queda `comentario_dueno_estado =
+  pendiente`; en la ficha de la propiedad el asesor lo **comparte** (tal cual o editado → `comentario_dueno`) u
+  **oculta** (`VisitaAdminController::comentarioDueno`). Portal (`PortalPropertyController`) y correo al dueño
+  (`AvisosDueno::opinionRecibida`) usan `Interaction::comentarioParaDueno()`. Los comentarios previos quedaron aprobados.
+

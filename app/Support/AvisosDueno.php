@@ -70,7 +70,7 @@ class AvisosDueno
         self::enviar($user->email, new AvisoDuenoMail(
             'Opinión de una visita a tu inmueble', 'Lo que opinan quienes lo visitan', 'Una persona nos dijo qué le pareció tu inmueble',
             'Sus respuestas son anónimas. Nos ayudan a ajustar lo que haga falta para venderlo o rentarlo más rápido.',
-            array_filter(['¿Le gustó?' => $reaccion, 'El precio le pareció' => $precio, 'Comentario' => $v->visitor_comment ? '«' . $v->visitor_comment . '»' : null,
+            array_filter(['¿Le gustó?' => $reaccion, 'El precio le pareció' => $precio, 'Comentario' => ($c = $v->comentarioParaDueno()) ? '«' . $c . '»' : null,   // solo si ya lo revisó el asesor
                 'Opiniones hasta hoy' => $op['total'] > 1 ? (string) $op['total'] : null]),
             $op['frase'],
         ));

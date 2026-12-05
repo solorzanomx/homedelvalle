@@ -208,6 +208,8 @@ class VisitResponseController extends Controller
         $interaction->update([
             'visitor_reaction'      => $request->visitor_reaction,
             'visitor_comment'       => $request->visitor_comment,
+            // Llega al dueño solo después de que el asesor lo revise (2026-12-05)
+            'comentario_dueno_estado' => filled($request->visitor_comment) ? 'pendiente' : null,
             'feedback_tags'         => array_values(array_unique((array) $request->input('feedback_tags', []))) ?: null,
             // "4,100,000" o "4.1 millones" → número; fuera de rango razonable se ignora
             'price_suggested'       => self::monto($request->input('price_suggested')),

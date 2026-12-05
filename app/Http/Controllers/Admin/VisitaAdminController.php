@@ -43,4 +43,21 @@ class VisitaAdminController extends Controller
             ? back()->with('success', 'Visita borrada.')
             : back()->with('error', 'Ya se le mandó algo de esta visita: cancélala para que quede el registro.');
     }
+
+    /** El comentario de la visita llega al dueño (tal cual o editado) u se oculta (2026-12-05). */
+    public function comentarioDueno(Request $request, Interaction $interaction)
+    {
+        abort_unless($interaction->type === 'visit' && filled($interaction->visitor_comment), 404);
+        $d = $request->validate(['accion' => 'required|in:aprobar,ocultar', 'texto' => 'nullable|string|max:600']);
+        if ($d['accion'] === 'ocultar') {
+            $interaction->update(['comentario_dueno_estado' => 'oculto']);
+
+            return back()->with('success', 'Comentario oculto: el dueño no lo verá.');
+        }
+        $texto = trim((string) ($d['texto'] ?? ''));
+        $interaction->update(['comentario_dueno_estado' => 'aprobado',
+            'comentario_dueno' => $texto !== '' && $texto !== trim((string) $interaction->visitor_comment) ? $texto : null]);
+
+        return back()->with('success', 'Listo: el dueño ya lo ve en su Portal (sin nombre).');
+    }
 }

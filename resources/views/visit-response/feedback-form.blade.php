@@ -78,7 +78,8 @@ textarea:focus,input.monto:focus{border-color:#0E304B;}
         <img src="{{ url('img/email/logo-azul.png') }}" alt="Home del Valle" class="logo">
         <h1>¿Qué te pareció?</h1>
         @if($property?->address)<div class="chip-dir">{{ $property->address }}{{ $property->colony ? ', ' . $property->colony : '' }}</div>@endif
-        <p class="sub">3 preguntas, menos de un minuto. Tu opinión ayuda al dueño a decidir; <strong>nunca verá tu nombre</strong>.</p>
+        <p class="sub"><strong>Sé completamente sincero.</strong> Le hacemos llegar al dueño lo que opinan quienes visitan su inmueble, <strong>sin tu nombre</strong>, para que ajuste lo que haga falta. Si algo no te convenció o el precio te pareció alto, dínoslo: es justo lo que más ayuda.</p>
+        <p class="sub" style="font-size:13px;margin-top:6px;">3 preguntas · menos de un minuto</p>
     </div>
 
     <form action="{{ route('visit.feedback', $interaction->visit_token) }}" method="POST" id="f">@csrf
@@ -113,6 +114,7 @@ textarea:focus,input.monto:focus{border-color:#0E304B;}
             </div>
             <div class="oculto" id="cuanto">
                 <div style="font-size:16px;font-weight:700;margin-top:14px;">¿En cuánto lo verías bien? <span style="font-weight:500;color:#7A8594;">(opcional)</span></div>
+                <div class="ayuda" style="margin-top:2px;">Se lo compartimos al dueño sin tu nombre.</div>
                 <div class="pesos"><span>$</span><input type="text" class="monto" name="price_suggested" inputmode="numeric" autocomplete="off" placeholder="Ej. 4,100,000"></div>
             </div>
         </div>

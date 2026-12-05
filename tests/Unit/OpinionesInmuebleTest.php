@@ -31,4 +31,18 @@ class OpinionesInmuebleTest extends TestCase
         $this->assertSame(4100000.0, $m->invoke(null, '4,100,000'));
         $this->assertNull($m->invoke(null, '12'));
     }
+
+    public function test_comentario_al_dueno_solo_revisado_y_sin_decir_imparciales(): void
+    {
+        $v = new \App\Models\Interaction(['visitor_comment' => 'Soy la vecina del 3', 'comentario_dueno_estado' => 'pendiente']);
+        $this->assertNull($v->comentarioParaDueno());
+        $v->comentario_dueno_estado = 'aprobado';
+        $v->comentario_dueno = 'Me parece caro';
+        $this->assertSame('Me parece caro', $v->comentarioParaDueno());
+        foreach (['Http/Controllers/Portal/PortalPropertyController.php', 'Support/AvisosDueno.php'] as $f) {
+            $this->assertStringContainsString('comentarioParaDueno()', file_get_contents(app_path($f)));
+        }
+        // Representamos al dueño: nunca "imparciales" en el cuestionario
+        $this->assertStringNotContainsString('imparcial', mb_strtolower(file_get_contents(resource_path('views/visit-response/feedback-form.blade.php'))));
+    }
 }

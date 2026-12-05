@@ -355,6 +355,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('visitas/{interaction}/fecha', [\App\Http\Controllers\Admin\VisitaAdminController::class, 'fecha'])->name('visitas.fecha');
     Route::post('visitas/{interaction}/cancelar', [\App\Http\Controllers\Admin\VisitaAdminController::class, 'cancelar'])->name('visitas.cancelar');
     Route::post('visitas/{interaction}/borrar', [\App\Http\Controllers\Admin\VisitaAdminController::class, 'borrar'])->name('visitas.borrar');
+    Route::post('visitas/{interaction}/comentario-dueno', [\App\Http\Controllers\Admin\VisitaAdminController::class, 'comentarioDueno'])->name('visitas.comentario-dueno');
     Route::post('clients/{client}/interactions/{interaction}/send-confirmation', [ClientController::class, 'resendConfirmation'])->name('clients.interaction.send-confirmation');
     Route::post('clients/{client}/interactions/{interaction}/send-feedback', [ClientController::class, 'sendFeedbackRequest'])->name('clients.interaction.send-feedback');
     Route::post('clients/{client}/create-portal', [ClientController::class, 'createPortalAccount'])->name('clients.create-portal');

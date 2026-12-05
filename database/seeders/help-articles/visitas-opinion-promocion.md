@@ -16,6 +16,8 @@ En la ficha del cliente o del lead también tienes **"Pedir opinión"** por corr
 ## El cuestionario (pensado para el celular)
 Después de la visita, la persona contesta en menos de un minuto: **¿Qué te pareció?** y, según su respuesta, una pregunta concreta (¿qué te gustó?, ¿qué te hizo dudar?) con **opciones de un toque** (la luz, la ubicación, necesita arreglos, el precio…) y espacio para escribir o dictar. Si siente el precio alto, le preguntamos **en cuánto lo vería bien**. Al final, la atención del asesor. El dueño nunca ve su nombre.
 
+**Los comentarios llegan al dueño solo cuando tú los revisas.** En la ficha de la propiedad, cada comentario nuevo dice "Por revisar": quita lo que identifique a quien visitó y toca **Compartir con el dueño** (o **Ocultar**).
+
 **Lo que te dicen en persona también cuenta:** al marcar en el teléfono **¿Cómo le fue?**, escribe o dicta en "¿Qué comentó?". Aparece junto a las opiniones del inmueble.
 
 ## Ver cómo se siente un inmueble
