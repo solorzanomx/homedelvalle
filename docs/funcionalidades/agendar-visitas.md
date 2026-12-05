@@ -89,6 +89,9 @@ olvida). Dos momentos, iguales en correo y WhatsApp:
 - CRM: `admin/visitas/_acciones` (ficha del lead y línea de tiempo del cliente) con 📅 Cambiar fecha, ✕ Cancelar /
   🗑 Borrar, 💬 Avisarle la nueva fecha / la cancelación (reutiliza `movil.visita.enviar`) e historial 📨.
   Rutas `visitas.fecha|cancelar|borrar` (`Admin\VisitaAdminController`, auth + viewer).
+- **Visita que ya pasó = se cierra, no se confirma.** "¿Cómo le fue?" (app y CRM, `admin/visitas/_acciones` postea a
+  `movil.visita.termino` con `volver=1`) marca `completed_at` y, si llegó, también `confirmed_at` (asistió = confirmó).
+  Los botones de "Enviar confirmación" del CRM solo salen para visitas futuras sin cerrar.
 - **INVARIANTE:** todo cambio de fecha pasa por `VisitaCambios::reprogramar` (no `update(['scheduled_at'])` suelto):
   ahí están la regla de no-pasado, el reinicio del recordatorio y el aviso al dueño.
 

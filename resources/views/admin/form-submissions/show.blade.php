@@ -533,7 +533,7 @@
 
                     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.6rem">
                         {{-- Paso 1: confirmación --}}
-                        @if(!$visit->confirmed_at)
+                        @if(!$visit->confirmed_at && ! $visit->completed_at && $visit->scheduled_at?->isFuture())
                             <form method="POST" action="{{ route('admin.form-submissions.visit.send-confirmation', [$submission, $visit]) }}">
                                 @csrf
                                 <button type="submit" class="btn btn-outline" style="font-size:0.78rem">

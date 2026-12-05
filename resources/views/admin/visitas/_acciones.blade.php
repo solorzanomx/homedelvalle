@@ -11,8 +11,20 @@
     $vAvisoCancel = $vCancelada && ! $visit->ultimoEnvio('cancelacion');
     $vTel = $visit->contactPhone() && strlen(preg_replace('/\D/', '', $visit->contactPhone())) >= 10;
 @endphp
+@if($vAbierta && ! $vCancelada && $visit->scheduled_at?->lte(now()->addHour()))
+    {{-- Ya pasó (o está por empezar) y nadie la cerró: cerrar aquí, igual que en la app --}}
+    <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;margin-top:.5rem;padding:.45rem .6rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+        <strong style="font-size:.78rem;color:#92400e;">¿Cómo le fue?</strong>
+        @foreach(\App\Http\Controllers\MovilController::RESULTADOS_VISITA as $k => $txt)
+            <form method="POST" action="{{ route('movil.visita.termino', $visit) }}">@csrf<input type="hidden" name="resultado" value="{{ $k }}"><input type="hidden" name="volver" value="1">
+                <button type="submit" class="btn btn-outline" style="font-size:.75rem;">{{ $txt }}</button></form>
+        @endforeach
+    </div>
+@endif
 <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.5rem;">
     @if($vCancelada)<span class="badge" style="background:#fee2e2;color:#991b1b;">✕ Cancelada</span>@endif
+    @if($visit->completed_at && $visit->outcome !== 'no_asistio')<span class="badge" style="background:#dcfce7;color:#166534;">✓ Terminó{{ isset(\App\Http\Controllers\MovilController::RESULTADOS_VISITA[str_replace('visita_', '', (string) $visit->outcome)]) ? ' · ' . \App\Http\Controllers\MovilController::RESULTADOS_VISITA[str_replace('visita_', '', (string) $visit->outcome)] : '' }}</span>@endif
+    @if($visit->outcome === 'no_asistio')<span class="badge" style="background:#fee2e2;color:#991b1b;">✋ No llegó</span>@endif
     @if($vAbierta)
         <details style="display:inline-block;">
             <summary class="btn btn-outline" style="font-size:.78rem;list-style:none;cursor:pointer;">📅 {{ $vCancelada ? 'Ponerle otra fecha' : 'Cambiar fecha' }}</summary>

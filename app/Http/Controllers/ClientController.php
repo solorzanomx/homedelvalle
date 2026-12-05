@@ -497,7 +497,8 @@ class ClientController extends Controller
 
                 // ── Paso 1: Confirmación de asistencia ──────────────────────
                 // Mostrar siempre que no esté confirmada (cita futura o pasada)
-                if (!$interaction->confirmed_at) {
+                // Solo antes de la cita: una visita que ya pasó no se confirma, se cierra (2026-12-04)
+                if (!$interaction->confirmed_at && ! $interaction->completed_at && $interaction->scheduled_at?->isFuture()) {
                     $confirmUrl = route('clients.interaction.send-confirmation', [$client->id, $interaction->id]);
                     if ($interaction->reminder_sent_at) {
                         // Ya se envió: mostrar badge + opción de reenviar

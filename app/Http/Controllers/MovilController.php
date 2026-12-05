@@ -381,9 +381,14 @@ class MovilController extends Controller
     {
         abort_unless($visita->type === 'visit', 404);
         $r = $request->validate(['resultado' => 'required|in:' . implode(',', array_keys(self::RESULTADOS_VISITA))])['resultado'];
+        // Si llegó, confirmó: ya no queda "sin confirmar" (2026-12-04)
         $visita->update(['completed_at' => $visita->completed_at ?? now(), 'outcome' => $r === 'no_asistio' ? 'no_asistio' : 'visita_' . $r,
+            'confirmed_at' => $r === 'no_asistio' ? $visita->confirmed_at : ($visita->confirmed_at ?? now()),
             'visit_token' => $visita->visit_token ?: (string) Str::uuid()]);
         $msg = $r === 'no_asistio' ? 'Listo ✓' : 'Listo ✓ Ahora mándale el cuestionario.';
+        if ($request->boolean('volver')) {   // desde la ficha del CRM
+            return back()->with('success', $r === 'no_asistio' ? 'Visita marcada: no llegó.' : 'Visita cerrada. Ahora pídele su opinión.');
+        }
 
         return redirect()->route('movil.visita', $visita)->with('ok', $msg);
     }
