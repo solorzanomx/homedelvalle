@@ -23,6 +23,19 @@
 | `database/migrations/2026_11_29_110000_add_envios_externos_to_site_settings.php` | columna |
 | `tests/Feature/ModoPruebaTest.php` | lo protege |
 
+## Partido en dos (2026-12-04)
+- Con el modo prueba prendido, los **envíos manuales uno a uno** (una persona toca un botón para UNA persona) sí salen si
+  `site_settings.envios_manuales_activos` (default true; "Detener también los manuales" en Correo → Configuración).
+  Se marcan con `ModoPrueba::manual(fn () => …)`: respuesta a un lead por correo (`FormSubmissionController::sendEmail`,
+  `MovilController::leadEnviar`), aviso/confirmación y cuestionario de visitas (`resendConfirmation`, `sendFeedbackRequest`,
+  `resendVisitConfirmation`, `sendVisitFeedbackRequest`, `MovilController::visitaEnviar`). Para mostrar el botón o
+  "detenido" se usa `ModoPrueba::permitidoManual()`.
+- **INVARIANTE:** nunca envolver en `manual()` un envío automático, programado o masivo (recordatorios, opinión
+  automática, nutrición, Enviar a interesados, automatizaciones). Test `ModoPruebaManualTest`.
+- Leads que solo dejaron correo (portales): la IA escribe para correo e invita a escribir por WhatsApp; el correo lleva
+  el botón "Escríbeme por WhatsApp" (`FormSubmissionController::ligaWhatsAppAsesor`: wa.me al asesor con el mensaje del
+  lead listo); su número se guarda en "Completar sus datos" (CRM, `contacto` con `phone`) o `movil.lead.telefono`.
+
 ## INVARIANTES
 - **Un camino nuevo de correo debe pasar por `EmailService::send` o por el Mailer de Laravel.** Si alguien usa PHPMailer/SMTP/API directo en otro lado, se salta el candado.
 - Al activar los envíos **no sale nada atrasado**: lo detenido no se reintenta (las automatizaciones lo dan por procesado/fallido). Es a propósito: evita una avalancha de correos viejos.

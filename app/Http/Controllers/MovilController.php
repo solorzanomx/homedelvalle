@@ -196,6 +196,19 @@ class MovilController extends Controller
         return redirect()->away('https://wa.me/52' . $tel . '?text=' . rawurlencode($mensaje));
     }
 
+    /** "Ya me escribió por WhatsApp": guardar su número (leads de portales que solo dejaron correo). */
+    public function leadTelefono(Request $request, FormSubmission $lead)
+    {
+        $tel = LeadResumen::tel10((string) $request->input('phone'));
+        if (! $tel) {
+            return back()->with('error', 'Escribe los 10 dígitos de su WhatsApp.');
+        }
+        $lead->update(['phone' => $tel]);
+        LeadSeguimiento::nota($lead, 'Guardé su WhatsApp', $request->user());
+
+        return redirect()->route('movil.lead', $lead)->with('ok', 'WhatsApp guardado ✓ Ya puedes escribirle por ahí.');
+    }
+
     // ── Respuesta con IA (2026-12-04): la escribe la IA con todo el contexto, ella la revisa y la manda ──────────
 
     public const AJUSTES = [
@@ -235,7 +248,7 @@ class MovilController extends Controller
         return view('movil.responder', ['lead' => $lead, 'texto' => $texto, 'extras' => \App\Support\LeadMovil::extras($lead),
             'inm' => $inm && in_array($inm->status, ['available', 'reserved'], true) ? $inm : null,
             'tel' => LeadResumen::tel10($lead->phone), 'correo' => $correo,
-            'correoDetenido' => $correo && ! \App\Support\ModoPrueba::permitido($correo)]);
+            'correoDetenido' => $correo && ! \App\Support\ModoPrueba::permitidoManual($correo)]);
     }
 
     public function leadEnviar(Request $request, FormSubmission $lead)
@@ -262,7 +275,7 @@ class MovilController extends Controller
 
         $correo = LeadResumen::correoReal($lead->email);
         abort_unless($correo, 404);
-        if (! \App\Support\ModoPrueba::permitido($correo)) {
+        if (! \App\Support\ModoPrueba::permitidoManual($correo)) {
             return redirect()->route('movil.lead', $lead)->with('error', 'El sistema está en modo prueba: los correos a clientes están detenidos. Mándalo por WhatsApp.');
         }
         $user = $request->user();
@@ -271,7 +284,7 @@ class MovilController extends Controller
         $msg = \App\Models\Message::create(['client_id' => $lead->client_id, 'user_id' => $user->id, 'trackable_type' => FormSubmission::class,
             'trackable_id' => $lead->id, 'channel' => 'email', 'direction' => 'outbound', 'subject' => $asunto, 'body' => $texto, 'status' => 'queued']);
         $html = app(\App\Http\Controllers\Admin\FormSubmissionController::class)->buildLeadReplyEmailHtml($texto, $lead, $user, $sitio);
-        $ok = app(\App\Services\EmailService::class)->send($correo, $asunto, $html, $lead->full_name, null, $user, [], $msg->id);
+        $ok = \App\Support\ModoPrueba::manual(fn () => app(\App\Services\EmailService::class)->send($correo, $asunto, $html, $lead->full_name, null, $user, [], $msg->id));
         $msg->update(['status' => $ok ? 'sent' : 'failed', 'sent_at' => $ok ? now() : null]);
         if (! $ok) {
             return redirect()->route('movil.lead.responder', $lead)->with('error', 'No se pudo mandar el correo. Intenta por WhatsApp.');
@@ -476,10 +489,11 @@ class MovilController extends Controller
         if (! $email || ! in_array($d['tipo'], ['aviso', 'confirmacion', 'nueva_fecha', 'cuestionario'], true)) {
             return back()->with('error', 'Eso solo se puede mandar por WhatsApp.');
         }
-        if (! \App\Support\ModoPrueba::permitido($email)) {
+        if (! \App\Support\ModoPrueba::permitidoManual($email)) {
             return back()->with('error', 'El sistema está en modo prueba: los correos a clientes están detenidos. Mándalo por WhatsApp.');
         }
         try {
+            \App\Support\ModoPrueba::manual(function () use ($d, $visita, $email, $user) {
             if ($d['tipo'] === 'cuestionario') {
                 $quien = $visita->client ?? $visita->formSubmission;
                 $addr = collect([$visita->property?->address, $visita->property?->colony])->filter()->implode(', ');
@@ -490,6 +504,7 @@ class MovilController extends Controller
                 // CitaMail (con el evento de calendario); el servicio deja el registro en el historial
                 app(\App\Services\VisitSchedulingService::class)->sendConfirmationEmail($visita, $visita->user ?? $user);
             }
+            });
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Movil visitaEnviar: ' . $e->getMessage());
 

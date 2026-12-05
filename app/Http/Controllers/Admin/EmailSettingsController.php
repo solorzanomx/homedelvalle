@@ -33,6 +33,20 @@ class EmailSettingsController extends Controller
             : 'Modo prueba: los correos a leads y clientes quedan detenidos.');
     }
 
+    /** Modo prueba: ¿salen los correos que se mandan uno a uno con un botón? (2026-12-04) */
+    public function enviosManuales(Request $request)
+    {
+        $activar = $request->boolean('activar');
+        \Illuminate\Support\Facades\DB::table('site_settings')->update(['envios_manuales_activos' => $activar]);
+        cache()->forget('site_settings');
+        \App\Support\ModoPrueba::olvidar();
+        \Illuminate\Support\Facades\Log::info('ModoPrueba: envíos manuales ' . ($activar ? 'PERMITIDOS' : 'DETENIDOS') . ' por usuario #' . $request->user()?->id);
+
+        return back()->with('success', $activar
+            ? 'Listo: los correos que mandes uno a uno con un botón sí salen. Los automáticos siguen detenidos.'
+            : 'Listo: también los correos manuales quedan detenidos.');
+    }
+
     public function update(Request $request)
     {
         $validated = $request->validate([

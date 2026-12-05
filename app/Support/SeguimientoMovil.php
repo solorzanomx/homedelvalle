@@ -50,7 +50,7 @@ class SeguimientoMovil
         $nuevos = LeadResumen::aplicarBandeja(FormSubmission::query(), 'por_contactar')->where($mios)->where('created_at', '>=', now()->subDays(30))->latest()->limit(30)->get();
         foreach ($nuevos as $l) {
             $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => self::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l),
-                'cuando' => 'Nuevo · llegó ' . $l->created_at->locale('es')->diffForHumans(), 'accion' => 'Escríbele para presentarte',
+                'cuando' => 'Nuevo · llegó ' . $l->created_at->locale('es')->diffForHumans(), 'accion' => self::accionLead($l),
                 'orden' => 1, 'urgente' => $l->created_at->lt(now()->subHours(2)), 'url' => route('movil.lead', $l), 'sin_responsable' => ! $l->assigned_to,
                 'llego' => $l->created_at->timestamp]
                 + self::contexto($l));
@@ -116,12 +116,16 @@ class SeguimientoMovil
     {
         $inm = LeadMovil::inmueble($l);
 
-        return ['detalle' => LeadMovil::linea($l), 'origen' => LeadMovil::deDonde($l, $inm), 'foto' => $inm?->cover_photo_url];
+        return ['detalle' => LeadMovil::linea($l), 'origen' => LeadMovil::deDonde($l, $inm), 'foto' => $inm?->cover_photo_url,
+            'solo_correo' => ! LeadResumen::tel10($l->phone) && LeadResumen::correoReal($l->email)];
     }
 
     /** Qué hacer con un lead, en palabras simples (según cuántas veces se le ha escrito sin respuesta). */
     public static function accionLead(FormSubmission $l): string
     {
+        if (! LeadResumen::tel10($l->phone) && LeadResumen::correoReal($l->email)) {
+            return 'Solo dejó correo: escríbele para que te mande WhatsApp';
+        }
         if ($l->responded_at && (int) $l->unanswered_attempts === 0) {
             return 'Ya te contestó: propónle ver un inmueble';
         }

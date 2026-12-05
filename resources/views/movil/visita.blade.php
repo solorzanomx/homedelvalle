@@ -9,7 +9,7 @@
         $antes = ! $cancelada && ! $v->completed_at && ! $noLlego && $v->scheduled_at->gt(now()->addHour());
         $puedeTerminar = ! $cancelada && ! $v->completed_at && ! $noLlego && $v->scheduled_at->lte(now()->addHour());
         $email = $v->contactEmail() && \App\Support\LeadResumen::correoReal($v->contactEmail()) ? $v->contactEmail() : null;
-        $correoOk = $email && \App\Support\ModoPrueba::permitido($email);
+        $correoOk = $email && \App\Support\ModoPrueba::permitidoManual($email);
         $avisarFecha = ($c = $v->ultimoEnvio('cambio_fecha')) && (! ($n = $v->ultimoEnvio('nueva_fecha')) || $n['at']->lt($c['at']));
         $env = fn ($tipo) => $v->ultimoEnvio($tipo);
     @endphp

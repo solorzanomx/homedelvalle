@@ -281,6 +281,12 @@ REGLAS;
         // Inmueble que pidió + gancho + "debajo de mercado" solo si el Observatorio lo respalda + 2 horarios (2026-12-04)
         [$bloqueInmueble, $this->ultimoGancho] = $this->bloqueInmueble($lead, $yaContesto);
         $conGancho = $this->ultimoGancho !== null;
+        // Solo dejó correo (portales): el mensaje va por CORREO y su objetivo es que te escriba por WhatsApp (2026-12-04)
+        if (! \App\Support\LeadResumen::tel10($lead->phone) && \App\Support\LeadResumen::correoReal($lead->email)) {
+            $conGancho = true;   // por correo cabe una frase más
+            $lineaNotas .= "\n\nCANAL: este lead SOLO dejó su correo, así que el mensaje va por CORREO (no WhatsApp). Mismo tono y estructura; "
+                . 'al final, después de la pregunta, agrega una frase corta invitándolo a escribirte por WhatsApp "con el botón de abajo" para coordinar más rápido. NUNCA escribas un número de teléfono.';
+        }
         // App del celular (2026-12-04): "Otra versión" / "Más corto" sobre la respuesta anterior
         if ($ajuste) {
             $lineaNotas .= "\n\nAJUSTE QUE PIDE EL ASESOR: {$ajuste}";

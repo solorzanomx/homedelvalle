@@ -18,7 +18,9 @@
             <h3 style="margin:0 0 .35rem;font-size:1rem">{{ $mp ? '🧪 Modo prueba: los correos a leads y clientes están DETENIDOS' : '✅ Envíos activos: los correos llegan a leads y clientes' }}</h3>
             <p style="margin:0;font-size:.84rem;color:var(--text-muted);line-height:1.5">
                 @if($mp)
-                    Nada le llega a un lead ni a un cliente: ni acuses de formularios, ni automatizaciones, ni recordatorios, ni los botones de "Enviar por correo". Los correos al equipo (usuarios del CRM y cuentas @homedelvalle.mx) sí salen, para que puedas probar. WhatsApp no manda nada solo: los botones abren tu WhatsApp.
+                    Nada automático le llega a un lead ni a un cliente: ni acuses de formularios, ni automatizaciones, ni recordatorios, ni nutrición, ni envíos masivos. Los correos al equipo (usuarios del CRM y cuentas @homedelvalle.mx) sí salen, para que puedas probar. WhatsApp no manda nada solo: los botones abren tu WhatsApp.
+                    <br><br><strong>Correos que mandas tú, uno a uno, con un botón</strong> (responder a un lead que solo dejó correo, aviso o cuestionario de una visita):
+                    {{ \App\Support\ModoPrueba::manualesActivos() ? 'SÍ salen.' : 'también detenidos.' }}
                 @else
                     Todos los correos salen normal: automáticos y manuales.
                 @endif
@@ -30,6 +32,12 @@
             <input type="hidden" name="activar" value="{{ $mp ? 1 : 0 }}">
             <button type="submit" class="btn {{ $mp ? 'btn-primary' : 'btn-outline' }}">{{ $mp ? 'Activar envíos' : 'Volver a modo prueba' }}</button>
         </form>
+        @if($mp)
+            <form method="POST" action="{{ route('admin.email.envios-manuales') }}">@csrf
+                <input type="hidden" name="activar" value="{{ \App\Support\ModoPrueba::manualesActivos() ? 0 : 1 }}">
+                <button type="submit" class="btn btn-outline" style="font-size:.8rem;">{{ \App\Support\ModoPrueba::manualesActivos() ? 'Detener también los manuales' : 'Permitir los manuales (uno a uno)' }}</button>
+            </form>
+        @endif
     </div>
     @if($detenidos)
     <details style="border-top:1px solid var(--border)">

@@ -28,10 +28,53 @@ class ModoPrueba
 
     private static ?bool $memo = null;
 
+    private static ?bool $memoManuales = null;
+
+    /** true mientras corre un envío manual (una persona lo manda con un botón, a UNA persona). */
+    private static bool $enManual = false;
+
     /** Para pruebas o tras cambiar el interruptor en la misma petición. */
     public static function olvidar(): void
     {
         self::$memo = null;
+        self::$memoManuales = null;
+    }
+
+    /**
+     * 2026-12-04: con el modo prueba prendido, ¿salen los correos que una persona manda uno a uno con un botón?
+     * (responder a un lead que solo dejó correo, aviso o cuestionario de una visita). Los automáticos siguen detenidos.
+     */
+    public static function manualesActivos(): bool
+    {
+        return self::$memoManuales ??= (function () {
+            try {
+                return ! Schema::hasColumn('site_settings', 'envios_manuales_activos')
+                    || (bool) (DB::table('site_settings')->value('envios_manuales_activos') ?? true);
+            } catch (\Throwable) {
+                return false;
+            }
+        })();
+    }
+
+    /**
+     * Corre un envío MANUAL (uno a uno, lo manda una persona). Solo para botones: nunca automatizaciones,
+     * recordatorios, nutrición ni envíos masivos.
+     */
+    public static function manual(callable $enviar): mixed
+    {
+        $antes = self::$enManual;
+        self::$enManual = true;
+        try {
+            return $enviar();
+        } finally {
+            self::$enManual = $antes;
+        }
+    }
+
+    /** ¿Saldría un correo manual a esta dirección? (para decidir si mostrar el botón o "detenido"). */
+    public static function permitidoManual(?string $email): bool
+    {
+        return ! self::activo() || self::manualesActivos() || self::esDelEquipo($email);
     }
 
     public static function activo(): bool
@@ -55,7 +98,7 @@ class ModoPrueba
     /** ¿Puede salir un correo a esta dirección ahora? */
     public static function permitido(?string $email): bool
     {
-        if (! self::activo()) {
+        if (! self::activo() || (self::$enManual && self::manualesActivos())) {
             return true;
         }
 
@@ -84,7 +127,7 @@ class ModoPrueba
      */
     public static function filtrarMensaje(Email $message): bool
     {
-        if (! self::activo()) {
+        if (! self::activo() || (self::$enManual && self::manualesActivos())) {
             return true;
         }
         $destinos = array_map(fn ($a) => $a->getAddress(), array_merge($message->getTo(), $message->getCc(), $message->getBcc()));

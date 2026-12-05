@@ -307,8 +307,19 @@ class FormSubmissionController extends Controller
     /** Completar nombre/correo que dio en la conversación (docs/funcionalidades/nutricion-leads.md). */
     public function contacto(Request $request, FormSubmission $formSubmission)
     {
-        $data = $request->validate(['full_name' => 'nullable|string|max:150', 'email' => 'nullable|email:rfc|max:190']);
+        $data = $request->validate(['full_name' => 'nullable|string|max:150', 'email' => 'nullable|email:rfc|max:190', 'phone' => 'nullable|string|max:20'],
+            ['phone.max' => 'El teléfono es muy largo.']);
         $cambios = [];
+        // 2026-12-04: leads de portales que solo dejaron correo → cuando te escriben por WhatsApp, aquí va su número
+        if (filled($data['phone'] ?? null)) {
+            $tel = \App\Support\LeadResumen::tel10($data['phone']);
+            if (! $tel) {
+                return back()->with('error', 'Ese teléfono no parece válido: escribe los 10 dígitos.');
+            }
+            if ($tel !== \App\Support\LeadResumen::tel10($formSubmission->phone)) {
+                $cambios['phone'] = $tel;
+            }
+        }
         if (filled($data['full_name'] ?? null) && trim($data['full_name']) !== $formSubmission->full_name) {
             $cambios['full_name'] = trim($data['full_name']);
         }
@@ -319,7 +330,7 @@ class FormSubmissionController extends Controller
             return back()->with('success', 'Sin cambios.');
         }
         $formSubmission->update($cambios);
-        \App\Support\LeadSeguimiento::nota($formSubmission, 'Completé sus datos: ' . collect($cambios)->keys()->map(fn ($k) => $k === 'email' ? 'correo' : 'nombre')->implode(' y '), auth()->user());
+        \App\Support\LeadSeguimiento::nota($formSubmission, 'Completé sus datos: ' . collect($cambios)->keys()->map(fn ($k) => ['email' => 'correo', 'phone' => 'WhatsApp'][$k] ?? 'nombre')->implode(' y '), auth()->user());
 
         return back()->with('success', 'Datos guardados' . (isset($cambios['email']) && \App\Support\LeadNutricion::activa($formSubmission) ? ': su nutrición ahora le llega por correo.' : '.'));
     }
@@ -506,7 +517,7 @@ class FormSubmissionController extends Controller
                 ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode(implode(', ', $addressParts))
                 : '';
 
-            \Illuminate\Support\Facades\Mail::to($formSubmission->email)->send(
+            \App\Support\ModoPrueba::manual(fn () => \Illuminate\Support\Facades\Mail::to($formSubmission->email)->send(
                 new \App\Mail\V4\Mailables\RecordatorioCitaMail(
                     new \App\Mail\V4\Data\RecordatorioCitaData(
                         email:        $formSubmission->email,
@@ -526,7 +537,7 @@ class FormSubmissionController extends Controller
                         asesor_phone: $asesor?->phone ?? $asesor?->whatsapp ?? '',
                     )
                 )
-            );
+            ));
             $interaction->update(['reminder_sent_at' => now()]);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning('resendVisitConfirmation failed: ' . $e->getMessage());
@@ -546,9 +557,9 @@ class FormSubmissionController extends Controller
             $interaction->loadMissing(['property.photos', 'user']);
             $addr = collect([$interaction->property?->address, $interaction->property?->colony])->filter()->implode(', ');
 
-            \Illuminate\Support\Facades\Mail::to($formSubmission->email)->send(
+            \App\Support\ModoPrueba::manual(fn () => \Illuminate\Support\Facades\Mail::to($formSubmission->email)->send(
                 new \App\Mail\V4\Mailables\VisitFeedbackRequestMail($interaction, $formSubmission, $addr)
-            );
+            ));
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning('sendVisitFeedbackRequest failed: ' . $e->getMessage());
             return back()->with('error', 'Error al enviar el correo: ' . $e->getMessage());
@@ -687,7 +698,8 @@ class FormSubmissionController extends Controller
             'status' => 'queued',
         ]);
 
-        $sent = $emailService->send(
+        // Respuesta uno a uno que manda una persona con un botón: sale aunque esté el modo prueba (si se permiten los manuales)
+        $sent = \App\Support\ModoPrueba::manual(fn () => $emailService->send(
             $formSubmission->email,
             $subject,
             $bodyHtml,
@@ -696,7 +708,7 @@ class FormSubmissionController extends Controller
             $user,
             [],
             $msg->id
-        );
+        ));
 
         $msg->update(['status' => $sent ? 'sent' : 'failed', 'sent_at' => $sent ? now() : null]);
 
@@ -747,6 +759,25 @@ class FormSubmissionController extends Controller
         return redirect('https://wa.me/' . $phone . '?text=' . urlencode($message));
     }
 
+    /** wa.me al WhatsApp del asesor con el mensaje del lead ya escrito; solo si el lead no dejó teléfono. */
+    public static function ligaWhatsAppAsesor(FormSubmission $l, $user): ?string
+    {
+        if (\App\Support\LeadResumen::tel10($l->phone)) {
+            return null;
+        }
+        $tel = preg_replace('/\D/', '', (string) ($user?->whatsapp ?: $user?->phone ?: '5513450978'));
+        if (strlen($tel) < 10) {
+            return null;
+        }
+        $tel = strlen($tel) === 10 ? '52' . $tel : $tel;
+        $inm = \App\Support\LeadMovil::inmueble($l);
+        $quien = \App\Support\LeadSituacion::nombreReal($l);
+        $texto = 'Hola' . ($user?->name ? ' ' . explode(' ', trim($user->name))[0] : '') . ', soy ' . ($quien ?: 'quien te escribió por correo')
+            . ($inm ? ', me interesa «' . $inm->title . '»' : ', me interesa lo que vi en su anuncio') . '.';
+
+        return 'https://wa.me/' . $tel . '?text=' . rawurlencode($texto);
+    }
+
     public function buildLeadReplyEmailHtml(string $message, FormSubmission $formSubmission, $user, string $siteName): string
     {
         $senderName = $user->full_name ?? $user->name;
@@ -767,8 +798,15 @@ class FormSubmissionController extends Controller
         $html .= '<div class="email-wrap">';
         $html .= '<div class="email-header"><h1>' . e($siteName) . '</h1></div>';
         $html .= '<div class="email-body">';
-        $html .= '<p>Hola <strong>' . e($formSubmission->full_name) . '</strong>,</p>';
+        // La respuesta de IA ya empieza con "Hola …": no saludar dos veces
+        if (! preg_match('/^\s*hola\b/iu', $message)) {
+            $html .= '<p>Hola <strong>' . e($formSubmission->full_name) . '</strong>,</p>';
+        }
         $html .= '<p>' . nl2br(e($message)) . '</p>';
+        // 2026-12-04: quien solo dejó correo → botón para escribirle al asesor por WhatsApp (así obtenemos su número)
+        if ($wa = self::ligaWhatsAppAsesor($formSubmission, $user)) {
+            $html .= '<p style="margin:24px 0;"><a href="' . e($wa) . '" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:10px;">💬 Escríbeme por WhatsApp</a></p>';
+        }
         $html .= '<div style="margin-top:32px; padding-top:16px; border-top:1px solid #e2e8f0;">';
         if ($user->email_signature) {
             $html .= $user->email_signature;

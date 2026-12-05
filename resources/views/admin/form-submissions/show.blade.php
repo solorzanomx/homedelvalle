@@ -316,12 +316,13 @@
             <div class="card-body" style="padding:0">
                 <div class="kv"><span>Teléfono</span><span>@if($submission->phone && $submission->phone !== 'sin teléfono'){{ $submission->phone }} @if($ladaLead = \App\Support\LeadSituacion::lada($submission->phone))<span style="color:var(--text-muted);font-size:.78rem;">· 📍 {{ $ladaLead }}</span>@endif @else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
                 <div class="kv"><span>Correo</span><span>@if(\App\Support\LeadResumen::correoReal($submission->email))<a href="mailto:{{ $submission->email }}" style="color:var(--primary)">{{ $submission->email }}</a>@else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
-                @php $faltaNombre = \App\Support\LeadSituacion::nombreReal($submission) === null; $faltaCorreo = ! \App\Support\LeadResumen::correoReal($submission->email); @endphp
-                <details style="border-top:1px solid var(--border);padding:.5rem 1rem" @if($faltaNombre || $faltaCorreo) open @endif>
-                    <summary style="font-size:.8rem;cursor:pointer;color:var(--primary);font-weight:600">✏️ {{ $faltaNombre || $faltaCorreo ? 'Completar sus datos (' . collect([$faltaNombre ? 'nombre' : null, $faltaCorreo ? 'correo' : null])->filter()->implode(' y ') . ')' : 'Corregir nombre o correo' }}</summary>
+                @php $faltaNombre = \App\Support\LeadSituacion::nombreReal($submission) === null; $faltaCorreo = ! \App\Support\LeadResumen::correoReal($submission->email); $faltaTel = ! \App\Support\LeadResumen::tel10($submission->phone); @endphp
+                <details style="border-top:1px solid var(--border);padding:.5rem 1rem" @if($faltaNombre || $faltaCorreo || $faltaTel) open @endif>
+                    <summary style="font-size:.8rem;cursor:pointer;color:var(--primary);font-weight:600">✏️ {{ $faltaNombre || $faltaCorreo || $faltaTel ? 'Completar sus datos (' . collect([$faltaNombre ? 'nombre' : null, $faltaTel ? 'WhatsApp' : null, $faltaCorreo ? 'correo' : null])->filter()->implode(', ') . ')' : 'Corregir nombre, WhatsApp o correo' }}</summary>
                     <form method="POST" action="{{ route('admin.form-submissions.contacto', $submission) }}" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.45rem">
                         @csrf @method('PATCH')
                         <input type="text" name="full_name" class="form-input" maxlength="150" placeholder="Nombre" value="{{ $faltaNombre ? '' : $submission->full_name }}" style="flex:1;min-width:140px;font-size:.8rem">
+                        <input type="tel" name="phone" class="form-input" maxlength="20" placeholder="WhatsApp (10 dígitos)" value="{{ $faltaTel ? '' : $submission->phone }}" style="flex:1;min-width:130px;font-size:.8rem">
                         <input type="email" name="email" class="form-input" maxlength="190" placeholder="correo@ejemplo.com" value="{{ $faltaCorreo ? '' : $submission->email }}" style="flex:1;min-width:160px;font-size:.8rem">
                         <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
                     </form>

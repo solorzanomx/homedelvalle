@@ -15,8 +15,8 @@ Si ves arriba de cada pantalla el aviso **🧪 Modo prueba: los correos a leads 
   - verificación de brokers;
   - confirmaciones de visita;
   - "Analiza tu predio";
-  - invitaciones al Portal;
-  - **también los botones** como "Enviar por correo".
+  - invitaciones al Portal.
+- **Los correos que mandas tú, uno a uno, con un botón** (responder a un lead que solo dejó correo, aviso o confirmación de una visita, pedir su opinión) **sí salen**: los revisas y los mandas tú. Si también los quieres detener, en **Correo → Configuración** está **"Detener también los manuales"**.
 - **Sí sale** lo que va al equipo (usuarios del CRM y cuentas @homedelvalle.mx), para que puedas probar mandándote correos a ti.
 - **WhatsApp** no manda nada solo: los botones abren tu WhatsApp y tú decides si envías.
 
@@ -29,3 +29,7 @@ En **Correo → Configuración**, la tarjeta de arriba tiene **Correos detenidos
 Cuando termines de probar: **Correo → Configuración → Activar envíos** (te pide confirmar). Desde ese momento los correos salen normal. **Lo que se detuvo antes no se manda después**, para que nadie reciba una avalancha de correos viejos.
 
 Puedes volver a modo prueba con el mismo botón.
+
+## Leads que solo dejaron su correo
+Muchos leads de portales no dejan teléfono. En su ficha (y en el teléfono, marcados con **📵 Solo dejó correo**) la respuesta con IA se escribe para **correo** y lleva el botón **"Escríbeme por WhatsApp"**: al tocarlo, te escribe a tu WhatsApp con su mensaje ya listo y así obtienes su número. Cuando te escriba, guárdalo en **Completar sus datos → WhatsApp** (o en el teléfono, "Guardar" en su ficha) y sigue el flujo normal.
+

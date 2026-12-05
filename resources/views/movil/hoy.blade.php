@@ -34,6 +34,7 @@
                 <div class="lin">{{ $i['linea'] }}</div>
                 @if(! empty($i['detalle']))<div class="det">{{ $i['detalle'] }}</div>@endif
                 @if(! empty($i['origen']))<div class="ori">{{ $i['origen'] }}</div>@endif
+                @if(! empty($i['solo_correo']))<div class="cuando" style="color:#b45309;font-weight:700;">📵 Solo dejó correo</div>@endif
                 <div class="cuando">{{ $i['cuando'] }}@if($i['sin_responsable']) · <strong>sin responsable</strong>@endif</div>
                 <div class="acc">👉 {{ $i['accion'] }}</div>
             </a>

@@ -15,6 +15,7 @@
             <div class="lin">{{ \App\Support\LeadResumen::queQuiere($l) }}</div>
             @if($ctx['detalle'])<div class="det">{{ $ctx['detalle'] }}</div>@endif
             <div class="ori">{{ $ctx['origen'] }}</div>
+            @if($ctx['solo_correo'])<div class="cuando" style="color:#b45309;font-weight:700;">📵 Solo dejó correo</div>@endif
             <div class="cuando">
                 Llegó {{ $l->created_at->locale('es')->diffForHumans() }}
                 @if($l->status === 'lost') · cerrado @elseif($l->next_follow_up_at) · seguimiento {{ $l->next_follow_up_at->isPast() ? 'atrasado' : $l->next_follow_up_at->locale('es')->isoFormat('D MMM') }} @endif

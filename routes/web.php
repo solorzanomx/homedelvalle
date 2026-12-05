@@ -259,6 +259,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::get('/lead/{lead}/whatsapp', 'leadWhatsApp')->name('lead.whatsapp');
         Route::get('/inmueble/{property}/ficha.pdf', 'inmuebleFicha')->name('inmueble.ficha')->middleware('throttle:30,1');
         Route::post('/lead/{lead}/ia', 'leadIA')->name('lead.ia')->middleware('throttle:20,1');
+        Route::post('/lead/{lead}/telefono', 'leadTelefono')->name('lead.telefono');
         Route::get('/lead/{lead}/responder', 'leadResponder')->name('lead.responder');
         Route::post('/lead/{lead}/enviar', 'leadEnviar')->name('lead.enviar');
         Route::post('/lead/{lead}/resultado', 'leadResultado')->name('lead.resultado');
@@ -684,6 +685,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/email/settings/test', [EmailSettingsController::class, 'test'])->name('email.settings.test-connection');
         // Modo prueba: activar/detener correos a leads y clientes (App\Support\ModoPrueba)
         Route::post('/email/envios-externos', [EmailSettingsController::class, 'enviosExternos'])->name('email.envios-externos');
+        Route::post('/email/envios-manuales', [EmailSettingsController::class, 'enviosManuales'])->name('email.envios-manuales');
         Route::post('/email/settings/send-test', [EmailSettingsController::class, 'sendTest'])->name('email.settings.send-test');
         Route::post('/email/settings/test-imap', [EmailSettingsController::class, 'testImap'])->name('email.settings.test-imap');
 

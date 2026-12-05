@@ -32,7 +32,7 @@ class LeadMovilTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Route::has('movil.lead.enviar'));
         // Nunca se manda sola: se revisa en pantalla y el correo respeta el modo prueba
         $c = file_get_contents(app_path('Http/Controllers/MovilController.php'));
-        $this->assertStringContainsString('ModoPrueba::permitido($correo)', $c);
+        $this->assertStringContainsString('ModoPrueba::permitidoManual($correo)', $c);
         $this->assertStringContainsString('<textarea name="texto"', file_get_contents(resource_path('views/movil/responder.blade.php')));
     }
 
@@ -98,7 +98,7 @@ class LeadMovilTest extends TestCase
         // Un recordatorio automático por correo no le llega a una visita cancelada
         $this->assertStringContainsString("'cancelada'", file_get_contents(app_path('Console/Commands/SendVisitReminders.php')));
         // Correo de la visita: siempre con el candado del modo prueba
-        $this->assertStringContainsString('ModoPrueba::permitido($email)', file_get_contents(app_path('Http/Controllers/MovilController.php')));
+        $this->assertStringContainsString('ModoPrueba::permitidoManual($email)', file_get_contents(app_path('Http/Controllers/MovilController.php')));
     }
 
     public function test_datos_como_lista_no_truenan(): void

@@ -63,7 +63,13 @@
             <a class="btn blanco" href="{{ route('movil.llamar', ['lead', $lead->id]) }}">📞 Llamar</a>
         </div>
     @else
-        <div class="caja">No tiene teléfono. Revísalo en la versión completa.</div>
+        {{-- Solo dejó correo (portales): la respuesta va por correo con botón para que te escriba por WhatsApp --}}
+        <div class="caja" style="font-size:15px;">📵 <strong>No dejó teléfono.</strong> Escríbele por correo con ✨ (lleva un botón para que te escriba por WhatsApp). Cuando te escriba, guarda su número:
+            <form method="POST" action="{{ route('movil.lead.telefono', $lead) }}" style="display:flex;gap:8px;margin-top:8px;">@csrf
+                <input type="tel" name="phone" placeholder="WhatsApp (10 dígitos)" inputmode="tel" style="flex:1;">
+                <button class="btn azul" type="submit" style="width:auto;margin:0;padding:11px 14px;">Guardar</button>
+            </form>
+        </div>
     @endif
     @if(! $preguntar)<a class="btn gris" href="{{ route('movil.agendar', ['lead', $lead->id]) }}">📅 Agendar una visita</a>@endif
 

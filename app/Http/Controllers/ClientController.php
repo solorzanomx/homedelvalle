@@ -954,7 +954,7 @@ class ClientController extends Controller
                 ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode(implode(', ', $addressParts))
                 : '';
 
-            \Illuminate\Support\Facades\Mail::to($client->email)->send(
+            \App\Support\ModoPrueba::manual(fn () => \Illuminate\Support\Facades\Mail::to($client->email)->send(
                 new \App\Mail\V4\Mailables\RecordatorioCitaMail(
                     new \App\Mail\V4\Data\RecordatorioCitaData(
                         email:        $client->email,
@@ -974,7 +974,7 @@ class ClientController extends Controller
                         asesor_phone: $asesor?->phone ?? $asesor?->whatsapp ?? '',
                     )
                 )
-            );
+            ));
             $interaction->update(['reminder_sent_at' => now()]);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning('resendConfirmation failed: ' . $e->getMessage());
@@ -996,9 +996,9 @@ class ClientController extends Controller
             $scheduled = $interaction->scheduled_at;
             $addr      = collect([$prop?->address, $prop?->colony])->filter()->implode(', ');
 
-            \Illuminate\Support\Facades\Mail::to($client->email)->send(
+            \App\Support\ModoPrueba::manual(fn () => \Illuminate\Support\Facades\Mail::to($client->email)->send(
                 new \App\Mail\V4\Mailables\VisitFeedbackRequestMail($interaction, $client, $addr)
-            );
+            ));
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning('sendFeedbackRequest failed: ' . $e->getMessage());
             return back()->with('error', 'Error al enviar el correo: ' . $e->getMessage());
