@@ -114,13 +114,18 @@ class AvisosEquipo
         $n = 0;
         foreach (User::whereIn('id', PushSubscription::distinct()->pluck('user_id'))->where('is_active', true)->get() as $u) {
             $items = SeguimientoMovil::hoy($u);
-            if ($items->isEmpty()) {
+            // Citas de hoy que todavía no confirman: el recordatorio del día ES la confirmación (2026-12-04)
+            $citas = SeguimientoMovil::citas($u)->filter(fn ($c) => ! $c->confirmed_at && ! $c->completed_at && $c->scheduled_at->isFuture());
+            if ($items->isEmpty() && $citas->isEmpty()) {
                 continue;
             }
-            $visitas = $items->where('tipo', 'visita')->count();
             $personas = $items->count();
-            $n += AvisosPush::enviar($u, 'resumen', '☀️ Buenos días', 'Hoy te ' . ($personas === 1 ? 'toca 1 persona' : "tocan {$personas} personas")
-                . ($visitas ? " y {$visitas} " . ($visitas === 1 ? 'visita por confirmar' : 'visitas por confirmar') : '') . '.', route('movil.hoy', [], false), $personas, true);
+            $partes = array_filter([
+                $citas->count() ? ($citas->count() === 1 ? 'Tienes 1 cita hoy: mándale el recordatorio' : "Tienes {$citas->count()} citas hoy: mándales el recordatorio") : null,
+                $personas ? 'te ' . ($personas === 1 ? 'toca 1 persona' : "tocan {$personas} personas") : null,
+            ]);
+            $n += AvisosPush::enviar($u, 'resumen', '☀️ Buenos días', ucfirst(implode(' y ', $partes)) . '.',
+                route($citas->count() ? 'movil.citas' : 'movil.hoy', [], false), $personas + $citas->count(), true);
         }
 
         return $n;

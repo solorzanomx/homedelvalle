@@ -63,6 +63,35 @@ El selector **"Inmueble a visitar" ya preseleccionaba** el inmueble por el que l
 es nuevo, solo se le agregó una nota visible ("Preseleccionado — es el inmueble por el que
 llegó...") para que quede claro que se puede cambiar si la visita es de otro inmueble.
 
+## Confirmación = recordatorio del mismo día, y cambiar / cancelar / borrar (2026-12-04)
+**Decisión de Alejandro:** la confirmación sirve como **recordatorio el mismo día de la cita** (a los clientes se les
+olvida). Dos momentos, iguales en correo y WhatsApp:
+
+| Momento | Qué se manda | ¿Pide confirmar? |
+|---|---|---|
+| Al agendar | "Tu visita quedó agendada": fecha, dirección, asesor + **guardar en su calendario** | No |
+| El día de la cita | "¿Nos vemos hoy a las 4?" con ligas **Confirmo / Necesito cambiar** | Sí |
+
+- Correo al agendar (`CitaMail`, automático, con el candado del modo prueba) lleva el **evento .ics adjunto** y ligas
+  Google / iPhone-Outlook (`VisitaCambios::googleCalendar`, `/visit/{token}/calendario.ics` público, `VisitResponseController::calendario`,
+  alarma 2 h antes). El correo de las 7:00 (`visits:send-reminders`, ya con Confirmo / Necesito cambiar) es el
+  respaldo; WhatsApp es el canal principal. `Interaction::whatsappAvisoMessage` (con liga al calendario),
+  `whatsappReminderMessage` (con ligas confirm/reschedule), `whatsappNuevaFechaMessage`; `whatsappConfirmationMessage`
+  (botones viejos del CRM) manda el recordatorio si la cita es hoy y el aviso si no. wa.me siempre con 52 (`waUrl`).
+- App: al agendar se abre la visita con "Mandar el aviso"; el día de la cita, "Recordatorio para confirmar"; el aviso de
+  las 9:00 dice "Tienes N citas hoy: mándales el recordatorio". Estados en `SeguimientoMovil::estadoCita`.
+- **Cambiar fecha / cancelar / borrar — UNA regla para app y CRM: `App\Support\VisitaCambios`.**
+  `reprogramar`: nunca en el pasado (fecha y hora), no si ya se hizo; limpia `confirmed_at`, `reminder_sent_at` (el
+  correo de las 7:00 sale para la nueva fecha), `reschedule_requested_at` y una cancelación; registra `cambio_fecha`
+  con de → a; avisa al dueño (`AvisosDueno::visitaReprogramada`). `cancelar`: `outcome = 'cancelada'` (lo saltan
+  opinión y recordatorios) + `AvisosDueno::visitaCancelada`. `borrar` ("me equivoqué"): solo si a la persona no le
+  llegó nada (`ENVIOS_A_LA_PERSONA`), sin confirmación ni opinión.
+- CRM: `admin/visitas/_acciones` (ficha del lead y línea de tiempo del cliente) con 📅 Cambiar fecha, ✕ Cancelar /
+  🗑 Borrar, 💬 Avisarle la nueva fecha / la cancelación (reutiliza `movil.visita.enviar`) e historial 📨.
+  Rutas `visitas.fecha|cancelar|borrar` (`Admin\VisitaAdminController`, auth + viewer).
+- **INVARIANTE:** todo cambio de fecha pasa por `VisitaCambios::reprogramar` (no `update(['scheduled_at'])` suelto):
+  ahí están la regla de no-pasado, el reinicio del recordatorio y el aviso al dueño.
+
 ## INVARIANTES — no romper
 - **`scheduled_at_date` SIEMPRE lleva `after_or_equal:today`** en los 4 lugares — si agregas un
   quinto punto de entrada para agendar visitas, cópialo ahí también. Guardado con test
@@ -70,5 +99,8 @@ llegó...") para que quede claro que se puede cambiar si la visita es de otro in
 - El mensaje de error es explícito en español (`'La fecha de la visita no puede ser anterior a
   hoy.'`) — no dejar caer al mensaje default de Laravel sin traducir.
 
+- Cambiar la fecha de una visita también nunca acepta el pasado (`VisitaCambios::reprogramar`, `VisitaAdminController::fecha`
+  con `after_or_equal:today`, `MovilController::REGLAS_FECHA`).
+
 ## Cómo probarlo
-`php artisan test --filter=VisitSchedulingPastDateGuardTest`.
+`php artisan test --filter="VisitSchedulingPastDateGuardTest|VisitaCambiosTest"`.

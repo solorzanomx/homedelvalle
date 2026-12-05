@@ -12,6 +12,17 @@ use Illuminate\Support\Facades\Mail;
 
 class VisitResponseController extends Controller
 {
+    /** Evento para guardar la visita en su calendario (iPhone, Google, Outlook) — 2026-12-04. */
+    public function calendario(string $token)
+    {
+        $v = Interaction::with(['property', 'user'])->where('visit_token', $token)->where('type', 'visit')->whereNotNull('scheduled_at')->firstOrFail();
+
+        return response(\App\Support\VisitaCambios::ics($v), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="visita-home-del-valle.ics"',
+        ]);
+    }
+
     public function confirm(string $token)
     {
         $interaction = Interaction::with(['client', 'property', 'user'])

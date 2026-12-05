@@ -211,6 +211,18 @@ a{text-decoration:none}
         </td>
     </tr>
 
+    {{-- Guardarla en su calendario (2026-12-04): su propio teléfono le recuerda la cita aunque no lea el correo --}}
+    @php($visitaCal = \App\Models\Interaction::with(['property', 'user'])->where('visit_token', $data->visit_token)->first())
+    @if($visitaCal?->scheduled_at)
+    <tr>
+        <td align="center" style="padding:0 32px 24px;font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Arial,sans-serif;font-size:14px;color:#475569;">
+            📅 Guárdala en tu calendario:
+            <a href="{{ \App\Support\VisitaCambios::googleCalendar($visitaCal) }}" style="color:#2270B0;font-weight:700;">Google</a> ·
+            <a href="{{ $visitaCal->urlCalendario() }}" style="color:#2270B0;font-weight:700;">iPhone / Outlook</a>
+        </td>
+    </tr>
+    @endif
+
     {{-- Footer --}}
     <tr>
         <td style="background:#0E304B;padding:22px 34px;">

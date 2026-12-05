@@ -432,7 +432,7 @@ class MovilController extends Controller
     }
 
     /** Lo que se le puede mandar desde la cita, y por dónde. */
-    public const ENVIOS_VISITA = ['confirmacion', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario'];
+    public const ENVIOS_VISITA = ['aviso', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario', 'confirmacion'];
 
     public function visitaEnviar(Request $request, Interaction $visita)
     {
@@ -446,7 +446,8 @@ class MovilController extends Controller
 
         if ($d['via'] === 'whatsapp') {
             $texto = match ($d['tipo']) {
-                'confirmacion', 'nueva_fecha' => $visita->whatsappConfirmationMessage(),
+                'aviso', 'confirmacion' => $visita->whatsappAvisoMessage(),
+                'nueva_fecha' => $visita->whatsappNuevaFechaMessage(),
                 'recordatorio' => $visita->whatsappReminderMessage(),
                 'cancelacion' => $visita->whatsappCancelMessage(),
                 'cuestionario' => $visita->whatsappFeedbackMessage(),
@@ -466,7 +467,7 @@ class MovilController extends Controller
         // Correo: por el Mailer de Laravel (candado del modo prueba). Recordatorio y cancelación solo por WhatsApp
         // (el recordatorio por correo ya sale solo a las 7:00).
         $email = $visita->contactEmail();
-        if (! $email || ! in_array($d['tipo'], ['confirmacion', 'nueva_fecha', 'cuestionario'], true)) {
+        if (! $email || ! in_array($d['tipo'], ['aviso', 'confirmacion', 'nueva_fecha', 'cuestionario'], true)) {
             return back()->with('error', 'Eso solo se puede mandar por WhatsApp.');
         }
         if (! \App\Support\ModoPrueba::permitido($email)) {
@@ -478,7 +479,9 @@ class MovilController extends Controller
                 $addr = collect([$visita->property?->address, $visita->property?->colony])->filter()->implode(', ');
                 \Illuminate\Support\Facades\Mail::to($email)->send(new \App\Mail\V4\Mailables\VisitFeedbackRequestMail($visita, $quien, $addr));
                 $visita->update(['feedback_requested_at' => $visita->feedback_requested_at ?? now()]);
+                $visita->registrarEnvio('cuestionario', 'email', $user);
             } else {
+                // CitaMail (con el evento de calendario); el servicio deja el registro en el historial
                 app(\App\Services\VisitSchedulingService::class)->sendConfirmationEmail($visita, $visita->user ?? $user);
             }
         } catch (\Throwable $e) {
@@ -486,7 +489,6 @@ class MovilController extends Controller
 
             return back()->with('error', 'No se pudo mandar el correo. Mándalo por WhatsApp.');
         }
-        $visita->registrarEnvio($d['tipo'], 'email', $user);
 
         return back()->with('ok', 'Correo enviado a ' . $email . ' ✓');
     }
@@ -507,13 +509,9 @@ class MovilController extends Controller
         if (! $cuando) {
             return back()->withErrors(['dia' => 'Elige el día y la hora.'])->withInput();
         }
-        if ($cuando->isPast()) {
-            return back()->withErrors(['hora' => 'Esa hora ya pasó. Elige otra.'])->withInput();
+        if ($error = \App\Support\VisitaCambios::reprogramar($visita, $cuando, $request->user())) {
+            return back()->withErrors(['hora' => $error])->withInput();
         }
-        // Nueva fecha = hay que volver a confirmar; el recordatorio por correo vuelve a salir ese día
-        $visita->update(['scheduled_at' => $cuando, 'confirmed_at' => null, 'reminder_sent_at' => null,
-            'reschedule_requested_at' => null, 'outcome' => in_array($visita->outcome, ['cancelada', 'cancelled'], true) ? null : $visita->outcome]);
-        $visita->registrarEnvio('cambio_fecha', 'app', $request->user());
 
         return redirect()->route('movil.visita', $visita)->with('ok', 'Nueva fecha: ' . $cuando->locale('es')->isoFormat('dddd D [a las] h:mm a') . '. Ahora avísale.');
     }
@@ -539,10 +537,22 @@ class MovilController extends Controller
     public function visitaCancelar(Request $request, Interaction $visita)
     {
         abort_unless($visita->type === 'visit', 404);
-        $visita->update(['outcome' => 'cancelada']);
-        $visita->registrarEnvio('cancelada', 'app', $request->user());
+        \App\Support\VisitaCambios::cancelar($visita, $request->user());
 
         return redirect()->route('movil.visita', $visita)->with('ok', 'Visita cancelada. Avísale por WhatsApp.');
+    }
+
+    /** "Me equivoqué al agendar": solo si la persona no recibió nada todavía. */
+    public function visitaBorrar(Interaction $visita)
+    {
+        abort_unless($visita->type === 'visit', 404);
+        $volver = $visita->form_submission_id ? route('movil.lead', $visita->form_submission_id)
+            : ($visita->client_id ? route('movil.cliente', $visita->client_id) : route('movil.citas'));
+        if (! \App\Support\VisitaCambios::borrar($visita)) {
+            return back()->with('error', 'Ya le mandaste algo de esta visita: mejor cancélala para que quede el registro.');
+        }
+
+        return redirect($volver)->with('ok', 'Visita borrada.');
     }
 
     /** El lead de la visita sigue adelante → cliente (mismo servicio que "Convertir a cliente" del CRM). */
@@ -655,14 +665,15 @@ class MovilController extends Controller
         $prop = ! empty($d['property_id']) ? Property::find($d['property_id']) : null;
         [$persona] = $this->persona($tipo, $id);
         $svc = app(\App\Services\VisitSchedulingService::class);
-        $persona instanceof Client
+        $visita = $persona instanceof Client
             ? $svc->createVisit($persona, $prop, $request->user(), $cuando)
             : $svc->createVisitForLead($persona, $prop, $request->user(), $cuando);
         if ($persona instanceof FormSubmission && ! $persona->responded_at) {
             $persona->update(['responded_at' => now(), 'unanswered_attempts' => 0]);
         }
 
-        return redirect()->route('movil.hoy')->with('ok', 'Visita agendada: ' . $cuando->locale('es')->isoFormat('dddd D [a las] h:mm a') . '. Mándale la confirmación por WhatsApp desde la visita.');
+        // No regresa a la lista: se queda en la visita con el botón de mandarle el aviso por WhatsApp listo
+        return redirect()->route('movil.visita', $visita)->with('ok', 'Visita agendada: ' . $cuando->locale('es')->isoFormat('dddd D [a las] h:mm a') . '. Ahora mándale el aviso 👇');
     }
 
     /** @return array{0: Client|FormSubmission, 1: string, 2: ?Property} */

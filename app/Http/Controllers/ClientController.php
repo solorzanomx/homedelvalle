@@ -485,14 +485,14 @@ class ClientController extends Controller
                 } elseif ($interaction->scheduled_at && $interaction->scheduled_at->isFuture()) {
                     $bodyHtml .= '<div style="margin-top:6px;"><span style="display:inline-block;background:#eff6ff;color:#1d4ed8;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;">⏳ Pendiente de confirmar</span></div>';
                 }
-                // Lo que se le mandó desde la app del celular (2026-12-04): confirmación, recordatorio, cuestionario…
-                if ($envios = $interaction->enviosTexto()) {
-                    $bodyHtml .= '<div style="margin-top:5px;font-size:.78rem;color:#5a6573;">📨 ' . collect($envios)->map(fn ($t) => e($t))->implode(' · ') . '</div>';
-                }
             }
 
             // Botones de acción para visitas
             $actionsHtml = '';
+            // Cambiar fecha / cancelar / borrar + historial de envíos (2026-12-04, misma regla que la app del celular)
+            if ($interaction->type === 'visit' && $interaction->scheduled_at) {
+                $actionsHtml .= view('admin.visitas._acciones', ['visit' => $interaction])->render();
+            }
             if ($interaction->type === 'visit' && $interaction->visit_token) {
 
                 // ── Paso 1: Confirmación de asistencia ──────────────────────

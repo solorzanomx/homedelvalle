@@ -80,6 +80,7 @@ use App\Http\Controllers\VisitResponseController;
 
 // Visit response (public — no auth required)
 Route::get('/visit/{token}/confirm', [VisitResponseController::class, 'confirm'])->name('visit.confirm');
+Route::get('/visit/{token}/calendario.ics', [VisitResponseController::class, 'calendario'])->middleware('throttle:30,1')->name('visit.calendario');
 Route::get('/visit/{token}/reschedule', [VisitResponseController::class, 'reschedule'])->name('visit.reschedule');
 Route::post('/visit/{token}/reschedule', [VisitResponseController::class, 'rescheduleSubmit'])->name('visit.reschedule.submit');
 Route::get('/visit/{token}/feedback-form', [VisitResponseController::class, 'showFeedbackForm'])->name('visit.feedback-form');
@@ -270,6 +271,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
         Route::get('/visita/{visita}/fecha', 'visitaFecha')->name('visita.fecha');
         Route::post('/visita/{visita}/fecha', 'visitaFechaGuardar')->name('visita.fecha.guardar');
         Route::post('/visita/{visita}/cancelar', 'visitaCancelar')->name('visita.cancelar');
+        Route::post('/visita/{visita}/borrar', 'visitaBorrar')->name('visita.borrar');
         Route::post('/visita/{visita}/cliente', 'visitaCliente')->name('visita.cliente');
         Route::get('/pendiente/{task}', 'tarea')->name('tarea');
         Route::post('/pendiente/{task}/hecho', 'tareaHecha')->name('tarea.hecha');
@@ -336,6 +338,10 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('clients/{client}/email', [ClientEmailController::class, 'send'])->name('clients.email.send');
     Route::get('client-emails/{email}', [ClientEmailController::class, 'show'])->name('clients.email.show');
     Route::post('clients/{client}/interaction', [ClientController::class, 'storeInteraction'])->name('clients.interaction.store');
+    // Cambiar fecha / cancelar / borrar una visita (misma regla que la app del celular, 2026-12-04)
+    Route::post('visitas/{interaction}/fecha', [\App\Http\Controllers\Admin\VisitaAdminController::class, 'fecha'])->name('visitas.fecha');
+    Route::post('visitas/{interaction}/cancelar', [\App\Http\Controllers\Admin\VisitaAdminController::class, 'cancelar'])->name('visitas.cancelar');
+    Route::post('visitas/{interaction}/borrar', [\App\Http\Controllers\Admin\VisitaAdminController::class, 'borrar'])->name('visitas.borrar');
     Route::post('clients/{client}/interactions/{interaction}/send-confirmation', [ClientController::class, 'resendConfirmation'])->name('clients.interaction.send-confirmation');
     Route::post('clients/{client}/interactions/{interaction}/send-feedback', [ClientController::class, 'sendFeedbackRequest'])->name('clients.interaction.send-feedback');
     Route::post('clients/{client}/create-portal', [ClientController::class, 'createPortalAccount'])->name('clients.create-portal');

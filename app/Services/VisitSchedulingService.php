@@ -160,6 +160,10 @@ class VisitSchedulingService
                     )
                 )
             );
+            // 2026-12-04: queda en el historial de la visita (solo si de verdad sale: el modo prueba lo detiene)
+            if (\App\Support\ModoPrueba::permitido($email)) {
+                $interaction->registrarEnvio($interaction->ultimoEnvio('cambio_fecha') ? 'nueva_fecha' : 'aviso', 'email', $asesor);
+            }
         } catch (\Exception $e) {
             Log::warning('VisitSchedulingService: confirmation email failed: ' . $e->getMessage());
         }

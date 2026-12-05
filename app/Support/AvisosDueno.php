@@ -29,6 +29,34 @@ class AvisosDueno
         ));
     }
 
+    /** 2026-12-04: si la visita cambia de fecha o se cancela, el dueño que ya sabía de ella también se entera. */
+    public static function visitaReprogramada(Interaction $v, ?\Carbon\Carbon $antes): void
+    {
+        [$user, $prefs] = self::dueno($v);
+        if (! $user || ! $prefs->notify_visit_scheduled || ! $v->scheduled_at) {
+            return;
+        }
+        $cuando = ucfirst($v->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm A'));
+        self::enviar($user->email, new AvisoDuenoMail(
+            'Cambió la fecha de una visita a tu inmueble', 'Tu inmueble', 'La visita cambió de fecha',
+            'El interesado nos pidió moverla. Te avisamos cuando confirme.',
+            array_filter(['Nueva fecha' => $cuando, 'Antes' => $antes ? ucfirst($antes->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm A')) : null, 'Inmueble' => self::lugar($v)]),
+        ));
+    }
+
+    public static function visitaCancelada(Interaction $v): void
+    {
+        [$user, $prefs] = self::dueno($v);
+        if (! $user || ! $prefs->notify_visit_scheduled || ! $v->scheduled_at || $v->scheduled_at->isPast()) {
+            return;
+        }
+        self::enviar($user->email, new AvisoDuenoMail(
+            'Se canceló una visita a tu inmueble', 'Tu inmueble', 'Se canceló una visita',
+            'La visita del ' . $v->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM') . ' ya no va. Seguimos promoviendo tu inmueble.',
+            array_filter(['Era el' => ucfirst($v->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm A')), 'Inmueble' => self::lugar($v)]),
+        ));
+    }
+
     public static function opinionRecibida(Interaction $v): void
     {
         [$user, $prefs] = self::dueno($v);

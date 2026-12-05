@@ -75,7 +75,7 @@ class LeadMovilTest extends TestCase
         }
         // Una cita confirmada de hoy se ve (antes desaparecía de Hoy al confirmarse)
         $v = new \App\Models\Interaction(['scheduled_at' => now()->addHours(2), 'confirmed_at' => now()]);
-        $this->assertSame('✓ Confirmada', \App\Support\SeguimientoMovil::estadoCita($v)[0]);
+        $this->assertSame('✓ Confirmó', \App\Support\SeguimientoMovil::estadoCita($v)[0]);
         $v = new \App\Models\Interaction(['scheduled_at' => now()->subHour(), 'completed_at' => now()]);
         $this->assertStringContainsString('falta mandar el cuestionario', \App\Support\SeguimientoMovil::estadoCita($v)[0]);
         // "No llegó" usa el mismo valor que el automático de opiniones salta
@@ -87,7 +87,7 @@ class LeadMovilTest extends TestCase
         foreach (['movil.citas', 'movil.visita.enviar', 'movil.visita.fecha', 'movil.visita.fecha.guardar', 'movil.visita.cancelar'] as $r) {
             $this->assertTrue(\Illuminate\Support\Facades\Route::has($r));
         }
-        $this->assertSame(['confirmacion', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario'], MovilController::ENVIOS_VISITA);
+        $this->assertSame(['aviso', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario', 'confirmacion'], MovilController::ENVIOS_VISITA);
         // Confirmación por WhatsApp con 52 (antes abría otro número con 10 dígitos)
         $v = new \App\Models\Interaction(['scheduled_at' => now()->addDay(), 'visit_token' => 'abc']);
         $v->setRelation('formSubmission', new \App\Models\FormSubmission(['phone' => '55 1234 5678', 'full_name' => 'Ana Prueba']));

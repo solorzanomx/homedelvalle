@@ -1,5 +1,12 @@
 # Visitas, opiniones y la promoción que ve el dueño
 
+## Antes de la visita
+- **Al agendar**: mándale el **aviso** por WhatsApp (en el teléfono aparece listo al terminar de agendar). Lleva la fecha, la dirección y una liga para **guardar la cita en su calendario**, así su teléfono le recuerda. Si tiene correo, también le llega solo.
+- **El día de la cita**: mándale el **recordatorio para confirmar** ("¿Nos vemos hoy a las 4?"). Trae ligas para **confirmar** o **pedir cambio**; cuando conteste, la cita cambia sola y te llega el aviso. A las 9:00 tu teléfono te recuerda qué citas tienes.
+- **Si cambia la fecha**: 📅 **Cambiar fecha** (en el teléfono o en la ficha del cliente o del lead) y luego **Avisarle la nueva fecha**. Vuelve a quedar por confirmar y al dueño se le avisa.
+- **Si se cancela**: ✕ **Cancelar** y **Avisarle**. Si te equivocaste al agendar y todavía no le mandaste nada, usa 🗑 **Borrar**.
+Todo lo que le mandas queda registrado en la visita (📨).
+
 ## Después de cada visita
 Unas **2 horas después** de la visita, el sistema le pide su opinión al visitante: 3 preguntas (¿le gustó?, ¿qué opina del precio? y un comentario).
 - Si tiene **correo**, le llega solo.

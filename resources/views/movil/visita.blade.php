@@ -36,18 +36,26 @@
         @include('movil._envio', ['tipo' => 'nueva_fecha', 'texto' => 'Mandar la nueva fecha'])
 
     @elseif($antes)
-        @unless($v->confirmed_at)
-            <div class="que">👉 Pídele que confirme</div>
-            @include('movil._envio', ['tipo' => 'confirmacion', 'texto' => 'Pedir confirmación'])
-            <form method="POST" action="{{ route('movil.visita.confirmada', $v) }}">@csrf<button class="btn blanco" type="submit">✓ Ya me confirmó</button></form>
-        @else
-            @if($v->scheduled_at->isToday())
-                <div class="que">👉 Mándale un recordatorio</div>
-                @include('movil._envio', ['tipo' => 'recordatorio', 'texto' => 'Recordatorio', 'conCorreo' => false])
+        @php($avisoEnviado = $env('aviso') ?? $env('confirmacion') ?? $env('nueva_fecha'))
+        @if($v->scheduled_at->isToday())
+            {{-- El día de la cita: el recordatorio ES la confirmación (a los clientes se les olvida) --}}
+            @if($v->confirmed_at)
+                <div class="que" style="background:#f0fdf4;border-color:#bbf7d0;color:#14532d;">✓ Confirmó. ¡Nos vemos a las {{ $v->scheduled_at->format('g:i a') }}!</div>
             @else
-                <div class="que" style="background:#f0fdf4;border-color:#bbf7d0;color:#14532d;">✓ Ya confirmó. El día de la visita te pido mandarle un recordatorio.</div>
+                <div class="que">👉 Mándale el recordatorio para que confirme</div>
+                @include('movil._envio', ['tipo' => 'recordatorio', 'texto' => $env('recordatorio') ? 'Volver a mandar el recordatorio' : 'Recordatorio para confirmar', 'conCorreo' => false, 'secundario' => (bool) $env('recordatorio')])
+                <form method="POST" action="{{ route('movil.visita.confirmada', $v) }}">@csrf<button class="btn blanco" type="submit">✓ Ya me confirmó</button></form>
             @endif
-        @endunless
+        @elseif(! $avisoEnviado)
+            <div class="que">👉 Mándale el aviso de la cita (con la liga para guardarla en su calendario)</div>
+            @include('movil._envio', ['tipo' => 'aviso', 'texto' => 'Mandar el aviso'])
+        @else
+            <div class="que" style="background:#f0fdf4;border-color:#bbf7d0;color:#14532d;">✓ Ya tiene el aviso. El {{ $v->scheduled_at->locale('es')->isoFormat('dddd D') }} te toca mandarle el recordatorio para que confirme.</div>
+            @include('movil._envio', ['tipo' => 'aviso', 'texto' => 'Volver a mandar el aviso', 'secundario' => true])
+            @unless($v->confirmed_at)
+                <form method="POST" action="{{ route('movil.visita.confirmada', $v) }}">@csrf<button class="btn blanco" type="submit">✓ Ya me confirmó</button></form>
+            @endunless
+        @endif
 
     @elseif($puedeTerminar)
         <div class="pregunta">
@@ -79,7 +87,12 @@
     @if(! $cancelada && ! $v->completed_at && ! $noLlego)
         <div class="dos" style="margin-bottom:10px;">
             <a class="btn gris" href="{{ route('movil.visita.fecha', $v) }}" style="margin:0;">📅 Cambiar fecha</a>
-            <form method="POST" action="{{ route('movil.visita.cancelar', $v) }}" onsubmit="return confirm('¿Cancelar esta visita?')">@csrf<button class="btn rojo" type="submit" style="margin:0;">✕ Cancelar</button></form>
+            @if(\App\Support\VisitaCambios::borrable($v))
+                {{-- Todavía no le llegó nada: "me equivoqué" la borra (no queda una cancelada que nunca existió) --}}
+                <form method="POST" action="{{ route('movil.visita.borrar', $v) }}" onsubmit="return confirm('¿Borrar esta visita? Todavía no le mandaste nada.')">@csrf<button class="btn rojo" type="submit" style="margin:0;">🗑 Borrar</button></form>
+            @else
+                <form method="POST" action="{{ route('movil.visita.cancelar', $v) }}" onsubmit="return confirm('¿Cancelar esta visita?')">@csrf<button class="btn rojo" type="submit" style="margin:0;">✕ Cancelar</button></form>
+            @endif
         </div>
     @endif
     @if($v->form_submission_id)<a class="btn gris" href="{{ route('movil.lead', $v->form_submission_id) }}">Ver a la persona</a>

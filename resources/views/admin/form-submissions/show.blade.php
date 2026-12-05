@@ -529,6 +529,8 @@
                     <p style="margin:0.5rem 0 0;font-size:0.82rem;color:var(--text-muted);background:#fffbeb;padding:0.5rem 0.7rem;border-radius:6px;border-left:3px solid #f59e0b">"{{ $visit->reschedule_message }}"</p>
                     @endif
 
+                    @include('admin.visitas._acciones', ['visit' => $visit])
+
                     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.6rem">
                         {{-- Paso 1: confirmación --}}
                         @if(!$visit->confirmed_at)

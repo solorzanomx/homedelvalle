@@ -36,6 +36,18 @@ class CitaMail extends Mailable
         );
     }
 
+    /** El evento de calendario adjunto (Gmail/Outlook/iPhone muestran "Agregar al calendario") — 2026-12-04. */
+    public function attachments(): array
+    {
+        $v = \App\Models\Interaction::with(['property', 'user'])->where('visit_token', $this->data->visit_token)->first();
+        if (! $v?->scheduled_at) {
+            return [];
+        }
+
+        return [\Illuminate\Mail\Mailables\Attachment::fromData(fn () => \App\Support\VisitaCambios::ics($v), 'visita-home-del-valle.ics')
+            ->withMime('text/calendar; charset=utf-8; method=PUBLISH')];
+    }
+
     private function getLogoUrl(): ?string
     {
         try {

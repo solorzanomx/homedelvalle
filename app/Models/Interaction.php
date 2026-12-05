@@ -76,21 +76,52 @@ class Interaction extends Model
      * configurado) — este es el mismo patrón "abre wa.me con el mensaje
      * precargado, el broker le da enviar" que ya se usa en Leads.
      */
+    /**
+     * 2026-12-04 (decisión de Alejandro): el aviso al agendar NO pide confirmar; la confirmación es el recordatorio del
+     * MISMO DÍA (a los clientes se les olvida). Este método lo usan los botones viejos del CRM: el día de la cita manda
+     * el recordatorio con ligas de confirmar/cambiar; antes, el aviso de cita agendada con la liga al calendario.
+     */
     public function whatsappConfirmationMessage(): string
     {
-        $nombre    = explode(' ', trim($this->contactName() ?? ''))[0] ?: 'Hola';
-        $prop      = $this->property;
-        $direccion = $prop?->address
-            ? $prop->address . ($prop->colony ? ', ' . $prop->colony : '')
-            : 'la propiedad';
-        $fecha = $this->scheduled_at
-            ? $this->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm A')
-            : 'la fecha que acordamos';
-        $asesor     = $this->user?->name ? " Te acompaña {$this->user->name}." : '';
-        $confirmUrl = url("/visit/{$this->visit_token}/confirm");
+        return $this->scheduled_at && $this->scheduled_at->isToday() ? $this->whatsappReminderMessage() : $this->whatsappAvisoMessage();
+    }
 
-        return "Hola {$nombre}, soy de Home del Valle. Tu visita quedó agendada para el {$fecha} en {$direccion}.{$asesor} "
-            . "Confirma tu asistencia aquí: {$confirmUrl}";
+    private function saludo(): string
+    {
+        $nombre = explode(' ', trim($this->contactName() ?? ''))[0] ?: '';
+
+        return 'Hola' . ($nombre ? ' ' . mb_convert_case($nombre, MB_CASE_TITLE) : '');
+    }
+
+    private function dondeTexto(): string
+    {
+        $prop = $this->property;
+
+        return $prop?->address ? $prop->address . ($prop->colony ? ', ' . $prop->colony : '') : 'el inmueble';
+    }
+
+    /** Al agendar: fecha, dirección, quién lo atiende y la liga para guardarla en su calendario. */
+    public function whatsappAvisoMessage(): string
+    {
+        $fecha = $this->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm a');
+        $asesor = $this->user?->name ? ', soy ' . $this->user->name . ' de Home del Valle' : ', te escribo de Home del Valle';
+
+        return $this->saludo() . $asesor . ". Tu visita quedó agendada para el {$fecha} en " . $this->dondeTexto() . '. '
+            . 'Guárdala en tu calendario aquí: ' . $this->urlCalendario() . ' · El día de la cita te escribo para confirmar. ¡Nos vemos!';
+    }
+
+    /** Nueva fecha después de un cambio. */
+    public function whatsappNuevaFechaMessage(): string
+    {
+        $fecha = $this->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [a las] h:mm a');
+
+        return $this->saludo() . ", quedó el cambio: tu visita ahora es el {$fecha} en " . $this->dondeTexto() . '. '
+            . 'Guárdala en tu calendario: ' . $this->urlCalendario() . ' · Ese día te escribo para confirmar.';
+    }
+
+    public function urlCalendario(): string
+    {
+        return url("/visit/{$this->visit_token}/calendario.ics");
     }
 
     public function whatsappConfirmationUrl(): ?string
@@ -140,8 +171,10 @@ class Interaction extends Model
         $donde = $prop?->address ? $prop->address . ($prop->colony ? ', ' . $prop->colony : '') : 'el inmueble';
         $cuando = $this->scheduled_at->isToday() ? 'hoy' : $this->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
 
-        return 'Hola' . ($nombre ? " {$nombre}" : '') . ", te recuerdo nuestra visita {$cuando} a las " . $this->scheduled_at->format('g:i a')
-            . " en {$donde}. ¿Sigue en pie? Cualquier cambio, aquí estoy.";
+        // El recordatorio ES la confirmación: ligas para confirmar o pedir cambio (las mismas del correo)
+        return 'Hola' . ($nombre ? " {$nombre}" : '') . ", ¿nos vemos {$cuando} a las " . $this->scheduled_at->format('g:i a')
+            . " en {$donde}? Confírmame aquí: " . url("/visit/{$this->visit_token}/confirm")
+            . ' · Si necesitas cambiar la hora: ' . url("/visit/{$this->visit_token}/reschedule");
     }
 
     /** Aviso de que la visita se canceló. */
@@ -156,14 +189,14 @@ class Interaction extends Model
 
     /** Envíos de esta visita: tipo = confirmacion|recordatorio|nueva_fecha|cancelacion|cuestionario|cambio_fecha|cancelada. */
     public const ENVIOS = [
-        'confirmacion' => 'Confirmación', 'recordatorio' => 'Recordatorio', 'nueva_fecha' => 'Nueva fecha',
+        'aviso' => 'Aviso de cita agendada', 'confirmacion' => 'Aviso de cita', 'recordatorio' => 'Recordatorio para confirmar', 'nueva_fecha' => 'Nueva fecha',
         'cancelacion' => 'Aviso de cancelación', 'cuestionario' => 'Cuestionario', 'cambio_fecha' => 'Cambiaste la fecha', 'cancelada' => 'Cancelaste la visita',
     ];
 
-    public function registrarEnvio(string $tipo, string $via, ?User $user = null): void
+    public function registrarEnvio(string $tipo, string $via, ?User $user = null, array $extra = []): void
     {
         $e = $this->envios ?? [];
-        $e[] = ['tipo' => $tipo, 'via' => $via, 'at' => now()->toIso8601String(), 'user' => $user?->name];
+        $e[] = ['tipo' => $tipo, 'via' => $via, 'at' => now()->toIso8601String(), 'user' => $user?->name] + $extra;
         $this->forceFill(['envios' => $e])->save();
     }
 
@@ -182,7 +215,10 @@ class Interaction extends Model
             $at = \Carbon\Carbon::parse($e['at'])->locale('es');
             $via = ['whatsapp' => ' por WhatsApp', 'email' => ' por correo'][$e['via']] ?? '';
 
-            return (self::ENVIOS[$e['tipo']] ?? $e['tipo']) . $via . ' · ' . ($at->isToday() ? 'hoy ' . $at->format('g:i a') : $at->isoFormat('D MMM h:mm a'))
+            $cambio = $e['tipo'] === 'cambio_fecha' && ! empty($e['de']) && ! empty($e['a'])
+                ? ': ' . \Carbon\Carbon::parse($e['de'])->locale('es')->isoFormat('ddd D MMM h:mm a') . ' → ' . \Carbon\Carbon::parse($e['a'])->locale('es')->isoFormat('ddd D MMM h:mm a') : '';
+
+            return (self::ENVIOS[$e['tipo']] ?? $e['tipo']) . $cambio . $via . ' · ' . ($at->isToday() ? 'hoy ' . $at->format('g:i a') : $at->isoFormat('D MMM h:mm a'))
                 . (! empty($e['user']) ? ' (' . explode(' ', $e['user'])[0] . ')' : '');
         })->all();
     }

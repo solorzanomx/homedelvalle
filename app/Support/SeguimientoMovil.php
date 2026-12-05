@@ -103,8 +103,11 @@ class SeguimientoMovil
             (bool) $v->completed_at => ['Terminó' . ($v->feedback_requested_at ? ' · cuestionario enviado' : ' · falta mandar el cuestionario'), $v->feedback_requested_at ? '#15803d' : '#b45309'],
             (bool) $v->reschedule_requested_at => ['Pidió cambiar la fecha', '#b45309'],
             $v->scheduled_at->lt(now()) => ['En curso o ya pasó · márcala como terminada', '#1d4ed8'],
-            (bool) $v->confirmed_at => ['✓ Confirmada', '#15803d'],
-            default => ['Por confirmar', '#b45309'],
+            (bool) $v->confirmed_at => ['✓ Confirmó', '#15803d'],
+            // El recordatorio del MISMO día es la confirmación (decisión 2026-12-04)
+            $v->scheduled_at->isToday() => $v->ultimoEnvio('recordatorio') ? ['Recordatorio enviado · esperando que confirme', '#1d4ed8'] : ['Falta mandarle el recordatorio', '#b45309'],
+            (bool) ($v->ultimoEnvio('aviso') ?? $v->ultimoEnvio('confirmacion') ?? $v->ultimoEnvio('nueva_fecha')) => ['Agendada · aviso enviado', '#15803d'],
+            default => ['Agendada · falta mandarle el aviso', '#b45309'],
         };
     }
 
