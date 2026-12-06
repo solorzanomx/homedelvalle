@@ -642,7 +642,7 @@
                 <div style="font-size:.78rem;color:var(--text-muted, #6b7280);">{{ $owner->phone }}</div>
                 @endif
                 @if($owner->whatsapp)
-                <a href="https://wa.me/{{ preg_replace('/\D/', '', $owner->whatsapp) }}?text=Hola%20{{ urlencode($owner->name) }},%20te%20comparto%20la%20opini%C3%B3n%20de%20valor%20de%20tu%20inmueble."
+                <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($owner->whatsapp) }}?text=Hola%20{{ urlencode($owner->name) }},%20te%20comparto%20la%20opini%C3%B3n%20de%20valor%20de%20tu%20inmueble."
                    target="_blank"
                    class="btn btn-outline" style="font-size:.75rem;padding:4px 10px;text-align:center;margin-top:.25rem;">
                     WhatsApp →

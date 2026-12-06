@@ -146,6 +146,7 @@ class TenantDocumentChecklist
             return null;
         }
         $digits = preg_replace('/[^0-9]/', '', $phone);
-        return strlen($digits) >= 10 ? $digits : null;
+        // 2026-12-06: solo se usa para wa.me → con 52 (10 dígitos solos abrían un número de Brasil)
+        return strlen($digits) >= 10 ? \App\Models\SiteSetting::waDigitos($digits) : null;
     }
 }

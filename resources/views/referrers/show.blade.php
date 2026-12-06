@@ -174,7 +174,7 @@
         </div>
         <div class="profile-actions">
             @if($referrer->phone)
-                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $referrer->phone) }}" target="_blank" class="btn btn-sm" style="background:#25d366; color:#fff; border:none;">WhatsApp</a>
+                <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($referrer->phone) }}" target="_blank" class="btn btn-sm" style="background:#25d366; color:#fff; border:none;">WhatsApp</a>
             @endif
             <a href="{{ route('referrers.edit', $referrer) }}" class="btn btn-sm btn-primary">Editar</a>
         </div>

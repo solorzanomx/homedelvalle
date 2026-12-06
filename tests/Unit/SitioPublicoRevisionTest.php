@@ -30,6 +30,18 @@ class SitioPublicoRevisionTest extends TestCase
         }
     }
 
+    public function test_ninguna_vista_arma_wa_me_sin_lada(): void
+    {
+        $sinLada = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'))) as $f) {
+            if (str_ends_with($f, '.blade.php') && preg_match('#wa\.me/\{\{ *preg_replace#', file_get_contents($f))) {
+                $sinLada[] = str_replace(resource_path('views') . '/', '', (string) $f);
+            }
+        }
+        $this->assertSame([], $sinLada, 'Usa SiteSetting::waDigitos() para wa.me');
+        $this->assertSame('525513450978', \App\Support\TenantDocumentChecklist::normalizedPhone('55 1345 0978'));
+    }
+
     public function test_benito_juarez_vs_otras_zonas(): void
     {
         // Catálogo de colonias de BJ (en producción sale de market_zones); Roma Sur incluida a propósito: el

@@ -28,14 +28,13 @@ Revisión completa de lo que ven los visitantes, con la decisión de Alejandro d
 - Prueba: `tests/Unit/SitioPublicoRevisionTest.php`; manual: `sitio-publico-y-resenas`
 
 ## INVARIANTES
-- **Ningún `wa.me` público se arma con el número crudo**: usa `$siteSettings->wa` o `SiteSetting::waDigitos()`.
+- **Ningún `wa.me` (sitio, CRM o correos) se arma con el número crudo**: usa `$siteSettings->wa` o `SiteSetting::waDigitos()`. La prueba recorre todas las vistas. También se corrigieron el perfil de usuario, la lista y la ficha de clientes, las propiedades, las valuaciones, los leads del formulario, los brokers, los referidores, dos correos de visita y la invitación al Portal/checklist del inquilino (`TenantDocumentChecklist::normalizedPhone`).
 - **Nada de testimonios o cifras inventadas** en el sitio. Las reseñas reales están en Google; un testimonio en el CRM debe ser de un cliente real y con su permiso.
 - **Las dos puertas pesan igual**: el corretaje de departamentos no se esconde por el funnel de predios (decisión de Alejandro, 2026-12-06).
 - `enBenitoJuarez()` nunca manda a "Otras zonas" un inmueble **sin colonia** (sin dato = BJ). Roma y Doctores son Cuauhtémoc aunque el Observatorio las agrupe en una zona.
 - Los textos guardados en `site_settings` (hero, beneficios, cifras, cierre, `vender_content`, `nosotros_content`, `servicios_content`) pisan los del código: un cambio de copy por código necesita también vaciar o migrar el dato.
 
 ## Pendientes
-- Dos integrantes del equipo sin descripción en Nosotros (se llena en el perfil del usuario: `show_on_website`).
 - El Observatorio nombra una zona "Roma Sur & Doctores" dentro de Benito Juárez (sus colonias de BJ son Américas Unidas, Periodista, Del Lago y San Simón Ticumac). Hay que renombrarla.
 - Blog: el último artículo publicado es del 31-jul-2026. Revisar el productor de campañas.
 - Datos que se corrigen en el CRM: el depa de Xoco con 23 estacionamientos.

@@ -389,7 +389,7 @@
             <a href="{{ route('properties.ficha-tecnica.send-form', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127981; Ficha técnica a constructoras</a>
         @endif
         @if($property->assignedUser?->phone)
-            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $property->assignedUser->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Responsable</a>
+            <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($property->assignedUser->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Responsable</a>
         @endif
         <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="btn btn-outline" style="color:#f59e0b;border-color:#f59e0b;">&#128197; Agendar visita</button>
         <a href="{{ route('properties.index') }}" class="btn btn-outline">Volver</a>
@@ -912,7 +912,7 @@
                 </div>
                 @if($property->owner->phone)
                 <div style="display:flex; gap:0.4rem; margin-top:0.75rem;">
-                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $property->owner->phone) }}" target="_blank" class="btn btn-sm btn-outline" style="flex:1; justify-content:center; color:#25d366; border-color:#25d366;">WhatsApp</a>
+                    <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($property->owner->phone) }}" target="_blank" class="btn btn-sm btn-outline" style="flex:1; justify-content:center; color:#25d366; border-color:#25d366;">WhatsApp</a>
                     <a href="tel:{{ $property->owner->phone }}" class="btn btn-sm btn-outline" style="flex:1; justify-content:center;">Llamar</a>
                 </div>
                 @endif

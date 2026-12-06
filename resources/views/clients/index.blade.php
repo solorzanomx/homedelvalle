@@ -213,7 +213,7 @@
             </div>
             <div class="cli-card-actions" onclick="event.stopPropagation();">
                 @if($client->whatsapp ?? $client->phone)
-                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $client->whatsapp ?? $client->phone) }}" target="_blank" class="btn btn-sm btn-outline btn-whatsapp">WhatsApp</a>
+                    <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($client->whatsapp ?? $client->phone) }}" target="_blank" class="btn btn-sm btn-outline btn-whatsapp">WhatsApp</a>
                 @endif
                 @if($client->phone)
                     <a href="tel:{{ $client->phone }}" class="btn btn-sm btn-outline">Llamar</a>
@@ -255,7 +255,7 @@
                                 @if($client->phone)
                                     <div>{{ $client->phone }}</div>
                                     <div style="display:flex; gap:0.4rem; margin-top:2px;">
-                                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $client->whatsapp ?? $client->phone) }}" target="_blank" style="font-size:0.72rem; color:#16a34a;">WhatsApp</a>
+                                        <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($client->whatsapp ?? $client->phone) }}" target="_blank" style="font-size:0.72rem; color:#16a34a;">WhatsApp</a>
                                         <a href="tel:{{ $client->phone }}" style="font-size:0.72rem; color:var(--primary);">Llamar</a>
                                     </div>
                                 @elseif($client->email)

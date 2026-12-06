@@ -137,7 +137,7 @@
         </div>
         <div class="profile-actions">
             @if($user->phone)
-                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $user->phone) }}" target="_blank" class="btn btn-sm" style="background:#25d366; color:#fff; border:none;">WhatsApp</a>
+                <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($user->phone) }}" target="_blank" class="btn btn-sm" style="background:#25d366; color:#fff; border:none;">WhatsApp</a>
             @endif
             @permission('users.edit')
                 <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-primary">Editar</a>

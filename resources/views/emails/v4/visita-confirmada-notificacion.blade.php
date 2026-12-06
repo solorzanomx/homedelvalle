@@ -159,9 +159,9 @@ a{text-decoration:none}
                     @if($phone)
                     <td class="btnh" width="12" style="width:12px;">&nbsp;</td>
                     <td class="stack" valign="top">
-                        <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $phone) }}" style="height:52px;v-text-anchor:middle;width:240px;" arcsize="24%" strokecolor="#25D366" strokeweight="1.5px" fillcolor="#FFFFFF"><w:anchorlock/><center style="color:#25D366;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">WhatsApp</center></v:roundrect><![endif]-->
+                        <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($phone) }}" style="height:52px;v-text-anchor:middle;width:240px;" arcsize="24%" strokecolor="#25D366" strokeweight="1.5px" fillcolor="#FFFFFF"><w:anchorlock/><center style="color:#25D366;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">WhatsApp</center></v:roundrect><![endif]-->
                         <!--[if !mso]><!-->
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $phone) }}"
+                        <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($phone) }}"
                            style="display:block;background:#FFFFFF;border:1.5px solid #25D366;border-radius:12px;color:#25D366;font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;line-height:50px;text-align:center;text-decoration:none;">
                             WhatsApp
                         </a>

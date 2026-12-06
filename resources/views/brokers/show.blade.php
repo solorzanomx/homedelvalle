@@ -128,7 +128,7 @@
         </div>
         <div class="profile-actions">
             @if($broker->phone)
-                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $broker->phone) }}" target="_blank" class="btn btn-sm" style="background:#25d366; color:#fff; border:none;">WhatsApp</a>
+                <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($broker->phone) }}" target="_blank" class="btn btn-sm" style="background:#25d366; color:#fff; border:none;">WhatsApp</a>
             @endif
             <a href="{{ route('brokers.edit', $broker) }}" class="btn btn-sm btn-primary">Editar</a>
         </div>

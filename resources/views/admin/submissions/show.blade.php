@@ -114,7 +114,7 @@
             </a>
             <div style="display: flex; gap: 0.5rem;">
                 @if($submission->phone)
-                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $submission->phone) }}" target="_blank" class="btn btn-outline" style="flex: 1; text-align: center;">WhatsApp</a>
+                <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($submission->phone) }}" target="_blank" class="btn btn-outline" style="flex: 1; text-align: center;">WhatsApp</a>
                 @endif
                 <a href="mailto:{{ $submission->email }}" class="btn btn-outline" style="flex: 1; text-align: center;">Email</a>
             </div>
