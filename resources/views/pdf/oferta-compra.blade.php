@@ -142,6 +142,11 @@ strong { color: #0f172a; }
       <div class="clause">{!! \App\Services\PurchaseOfferGeneratorService::clause('vigencia', ['vigencia_dias' => $offer->vigencia_dias, 'vigencia_hasta' => $vigenciaHasta]) !!}</div>
 
       <div class="clause">{!! \App\Services\PurchaseOfferGeneratorService::clause('condicion_suspensiva') !!}</div>
+      @if($offer->revision_digital)
+      {{-- 2026-12-06: revisión de documentos en digital (docs/funcionalidades/sala-documentos-oferta.md) --}}
+      <div class="clause">{!! \App\Services\PurchaseOfferGeneratorService::clause('confidencialidad', ['plazo_revision' => $offer->plazo_revision_dias ?: 10]) !!}</div>
+      <div class="clause">{!! \App\Services\PurchaseOfferGeneratorService::clause('registro_publico') !!}</div>
+      @endif
 
       <div class="clause">{!! \App\Services\PurchaseOfferGeneratorService::clause('apartado') !!}</div>
 

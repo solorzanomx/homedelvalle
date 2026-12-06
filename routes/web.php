@@ -109,6 +109,10 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // Clic a WhatsApp desde el blog sin formulario: guarda el clic con código y abre WhatsApp (2026-12-05)
 Route::get('/wa/{post}', \App\Http\Controllers\BlogWaController::class)->whereNumber('post')->middleware('throttle:30,1')->name('blog.wa');
 
+// Sala de documentos de una oferta: liga personal que caduca, documentos con marca de agua (2026-12-06)
+Route::get('/sala/{token}', [\App\Http\Controllers\OfertaSalaController::class, 'sala'])->middleware('throttle:60,1')->name('sala.documentos');
+Route::get('/sala/{token}/doc/{document}', [\App\Http\Controllers\OfertaSalaController::class, 'documento'])->middleware('throttle:60,1')->name('sala.documento');
+
 // Propiedades públicas
 Route::get('/propiedades', [PublicController::class, 'propiedades'])->name('propiedades.index');
 Route::get('/propiedades/{property}/ficha.pdf', [PropertyFichaController::class, 'pdf'])->name('properties.pdf.public');
@@ -422,6 +426,12 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/adendum', [OperationController::class, 'storeOfferAddendum'])->name('operations.purchase-offer.adendum.store');
     Route::get('operations/{operation}/oferta-compra/{purchaseOffer}/adendum/{addendum}', [OperationController::class, 'showOfferAddendum'])->name('operations.purchase-offer.adendum.show');
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/accept', [OperationController::class, 'acceptPurchaseOffer'])->name('operations.purchase-offer.accept');
+    // Sala de documentos de la oferta (2026-12-06, docs/funcionalidades/sala-documentos-oferta.md)
+    Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/sala/requisito', [\App\Http\Controllers\OfertaSalaController::class, 'requisito'])->name('operations.purchase-offer.sala.requisito');
+    Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/sala/abrir', [\App\Http\Controllers\OfertaSalaController::class, 'abrir'])->name('operations.purchase-offer.sala.abrir');
+    Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/sala/revocar', [\App\Http\Controllers\OfertaSalaController::class, 'revocar'])->name('operations.purchase-offer.sala.revocar');
+    Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/sala/extender', [\App\Http\Controllers\OfertaSalaController::class, 'extender'])->name('operations.purchase-offer.sala.extender');
+    Route::get('operations/{operation}/oferta-compra/{purchaseOffer}/sala/whatsapp', [\App\Http\Controllers\OfertaSalaController::class, 'whatsapp'])->name('operations.purchase-offer.sala.whatsapp');
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/reject', [OperationController::class, 'rejectPurchaseOffer'])->name('operations.purchase-offer.reject');
     Route::post('operations/{operation}/expenses', [\App\Http\Controllers\OperationExpenseController::class, 'store'])->name('operations.expenses.store');
     Route::delete('operations/{operation}/expenses/{expense}', [\App\Http\Controllers\OperationExpenseController::class, 'destroy'])->name('operations.expenses.destroy');
@@ -591,6 +601,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::post('/documentos/oferta-compra/flash', [\App\Http\Controllers\Admin\DocumentRegistryController::class, 'flashStore'])->name('documentos.oferta-compra.flash.store');
     Route::get('/documentos/oferta-compra/clausulas', [\App\Http\Controllers\Admin\DocumentClauseController::class, 'editOfertaCompra'])->name('documentos.oferta-compra.clausulas');
     Route::post('/documentos/oferta-compra/clausulas', [\App\Http\Controllers\Admin\DocumentClauseController::class, 'updateOfertaCompra'])->name('documentos.oferta-compra.clausulas.update');
+    Route::post('/documentos/oferta-compra/revision-validada', [\App\Http\Controllers\Admin\DocumentClauseController::class, 'revisionValidada'])->name('documentos.oferta-compra.revision-validada');
     Route::get('/documentos/recibo-apartado/clausulas', [\App\Http\Controllers\Admin\DocumentClauseController::class, 'editRecibosApartado'])->name('documentos.recibo-apartado.clausulas');
     Route::post('/documentos/recibo-apartado/clausulas', [\App\Http\Controllers\Admin\DocumentClauseController::class, 'updateRecibosApartado'])->name('documentos.recibo-apartado.clausulas.update');
     Route::get('/documentos/adendum-comision/clausulas', [\App\Http\Controllers\Admin\DocumentClauseController::class, 'editAdendumComision'])->name('documentos.adendum-comision.clausulas');

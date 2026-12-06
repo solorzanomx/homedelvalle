@@ -11,6 +11,8 @@ class PurchaseOffer extends Model
         'operation_id', 'client_id', 'precio_ofertado', 'monto_apartado', 'pago_firma_contrato',
         'pago_firma_escritura', 'forma_pago', 'vigencia_dias', 'folio_real',
         'comentarios', 'status', 'offered_at', 'last_pdf_path',
+        // Revisión de documentos en digital (2026-12-06, docs/funcionalidades/sala-documentos-oferta.md)
+        'revision_digital', 'plazo_revision_dias', 'revision_checks', 'sala_token', 'sala_abierta_at', 'sala_expira_at', 'sala_documentos',
     ];
 
     const STATUS_LABELS = [
@@ -29,7 +31,23 @@ class PurchaseOffer extends Model
             'pago_firma_escritura' => 'decimal:2',
             'vigencia_dias'        => 'integer',
             'offered_at'           => 'datetime',
+            'revision_digital'     => 'boolean',
+            'revision_checks'      => 'array',
+            'sala_documentos'      => 'array',
+            'sala_abierta_at'      => 'datetime',
+            'sala_expira_at'       => 'datetime',
         ];
+    }
+
+    public function salaVistas(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PurchaseOfferSalaVista::class);
+    }
+
+    /** "CO-00012" */
+    public function getFolioAttribute(): string
+    {
+        return 'CO-' . str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
     }
 
     public function operation(): BelongsTo

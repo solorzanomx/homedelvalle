@@ -563,7 +563,12 @@ class OperationController extends Controller
             'forma_pago'           => 'nullable|string|max:255',
             'vigencia_dias'        => 'required|integer|min:8|max:90',
             'comentarios'          => 'nullable|string|max:2000',
+            // Revisión de documentos en digital (2026-12-06): agrega las cláusulas de confidencialidad y Registro Público
+            'revision_digital'     => 'nullable|boolean',
+            'plazo_revision_dias'  => 'nullable|integer|min:3|max:30',
         ]);
+        $validated['revision_digital'] = $request->boolean('revision_digital') && \App\Support\SalaDocumentos::clausulasValidadas();
+        $validated['plazo_revision_dias'] = $validated['revision_digital'] ? ($validated['plazo_revision_dias'] ?? \App\Support\SalaDocumentos::PLAZO_DEFAULT) : null;
 
         $offer = PurchaseOffer::create($validated + [
             'operation_id' => $operation->id,

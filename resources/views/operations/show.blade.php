@@ -582,6 +582,8 @@
                             </div>
                             </div>
 
+                            @include('operations._sala-oferta')
+
                             {{-- Adéndums ya generados de esta oferta --}}
                             @if($offer->addendums->isNotEmpty())
                             <div style="margin-top:.4rem;padding-top:.4rem;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:.25rem;">
@@ -697,6 +699,16 @@
                             <label class="form-label" style="font-size:0.72rem;">Comentarios adicionales</label>
                             <textarea name="comentarios" class="form-input" rows="2"></textarea>
                         </div>
+                        {{-- Revisión de documentos en digital (2026-12-06, docs/funcionalidades/sala-documentos-oferta.md) --}}
+                        @if(\App\Support\SalaDocumentos::clausulasValidadas())
+                            <div style="margin-bottom:.6rem;padding:.5rem .6rem;background:#eff6ff;border-radius:8px;font-size:.76rem;">
+                                <label style="display:flex;gap:.4rem;align-items:center;font-weight:600;"><input type="checkbox" name="revision_digital" value="1"> El comprador revisará los documentos en digital</label>
+                                <div style="color:var(--text-muted);margin:.2rem 0 .3rem 1.4rem;">Agrega a la oferta las cláusulas de confidencialidad y de no meter avisos en el Registro Público. Plazo para revisar:
+                                    <input type="number" name="plazo_revision_dias" value="10" min="3" max="30" class="form-input" style="width:4.5rem;display:inline-block;padding:.1rem .3rem;font-size:.76rem;"> días hábiles</div>
+                            </div>
+                        @else
+                            <div style="margin-bottom:.6rem;font-size:.72rem;color:var(--text-muted);">📂 Revisión de documentos en digital: disponible cuando tu notario valide sus cláusulas (<a href="{{ route('admin.documentos.oferta-compra.clausulas') }}">Documentos → Oferta de compra → Cláusulas</a>).</div>
+                        @endif
                         <button type="submit" class="btn btn-primary btn-sm">Generar PDF</button>
                     </form>
                 </div>

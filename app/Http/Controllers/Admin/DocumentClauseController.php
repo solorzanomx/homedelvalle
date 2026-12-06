@@ -38,7 +38,19 @@ class DocumentClauseController extends Controller
             ->latest('updated_at')
             ->first();
 
-        return view('admin.documentos.clausulas', compact('clauses', 'lastUpdated', 'documentTitle', 'updateRoute', 'tokenHint'));
+        $revisionDigital = ['validadas' => \App\Support\SalaDocumentos::clausulasValidadas()];
+
+        return view('admin.documentos.clausulas', compact('clauses', 'lastUpdated', 'documentTitle', 'updateRoute', 'tokenHint', 'revisionDigital'));
+    }
+
+    /** "Mi notario ya validó las cláusulas de revisión digital" (2026-12-06). */
+    public function revisionValidada(Request $request)
+    {
+        $v = $request->boolean('validadas');
+        \Illuminate\Support\Facades\DB::table('site_settings')->update(['clausulas_revision_validadas' => $v]);
+        \Illuminate\Support\Facades\Log::info('Cláusulas de revisión digital ' . ($v ? 'VALIDADAS' : 'sin validar') . ' por usuario #' . Auth::id());
+
+        return back()->with('success', $v ? 'Listo: ya puedes ofrecer la revisión de documentos en digital en las ofertas.' : 'Las cláusulas de revisión digital ya no se usan.');
     }
 
     public function updateOfertaCompra(Request $request)

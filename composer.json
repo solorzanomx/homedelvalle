@@ -18,6 +18,8 @@
         "phpmailer/phpmailer": "^6.9",
         "phpoffice/phpspreadsheet": "^5.8",
         "resend/resend-laravel": "^1.4",
+        "setasign/fpdf": "^1.8",
+        "setasign/fpdi": "^2.6",
         "spatie/browsershot": "^5.2",
         "spatie/laravel-medialibrary": "11.21.2",
         "webklex/php-imap": "^6.2"

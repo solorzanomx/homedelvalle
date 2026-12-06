@@ -66,6 +66,16 @@ Schedule::command('google:check-signatures')
 // nota — este archivo es ahora la unica fuente de verdad del schedule.
 Schedule::command('social:publish-scheduled')->everyMinute()->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('social:publish-scheduled scheduled run failed'));
+// 2026-12-06: la sala de documentos de una oferta vence mañana → aviso al asesor (docs/funcionalidades/sala-documentos-oferta.md)
+Schedule::call(function () {
+    foreach (\App\Models\PurchaseOffer::with('operation.user', 'client')->whereNotNull('sala_token')->whereBetween('sala_expira_at', [now(), now()->addDay()->endOfDay()])->get() as $o) {
+        $u = $o->operation?->user ?? \App\Models\User::whereIn('role', ['admin', 'super_admin'])->where('is_active', true)->first();
+        if ($u) {
+            \App\Support\AvisosPush::enviar($u, 'visitas', '📂 Vence la revisión de documentos', ($o->client?->name ?? 'El comprador') . ' (oferta ' . $o->folio . ') tiene hasta '
+                . ($o->sala_expira_at->isToday() ? 'hoy' : 'mañana') . ' para revisar. ¿Ya te dio respuesta?', route('operations.show', $o->operation_id, false), null, true);
+        }
+    }
+})->dailyAt('09:20')->name('sala-documentos-vence');
 // 2026-12-05: opiniones nuevas de visitas por inmueble, cada lunes
 Schedule::command('push:opiniones-semana')->mondays()->at('09:15');
 // 2026-12-04: aviso de la mañana al teléfono del equipo (app /m)
