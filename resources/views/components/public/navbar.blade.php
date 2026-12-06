@@ -97,6 +97,17 @@
                          x-transition:leave-end="opacity-0 translate-y-1 scale-95"
                          class="absolute left-0 top-full mt-2 w-72 rounded-2xl bg-white shadow-premium-xl border border-gray-100/80 overflow-hidden"
                          @click="dropPropietario = false">
+                        {{-- 2026-12-06: las dos herramientas que captan, arriba (antes no estaban en ningún menú) --}}
+                        <div class="p-2 pb-0 grid grid-cols-2 gap-1.5">
+                            <a href="{{ route('landing.calculadora-valor') }}" class="rounded-xl bg-brand-50 hover:bg-brand-100 p-3 transition-colors duration-200">
+                                <p class="text-xs font-bold text-brand-700">¿Cuánto vale mi depa?</p>
+                                <p class="text-[0.7rem] text-brand-500/80 mt-0.5 leading-snug">Calcúlalo con datos de tu colonia</p>
+                            </a>
+                            <a href="{{ route('landing.analiza-predio') }}" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 p-3 transition-colors duration-200">
+                                <p class="text-xs font-bold text-emerald-700">Analiza tu predio</p>
+                                <p class="text-[0.7rem] text-emerald-600/80 mt-0.5 leading-snug">Qué se puede construir en tu casa</p>
+                            </a>
+                        </div>
                         <div class="p-2">
                             <a href="{{ route('landing.vende-desarrolladora') }}" class="group flex items-start gap-3.5 rounded-xl p-3.5 hover:bg-emerald-50 transition-colors duration-200">
                                 <div class="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-50 group-hover:bg-emerald-500 transition-colors duration-300 shrink-0 mt-0.5">
@@ -113,7 +124,7 @@
                                 </div>
                                 <div>
                                     <p class="text-sm font-semibold text-gray-900">Vender mi propiedad</p>
-                                    <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">Opinión de valor gratuita y venta en 45–60 días.</p>
+                                    <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">Departamento o casa: opinión de valor gratuita y venta en 45–60 días.</p>
                                 </div>
                             </a>
                             <a href="{{ route('landing.renta-tu-propiedad') }}" class="group flex items-start gap-3.5 rounded-xl p-3.5 hover:bg-gray-50 transition-colors duration-200">
@@ -201,6 +212,10 @@
 
             {{-- Grupo: Soy propietario --}}
             <p class="px-4 pt-4 pb-1 text-[0.65rem] font-bold tracking-widest uppercase text-gray-400">Soy propietario</p>
+            <div class="mx-2 mb-1 grid grid-cols-2 gap-2">
+                <a href="{{ route('landing.calculadora-valor') }}" @click="open = false" class="rounded-xl bg-brand-50 px-3 py-2.5 text-xs font-bold text-brand-700">¿Cuánto vale mi depa?</a>
+                <a href="{{ route('landing.analiza-predio') }}" @click="open = false" class="rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-700">Analiza tu predio</a>
+            </div>
             <a href="{{ route('landing.vende-desarrolladora') }}" @click="open = false"
                class="flex items-center gap-3 rounded-xl mx-2 px-3 py-3 text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:text-gray-900 transition-all duration-200">
                 <x-icon name="trending-up" class="w-4 h-4 text-emerald-600 shrink-0" />

@@ -47,7 +47,7 @@
                         @endif
 
                         @if($siteSettings?->whatsapp_number)
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings->whatsapp_number) }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 rounded-2xl border border-gray-200/60 p-5 hover:bg-[#25D366]/5 hover:border-[#25D366]/20 transition-all duration-300 group">
+                        <a href="https://wa.me/{{ $siteSettings->wa }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 rounded-2xl border border-gray-200/60 p-5 hover:bg-[#25D366]/5 hover:border-[#25D366]/20 transition-all duration-300 group">
                             <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-[#25D366]/10 group-hover:bg-[#25D366]/15 transition-colors duration-300 shrink-0">
                                 <x-icon name="brands/whatsapp" class="w-5 h-5 text-[#25D366]" />
                             </div>
@@ -152,7 +152,7 @@
             <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Conoce cuánto vale tu inmueble con una opinión de valor gratuita y sin compromiso.</p>
             <div class="mt-8">
                 <a href="{{ route('landing.vende') }}" class="rounded-xl gradient-brand px-7 py-4 text-sm font-semibold text-white shadow-brand hover:shadow-brand-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
-                    Valúa tu propiedad
+                    Pide tu opinión de valor
                 </a>
             </div>
         </div>

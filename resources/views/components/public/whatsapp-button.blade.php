@@ -1,6 +1,6 @@
 @if($siteSettings?->whatsapp_number)
 @php
-    $phone = preg_replace('/[^0-9]/', '', $siteSettings->whatsapp_number);
+    $phone = $siteSettings->wa;
 @endphp
 <div class="fixed bottom-6 right-6 z-50"
      x-data="{

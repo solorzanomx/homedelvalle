@@ -14,13 +14,15 @@
             'icon' => 'building',
             'description' => 'Captación y colocación estratégica de predios con potencial habitacional o comercial. Identificamos las necesidades de desarrolladores e inversionistas para encontrar activos que se alineen con sus requerimientos técnicos y financieros.',
             'features' => ['Captación de terrenos y predios', 'Análisis de potencial de desarrollo', 'Vinculación con desarrolladores calificados', 'Due diligence inmobiliario'],
+            'cta_url' => '/vende-a-desarrolladora', 'cta_text' => 'Evaluar mi casa o predio',
         ],
         [
-            'title' => 'Corretaje Premium',
+            'title' => 'Venta y renta de departamentos y casas',
             'slug' => 'corretaje-premium',
             'icon' => 'key',
             'description' => 'Venta y renta de propiedades residenciales y comerciales seleccionadas. No somos un catálogo masivo: cada inmueble es evaluado, analizado y comercializado con estrategia para maximizar su valor.',
-            'features' => ['Propiedades seleccionadas de alto valor', 'Estrategia de comercialización personalizada', 'Red de compradores calificados', 'Negociación profesional de cierre'],
+            'features' => ['Opinión de valor con precios reales de tu colonia', 'Estrategia de comercialización personalizada', 'Red de compradores calificados', 'Negociación profesional de cierre'],
+            'cta_url' => '/cuanto-vale-mi-inmueble', 'cta_text' => 'Calcular cuánto vale mi inmueble',
         ],
         [
             'title' => 'Administración de Inmuebles',
@@ -28,6 +30,7 @@
             'icon' => 'chart',
             'description' => 'Gestión profesional de activos inmobiliarios. Nos encargamos de la operación completa para que tu inversión trabaje sin que tengas que ocuparte de los detalles.',
             'features' => ['Gestión de inquilinos y cobranza', 'Mantenimiento preventivo y correctivo', 'Reportes financieros mensuales', 'Optimización de rentabilidad'],
+            'cta_url' => '/renta-tu-propiedad', 'cta_text' => 'Rentar mi inmueble',
         ],
         [
             'title' => 'Legal y Gestoría',
@@ -37,7 +40,7 @@
             'features' => ['Regularización de escrituras', 'Trámites de sucesión', 'Blindaje jurídico en compraventa', 'Asesoría fiscal inmobiliaria'],
         ],
         [
-            'title' => 'Property Transformation',
+            'title' => 'Preparación para vender',
             'slug' => 'property-transformation',
             'icon' => 'sparkle',
             'description' => 'Aceleración de venta mediante home staging y acondicionamiento estratégico. Transformamos la percepción de valor de tu propiedad para vender más rápido y a mejor precio.',
@@ -148,7 +151,7 @@
         <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <a href="{{ route('landing.vende') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-8 py-4 text-sm font-bold text-brand-900 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
                 <x-icon name="shield-check" class="w-5 h-5" />
-                Valúa tu propiedad
+                Pide tu opinión de valor
             </a>
             <a href="{{ route('contacto') }}" class="inline-flex items-center gap-2 rounded-xl border-2 border-white/30 px-8 py-4 text-sm font-semibold text-white hover:bg-white/10 transition-all duration-300">
                 Contáctanos

@@ -26,7 +26,7 @@ class ColoniaPageSeeder extends Seeder
                     ['q' => '¿Cuánto cuesta un departamento en Del Valle?', 'a' => 'Los precios oscilan entre $3.5M y $12M MXN dependiendo de superficie, recámaras y estado de conservación. El precio promedio por m² en 2026 está entre $45,000 y $65,000 MXN.'],
                     ['q' => '¿Es buena inversión comprar en Del Valle?', 'a' => 'Sí. Del Valle ha mostrado una plusvalía consistente del 8-12% anual. Su alta demanda de renta (3-5% de CAP rate) y la escasez de oferta la hacen una excelente inversión a largo plazo.'],
                     ['q' => '¿Qué colonias rodean Del Valle?', 'a' => 'Del Valle colinda con Narvarte Poniente, Nápoles, Insurgentes Mixcoac, Extremadura Insurgentes y Portales. Todas dentro de Benito Juárez, con acceso similar a servicios.'],
-                    ['q' => '¿Cómo vendo mi propiedad en Del Valle?', 'a' => 'Contáctanos para una valuación gratuita. Nuestra estrategia de venta incluye fotografía profesional, difusión segmentada y gestión jurídica completa. Tiempo promedio de venta: 45 días.'],
+                    ['q' => '¿Cómo vendo mi propiedad en Del Valle?', 'a' => 'Pide tu opinión de valor gratuita. Nuestra estrategia de venta incluye fotografía profesional, difusión segmentada y gestión jurídica completa. Tiempo promedio de venta: 45 días.'],
                 ],
                 'sort_order'          => 1,
                 'is_published'        => true,

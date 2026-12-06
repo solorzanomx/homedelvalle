@@ -54,14 +54,22 @@ class PublicController extends Controller
             default => $query->latest(),
         };
 
-        $totalCount = $query->count();
-        $totalAvailable = Property::available()->count(); // total sin filtros, para el contador de selección
-        $properties = $query->with('photos')->paginate(12)->withQueryString();
+        // 2026-12-06: Benito Juárez primero y aparte "Otras zonas" (Acapulco, Lomas de Tarango, Roma…), decisión de
+        // Alejandro: la promesa del sitio es BJ, lo de fuera se sigue ofreciendo pero separado. El inventario es corto
+        // (decenas), así que se separa en PHP y se pagina solo lo de BJ.
+        $todos = $query->with(['photos', 'marketColonia'])->get();
+        [$deBj, $otrasZonas] = $todos->partition(fn (Property $p) => $p->enBenitoJuarez());
+        $porPagina = 24;
+        $pagina = \Illuminate\Pagination\Paginator::resolveCurrentPage();
+        $properties = new \Illuminate\Pagination\LengthAwarePaginator(
+            $deBj->values()->forPage($pagina, $porPagina), $deBj->count(), $porPagina, $pagina,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+        $otrasZonas = $otrasZonas->values();
+        $totalCount = $todos->count();
+        $totalAvailable = $deBj->where('status', 'available')->count();
 
-        // Próxima incorporación: 1° del siguiente mes
-        $nextUpdateDate = now()->addMonthNoOverflow()->startOfMonth()->locale('es')->isoFormat('D [de] MMMM');
-
-        return view('public.propiedades', compact('properties', 'totalCount', 'totalAvailable', 'nextUpdateDate'));
+        return view('public.propiedades', compact('properties', 'otrasZonas', 'totalCount', 'totalAvailable'));
     }
 
     public function propiedadShow(Request $request, int $id, string $slug = null)

@@ -217,6 +217,44 @@ class Property extends Model
     }
 
     /**
+     * 2026-12-06: ¿está en Benito Juárez? El catálogo público pone primero las de BJ y aparte "Otras zonas"
+     * (Acapulco, Lomas de Tarango, Roma…). Roma y Doctores son Cuauhtémoc aunque el catálogo de colonias
+     * del Observatorio las agrupe en una zona de BJ.
+     */
+    /** "Roma Sur, Ciudad de México" aunque se haya capturado "roma sur, ciudad de mexico" (2026-12-06). */
+    public function ubicacionPublica(): string
+    {
+        return collect([$this->colony, $this->city])->filter()->map(function ($t) {
+            $t = trim($t);
+
+            return $t === mb_strtolower($t) ? str_replace([' De ', ' Del ', ' Mexico'], [' de ', ' del ', ' México'], mb_convert_case($t, MB_CASE_TITLE)) : $t;
+        })->join(', ');
+    }
+
+    public function enBenitoJuarez(): bool
+    {
+        $texto = trim(($this->colony ?? '') . ' ' . ($this->marketColonia?->name ?? '') . ' ' . ($this->city ?? ''));
+        $n = ' ' . \App\Services\PredioLookupService::normalizar($texto) . ' ';
+        foreach ([' ROMA SUR ', ' ROMA NORTE ', ' DOCTORES ', ' ACAPULCO ', ' TARANGO '] as $fuera) {
+            if (str_contains($n, $fuera)) {
+                return false;
+            }
+        }
+        $colonia = preg_replace('/\bSta\.?\s/i', 'Santa ', trim((string) $this->colony));
+        if ($colonia !== '' && \App\Support\LeadZona::esDeBj($colonia)) {
+            return true;
+        }
+        if ($this->marketColonia) {
+            return $this->marketColonia->alcaldia === 'Benito Juárez';
+        }
+        if ($colonia === '') {
+            return true;   // sin colonia capturada: no se manda a "Otras zonas" por falta de dato
+        }
+
+        return \App\Support\LeadZona::esDeBj(preg_replace('/\bSta\.?\s/i', 'Santa ', $texto));
+    }
+
+    /**
      * Lo que el sitio público muestra en listados y fichas: disponibles,
      * pero también reservadas/vendidas/rentadas CON su letrero (prueba
      * social — el interesado ve que el inventario se mueve) — hasta que el

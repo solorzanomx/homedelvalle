@@ -2,8 +2,8 @@
 
 @section('meta')
     <x-public.seo-meta
-        title="Firma inmobiliaria boutique en Benito Juárez"
-        description="¿Quieres vender tu propiedad en la Benito Juárez? Opinión de valor gratuita, venta en 45–60 días y seguridad jurídica completa. Firma inmobiliaria boutique en CDMX."
+        title="Vende o renta tu inmueble en Benito Juárez"
+        description="Firma inmobiliaria boutique con 30 años en Benito Juárez. Calcula cuánto vale tu departamento con precios reales de tu colonia, véndelo o réntalo, o descubre si tu casa vale más como terreno para una constructora."
         :canonical="url('/')"
     />
     {{-- Preload hero image for LCP --}}
@@ -36,121 +36,81 @@
             {{-- Eyebrow --}}
             <div class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/10 px-4 py-1.5 text-sm text-brand-200 backdrop-blur-sm mb-8">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                {{ $siteSettings?->hero_badge ?? 'Firma boutique en Benito Juárez · 30+ años' }}
+                {{ $siteSettings?->hero_badge ?? 'Firma boutique en Benito Juárez · 30 años' }}
             </div>
 
-            {{-- Headline + subheadline --}}
+            {{-- Headline + subheadline (2026-12-06: le habla a los dos propietarios, depa y casa/predio) --}}
             <div class="max-w-3xl">
                 <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold text-white tracking-tight leading-[1.08]">
-                    {{ $siteSettings?->hero_heading ?? 'Operamos desde la demanda, no desde la oferta.' }}
+                    {{ $siteSettings?->hero_heading ?? 'Sabemos cuánto vale tu inmueble y quién lo está buscando.' }}
                 </h1>
                 <p class="mt-6 text-lg sm:text-xl text-brand-200/80 max-w-2xl leading-relaxed">
-                    {{ $siteSettings?->hero_subheading ?? 'Constructoras de nuestra cartera buscan predios en Benito Juárez ahora mismo — tu casa podría valer más como terreno. También vendemos, rentamos y encontramos inmuebles con asesoría en menos de 24 horas.' }}
+                    {{ $siteSettings?->hero_subheading ?? 'Vendemos y rentamos departamentos en Benito Juárez con precios reales de cada colonia, y conectamos casas y predios con las constructoras de nuestra cartera.' }}
                 </p>
             </div>
 
-            {{-- ── Tarjetas de intención ── --}}
-            <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {{-- ── Dos puertas para propietarios ── --}}
+            <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-                {{-- Propietarios — destacado --}}
-                <a href="{{ route('landing.vende') }}"
-                   class="group relative flex flex-col justify-between bg-brand-500/20 backdrop-blur-sm border border-brand-400/40 rounded-2xl p-6 hover:bg-brand-500/28 hover:border-brand-400/60 hover:shadow-2xl transition-all duration-300 text-left ring-1 ring-brand-400/20">
-                    <div>
-                        <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-brand-400/20 group-hover:bg-brand-500 transition-all duration-300 mb-5">
-                            <x-icon name="home" class="w-5 h-5 text-white" />
+                {{-- Puerta 1: departamento --}}
+                <div class="relative flex flex-col rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-6 sm:p-7">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-brand-400/25 shrink-0">
+                            <x-icon name="building-2" class="w-5 h-5 text-white" />
                         </div>
-                        <p class="text-[0.65rem] font-bold tracking-[0.12em] uppercase text-brand-300 mb-1">Propietarios</p>
-                        <p class="text-white font-semibold text-base leading-snug">Quiero vender mi propiedad</p>
-                        <p class="mt-2 text-sm text-brand-300/70 leading-relaxed">Opinión de valor gratuita, venta en 45–60 días y seguridad jurídica completa.</p>
+                        <p class="text-white text-xl font-bold leading-snug">Tengo un departamento</p>
                     </div>
-                    <div class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-white transition-colors duration-300">
-                        Solicitar opinión de valor
+                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">¿Cuánto vale o en cuánto se renta? Calcúlalo con los precios reales de tu colonia y, si quieres, lo vendemos o lo rentamos contigo.</p>
+                    <a href="{{ route('landing.calculadora-valor') }}" class="group mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-brand-800 hover:bg-brand-50 transition-colors duration-300">
+                        Calcular cuánto vale
                         <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </a>
+                    <div class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                        <a href="{{ route('landing.vende') }}" class="font-semibold text-brand-200 hover:text-white underline-offset-4 hover:underline">Quiero venderlo</a>
+                        <a href="{{ route('landing.renta-tu-propiedad') }}" class="font-semibold text-brand-200 hover:text-white underline-offset-4 hover:underline">Quiero rentarlo</a>
                     </div>
-                </a>
+                </div>
 
-                {{-- Compradores --}}
-                <a href="{{ route('landing.compra') }}"
-                   class="group relative flex flex-col justify-between bg-white/8 backdrop-blur-sm border border-white/12 rounded-2xl p-6 hover:bg-white/14 hover:border-white/25 hover:shadow-2xl transition-all duration-300 text-left">
-                    <div>
-                        <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 group-hover:bg-brand-500 transition-all duration-300 mb-5">
-                            <x-icon name="search" class="w-5 h-5 text-white" />
+                {{-- Puerta 2: casa o terreno --}}
+                <div class="relative flex flex-col rounded-2xl bg-emerald-500/10 backdrop-blur-sm border border-emerald-400/30 p-6 sm:p-7">
+                    <div class="absolute -top-3 left-6 bg-emerald-500 text-white text-[0.6rem] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-lg whitespace-nowrap">★ Especialidad de la firma</div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-emerald-400/20 shrink-0">
+                            <x-icon name="landmark" class="w-5 h-5 text-emerald-200" />
                         </div>
-                        <p class="text-[0.65rem] font-bold tracking-[0.12em] uppercase text-brand-300 mb-1">Compradores</p>
-                        <p class="text-white font-semibold text-base leading-snug">Estoy buscando dónde vivir o invertir</p>
-                        <p class="mt-2 text-sm text-brand-300/70 leading-relaxed">Propiedades verificadas, asesoría personalizada y acompañamiento hasta el cierre.</p>
+                        <p class="text-white text-xl font-bold leading-snug">Tengo una casa o un terreno</p>
                     </div>
-                    <div class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-300 group-hover:text-white transition-colors duration-300">
-                        Iniciar búsqueda
+                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">Podría valer más como terreno. Escribe la dirección y ve qué permite construir: las constructoras de nuestra cartera buscan predios en Del Valle, Narvarte, Nápoles, Portales y Xoco.</p>
+                    <a href="{{ route('landing.analiza-predio') }}" class="group mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white hover:bg-emerald-400 transition-colors duration-300">
+                        Analizar mi predio gratis
                         <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </a>
+                    <div class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                        <a href="{{ route('landing.vende-desarrolladora') }}" class="font-semibold text-emerald-200 hover:text-white underline-offset-4 hover:underline">Cómo vendemos a desarrolladoras</a>
+                        <a href="{{ route('landing.vende') }}" class="font-semibold text-emerald-200 hover:text-white underline-offset-4 hover:underline">Venderla como casa</a>
                     </div>
-                </a>
-
-                {{-- Rentar para vivir --}}
-                <a href="{{ route('landing.rentar') }}"
-                   class="group relative flex flex-col justify-between bg-white/8 backdrop-blur-sm border border-white/12 rounded-2xl p-6 hover:bg-white/14 hover:border-white/25 hover:shadow-2xl transition-all duration-300 text-left">
-                    <div>
-                        <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 group-hover:bg-brand-500 transition-all duration-300 mb-5">
-                            <x-icon name="key" class="w-5 h-5 text-white" />
-                        </div>
-                        <p class="text-[0.65rem] font-bold tracking-[0.12em] uppercase text-brand-300 mb-1">Arrendatarios</p>
-                        <p class="text-white font-semibold text-base leading-snug">Quiero rentar un inmueble</p>
-                        <p class="mt-2 text-sm text-brand-300/70 leading-relaxed">Curación personalizada sin catálogos masivos. Solo opciones que coinciden con tu brief.</p>
-                    </div>
-                    <div class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-300 group-hover:text-white transition-colors duration-300">
-                        Ver opciones
-                        <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                    </div>
-                </a>
-
-                {{-- Desarrollo e Inversión --}}
-                <a href="{{ route('landing.desarrolladores') }}"
-                   class="group relative flex flex-col justify-between bg-white/8 backdrop-blur-sm border border-white/12 rounded-2xl p-6 hover:bg-white/14 hover:border-white/25 hover:shadow-2xl transition-all duration-300 text-left">
-                    <div>
-                        <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 group-hover:bg-brand-500 transition-all duration-300 mb-5">
-                            <x-icon name="landmark" class="w-5 h-5 text-white" />
-                        </div>
-                        <p class="text-[0.65rem] font-bold tracking-[0.12em] uppercase text-brand-300 mb-1">Desarrollo e Inversión</p>
-                        <p class="text-white font-semibold text-base leading-snug">Soy desarrollador o inversionista</p>
-                        <p class="mt-2 text-sm text-brand-300/70 leading-relaxed">Captación de terrenos y producto terminado bajo demanda activa verificada.</p>
-                    </div>
-                    <div class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-300 group-hover:text-white transition-colors duration-300">
-                        Solicitar brief
-                        <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                    </div>
-                </a>
-
+                </div>
             </div>
 
-            {{-- ── Banner funnel principal: predio → desarrolladora ── --}}
-            <a href="{{ route('landing.vende-desarrolladora') }}"
-               class="group relative mt-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 px-6 py-5 hover:bg-emerald-500/15 hover:border-emerald-400/50 transition-all duration-300">
-                <div class="absolute -top-3 left-6 bg-emerald-500 text-white text-[0.6rem] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-lg whitespace-nowrap">
-                    ★ Especialidad de la firma
+            {{-- ── Compradores, inquilinos y desarrolladores: franja más chica ── --}}
+            <div class="mt-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 rounded-2xl bg-white/5 border border-white/10 px-6 py-4 text-sm">
+                <p class="text-brand-200/80 font-semibold">¿Buscas dónde vivir o invertir?</p>
+                <div class="flex flex-wrap gap-x-6 gap-y-2">
+                    <a href="{{ route('landing.compra') }}" class="inline-flex items-center gap-1.5 font-semibold text-white hover:underline underline-offset-4"><x-icon name="search" class="w-4 h-4 text-brand-300" /> Comprar</a>
+                    <a href="{{ route('landing.rentar') }}" class="inline-flex items-center gap-1.5 font-semibold text-white hover:underline underline-offset-4"><x-icon name="key" class="w-4 h-4 text-brand-300" /> Rentar para vivir</a>
+                    <a href="{{ route('propiedades.index') }}" class="inline-flex items-center gap-1.5 font-semibold text-white hover:underline underline-offset-4"><x-icon name="home" class="w-4 h-4 text-brand-300" /> Ver propiedades</a>
+                    <a href="{{ route('landing.desarrolladores') }}" class="inline-flex items-center gap-1.5 font-semibold text-white hover:underline underline-offset-4"><x-icon name="trending-up" class="w-4 h-4 text-brand-300" /> Soy desarrollador</a>
                 </div>
-                <div class="flex items-center gap-3 flex-1">
-                    <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-400/20 shrink-0">
-                        <x-icon name="trending-up" class="w-5 h-5 text-emerald-300" />
-                    </div>
-                    <p class="text-sm sm:text-base text-white leading-snug">
-                        <span class="font-bold">¿Tu casa podría valer más como terreno?</span>
-                        <span class="text-brand-200/80"> Constructoras de nuestra cartera buscan predios en Del Valle, Narvarte, Nápoles, Portales y Xoco.</span>
-                    </p>
-                </div>
-                <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 group-hover:text-emerald-200 whitespace-nowrap transition-colors duration-300">
-                    Descúbrelo sin compromiso
-                    <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </span>
-            </a>
+            </div>
 
             {{-- Trust metrics --}}
             <div class="mt-10 flex flex-wrap gap-x-10 gap-y-4 text-sm border-t border-white/8 pt-8">
                 @php
                 $trustMetrics = [
-                    '30+ años de experiencia senior',
-                    'Respuesta en menos de 24–72 horas',
+                    '30 años de Home del Valle en Benito Juárez',
+                    'Te respondemos el mismo día hábil',
                     'Seguridad jurídica en cada operación',
-                    'Especialistas en Benito Juárez',
+                    'Precios con anuncios reales de cada colonia',
                 ];
                 @endphp
                 @foreach($trustMetrics as $metric)
@@ -170,7 +130,7 @@
         $defaultBenefits = [
             ['icon' => 'location', 'title' => 'Dominio Territorial', 'description' => 'Especialización profunda en la Alcaldía Benito Juárez. Conocemos cada calle, cada oportunidad y cada tendencia del mercado local.'],
             ['icon' => 'shield', 'title' => 'Estructura Boutique', 'description' => 'Pocos inmuebles, más control. Atención personalizada con enfoque en ejecución y calidad, no en catálogo masivo.'],
-            ['icon' => 'chart', 'title' => 'Inteligencia de Datos', 'description' => 'Herramientas tecnológicas para análisis de mercado, opinión de valor precisa y automatización de flujos de trabajo.'],
+            ['icon' => 'chart', 'title' => 'Precios con datos reales', 'description' => 'Nuestro Observatorio revisa cada mes los anuncios de Benito Juárez: tu opinión de valor sale de datos de tu colonia, no de corazonadas.'],
             ['icon' => 'star', 'title' => 'Respaldo Senior', 'description' => 'Dirección con más de 30 años de experiencia técnica y legal en el sector inmobiliario de la Ciudad de México.'],
         ];
         $benefits = $siteSettings?->benefits_section ?? $defaultBenefits;
@@ -336,7 +296,7 @@
             <div class="text-center max-w-2xl mx-auto" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                 <p class="text-sm font-semibold text-brand-500 uppercase tracking-widest mb-3">Servicio integral</p>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">{{ $siteSettings?->services_heading ?? 'Líneas de negocio' }}</h2>
-                <p class="mt-5 text-lg text-gray-500 leading-relaxed">{{ $siteSettings?->services_subheading ?? 'Nuestra especialidad — conectar predios con desarrolladoras — respaldada por cuatro líneas de soporte.' }}</p>
+                <p class="mt-5 text-lg text-gray-500 leading-relaxed">{{ $siteSettings?->services_subheading ?? 'Casas y predios a desarrolladoras, y venta y renta de departamentos con el mismo rigor.' }}</p>
             </div>
 
             {{-- Negocio principal: tarjeta protagonista de ancho completo (docs/posicionamiento-marca.md) --}}
@@ -354,7 +314,7 @@
                                 <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-white/15 backdrop-blur-sm mb-6">
                                     <x-icon name="landmark" class="w-6 h-6 text-white" />
                                 </div>
-                                <p class="text-[0.6rem] font-bold tracking-[0.12em] uppercase text-white/60 mb-1">Negocio principal · Propietarios de predios</p>
+                                <p class="text-[0.6rem] font-bold tracking-[0.12em] uppercase text-white/60 mb-1">Propietarios de casas y predios</p>
                                 <h3 class="text-xl sm:text-2xl font-bold leading-snug">Desarrollo Inmobiliario: vende tu predio a una desarrolladora</h3>
                                 <p class="mt-3 text-sm sm:text-base text-white/70 leading-relaxed flex-1">Captamos predios en exclusiva, calculamos su valor real como terreno para desarrollar y los presentamos a nuestra cartera de constructoras activas en Benito Juárez.</p>
                                 <a href="{{ route('landing.vende-desarrolladora') }}" class="group/link mt-7 inline-flex items-center gap-2 text-sm font-semibold text-white hover:underline underline-offset-4">
@@ -456,22 +416,24 @@
     {{-- 6. ESTADISTICAS DE CONFIANZA --}}
     {{-- ============================================ --}}
     @php
-        $defaultStats = [
-            ['value' => '30+', 'label' => 'Años de experiencia senior'],
-            ['value' => '12+', 'label' => 'Propiedades gestionadas'],
-            ['value' => '98%', 'label' => 'Clientes satisfechos'],
-            ['value' => '50+', 'label' => 'Operaciones al año'],
-        ];
+        // 2026-12-06: solo cifras comprobables (antes había porcentajes y conteos sin respaldo).
+        $obs = rescue(fn () => \App\Support\ObservatorioResumen::cifras(), [], false);
+        $defaultStats = array_values(array_filter([
+            ['value' => '30 años', 'label' => 'de Home del Valle en Benito Juárez, con Ana Laura Monsivais al frente'],
+            ['value' => '15 años', 'label' => 'de Alejandro Solórzano en la firma'],
+            ($obs['anuncios'] ?? 0) > 0 ? ['value' => number_format($obs['anuncios']), 'label' => 'anuncios vigentes que analiza nuestro Observatorio de precios'] : null,
+            ($obs['colonias'] ?? 0) > 0 ? ['value' => (string) $obs['colonias'], 'label' => 'colonias de Benito Juárez con anuncios analizados'] : null,
+        ]));
         $stats = $siteSettings?->stats_section ?? $defaultStats;
     @endphp
     <section class="py-20 sm:py-24 bg-brand-950 relative overflow-hidden">
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(59,130,196,0.1)_0%,_transparent_70%)]"></div>
         <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-16" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{{ $siteSettings?->stats_heading ?? 'Resultados que hablan' }}</h2>
-                <p class="mt-4 text-lg text-brand-200/60">{{ $siteSettings?->stats_subheading ?? 'Números que respaldan nuestra trayectoria.' }}</p>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{{ $siteSettings?->stats_heading ?? 'Trayectoria y datos que puedes revisar' }}</h2>
+                <p class="mt-4 text-lg text-brand-200/60">{{ $siteSettings?->stats_subheading ?? 'Sin cifras de adorno: la experiencia del equipo y el mercado que medimos cada mes.' }}</p>
             </div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+            <div class="grid grid-cols-2 lg:grid-cols-{{ max(2, min(4, count($stats))) }} gap-8 lg:gap-12">
                 @foreach($stats as $sti => $stat)
                 <div class="text-center" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')" style="animation-delay: {{ $sti * 100 }}ms">
                     <p class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">{{ $stat['value'] ?? '' }}</p>
@@ -486,11 +448,6 @@
     {{-- 7. TESTIMONIOS --}}
     {{-- ============================================ --}}
     @php
-        $defaultTestimonials = [
-            ['name' => 'María González', 'role' => 'Vendedora en Del Valle', 'text' => 'Vendieron mi departamento en tiempo récord. La estrategia fue impecable y el acompañamiento legal me dio total tranquilidad durante todo el proceso.', 'initials' => 'MG'],
-            ['name' => 'Carlos Ramírez', 'role' => 'Desarrollador inmobiliario', 'text' => 'Su conocimiento del mercado en Benito Juárez es excepcional. Encontraron el predio perfecto para nuestro proyecto en menos de tres semanas.', 'initials' => 'CR'],
-            ['name' => 'Ana Martínez', 'role' => 'Inversionista', 'text' => 'El enfoque boutique hace toda la diferencia. No son un catálogo masivo, realmente entienden lo que necesitas y entregan resultados consistentes.', 'initials' => 'AM'],
-        ];
         $useDbTestimonials = isset($homeTestimonials) && $homeTestimonials->isNotEmpty();
     @endphp
     <section class="py-24 sm:py-32 bg-white" id="testimonios">
@@ -498,11 +455,11 @@
             <div class="text-center max-w-2xl mx-auto" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                 <p class="text-sm font-semibold text-brand-500 uppercase tracking-widest mb-3">Testimonios</p>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">{{ $siteSettings?->testimonials_heading ?? 'Lo que dicen nuestros clientes' }}</h2>
-                <p class="mt-5 text-lg text-gray-500 leading-relaxed">{{ $siteSettings?->testimonials_subheading ?? 'La satisfacción de nuestros clientes es nuestra mejor carta de presentación.' }}</p>
+                <p class="mt-5 text-lg text-gray-500 leading-relaxed">{{ $siteSettings?->testimonials_subheading ?? 'Nuestras reseñas están en Google, donde nadie las puede editar.' }}</p>
             </div>
 
+            @if($useDbTestimonials)
             <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8">
-                @if($useDbTestimonials)
                     @foreach($homeTestimonials as $ti => $t)
                     <article class="group relative rounded-2xl bg-white border border-gray-200/60 p-8 lg:p-10 hover:shadow-premium-lg hover:border-brand-100 transition-all duration-500"
                              x-data x-intersect.once="$el.classList.add('animate-fade-in-up')" style="animation-delay: {{ $ti * 120 }}ms">
@@ -532,29 +489,17 @@
                         </div>
                     </article>
                     @endforeach
-                @else
-                    @foreach($defaultTestimonials as $ti => $testimonial)
-                    <article class="group relative rounded-2xl bg-white border border-gray-200/60 p-8 lg:p-10 hover:shadow-premium-lg hover:border-brand-100 transition-all duration-500"
-                             x-data x-intersect.once="$el.classList.add('animate-fade-in-up')" style="animation-delay: {{ $ti * 120 }}ms">
-                        <svg class="absolute top-8 right-8 w-10 h-10 text-brand-100 group-hover:text-brand-200 transition-colors duration-500" fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10H14.017zM0 21v-7.391c0-5.704 3.731-9.57 8.983-10.609L9.978 5.151c-2.432.917-3.995 3.638-3.995 5.849h4v10H0z"/></svg>
-                        <div class="relative">
-                            <div class="flex items-center gap-0.5 mb-6">
-                                @for($i = 0; $i < 5; $i++)
-                                <svg class="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                                @endfor
-                            </div>
-                            <blockquote class="text-[15px] text-gray-600 leading-relaxed">"{{ $testimonial['text'] ?? '' }}"</blockquote>
-                            <div class="mt-8 flex items-center gap-3.5">
-                                <div class="flex items-center justify-center w-11 h-11 rounded-full gradient-brand text-white text-xs font-bold shadow-brand/30">{{ $testimonial['initials'] ?? '' }}</div>
-                                <div>
-                                    <p class="text-sm font-bold text-gray-900">{{ $testimonial['name'] ?? '' }}</p>
-                                    <p class="text-xs text-gray-400 mt-0.5">{{ $testimonial['role'] ?? '' }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </article>
-                    @endforeach
-                @endif
+            </div>
+            @endif
+
+            {{-- 2026-12-06: las reseñas reales viven en Google; aquí no se inventan ni se copian sin permiso --}}
+            <div class="mt-12 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a href="{{ config('services.google_resenas.ver') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 hover:border-brand-200 hover:text-brand-600 transition-all duration-300">
+                    <span class="text-amber-400">★★★★★</span> Ver nuestras reseñas en Google
+                </a>
+                <a href="{{ config('services.google_resenas.dejar') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl gradient-brand px-6 py-3.5 text-sm font-semibold text-white shadow-brand hover:-translate-y-0.5 transition-all duration-300">
+                    ¿Ya trabajaste con nosotros? Déjanos tu reseña
+                </a>
             </div>
 
             @if($useDbTestimonials)
@@ -573,15 +518,19 @@
     <section class="py-24 sm:py-32 gradient-brand-soft relative overflow-hidden">
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(59,130,196,0.06)_0%,_transparent_70%)]"></div>
         <div class="relative mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 text-center" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">{{ $siteSettings?->cta_heading ?? '¿Listo para vender tu propiedad?' }}</h2>
-            <p class="mt-5 text-lg text-gray-500 leading-relaxed">{{ $siteSettings?->cta_subheading ?? 'Recibe una opinión de valor gratuita en menos de 24 horas. Sin compromiso, sin letra chica. Solo necesitamos los datos básicos de tu inmueble.' }}</p>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">{{ $siteSettings?->cta_heading ?? '¿Tienes un inmueble en Benito Juárez?' }}</h2>
+            <p class="mt-5 text-lg text-gray-500 leading-relaxed">{{ $siteSettings?->cta_subheading ?? 'Departamento, casa o terreno: te decimos cuánto vale y quién lo está buscando. Sin compromiso y te respondemos el mismo día hábil.' }}</p>
             <div class="mt-10 flex flex-wrap justify-center gap-4">
-                <a href="{{ route('landing.vende') }}" class="group inline-flex items-center gap-2.5 rounded-xl gradient-brand px-8 py-4 text-sm font-semibold text-white shadow-brand-lg hover:shadow-brand hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
-                    Solicita tu opinión de valor gratuita
+                <a href="{{ route('landing.calculadora-valor') }}" class="group inline-flex items-center gap-2.5 rounded-xl gradient-brand px-8 py-4 text-sm font-semibold text-white shadow-brand-lg hover:shadow-brand hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                    Calcular cuánto vale mi depa
+                    <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </a>
+                <a href="{{ route('landing.analiza-predio') }}" class="group inline-flex items-center gap-2.5 rounded-xl bg-emerald-600 px-8 py-4 text-sm font-semibold text-white hover:bg-emerald-500 hover:-translate-y-0.5 transition-all duration-300">
+                    Analizar mi casa o predio
                     <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </a>
                 @if($siteSettings?->whatsapp_number)
-                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings->whatsapp_number) }}?text={{ urlencode('Hola, quiero vender mi propiedad y me gustaría una opinión de valor.') }}" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-2.5 rounded-xl bg-white border border-gray-200 px-8 py-4 text-sm font-semibold text-gray-700 hover:border-brand-200 hover:text-brand-600 hover:shadow-premium transition-all duration-300">
+                <a href="https://wa.me/{{ $siteSettings->wa }}?text={{ urlencode('Hola, tengo un inmueble en Benito Juárez y me gustaría saber cuánto vale.') }}" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-2.5 rounded-xl bg-white border border-gray-200 px-8 py-4 text-sm font-semibold text-gray-700 hover:border-brand-200 hover:text-brand-600 hover:shadow-premium transition-all duration-300">
                     <x-icon name="brands/whatsapp" class="w-4 h-4 text-[#25D366]" />
                     WhatsApp
                 </a>

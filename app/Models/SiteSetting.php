@@ -36,5 +36,27 @@ class SiteSetting extends Model
 
         return (new static)->forceFill($data);
     }
-}
 
+    /**
+     * 2026-12-06: número para wa.me SIEMPRE con lada de país. En el sitio se guardaba "5513450978" (10 dígitos) y
+     * wa.me lo leía como Brasil (+55): los botones verdes del sitio abrían otro número. 10 dígitos → 52 + número.
+     */
+    public static function waDigitos(?string $numero): ?string
+    {
+        $d = preg_replace('/[^0-9]/', '', (string) $numero);
+        if ($d === '') {
+            return null;
+        }
+        if (strlen($d) === 13 && str_starts_with($d, '521')) {
+            $d = '52' . substr($d, 3);
+        }
+
+        return strlen($d) === 10 ? '52' . $d : $d;
+    }
+
+    /** `$siteSettings->wa` → dígitos listos para https://wa.me/{wa} */
+    public function getWaAttribute(): ?string
+    {
+        return self::waDigitos($this->whatsapp_number ?: $this->contact_phone);
+    }
+}

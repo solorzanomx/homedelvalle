@@ -24,6 +24,13 @@
         <div class="caja">No tiene teléfono. Revísalo en la versión completa.</div>
     @endif
     <a class="btn gris" href="{{ route('movil.agendar', ['cliente', $client->id]) }}">📅 Agendar una visita</a>
+    {{-- 2026-12-06: pedir la reseña al cerrar, cuando el cliente está contento (las reseñas viven en Google) --}}
+    @if($tel)
+        @php
+            $msgResena = 'Hola ' . explode(' ', trim((string) \App\Support\SeguimientoMovil::nombre($client->name)))[0] . ', gracias por confiar en Home del Valle. ¿Nos ayudarías con una reseña en Google? Te toma un minuto y nos ayuda muchísimo: ' . config('services.google_resenas.dejar');
+        @endphp
+        <a class="btn blanco" href="https://wa.me/52{{ $tel }}?text={{ rawurlencode($msgResena) }}">⭐ Pedir reseña en Google</a>
+    @endif
 
     @if($inmuebles->count())
         <div class="titulo">Sus inmuebles</div>

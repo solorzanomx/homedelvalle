@@ -240,7 +240,9 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
     @include('clients._resumen', ['resumen' => $resumen])
     <div class="cli-hero-actions">
         @if($client->whatsapp ?? $client->phone)
-            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $client->whatsapp ?? $client->phone) }}" target="_blank" class="btn btn-wa">&#128172; WhatsApp</a>
+            {{-- 2026-12-06: con 52 (un número de 10 dígitos abría Brasil) + pedir reseña en Google al cerrar --}}
+            <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($client->whatsapp ?: $client->phone) }}" target="_blank" class="btn btn-wa">&#128172; WhatsApp</a>
+            <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($client->whatsapp ?: $client->phone) }}?text={{ rawurlencode('Hola ' . mb_convert_case(mb_strtolower(explode(' ', trim((string) $client->name))[0]), MB_CASE_TITLE) . ', gracias por confiar en Home del Valle. ¿Nos ayudarías con una reseña en Google? Te toma un minuto y nos ayuda muchísimo: ' . config('services.google_resenas.dejar')) }}" target="_blank" class="btn btn-call" title="Mándalo cuando cierren y el cliente esté contento">&#11088; Pedir reseña</a>
         @endif
         @if($client->phone)
             <a href="tel:{{ $client->phone }}" class="btn btn-call">&#128222; Llamar</a>

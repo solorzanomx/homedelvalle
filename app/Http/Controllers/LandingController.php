@@ -18,11 +18,11 @@ class LandingController extends Controller
     {
         return [
             'slug' => 'vende-del-valle',
-            'badge' => 'Asesoría gratuita — Cupo limitado',
+            'badge' => 'Opinión de valor gratuita · Benito Juárez',
             'heading' => 'Vende tu inmueble en Benito Juárez rápido y al mejor precio',
             'subheading' => 'Trabajamos tu propiedad en exclusiva, con un plan de venta dedicado y compradores calificados. Sin comisiones ocultas.',
             'cta_heading' => '¿Listo para vender tu propiedad?',
-            'cta_subheading' => 'Solicita tu asesoría gratuita hoy y descubre cuánto vale realmente tu propiedad en el mercado actual.',
+            'cta_subheading' => 'Pide tu opinión de valor gratuita y descubre cuánto vale tu propiedad con los precios reales de tu colonia.',
             'wa_message' => 'Hola, me interesa vender mi propiedad en Benito Juárez',
         ];
     }
@@ -36,7 +36,7 @@ class LandingController extends Controller
             ['q' => '¿Qué documentos necesito para vender?', 'a' => 'Los documentos básicos son: escrituras, boleta predial, boleta de agua, identificación oficial y comprobante de domicilio. Te orientamos sobre cada documento durante el proceso.'],
             ['q' => '¿Cómo determinan el precio de mi propiedad?', 'a' => 'Con nuestra opinión de valor, generada por el Observatorio de precios: un análisis comparativo con ventas reales recientes de tu zona, las características de tu propiedad y las condiciones actuales del mercado en CDMX. Es un valor muy acertado y es gratuita.'],
             ['q' => '¿La opinión de valor es lo mismo que un avalúo?', 'a' => 'No. La opinión de valor es gratuita y la genera nuestro Observatorio de precios con datos reales de la zona — es la referencia con la que salimos al mercado. El avalúo formal lo realiza un valuador certificado externo, tiene costo, y solo se necesita cuando la operación lo exige (por ejemplo, crédito bancario o trámite notarial). Si tu venta lo requiere, lo coordinamos por ti.'],
-            ['q' => '¿Qué zonas cubren?', 'a' => 'Nos especializamos en la Colonia del Valle (Centro, Norte y Sur), Narvarte, Benito Juárez y zonas aledañas en la Ciudad de México.'],
+            ['q' => '¿Qué zonas cubren?', 'a' => 'Nos especializamos en Benito Juárez: Del Valle (Centro, Norte y Sur), Narvarte, Nápoles, Portales, Xoco y el resto de la alcaldía.'],
         ];
     }
 
@@ -61,10 +61,11 @@ class LandingController extends Controller
     private function defaultMetrics(): array
     {
         return [
-            ['value' => '30+', 'label' => 'Años de experiencia'],
-            ['value' => '200+', 'label' => 'Propiedades gestionadas'],
-            ['value' => '45', 'label' => 'Días promedio de venta'],
-            ['value' => '98%', 'label' => 'Clientes satisfechos'],
+            // 2026-12-06: solo cifras comprobables (antes 200+ y 98% sin respaldo, y "45 días" contra el 45–60 público)
+            ['value' => '30 años', 'label' => 'De Home del Valle en Benito Juárez'],
+            ['value' => '45–60', 'label' => 'Días de venta en promedio'],
+            ['value' => '5%', 'label' => 'De comisión, solo al cerrar'],
+            ['value' => '$0', 'label' => 'Por adelantado'],
         ];
     }
 
@@ -103,7 +104,7 @@ class LandingController extends Controller
             'faqs' => $content['faqs'] ?? $this->defaultFaqs(),
             'meta' => [
                 'title' => $content['meta_title'] ?? 'Vende tu propiedad en Benito Juárez',
-                'description' => $content['meta_description'] ?? 'Vende tu propiedad rapido y al mejor precio. Asesoria profesional gratuita, compradores calificados y cierre seguro.',
+                'description' => $content['meta_description'] ?? 'Vende tu departamento o casa en Benito Juárez en 45 a 60 días. Opinión de valor gratuita con precios reales de tu colonia, compradores calificados y cierre seguro.',
             ],
         ]);
     }

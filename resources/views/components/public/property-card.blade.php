@@ -42,7 +42,7 @@
         @if($property->colony || $property->city)
         <p class="mt-2 text-xs text-gray-400 flex items-center gap-1.5">
             <x-icon name="map-pin" class="w-3.5 h-3.5 shrink-0 text-brand-400" />
-            {{ collect([$property->colony, $property->city])->filter()->join(', ') }}
+            {{ $property->ubicacionPublica() }}
         </p>
         @endif
 

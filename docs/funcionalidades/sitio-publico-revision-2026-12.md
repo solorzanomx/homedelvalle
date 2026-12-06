@@ -1,0 +1,41 @@
+# Revisión del sitio público (2026-12-06)
+
+## Qué resuelve
+Revisión completa de lo que ven los visitantes, con la decisión de Alejandro de **no frenar el corretaje**. Las casas y predios para desarrolladoras son la especialidad, pero la venta y renta de departamentos es lo que hoy genera ingresos. Por eso el sitio le habla a los **dos propietarios** por igual.
+
+| Problema | Arreglo |
+|---|---|
+| Los botones verdes armaban `wa.me/5513450978` **sin 52** → WhatsApp lo leía como Brasil | `SiteSetting::waDigitos()` / `$siteSettings->wa` en todas las vistas públicas (y en la ficha de cliente del CRM) |
+| Inicio: 4 tarjetas iguales con "vender" tradicional primero; predios en un banner | Dos puertas: **Tengo un departamento** → calculadora, **Tengo una casa o terreno** → Analiza tu predio; compradores e inquilinos en una franja |
+| Testimonios de ejemplo (sembrados en abril) y cifras sin respaldo (200+, 98%, 50+ "Operaciones al ano") | Testimonios de ejemplo inactivos; cifras comprobables (30 años de la firma, 15 de Alejandro, anuncios y colonias del Observatorio vía `ObservatorioResumen::cifras()`); reseñas → Google |
+| "Solicitar valuacion gratis", "Valúa tu propiedad", "valuación gratuita" en colonias | "Opinión de valor" en todos lados |
+| Catálogo "en Benito Juárez" con Acapulco, Lomas de Tarango y Roma Sur mezclados; "8 disponibles / 9 encontradas"; "Próxima incorporación" | `Property::enBenitoJuarez()`: primero BJ y aparte **Otras zonas**; el inicio solo muestra BJ; conteos coherentes; `ubicacionPublica()` corrige minúsculas |
+| Las herramientas que captan (calculadora y Analiza tu predio) no estaban en menú, inicio ni pie | En el menú "Soy propietario" (escritorio y celular), en el inicio y en el pie |
+| `/vende-a-desarrolladora` no estaba en el sitemap | Agregada (prioridad 0.9) |
+| "Cupo limitado", "45 días" contra 45–60, "< 15 minutos" / "24–72 h", "Qué papers" | Quitado o unificado ("te respondemos el mismo día hábil", 45–60 días) |
+| Servicios: las 5 líneas iban a /contacto; "Corretaje Premium", "Property Transformation" | Cada línea con su página; "Venta y renta de departamentos y casas", "Preparación para vender" |
+
+**⭐ Pedir reseña en Google**: botón en la ficha del cliente (CRM y app), que abre WhatsApp con el mensaje y la liga de reseña (`config('services.google_resenas')`).
+
+## Mapa de archivos
+- `app/Models/SiteSetting.php` → `waDigitos()`, `getWaAttribute()`
+- `app/Models/Property.php` → `enBenitoJuarez()`, `ubicacionPublica()`
+- `app/Http/Controllers/PublicController::propiedades`, `HomeController::index`, `LandingController` (vender), `SitemapController`
+- `resources/views/public/home.blade.php`, `propiedades.blade.php`, `nosotros.blade.php`, `servicios.blade.php`, `testimonios.blade.php`, `landing.blade.php`
+- `resources/views/components/public/navbar.blade.php`, `footer.blade.php`, `whatsapp-float.blade.php`, `whatsapp-button.blade.php`, `app/Helpers/WhatsAppHelper.php`
+- `config/services.php` → `google_resenas.ver` / `.dejar`
+- `database/migrations/2026_12_06_120000_sitio_revision_dos_puertas.php` (vacía textos de `site_settings` que pisaban los nuevos, desactiva testimonios de ejemplo y corrige la FAQ de colonias)
+- Prueba: `tests/Unit/SitioPublicoRevisionTest.php`; manual: `sitio-publico-y-resenas`
+
+## INVARIANTES
+- **Ningún `wa.me` público se arma con el número crudo**: usa `$siteSettings->wa` o `SiteSetting::waDigitos()`.
+- **Nada de testimonios o cifras inventadas** en el sitio. Las reseñas reales están en Google; un testimonio en el CRM debe ser de un cliente real y con su permiso.
+- **Las dos puertas pesan igual**: el corretaje de departamentos no se esconde por el funnel de predios (decisión de Alejandro, 2026-12-06).
+- `enBenitoJuarez()` nunca manda a "Otras zonas" un inmueble **sin colonia** (sin dato = BJ). Roma y Doctores son Cuauhtémoc aunque el Observatorio las agrupe en una zona.
+- Los textos guardados en `site_settings` (hero, beneficios, cifras, cierre, `vender_content`, `nosotros_content`, `servicios_content`) pisan los del código: un cambio de copy por código necesita también vaciar o migrar el dato.
+
+## Pendientes
+- Dos integrantes del equipo sin descripción en Nosotros (se llena en el perfil del usuario: `show_on_website`).
+- El Observatorio nombra una zona "Roma Sur & Doctores" dentro de Benito Juárez (sus colonias de BJ son Américas Unidas, Periodista, Del Lago y San Simón Ticumac). Hay que renombrarla.
+- Blog: el último artículo publicado es del 31-jul-2026. Revisar el productor de campañas.
+- Datos que se corrigen en el CRM: el depa de Xoco con 23 estacionamientos.

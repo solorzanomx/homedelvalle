@@ -17,10 +17,11 @@
         ['title' => 'Ejecución', 'description' => 'Resultados consistentes y eficientes. Cerramos operaciones complejas.'],
     ];
     $defaultStats = [
-        ['value' => '30+', 'label' => 'Años de experiencia senior'],
-        ['value' => '200+', 'label' => 'Propiedades gestionadas'],
-        ['value' => '98%', 'label' => 'Clientes satisfechos'],
-        ['value' => '50+', 'label' => 'Operaciones al año'],
+        // 2026-12-06: solo cifras comprobables (antes había porcentajes y conteos sin respaldo)
+        ['value' => '30 años', 'label' => 'De Home del Valle, con Ana Laura Monsivais al frente'],
+        ['value' => '15 años', 'label' => 'De Alejandro Solórzano en la firma'],
+        ['value' => '5%', 'label' => 'De comisión en venta, solo al cerrar'],
+        ['value' => 'BJ', 'label' => 'Solo Benito Juárez: cada colonia, cada mes'],
     ];
 @endphp
 
@@ -66,7 +67,7 @@
                         {!! nl2br(e($siteSettings->about_text)) !!}
                     @else
                         <p>Home del Valle es una consultora especializada en la captación estratégica, análisis y comercialización de propiedades de alto valor. A diferencia del modelo tradicional de volumen, operamos bajo un esquema de control total, priorizando la calidad del inventario y la seguridad jurídica para asegurar cierres consistentes y eficientes.</p>
-                        <p>Con más de 30 años de experiencia senior en el sector, nuestra operación no comienza con la oferta, sino con la demanda activa. Identificamos las necesidades de desarrolladores e inversionistas, captamos activos alineados y ejecutamos estrategias de salida rápidas mediante una red de contactos consolidada.</p>
+                        <p>Home del Valle lleva 30 años en Benito Juárez, con Ana Laura Monsivais al frente. Nuestra operación no comienza con la oferta, sino con la demanda activa. Identificamos las necesidades de desarrolladores e inversionistas, captamos activos alineados y ejecutamos estrategias de salida rápidas mediante una red de contactos consolidada.</p>
                     @endif
                 </div>
             </div>
@@ -216,7 +217,7 @@
             <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Conoce cuánto vale tu inmueble con una opinión de valor gratuita y sin compromiso.</p>
             <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
                 <a href="{{ route('landing.vende') }}" class="rounded-xl gradient-brand px-7 py-4 text-sm font-semibold text-white shadow-brand hover:shadow-brand-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
-                    Valúa tu propiedad
+                    Pide tu opinión de valor
                 </a>
                 <a href="{{ route('contacto') }}" class="rounded-xl border border-gray-200 bg-white px-7 py-4 text-sm font-semibold text-gray-700 hover:border-brand-200 hover:text-brand-600 transition-all duration-300">
                     Contáctanos

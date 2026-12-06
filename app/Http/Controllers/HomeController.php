@@ -24,11 +24,13 @@ class HomeController extends Controller
         // publiclyVisible (no available): una destacada que se reservó o
         // vendió sigue en el home CON su letrero — pedido explícito; se
         // quita marcándola como no destacada o archivándola.
-        $featuredProperties = Property::publiclyVisible()->featured()->latest()->take(6)->get();
+        // 2026-12-06: en el inicio solo las de Benito Juárez (las de otras zonas siguen en /propiedades, aparte).
+        $soloBj = fn ($c) => $c->filter(fn (Property $p) => $p->enBenitoJuarez())->take(6)->values();
+        $featuredProperties = $soloBj(Property::publiclyVisible()->featured()->with('marketColonia')->latest()->take(20)->get());
 
         // Fallback: si no hay destacadas, mostrar las más recientes disponibles
         if ($featuredProperties->isEmpty()) {
-            $featuredProperties = Property::available()->latest()->take(6)->get();
+            $featuredProperties = $soloBj(Property::available()->with('marketColonia')->latest()->take(20)->get());
         }
         // Jerarquía constructor-primero (docs/posicionamiento-marca.md): entre
         // los 3 destacados siempre va al menos un post del funnel

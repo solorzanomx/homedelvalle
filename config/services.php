@@ -109,4 +109,10 @@ return [
         'monthly_cap' => env('BLOG_AI_MONTHLY_CAP', 30),
     ],
 
+    // Ficha de Google de Home del Valle (2026-12-06): las reseñas reales viven ahí. Ligas públicas.
+    'google_resenas' => [
+        'ver' => env('GOOGLE_RESENAS_URL', 'https://g.page/r/Cc54cEQ5QcN6EAI'),
+        'dejar' => env('GOOGLE_RESENAS_DEJAR_URL', 'https://g.page/r/Cc54cEQ5QcN6EAI/review'),
+    ],
+
 ];

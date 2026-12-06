@@ -14,7 +14,7 @@
             </p>
             @endif
             <p class="mt-5 text-xs text-gray-400">
-                ¿Urgente? Escríbenos por <a href="{{ $siteSettings?->whatsapp_number ? 'https://wa.me/'.preg_replace('/[^0-9]/','',$siteSettings->whatsapp_number) : '#' }}" target="_blank" class="text-brand-500 font-medium underline">WhatsApp</a>.
+                ¿Urgente? Escríbenos por <a href="{{ $siteSettings?->whatsapp_number ? 'https://wa.me/'.$siteSettings->wa : '#' }}" target="_blank" class="text-brand-500 font-medium underline">WhatsApp</a>.
             </p>
         </div>
     @else

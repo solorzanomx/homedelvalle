@@ -260,29 +260,9 @@
             <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">Lo que dicen nuestros clientes</h2>
         </div>
 
-        <div class="grid md:grid-cols-3 gap-8">
-            @php
-                $testimonials = $campaign['testimonials'] ?? [
-                    ['name' => 'María González', 'role' => 'Vendió depto. en Del Valle Centro', 'text' => 'Vendimos nuestro departamento en solo 38 días. El equipo fue increíblemente profesional y nos mantuvieron informados en cada paso del proceso.', 'stars' => 5],
-                    ['name' => 'Roberto Martínez', 'role' => 'Vendió casa en Del Valle Sur', 'text' => 'Lo que más me gustó fue la transparencia. Desde el inicio me dieron un precio realista y lo lograron superar en la negociación final.', 'stars' => 5],
-                    ['name' => 'Ana Lucía Pérez', 'role' => 'Vendió depto. en Narvarte', 'text' => 'Después de 6 meses con otra inmobiliaria, cambié a Home del Valle y en 2 meses ya tenía comprador. La diferencia fue enorme.', 'stars' => 5],
-                ];
-            @endphp
-
-            @foreach($testimonials as $t)
-            <div class="rounded-2xl bg-white border border-gray-100 p-8">
-                <div class="flex gap-0.5 mb-4">
-                    @for($i = 0; $i < ($t['stars'] ?? 5); $i++)
-                    <svg class="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                    @endfor
-                </div>
-                <blockquote class="text-gray-600 leading-relaxed mb-6">"{{ $t['text'] }}"</blockquote>
-                <div>
-                    <div class="font-semibold text-sm text-gray-900">{{ $t['name'] }}</div>
-                    <div class="text-xs text-gray-400">{{ $t['role'] }}</div>
-                </div>
-            </div>
-            @endforeach
+        {{-- 2026-12-06: sin testimonios de ejemplo; las reseñas reales están en Google --}}
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="{{ config('services.google_resenas.ver') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700">★ Ver nuestras reseñas en Google</a>
         </div>
     </div>
 </section>
@@ -338,7 +318,7 @@
                 Solicitar asesoría gratuita
             </a>
             @if($siteSettings?->whatsapp_number)
-            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings->whatsapp_number) }}?text={{ urlencode($campaign['wa_message'] ?? 'Hola, me interesa vender mi propiedad en Colonia del Valle') }}"
+            <a href="https://wa.me/{{ $siteSettings->wa }}?text={{ urlencode($campaign['wa_message'] ?? 'Hola, me interesa vender mi propiedad en Colonia del Valle') }}"
                target="_blank" rel="noopener noreferrer"
                class="inline-flex items-center gap-2 rounded-lg border-2 border-white/30 px-8 py-4 text-sm font-semibold text-white hover:bg-white/10 transition-colors">
                 <x-icon name="brands/whatsapp" class="w-5 h-5" />

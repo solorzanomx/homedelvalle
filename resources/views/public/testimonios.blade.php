@@ -63,8 +63,8 @@
             </div>
 
             @if($testimonials->isEmpty())
-                <div class="text-center py-12">
-                    <p class="text-gray-400 text-lg">Proximamente compartiremos experiencias de nuestros clientes.</p>
+                <div class="text-center py-6">
+                    <p class="text-gray-500 text-lg">Las reseñas de nuestros clientes están en Google, donde nadie las puede editar.</p>
                 </div>
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
@@ -148,6 +148,11 @@
                     @endforeach
                 </div>
             @endif
+
+            <div class="mt-12 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a href="{{ config('services.google_resenas.ver') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 hover:border-brand-200 hover:text-brand-600 transition-all duration-300"><span class="text-amber-400">★★★★★</span> Ver nuestras reseñas en Google</a>
+                <a href="{{ config('services.google_resenas.dejar') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl gradient-brand px-6 py-3.5 text-sm font-semibold text-white shadow-brand transition-all duration-300">¿Ya trabajaste con nosotros? Déjanos tu reseña</a>
+            </div>
         </div>
     </section>
 

@@ -160,7 +160,7 @@
                 Solicitar opinión de valor gratuita
             </a>
             @if($siteSettings?->whatsapp_number)
-            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings->whatsapp_number) }}?text={{ urlencode($campaign['wa_message'] ?? 'Hola, me interesa vender mi propiedad') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border-2 border-white/30 px-8 py-4 text-sm font-semibold text-white hover:bg-white/10 transition-all duration-300">
+            <a href="https://wa.me/{{ $siteSettings->wa }}?text={{ urlencode($campaign['wa_message'] ?? 'Hola, me interesa vender mi propiedad') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border-2 border-white/30 px-8 py-4 text-sm font-semibold text-white hover:bg-white/10 transition-all duration-300">
                 <x-icon name="brands/whatsapp" class="w-4 h-4 text-[#25D366]" />
                 WhatsApp directo
             </a>

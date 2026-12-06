@@ -49,7 +49,7 @@
                     </a>
                     @endif
                     @if($siteSettings?->whatsapp_number)
-                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings->whatsapp_number) }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center w-10 h-10 rounded-xl bg-white/5 hover:bg-[#25D366]/20 text-gray-500 hover:text-[#25D366] transition-all duration-300" aria-label="WhatsApp">
+                    <a href="https://wa.me/{{ $siteSettings->wa }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center w-10 h-10 rounded-xl bg-white/5 hover:bg-[#25D366]/20 text-gray-500 hover:text-[#25D366] transition-all duration-300" aria-label="WhatsApp">
                         <x-icon name="brands/whatsapp" class="w-4.5 h-4.5" />
                     </a>
                     @endif
@@ -72,6 +72,8 @@
                     <li><a href="{{ url('/renta-tu-propiedad') }}" class="hover:text-brand-400 transition-colors duration-200">Rentar mi inmueble</a></li>
                     <li><a href="{{ url('/desarrolladores-e-inversionistas') }}" class="hover:text-brand-400 transition-colors duration-200">Inversión & Desarrollo</a></li>
                     <li><a href="{{ route('propiedades.index') }}" class="hover:text-brand-400 transition-colors duration-200">Propiedades</a></li>
+                    <li><a href="{{ url('/cuanto-vale-mi-inmueble') }}" class="hover:text-brand-400 transition-colors duration-200">¿Cuánto vale mi inmueble?</a></li>
+                    <li><a href="{{ url('/analiza-tu-predio') }}" class="hover:text-brand-400 transition-colors duration-200">Analiza tu predio</a></li>
                     <li><a href="{{ url('/precios') }}" class="hover:text-brand-400 transition-colors duration-200">Precios por m²</a></li>
                     <li><a href="{{ route('nosotros') }}" class="hover:text-brand-400 transition-colors duration-200">Nosotros</a></li>
                     @if(Route::has('blog.index'))
@@ -87,10 +89,10 @@
                 <h4 class="text-xs font-bold text-white uppercase tracking-widest mb-5">Servicios</h4>
                 <ul class="space-y-3 text-sm">
                     <li><a href="{{ url('/servicios#desarrollo-inmobiliario') }}" class="hover:text-brand-400 transition-colors duration-200">Desarrollo Inmobiliario</a></li>
-                    <li><a href="{{ url('/servicios#corretaje-premium') }}" class="hover:text-brand-400 transition-colors duration-200">Corretaje Premium</a></li>
+                    <li><a href="{{ url('/servicios#corretaje-premium') }}" class="hover:text-brand-400 transition-colors duration-200">Venta y renta</a></li>
                     <li><a href="{{ url('/servicios#administracion') }}" class="hover:text-brand-400 transition-colors duration-200">Administración</a></li>
                     <li><a href="{{ url('/servicios#legal-gestoria') }}" class="hover:text-brand-400 transition-colors duration-200">Legal y Gestoría</a></li>
-                    <li><a href="{{ url('/servicios#property-transformation') }}" class="hover:text-brand-400 transition-colors duration-200">Property Transformation</a></li>
+                    <li><a href="{{ url('/servicios#property-transformation') }}" class="hover:text-brand-400 transition-colors duration-200">Preparación para vender</a></li>
                 </ul>
             </div>
 

@@ -3,7 +3,7 @@
 @section('meta')
     <x-public.seo-meta
         title="Selección curada de propiedades en Benito Juárez | Home del Valle"
-        description="Trabajamos con pocos inmuebles a la vez para darte atención real en cada operación. {{ $totalAvailable }} {{ $totalAvailable === 1 ? 'propiedad disponible' : 'propiedades disponibles' }} en Benito Juárez, CDMX. Se actualiza el 1° de cada mes."
+        description="Trabajamos con pocos inmuebles a la vez para darte atención real en cada operación. {{ $totalAvailable }} {{ $totalAvailable === 1 ? 'propiedad disponible' : 'propiedades disponibles' }} en Benito Juárez, CDMX."
         :canonical="route('propiedades.index')"
     />
 @endsection
@@ -29,12 +29,7 @@
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-sm">
                 <div class="flex items-center gap-2 font-semibold text-brand-700">
                     <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-brand-600 text-white text-xs font-bold">{{ $totalAvailable }}</span>
-                    {{ $totalAvailable === 1 ? 'propiedad disponible ahora mismo' : 'propiedades disponibles ahora mismo' }}
-                </div>
-                <span class="hidden sm:block text-brand-300">·</span>
-                <div class="flex items-center gap-1.5 text-brand-600">
-                    <x-icon name="calendar" class="w-4 h-4 shrink-0" />
-                    Próxima incorporación: <span class="font-semibold">{{ $nextUpdateDate }}</span>
+                    {{ $totalAvailable === 1 ? 'disponible ahora mismo en Benito Juárez' : 'disponibles ahora mismo en Benito Juárez' }}
                 </div>
                 <span class="hidden sm:block text-brand-300">·</span>
                 <p class="text-brand-500 italic">Pocos inmuebles. Más control. Mejores resultados.</p>
@@ -49,7 +44,8 @@
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-10" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                 <div>
                     <p class="text-sm text-gray-500">
-                        <span class="font-bold text-gray-900">{{ number_format($totalCount) }}</span> propiedades encontradas
+                        <span class="font-bold text-gray-900">{{ $properties->total() }}</span> en Benito Juárez
+                        @if($otrasZonas->isNotEmpty())· <a href="#otras-zonas" class="text-brand-600 hover:underline">{{ $otrasZonas->count() }} en otras zonas</a>@endif
                         @if(request('operation_type') || request('property_type') || request('search'))
                         <span class="text-brand-500">con filtros activos</span>
                         @endif
@@ -87,7 +83,7 @@
                 </div>
             </div>
 
-            @if($properties->isNotEmpty())
+            @if($properties->total() > 0 || $otrasZonas->isNotEmpty())
 
                 @if($template === 'list')
                     {{-- LIST TEMPLATE --}}
@@ -117,7 +113,7 @@
                                     @if($property->colony || $property->city)
                                     <p class="mt-1.5 text-xs text-gray-400 flex items-center gap-1.5">
                                         <x-icon name="map-pin" class="w-3.5 h-3.5 text-brand-400" />
-                                        {{ collect([$property->colony, $property->city])->filter()->join(', ') }}
+                                        {{ $property->ubicacionPublica() }}
                                     </p>
                                     @endif
                                     <div class="mt-3 flex flex-wrap gap-4 text-xs text-gray-500 font-medium">
@@ -156,7 +152,7 @@
                                 <p class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{{ $properties->first()->formatted_price }}</p>
                                 <h3 class="mt-1 text-lg text-white/90 font-medium">{{ $properties->first()->title }}</h3>
                                 @if($properties->first()->colony || $properties->first()->city)
-                                <p class="mt-1 text-sm text-white/60">{{ collect([$properties->first()->colony, $properties->first()->city])->filter()->join(', ') }}</p>
+                                <p class="mt-1 text-sm text-white/60">{{ $properties->first()->ubicacionPublica() }}</p>
                                 @endif
                             </div>
                         </a>
@@ -188,6 +184,19 @@
                 <div class="mt-14 flex justify-center" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                     {{ $properties->links() }}
                 </div>
+
+                {{-- 2026-12-06: lo que no es de Benito Juárez, aparte --}}
+                @if($otrasZonas->isNotEmpty())
+                <div id="otras-zonas" class="mt-16 pt-12 border-t border-gray-200/70">
+                    <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Otras zonas</h2>
+                    <p class="mt-2 text-gray-500">También representamos estos inmuebles fuera de Benito Juárez.</p>
+                    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        @foreach($otrasZonas as $property)
+                        <div><x-public.property-card :property="$property" /></div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
             @else
                 {{-- Empty state --}}
                 <div class="text-center py-20 rounded-2xl gradient-brand-soft" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">

@@ -81,13 +81,13 @@ class WhatsAppHelper
             [
                 'icon' => '⏱️',
                 'label' => 'Tiempo de venta',
-                'subtitle' => 'Promedio: 45 días',
+                'subtitle' => 'Promedio: 45 a 60 días',
                 'message' => 'Hola! ¿En cuánto tiempo pueden vender mi propiedad?',
             ],
             [
                 'icon' => '📄',
                 'label' => 'Documentos necesarios',
-                'subtitle' => 'Qué papers necesitarás',
+                'subtitle' => 'Qué papeles necesitarás',
                 'message' => 'Hola! ¿Qué documentos necesito para vender mi propiedad?',
             ],
         ];

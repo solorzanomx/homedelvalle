@@ -15,7 +15,7 @@
         ?: null;
 
     // Solo dígitos para wa.me
-    $waNumber = $whatsappNumber ? preg_replace('/[^0-9]/', '', $whatsappNumber) : null;
+    $waNumber = \App\Models\SiteSetting::waDigitos($whatsappNumber);
 @endphp
 
 @if($waNumber)
@@ -55,7 +55,7 @@
         {{-- Header --}}
         <div class="bg-gradient-to-r from-[#25D366] to-[#20BA58] px-4 py-3">
             <p class="text-white text-sm font-semibold">¿Cómo podemos ayudarte?</p>
-            <p class="text-white/80 text-xs mt-1">Respuesta en < 15 minutos</p>
+            <p class="text-white/80 text-xs mt-1">Te respondemos el mismo día hábil</p>
         </div>
 
         {{-- Opciones --}}
