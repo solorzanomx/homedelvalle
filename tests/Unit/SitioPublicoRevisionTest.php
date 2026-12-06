@@ -82,4 +82,14 @@ class SitioPublicoRevisionTest extends TestCase
         $this->assertSame('Roma Sur, Ciudad de México', (new Property(['colony' => 'roma sur', 'city' => 'ciudad de mexico']))->ubicacionPublica());
         $this->assertSame('Del Valle Centro, CDMX', (new Property(['colony' => 'Del Valle Centro', 'city' => 'CDMX']))->ubicacionPublica());
     }
+
+    public function test_portales_no_se_va_al_portal_de_clientes(): void
+    {
+        $mw = new \App\Http\Middleware\PortalRedirectLegacy();
+        $siguiente = fn () => response('colonia');
+        $pedir = fn ($ruta) => $mw->handle(\Illuminate\Http\Request::create('https://homedelvalle.mx' . $ruta), $siguiente);
+        $this->assertSame('colonia', $pedir('/portales')->getContent());
+        $this->assertSame(301, $pedir('/portal/mis-documentos')->getStatusCode());
+        $this->assertSame(301, $pedir('/portal')->getStatusCode());
+    }
 }

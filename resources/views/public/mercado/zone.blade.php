@@ -9,7 +9,7 @@
     $priceMin = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_low) : null;
     $priceMax = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_high) : null;
 
-    $seoTitle = "Precio por m² en {$zone->name} {$year} · Departamentos y Casas | Home del Valle";
+    $seoTitle = "Precio por m² en {$zone->name} {$year} | Home del Valle";
 
     $seoDesc = "Precio promedio por m² en {$zone->name}: " . ($priceAvg ? "\${$priceAvg}/m² (depto seminuevo). " : '') . ($priceMin && $priceMax ? "Rango \${$priceMin}–\${$priceMax}/m². " : '') . "Datos de {$month}. Venta y renta · Home del Valle Benito Juárez.";
     $seoDesc = \Illuminate\Support\Str::limit(trim($seoDesc), 160);

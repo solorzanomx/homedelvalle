@@ -15,6 +15,9 @@
         $fullTitle = $siteName;
     }
     $metaDescription = $description ?? $siteSettings?->site_tagline ?? '';
+    // 2026-12-06: toda página pública lleva canonical (7 landings de captación no tenían): la URL limpia, sin
+    // filtros ni utm; solo conserva ?page= de los listados paginados.
+    $canonical = $canonical ?: (url()->current() . (request()->filled('page') && (int) request('page') > 1 ? '?page=' . (int) request('page') : ''));
 @endphp
 
 <title>{{ $fullTitle }}</title>

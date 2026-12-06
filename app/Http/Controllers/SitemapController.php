@@ -15,13 +15,18 @@ class SitemapController extends Controller
     {
         // published() es el MISMO criterio que usa BlogController::show() para decidir si un post
         // existe públicamente — antes este filtro estaba duplicado a mano y podía desalinearse.
+        // 2026-12-06: fuera los posts con redirect activo (fusión fase 6: 15 URLs del sitemap daban 301 —
+        // Google solo quiere URLs finales) y las propiedades con su URL canónica (con slug).
+        $redirigidos = \App\Models\BlogRedirect::where('active', true)->pluck('from_path')->flip();
         $posts = Post::published()
             ->orderBy('updated_at', 'desc')
-            ->get(['slug', 'updated_at']);
+            ->get(['slug', 'updated_at'])
+            ->reject(fn ($p) => $redirigidos->has(\App\Models\BlogRedirect::normalize($p->slug)))
+            ->values();
 
         $properties = Property::available()
             ->orderBy('updated_at', 'desc')
-            ->get(['id', 'updated_at']);
+            ->get(['id', 'title', 'updated_at']);
 
         $colonias = ColoniaPage::published()
             ->orderBy('sort_order')

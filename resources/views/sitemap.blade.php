@@ -24,7 +24,7 @@
     {{-- Properties --}}
     @foreach($properties as $property)
     <url>
-        <loc>{{ url('/propiedades/' . $property->id) }}</loc>
+        <loc>{{ route('propiedades.show', ['id' => $property->id, 'slug' => $property->slug]) }}</loc>
         <lastmod>{{ $property->updated_at->toAtomString() }}</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.7</priority>

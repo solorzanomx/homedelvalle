@@ -2,7 +2,7 @@
 
 @section('meta')
     <x-public.seo-meta
-        title="Blog inmobiliario · Consejos para comprar, vender e invertir en Benito Juárez"
+        title="Blog inmobiliario de Benito Juárez: vender, comprar e invertir"
         description="Artículos especializados sobre el mercado inmobiliario en Benito Juárez, CDMX. Precios por colonia, inversión, herencias, trámites y guías para comprar o vender."
         :canonical="url('/blog')"
     />

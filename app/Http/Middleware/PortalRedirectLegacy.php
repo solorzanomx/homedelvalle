@@ -19,8 +19,11 @@ class PortalRedirectLegacy
         // Solo redirigir si es el dominio principal (no el subdominio)
         $host = $request->getHost();
 
-        if ($host === 'homedelvalle.mx' && str_starts_with($request->getPathInfo(), '/portal')) {
-            $path = ltrim(str_replace('/portal', '', $request->getPathInfo()), '/');
+        // 2026-12-06: solo /portal y /portal/... — antes cualquier ruta que EMPEZARA con "/portal" se iba:
+        // la página de la colonia /portales mandaba a miportal.homedelvalle.mx/es (404) desde abril.
+        $ruta = $request->getPathInfo();
+        if ($host === 'homedelvalle.mx' && ($ruta === '/portal' || str_starts_with($ruta, '/portal/'))) {
+            $path = ltrim(substr($ruta, strlen('/portal')), '/');
             $path = $path ?: 'inicio';
 
             $query = $request->getQueryString() ? '?' . $request->getQueryString() : '';

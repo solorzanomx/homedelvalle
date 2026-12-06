@@ -28,6 +28,8 @@ class PropertyFichaController extends Controller
         return response($this->generar($property, $conAsesor), 200, [
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . $this->nombreArchivo($property) . '"',
+            // 2026-12-06: el PDF salía en Google compitiendo con la página del inmueble (que tiene el formulario)
+            'X-Robots-Tag'        => 'noindex',
         ]);
     }
 
