@@ -9,7 +9,11 @@
     $priceMin = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_low) : null;
     $priceMax = !empty($saleSnaps['apartment']['mid']) ? number_format($saleSnaps['apartment']['mid']->price_m2_high) : null;
 
-    $seoTitle = "Precio por m² en {$zone->name} {$year} | Home del Valle";
+    // 2026-12-06 (SEO): el número en el título sube el clic; solo si la casilla sale de anuncios reales.
+    $snapTit = $saleSnaps['apartment']['mid'] ?? null;
+    $seoTitle = ($snapTit && $snapTit->es_anuncios_reales && $snapTit->price_m2_avg)
+        ? "Precio por m² en {$zone->name}: \$" . number_format($snapTit->price_m2_avg) . " (" . \Carbon\Carbon::parse($snapTit->period)->locale('es')->isoFormat('MMM YYYY') . ") | Home del Valle"
+        : "Precio por m² en {$zone->name} {$year} | Home del Valle";
 
     $seoDesc = "Precio promedio por m² en {$zone->name}: " . ($priceAvg ? "\${$priceAvg}/m² (depto seminuevo). " : '') . ($priceMin && $priceMax ? "Rango \${$priceMin}–\${$priceMax}/m². " : '') . "Datos de {$month}. Venta y renta · Home del Valle Benito Juárez.";
     $seoDesc = \Illuminate\Support\Str::limit(trim($seoDesc), 160);

@@ -92,4 +92,14 @@ class SitioPublicoRevisionTest extends TestCase
         $this->assertSame(301, $pedir('/portal/mis-documentos')->getStatusCode());
         $this->assertSame(301, $pedir('/portal')->getStatusCode());
     }
+
+    public function test_precios_con_numero_en_el_titulo_solo_si_es_dato_real(): void
+    {
+        foreach (['colonia', 'zone'] as $v) {
+            $src = file_get_contents(resource_path("views/public/mercado/{$v}.blade.php"));
+            $this->assertStringContainsString('$snapTit->es_anuncios_reales', $src, $v);
+        }
+        $this->assertStringContainsString("calculadora-valor') }}?colonia=", file_get_contents(resource_path('views/public/mercado/colonia.blade.php')));
+        $this->assertStringContainsString("request()->query('colonia')", file_get_contents(app_path('Livewire/Forms/ValorInmueble.php')));
+    }
 }

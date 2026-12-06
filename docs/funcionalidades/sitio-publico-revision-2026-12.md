@@ -38,3 +38,18 @@ Revisión completa de lo que ven los visitantes, con la decisión de Alejandro d
 - El Observatorio nombra una zona "Roma Sur & Doctores" dentro de Benito Juárez (sus colonias de BJ son Américas Unidas, Periodista, Del Lago y San Simón Ticumac). Hay que renombrarla.
 - Blog: el último artículo publicado es del 31-jul-2026. Revisar el productor de campañas.
 - Datos que se corrigen en el CRM: el depa de Xoco con 23 estacionamientos.
+
+## SEO (2026-12-06, segunda pasada)
+Diagnóstico con Search Console (3 meses): 1,940 clics y 81 mil impresiones, igual que a fines de noviembre. El 78% de los clics viene de 3 artículos de herencias (público nacional). Las páginas comerciales casi no reciben clics: el inicio está en posición 15.7 y los precios por colonia tienen 3,680 impresiones con 0.9% de CTR.
+
+Arreglos:
+- `PortalRedirectLegacy`: solo `/portal` y `/portal/...`. Antes atrapaba `/portales`, la página de la colonia, y la mandaba a miportal (404) desde abril.
+- Sitemap: sin posts con redirect activo (`BlogRedirect`) y con la URL canónica de cada propiedad (con slug).
+- `seo-meta`: canonical por defecto = URL limpia (solo conserva `?page=`). 7 landings de captación no tenían.
+- `ficha.pdf` pública con `X-Robots-Tag: noindex`.
+- **Precio en el título** de zonas y colonias de /precios (*"Narvarte Poniente: precio por m² (zona ~$53,281, dic. 2026)"*). Solo si la casilla es de anuncios reales (`es_anuncios_reales`). En las colonias dice "zona" porque no publicamos precio por colonia.
+- Cada colonia de /precios lleva a la calculadora con la colonia ya elegida (`?colonia=ID` → `ValorInmueble::mount`).
+
+INVARIANTE: nunca poner en un título un número que no sea publicable (estimado o de otra colonia sin decir "zona").
+
+Medir alrededor del 2027-01-06: CTR de /precios (base 0.9%) y clics de la calculadora desde /precios.

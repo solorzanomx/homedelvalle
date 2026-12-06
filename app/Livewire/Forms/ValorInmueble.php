@@ -35,6 +35,15 @@ class ValorInmueble extends Component
 
     public string $tipo = 'apartment';
     public ?int $coloniaId = null;
+
+    /** 2026-12-06: desde /precios/{zona}/{colonia} llega con ?colonia=ID ya elegida. */
+    public function mount(): void
+    {
+        $id = (int) request()->query('colonia');
+        if ($id > 0 && \App\Models\MarketColonia::whereKey($id)->where('is_published', true)->exists()) {
+            $this->coloniaId = $id;
+        }
+    }
     public $m2 = '';
     public $edad = '';
     public $recamaras = '';

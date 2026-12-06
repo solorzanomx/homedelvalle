@@ -9,7 +9,13 @@
     $rentAvg  = !empty($rentSnaps['apartment']['mid']) ? number_format((int)($rentSnaps['apartment']['mid']->price_m2_avg * 75)) : null;
     $totalAnuncios = ($saleMeta['total_listings'] ?? 0) + ($rentMeta['total_listings'] ?? 0);
 
-    $seoTitle = "Precio por m² {$colonia->name} {$year} · Venta y Renta | Home del Valle";
+    // 2026-12-06 (SEO): el número en el título sube el clic. Es el precio de la ZONA (no publicamos por colonia), por
+    // eso dice "zona"; solo si la casilla sale de anuncios reales comprobados.
+    $snapTit = $saleSnaps['apartment']['mid'] ?? null;
+    $mesCorto = $snapTit ? \Carbon\Carbon::parse($snapTit->period)->locale('es')->isoFormat('MMM YYYY') : null;
+    $seoTitle = ($snapTit && $snapTit->es_anuncios_reales && $snapTit->price_m2_avg)
+        ? "{$colonia->name}: precio por m² (zona ~\$" . number_format($snapTit->price_m2_avg) . ", {$mesCorto}) | Home del Valle"
+        : "Precio por m² {$colonia->name} {$year} · Venta y Renta | Home del Valle";
 
     $seoDesc = "Precio por m² en {$colonia->name}: " . ($priceAvg ? "~\${$priceAvg}/m²." : '') . ($totalAnuncios ? " Referencia de la zona {$zone->name} ({$totalAnuncios} anuncios)." : '') . " Actualizado {$month} · Home del Valle.";
     $seoDesc = \Illuminate\Support\Str::limit(trim($seoDesc), 160);
@@ -244,6 +250,18 @@
     </div>
 </section>
 @endif
+
+{{-- 2026-12-06: quien busca el precio de su colonia casi siempre es dueño de un depa → calculadora con la colonia ya elegida --}}
+<section style="background:#eff6ff;border-top:1px solid #bfdbfe;padding:2.2rem 1.5rem;text-align:center;">
+    <div style="max-width:580px;margin:0 auto;">
+        <h2 style="font-size:1.1rem;font-weight:700;color:#1e3a8a;margin-bottom:.5rem;">¿Cuánto vale tu departamento en {{ $colonia->name }}?</h2>
+        <p style="font-size:.86rem;color:#1e40af;margin-bottom:1.1rem;line-height:1.65;">Pon los m², la antigüedad y los cajones: te mostramos el rango de valor de tu inmueble con los precios reales de la zona.</p>
+        <a href="{{ route('landing.calculadora-valor') }}?colonia={{ $colonia->id }}"
+           style="display:inline-block;background:#2563eb;color:#fff;padding:.7rem 1.6rem;border-radius:8px;font-weight:600;font-size:.9rem;text-decoration:none;">
+            Calcular cuánto vale mi depa →
+        </a>
+    </div>
+</section>
 
 {{-- ¿VALE MÁS COMO TERRENO? — puente al funnel predio → desarrolladora --}}
 <section style="background:#ecfdf5;border-top:1px solid #a7f3d0;border-bottom:1px solid #a7f3d0;padding:2.2rem 1.5rem;text-align:center;">
