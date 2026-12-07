@@ -20,6 +20,10 @@ class BlogAIService
     private const INTERNAL_PAGES = [
         'vender a desarrolladora (FUNNEL PRINCIPAL — dueños de casa/predio)' => '/vende-a-desarrolladora',
         'vender propiedad (opinión de valor gratuita)'                       => '/vende-tu-propiedad',
+        // Herramientas que captan (2026-12-06): un artículo para dueños de depa lleva a la calculadora; uno de
+        // casa/terreno/zonificación, a Analiza tu predio. Antes el generador no las conocía y no las enlazaba.
+        'calculadora "¿Cuánto vale tu inmueble?" (dueños de departamento)'    => '/cuanto-vale-mi-inmueble',
+        'Analiza tu predio: niveles, viviendas y zonificación por dirección (dueños de casa o terreno)' => '/analiza-tu-predio',
         'observatorio de precios por colonia'                                => '/precios',
         'comprar (búsqueda asistida)'                                        => '/comprar',
         'rentar para vivir'                                                  => '/rentar',
