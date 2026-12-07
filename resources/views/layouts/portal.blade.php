@@ -774,7 +774,10 @@
             </a>
             @endif
             {{-- El vendedor llena su expediente cuando ya tiene precio (es para firmar); antes se lo pedían desde el día uno --}}
-            @if(! $tenantNav && (! $caminoVenta || $portalCaptacion->etapa3_completed_at))
+            {{-- Comprador (2026-12-07): el expediente es el checklist de la NOTARÍA; no se muestra hasta que su propuesta se acepta
+                 (antes un comprador lo vio el primer día y entendió que le pedíamos su situación financiera) --}}
+            @php $compradorAntesDeAceptar = $isComprador && ! $isVenta && ! $isRenta && ! in_array($portalBuyerStage ?? null, ['oferta_aceptada', 'investigacion', 'contrato', 'entrega', 'cierre'], true); @endphp
+            @if(! $tenantNav && (! $caminoVenta || $portalCaptacion->etapa3_completed_at) && ! $compradorAntesDeAceptar)
             <a href="{{ route('portal.expediente') }}"
                class="sb-item {{ $onExpediente ? 'active' : '' }}"
                style="position:relative;">

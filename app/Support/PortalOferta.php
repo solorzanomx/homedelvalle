@@ -246,11 +246,11 @@ class PortalOferta
             ['Es una intención de compra', 'La Carta Oferta expresa que quieres comprar y en qué condiciones. No es todavía un contrato: la compraventa se formaliza después, con el contrato y la escritura ante notario.'],
             ['El precio y cómo lo pagas', 'Ofrece el precio que de verdad estás dispuesto a pagar. Divide el pago en apartado, pago a la firma del contrato y el resto a la firma de la escritura: el sistema calcula el último solo.'],
             ['El apartado', 'Se entrega una vez que el propietario acepta tu oferta y cuenta a cuenta del precio. No lo deposites antes ni a una cuenta distinta de la que te indique tu asesor por escrito.'],
-            ['Si pagas con crédito', 'Necesitamos tu carta de preautorización vigente (banco, Infonavit o Fovissste). Una oferta con crédito sin preautorización tiene muy pocas probabilidades de ser aceptada.'],
-            ['Si pagas de contado', 'Te pediremos un comprobante de que cuentas con los fondos (estado de cuenta o constancia).'],
+            ['Si pagas con crédito', 'No es obligatorio para la propuesta, pero una carta de preautorización vigente (banco, Infonavit o Fovissste) la hace mucho más fuerte.'],
+            ['Si pagas de contado', 'Tampoco es obligatorio ahora. Antes de la escritura, la notaría sí pide acreditar el origen de los recursos.'],
             ['Vigencia', 'Tu oferta vale los días que elijas (8, 15 o 30). Si el propietario no responde en ese plazo, se tiene por no presentada.'],
             ['Revisión de documentos', 'Puedes revisar la documentación del inmueble antes de comprometerte. Se comparte con tu nombre y sin datos personales del propietario, y no puedes tramitar avisos en el Registro Público por tu cuenta.'],
-            ['Tus datos', 'Escribe tu nombre como aparece en tu identificación oficial. Para ofertar necesitamos tu INE o pasaporte; tu comprobante de fondos o preautorización hace tu oferta más fuerte.'],
+            ['Tus datos', 'Escribe tu nombre como aparece en tu identificación oficial. Para la propuesta solo se necesita tu INE o pasaporte: con ella los propietarios autorizan compartir la documentación del inmueble.'],
             ['Qué sigue', 'Tu asesor recibe tu oferta, la revisa contigo si hace falta y se la presenta al propietario. Te avisamos en cuanto haya respuesta.'],
         ];
     }

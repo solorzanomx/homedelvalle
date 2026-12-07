@@ -191,7 +191,8 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertSame('bloqueado', collect($c['pasos'])->firstWhere('key', 'propuesta')['estado']);
         $this->ine($this->a);
         $c = \App\Support\CaminoComprador::para($this->a, $this->op, null, 'por_ofertar');
-        $this->assertSame('pago', $c['actual']);   // recomendado, no bloquea
+        $this->assertSame('propuesta', $c['actual']);   // después de la INE sigue la propuesta; el pago es opcional
+        $this->assertSame('recomendado', collect($c['pasos'])->firstWhere('key', 'pago')['estado']);
         $this->assertSame('ahora', collect($c['pasos'])->firstWhere('key', 'propuesta')['estado']);
         $this->assertNull(PortalOferta::bloqueo($this->op, $this->a));
         $this->assertSame(['id' => 'revision', 'fondos' => null], PortalOferta::respaldo($this->a));
@@ -244,6 +245,9 @@ class OfertaDesdePortalTest extends TestCase
 
     public function test_rutas_y_pantallas(): void
     {
+        // El expediente (checklist de la notaría) no se le muestra al comprador antes de que acepten su propuesta
+        $this->assertStringContainsString('$compradorAntesDeAceptar', file_get_contents(resource_path('views/layouts/portal.blade.php')));
+        $this->assertStringContainsString('No necesitas llenar nada de esto ahora', file_get_contents(resource_path('views/portal/expediente.blade.php')));
         $portal = file_get_contents(base_path('routes/portal.php'));
         $this->assertStringContainsString("name('mi-compra.ofertar')", $portal);
         $ctl = file_get_contents(app_path('Http/Controllers/Portal/PortalCompraController.php'));

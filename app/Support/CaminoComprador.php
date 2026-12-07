@@ -86,9 +86,10 @@ class CaminoComprador
             ['key' => 'identificacion', 'titulo' => 'Identifícate',
                 'estado' => $id ? 'hecho' : 'ahora',
                 'detalle' => match ($id) { 'aprobada' => 'Tu identificación está aprobada.', 'revision' => 'Recibimos tu identificación; tu asesor la revisa.', default => 'Sube tu INE (frente y vuelta) o tu pasaporte.' }],
-            ['key' => 'pago', 'titulo' => '¿Cómo vas a pagar?',
-                'estado' => $fondos ? 'hecho' : ($oferta ? 'recomendado' : ($id ? 'ahora' : 'recomendado')),
-                'detalle' => match ($fondos) { 'aprobada' => 'Tu comprobante está aprobado.', 'revision' => 'Recibimos tu comprobante; tu asesor lo revisa.', default => 'Con crédito: tu carta de preautorización. De contado: un estado de cuenta. Hace tu oferta más fuerte.' }],
+            // Opcional (2026-12-07): para la propuesta solo se pide la identificación; nunca es "lo que sigue"
+            ['key' => 'pago', 'titulo' => '¿Cómo vas a pagar? (opcional)',
+                'estado' => $fondos ? 'hecho' : 'recomendado',
+                'detalle' => match ($fondos) { 'aprobada' => 'Tu comprobante está aprobado.', 'revision' => 'Recibimos tu comprobante; tu asesor lo revisa.', default => 'No es obligatorio. Si quieres, un comprobante (preautorización o estado de cuenta) hace tu propuesta más fuerte.' }],
             ['key' => 'propuesta', 'titulo' => 'Haz tu propuesta',
                 'estado' => $propEstado,
                 'detalle' => $oferta && $propEstado === 'hecho'

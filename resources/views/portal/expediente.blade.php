@@ -189,6 +189,13 @@
 
 @section('content')
 
+{{-- Comprador: esto es el checklist de lo que pedirá la notaría para la escritura, no algo que pidamos ahora (2026-12-07) --}}
+@if(($isComprador ?? false) && ! ($isVendedor ?? false) && ! in_array($portalBuyerStage ?? null, ['oferta_aceptada', 'investigacion', 'contrato', 'entrega', 'cierre'], true))
+<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem;font-size:.88rem;line-height:1.5;">
+    <strong>No necesitas llenar nada de esto ahora.</strong> Es la lista de lo que la notaría pide el día de la escritura, para que tengas tu carpeta lista cuando llegue el momento. Para hacer tu propuesta solo se necesita tu identificación.
+</div>
+@endif
+
 @unless($wizard ?? null)
 @include('portal._upload_guide_card')
 @endunless

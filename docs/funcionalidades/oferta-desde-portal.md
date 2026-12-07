@@ -79,6 +79,16 @@ escritura van a nombre de ella.
   confirmar** (`PurchaseOffer::por_confirmar`).
 - **No puede:** confirmar, ni pedir visitas en nombre del comprador.
 
+## Pedir solo lo necesario (caso real, mismo día)
+Un comprador leyó el Portal y entendió que le pedíamos su situación financiera, celular, ubicación, etc. Era el
+expediente: el checklist de lo que pide la **notaría** para la escritura, no algo que pidamos al ofertar. Ahora:
+- **"Mi Expediente" no aparece en el menú del comprador** (ni del acompañante) hasta que su propuesta se acepta
+  (`$compradorAntesDeAceptar` en `layouts/portal`). Es el mismo criterio que con el vendedor, que lo llena hasta tener precio.
+- **Si entra por liga directa**, arriba dice *"No necesitas llenar nada de esto ahora… es la lista de lo que la notaría
+  pide el día de la escritura"*.
+- **El paso 2 "¿Cómo vas a pagar?" es opcional**: nunca es "lo que sigue", y después de la INE sigue la propuesta. Los
+  lineamientos dicen que para la propuesta **solo se necesita la identificación**.
+
 ## INVARIANTES
 - El comprador solo ve SUS ofertas y SU estado; nunca cifras, nombres ni la etapa del trato de otros.
 - Una sola regla para saber cuál es "su" operación (`PortalOferta::operacionDe`) y un solo camino para generar y
@@ -87,7 +97,8 @@ escritura van a nombre de ella.
   demás pendientes).
 - Del Portal nunca se pisa un dato legal ya capturado.
 - Quitar la habilitación no borra ofertas.
-- Sin identificación no hay oferta desde el Portal; el comprobante de pago nunca bloquea.
+- Sin identificación no hay oferta desde el Portal; el comprobante de pago nunca bloquea ni es "lo que sigue".
+- Al comprador no se le muestra el expediente de notaría antes de que acepten su propuesta.
 - La liga para confirmar es firmada y caduca; con la firma alterada da 403. Solo muestra esa oferta.
 - No se agranda la tipografía del Portal.
 - Un acompañante puede llenar y subir POR el comprador, pero NUNCA confirma: la propuesta que él llena queda `por_confirmar` hasta que el comprador la confirma.
