@@ -107,6 +107,10 @@
     </button>
 </div>
 
+<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;font-size:.82rem;color:#1e3a8a;">
+    <strong>¿Las generas tú?</strong> En cada lugar pulsa <em>Copiar prompt</em>, pégalo en tu generador (16:9, foto realista) y sube el resultado con <em>Subir imagen</em>: se recorta solo y entra en su lugar del artículo. Revisa que no salgan rostros y que cualquier letrero o texto esté en español.
+</div>
+
 @if(session('success'))
 <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#15803d;">
     {{ session('success') }}
@@ -126,7 +130,7 @@ $keys = ['featured', 'interior_1', 'interior_2', 'interior_3'];
     <div class="img-card-header">
         <span class="img-card-label">{{ $img['label'] }}</span>
         @if($img['url'])
-        <span style="font-size:.7rem;font-weight:700;color:#10b981;">&#10003; Generada</span>
+        <span style="font-size:.7rem;font-weight:700;color:#10b981;">&#10003; Lista</span>
         @else
         <span style="font-size:.7rem;font-weight:700;color:#f59e0b;">Pendiente</span>
         @endif
@@ -146,7 +150,7 @@ $keys = ['featured', 'interior_1', 'interior_2', 'interior_3'];
             @endif
             <div class="img-loading-overlay" id="loading-{{ $key }}">
                 <div class="spinner"></div>
-                <span>Generando con IA…</span>
+                <span>Procesando…</span>
             </div>
         </div>
 
@@ -158,6 +162,16 @@ $keys = ['featured', 'interior_1', 'interior_2', 'interior_3'];
             <div style="font-size:.67rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.25rem;">Prompt de imagen <span style="font-weight:400;text-transform:none;">(editable)</span></div>
             <textarea class="prompt-ta" id="prompt-{{ $key }}" rows="3">{{ $img['prompt'] ?? '' }}</textarea>
         </div>
+
+        {{-- Subir la imagen generada por fuera (2026-12-07) --}}
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="copiarPrompt('{{ $key }}', this)" style="flex:1;justify-content:center;">&#128203; Copiar prompt</button>
+            <label class="btn btn-primary btn-sm" style="flex:1;justify-content:center;cursor:pointer;margin:0;">
+                &#11014; Subir imagen
+                <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="subirImagen('{{ $key }}', this)">
+            </label>
+        </div>
+        <input type="text" class="form-input" id="alt-{{ $key }}" placeholder="Descripción en español (opcional, para Google)" value="{{ ($post->image_prompts['alt_' . $key] ?? '') }}" style="font-size:.78rem;padding:.35rem .5rem;">
 
         {{-- Actions --}}
         <div style="display:flex;gap:.5rem;">
@@ -201,6 +215,36 @@ const CSRF          = '{{ csrf_token() }}';
 const URL_ALL       = '{{ route('admin.blog.generate-all-images', $post) }}';
 const URL_SINGLE    = '{{ route('admin.blog.regenerate-image', $post) }}';
 
+const URL_SUBIR     = '{{ route('admin.blog.upload-image', $post) }}';
+const PROMPT_PRE    = 'Fotografía realista, formato horizontal 16:9, luz natural, Ciudad de México (Benito Juárez). Sin rostros de personas (si hay gente, solo de espaldas). Sin logotipos ni marcas. Cualquier letrero, documento o texto visible debe estar en español. Escena: ';
+
+function copiarPrompt(key, btn) {
+    const t = PROMPT_PRE + (document.getElementById(`prompt-${key}`)?.value || '');
+    navigator.clipboard.writeText(t).then(() => { const o = btn.innerHTML; btn.innerHTML = '✓ Copiado'; setTimeout(() => btn.innerHTML = o, 1800); });
+}
+
+async function subirImagen(key, input) {
+    const file = input.files[0];
+    if (!file) return;
+    setLoading(key, true);
+    showError(key, '');
+    const fd = new FormData();
+    fd.append('key', key);
+    fd.append('imagen', file);
+    fd.append('alt', document.getElementById(`alt-${key}`)?.value || '');
+    try {
+        const r = await fetch(URL_SUBIR, { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.success) { applyImage(key, d.url); }
+        else { showError(key, d.error || (d.errors ? Object.values(d.errors).flat().join(' ') : 'No se pudo subir (' + r.status + ')')); }
+    } catch (e) {
+        showError(key, 'Error de red: ' + e.message);
+    } finally {
+        setLoading(key, false);
+        input.value = '';
+    }
+}
+
 function setLoading(key, on) {
     document.getElementById(`loading-${key}`).classList.toggle('active', on);
     const btn = document.getElementById(`btn-${key}`);
@@ -225,7 +269,7 @@ function applyImage(key, url) {
 
     // Update badge
     const header = card.querySelector('.img-card-header span:last-child');
-    if (header) { header.textContent = '✓ Generada'; header.style.color = '#10b981'; }
+    if (header) { header.textContent = "✓ Lista"; header.style.color = '#10b981'; }
 
     // Update button label
     if (btn) btn.innerHTML = '↻ Re-generar';

@@ -98,6 +98,27 @@ class BlogCampaignController extends Controller
         return back()->with('success', 'Estado de la campaña actualizado.');
     }
 
+    /** Bloques y quién pone las imágenes (2026-12-07). */
+    public function ajustes(Request $request, BlogCampaign $blogCampaign)
+    {
+        $data = $request->validate([
+            'buffer'        => 'required|integer|in:1,3,5,10',
+            'imagenes_auto' => 'required|boolean',
+        ]);
+        $blogCampaign->update($data);
+
+        return back()->with('success', "Listo: bloques de {$data['buffer']} borradores · imágenes " . ($data['imagenes_auto'] ? 'automáticas' : 'las subes tú') . '.');
+    }
+
+    /** El borrador pasó la revisión completa (texto, CTAs, SEO, año, categoría): solo le faltan imágenes. */
+    public function marcarRevisado(BlogCampaign $blogCampaign, Post $post)
+    {
+        abort_unless($post->blog_campaign_id === $blogCampaign->id, 404);
+        $post->update(['revisado_at' => $post->revisado_at ? null : now()]);
+
+        return back()->with('success', $post->revisado_at ? "«{$post->title}» marcado como revisado." : "«{$post->title}» vuelve a pendiente de revisión.");
+    }
+
     /** Descarta un tema del mapa (el motivo alimenta la bitácora editorial). */
     public function discardTopic(Request $request, BlogCampaign $blogCampaign)
     {
@@ -142,7 +163,9 @@ class BlogCampaignController extends Controller
         $fecha = $blogCampaign->nextPublishDate();
         $post->update(['status' => 'scheduled', 'published_at' => $fecha]);
 
-        $aviso = $post->fresh()->featured_image ? '' : ' Ojo: no tiene imagen de portada.';
+        $fresco = $post->fresh();
+        $nImg = ($fresco->featured_image ? 1 : 0) + substr_count((string) $fresco->body, '<figure');
+        $aviso = ($nImg < 4 ? " Ojo: tiene {$nImg} de 4 imágenes." : '') . ($fresco->revisado_at ? '' : ' Ojo: no está marcado como revisado.');
 
         return back()->with('success', "«{$post->title}» programado para el {$fecha->translatedFormat('d \d\e F H:i')}.{$aviso}");
     }

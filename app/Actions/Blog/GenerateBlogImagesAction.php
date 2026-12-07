@@ -127,6 +127,37 @@ class GenerateBlogImagesAction
     }
 
     /**
+     * Imagen subida a mano (2026-12-07): recorte 16:9 a 1440x810 en JPG (nítida en pantallas retina, ~150–300 KB), se
+     * guarda en el lugar `$key` y entra al texto (o como portada). Devuelve la URL pública.
+     */
+    public function subir(Post $post, string $key, string $archivo, ?string $alt = null): string
+    {
+        if (! in_array($key, self::KEYS, true)) {
+            throw new \InvalidArgumentException("Lugar de imagen inválido: {$key}");
+        }
+
+        $jpg  = (new ImageManager(new Driver()))->read($archivo)->cover(1440, 810)->toJpeg(82);
+        $path = "blog/{$post->id}/{$key}-" . \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(8)) . '.jpg';
+        Storage::disk('public')->put($path, (string) $jpg);
+
+        if ($alt !== null && trim($alt) !== '') {
+            $post->refresh();
+            $prompts = $post->image_prompts ?? [];
+            $prompts["alt_{$key}"] = trim($alt);
+            $post->update(['image_prompts' => $prompts]);
+        }
+
+        $this->storePath($post, $key, $path);
+        if ($key === 'featured') {
+            $post->update(['featured_image' => $path]);
+        } else {
+            $this->injectIntoBody($post->fresh(), conservarFaltantes: true);
+        }
+
+        return Storage::disk('public')->url($path) . '?t=' . time();
+    }
+
+    /**
      * Replace {{IMG1}} {{IMG2}} {{IMG3}} in post body with actual <figure><img> tags.
      * Safe to call multiple times — only replaces if placeholder is still present.
      *
@@ -142,7 +173,7 @@ class GenerateBlogImagesAction
         foreach ([1 => 'interior_1', 2 => 'interior_2', 3 => 'interior_3'] as $num => $key) {
             $placeholder = "{{IMG{$num}}}";
             $storedPath  = $prompts["path_{$key}"] ?? null;
-            $imgHtml     = $storedPath ? self::figura(Storage::disk('public')->url($storedPath)) : null;
+            $imgHtml     = $storedPath ? self::figura(Storage::disk('public')->url($storedPath), (string) ($prompts["alt_{$key}"] ?? $post->title)) : null;
 
             if (str_contains($body, $placeholder)) {
                 if ($imgHtml) {
@@ -166,9 +197,11 @@ class GenerateBlogImagesAction
         $post->update(['body' => $body]);
     }
 
-    private static function figura(string $url): string
+    private static function figura(string $url, string $alt = ''): string
     {
-        return "<figure class=\"blog-img\"><img src=\"{$url}\" alt=\"\" width=\"720\" height=\"405\" loading=\"lazy\" style=\"width:720px;max-width:100%;height:auto;\"></figure>";
+        $alt = e($alt);
+
+        return "<figure class=\"blog-img\"><img src=\"{$url}\" alt=\"{$alt}\" width=\"720\" height=\"405\" loading=\"lazy\" style=\"width:720px;max-width:100%;height:auto;\"></figure>";
     }
 
     /** Antes del n-ésimo <h2> (o del último si hay menos); sin subtítulos, al final. */

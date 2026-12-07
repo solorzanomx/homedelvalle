@@ -82,3 +82,14 @@ El prompt del redactor recibía el resultado de la búsqueda web de mercado con 
 salió con plusvalías y proyecciones sin fuente ("8.7%", "de 5 a 5.4 millones en 2027"). Ahora ese bloque es **solo
 contexto** y la regla de cero cifras incluye porcentajes de plusvalía y proyecciones. **Invariante:** ninguna cifra de
 mercado en un post sale de la IA; los precios los pone el sitio (recuadro del Observatorio, calculadora).
+
+## Bloques e imágenes que sube Alejandro (2026-12-07)
+- `blog_campaigns.imagenes_auto` (false = no llama a la API de imágenes; el borrador conserva `{{IMGn}}` y sus prompts)
+  y `buffer` ∈ 1/3/5/10, editables en la campaña (`BlogCampaignController::ajustes`). `blog:campaign-produce` cada 15 min
+  (antes cada hora), uno por corrida. Al llenarse el bloque: aviso `blog_campaign_bloque` "Bloque de N borradores listo".
+- `posts.revisado_at` (botón ✓ Marcar revisado): la revisión completa la hace Claude con el skill `revisar-post-blog`.
+  La lista muestra *imágenes N/4* y revisado; aprobar avisa si faltan.
+- Pantalla Imágenes: **Copiar prompt** (prefijo: 16:9 realista, sin rostros, sin marcas, texto en español) y **Subir
+  imagen** → `GenerateBlogImagesAction::subir()`: recorte 1440×810 JPG 82, `storePath` (reemplaza la anterior y su URL en el
+  texto), portada o `injectIntoBody(conservarFaltantes)`; `alt_{key}` en `image_prompts` (default: título del post).
+Prueba: `BlogImagenesSinSaldoTest::test_subir_imagen_a_mano_la_recorta_y_la_pone_en_su_lugar`.

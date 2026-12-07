@@ -10,7 +10,7 @@ class BlogCampaign extends Model
     protected $fillable = [
         'name', 'objetivo', 'status', 'posts_per_week', 'buffer',
         'publish_hour', 'mezcla', 'lecciones', 'topics', 'started_at',
-        'map_requested_at', 'map_requested_count', 'produce_requested_at',
+        'map_requested_at', 'map_requested_count', 'produce_requested_at', 'imagenes_auto',
     ];
 
     protected $casts = [
@@ -18,6 +18,7 @@ class BlogCampaign extends Model
         'started_at'           => 'date',
         'map_requested_at'     => 'datetime',
         'produce_requested_at' => 'datetime',
+        'imagenes_auto'        => 'boolean',
     ];
 
     public function posts(): HasMany

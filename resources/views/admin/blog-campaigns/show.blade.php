@@ -45,6 +45,30 @@
 <script>setTimeout(function () { window.location.reload(); }, 30000);</script>
 @endif
 
+{{-- ═══ BLOQUES (2026-12-07): cuántos borradores prepara de golpe y quién pone las imágenes ═══ --}}
+<div class="card" style="margin-bottom:1rem">
+    <div class="card-body">
+        <form method="POST" action="{{ route('admin.blog-campaigns.ajustes', $campaign) }}" style="display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap">
+            @csrf
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Borradores por bloque</label>
+                <select name="buffer" class="form-select">
+                    @foreach([1, 3, 5, 10] as $n)<option value="{{ $n }}" @selected((int) $campaign->buffer === $n)>{{ $n }}</option>@endforeach
+                </select>
+            </div>
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Imágenes</label>
+                <select name="imagenes_auto" class="form-select">
+                    <option value="0" @selected(! $campaign->imagenes_auto)>Las subo yo</option>
+                    <option value="1" @selected($campaign->imagenes_auto)>Automáticas (API de imágenes)</option>
+                </select>
+            </div>
+            <button class="btn btn-outline">Guardar</button>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin:0;flex-basis:100%">Prepara borradores hasta tener el bloque completo (uno cada ~15 min). Al llenarse te llega un aviso: Claude revisa el bloque entero y tú solo subes las imágenes y apruebas.</p>
+        </form>
+    </div>
+</div>
+
 {{-- ═══ COLA DE REVISIÓN — borradores esperando tu OK ═══ --}}
 @if($drafts->count())
 <div class="card" style="border-left:4px solid #f59e0b">
@@ -56,12 +80,19 @@
                 <p style="font-weight:700;margin:0">{{ $post->title }}</p>
                 <p style="font-size:0.8rem;color:var(--text-muted);margin:0.25rem 0 0">
                     {{ $post->category?->name ?? 'sin categoría' }} · {{ $post->reading_time }} min · SEO {{ $post->seo_score }}/100
-                    · imágenes: {{ collect($post->image_prompts ?? [])->filter(fn($v,$k) => str_starts_with($k,'path_'))->count() ?: (str_contains($post->body ?? '', '<figure') ? '✓' : 'pendientes') }}
+                    @php
+                        $nImg = ($post->featured_image ? 1 : 0) + substr_count($post->body ?? '', '<figure');
+                    @endphp
+                    · imágenes {{ min(4, $nImg) }}/4
+                    · @if($post->revisado_at)<span style="color:#059669;font-weight:700">✓ revisado</span>@else<span style="color:#b45309;font-weight:700">falta revisión</span>@endif
                 </p>
             </div>
             <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
                 <a href="{{ route('admin.posts.edit', $post) }}" class="btn btn-outline" style="padding:0.35rem 0.8rem;font-size:0.8rem" target="_blank">👁 Revisar</a>
                 <a href="{{ route('admin.blog.images', $post) }}" class="btn btn-outline" style="padding:0.35rem 0.8rem;font-size:0.8rem" target="_blank">🖼 Imágenes</a>
+                <form method="POST" action="{{ route('admin.blog-campaigns.revisado', [$campaign, $post]) }}">@csrf
+                    <button class="btn btn-outline" style="padding:0.35rem 0.8rem;font-size:0.8rem" title="Revisión completa hecha: texto, CTAs, SEO, año, categoría">{{ $post->revisado_at ? '↺ Quitar revisado' : '✓ Marcar revisado' }}</button>
+                </form>
                 <form method="POST" action="{{ route('admin.blog-campaigns.approve-post', [$campaign, $post]) }}">@csrf
                     <button class="btn btn-primary" style="padding:0.35rem 0.8rem;font-size:0.8rem">✓ Aprobar y programar</button>
                 </form>

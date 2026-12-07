@@ -844,6 +844,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
             Route::post('/{post}/generar-imagenes',   [\App\Http\Controllers\Admin\BlogGeneratorController::class, 'generateAllImages'])->name('generate-all-images');
             Route::post('/{post}/re-imagen',          [\App\Http\Controllers\Admin\BlogGeneratorController::class, 'regenerateImage'])->name('regenerate-image');
             Route::post('/{post}/finalizar-imagenes', [\App\Http\Controllers\Admin\BlogGeneratorController::class, 'finalizeImages'])->name('finalize-images');
+            Route::post('/{post}/subir-imagen',       [\App\Http\Controllers\Admin\BlogGeneratorController::class, 'uploadImage'])->name('upload-image');
         });
         // Campañas de blog (mapa de temas + producción + cola de revisión)
         Route::prefix('blog-campaigns')->name('blog-campaigns.')->group(function () {
@@ -858,6 +859,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
             Route::post('/{blogCampaign}/producir', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'produceNext'])->name('produce');
             Route::post('/{blogCampaign}/aprobar/{post}',   [\App\Http\Controllers\Admin\BlogCampaignController::class, 'approvePost'])->name('approve-post');
             Route::post('/{blogCampaign}/descartar/{post}', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'discardPost'])->name('discard-post');
+            Route::post('/{blogCampaign}/ajustes',          [\App\Http\Controllers\Admin\BlogCampaignController::class, 'ajustes'])->name('ajustes');
+            Route::post('/{blogCampaign}/revisado/{post}',  [\App\Http\Controllers\Admin\BlogCampaignController::class, 'marcarRevisado'])->name('revisado');
         });
         Route::get('content-calendar', [ContentCalendarController::class, 'index'])->name('content-calendar');
         Route::get('content-calendar/events', [ContentCalendarController::class, 'events'])->name('content-calendar.events');

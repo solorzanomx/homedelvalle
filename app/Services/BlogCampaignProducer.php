@@ -135,16 +135,22 @@ class BlogCampaignProducer
 
         // Imágenes automáticas (GPT Image). Si fallan, el borrador conserva sus {{IMGn}} y el aviso lo dice con el
         // error de la API (2026-12-06: se acabó el saldo y los borradores salían sin imágenes sin que nadie lo supiera).
-        try {
-            $errores = $this->imagesAction->execute($post->fresh());
-        } catch (\Throwable $e) {
-            $errores = ['todas' => $e->getMessage()];
-        }
-        if ($errores) {
-            Log::error('BlogCampaignProducer: imágenes fallaron', ['post_id' => $post->id, 'errores' => $errores]);
+        // 2026-12-07: con imagenes_auto = false las sube Alejandro (pantalla Imágenes → Subir); el borrador conserva
+        // sus {{IMGn}} y sus prompts para que sepa qué generar.
+        $errores = [];
+        if ($campaign->imagenes_auto ?? true) {
+            try {
+                $errores = $this->imagesAction->execute($post->fresh());
+            } catch (\Throwable $e) {
+                $errores = ['todas' => $e->getMessage()];
+            }
+            if ($errores) {
+                Log::error('BlogCampaignProducer: imágenes fallaron', ['post_id' => $post->id, 'errores' => $errores]);
+            }
         }
 
         $this->notifyDraftReady($campaign, $post->fresh(), $errores);
+        $this->notifyBloqueListo($campaign);
 
         return $post->fresh();
     }
@@ -172,6 +178,13 @@ class BlogCampaignProducer
             return;
         }
 
+        if (! ($campaign->imagenes_auto ?? true)) {
+            $this->notifyAdmins($campaign, 'blog_campaign_draft', 'Borrador listo (faltan tus imágenes)',
+                "Campaña «{$campaign->name}»: «{$post->title}».", ['post_id' => $post->id]);
+
+            return;
+        }
+
         if ($erroresImagenes) {
             $this->notifyAdmins($campaign, 'blog_campaign_draft', '⚠ Borrador listo, pero SIN imágenes',
                 "«{$post->title}»: " . \Illuminate\Support\Str::limit(self::motivoImagenes($erroresImagenes), 150)
@@ -196,6 +209,21 @@ class BlogCampaignProducer
         }
 
         return $msg;
+    }
+
+    /** Cuando el colchón se llena: el bloque completo espera la revisión (Claude) y las imágenes (Alejandro). */
+    private function notifyBloqueListo(BlogCampaign $campaign): void
+    {
+        $pendientes = $campaign->draftsPendingReview()->count();
+        if ($pendientes < max(1, (int) $campaign->buffer)) {
+            return;
+        }
+        $sinRevisar = $campaign->draftsPendingReview()->whereNull('revisado_at')->count();
+        if ($sinRevisar === 0) {
+            return;
+        }
+        $this->notifyAdmins($campaign, 'blog_campaign_bloque', "Bloque de {$pendientes} borradores listo",
+            "Campaña «{$campaign->name}»: {$sinRevisar} borradores esperan la revisión completa. Pídele a Claude «revisa el bloque del blog» y luego sube las imágenes.");
     }
 
     private function notifyAdmins(BlogCampaign $campaign, string $type, string $title, string $body, array $extra = []): void

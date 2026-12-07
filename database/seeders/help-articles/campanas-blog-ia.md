@@ -33,3 +33,11 @@ Cada motivo de descarte (de temas o borradores) se guarda en la **bitácora de l
 ## Generación suelta (sin campaña)
 
 El botón "✍ Generar con IA" en Contenido → Blog sigue funcionando para posts individuales: descubre temas, genera y pasa por el mismo paso de imágenes.
+
+## Trabajar por bloques y subir tú las imágenes (desde diciembre 2026)
+
+En la campaña, el recuadro **Borradores por bloque** decide cuántos prepara de golpe (1, 3, 5 o 10) e **Imágenes** si las genera la API o **las subes tú**. Con "Las subo yo" el productor prepara un borrador cada ~15 minutos hasta completar el bloque y no intenta generar imágenes.
+
+1. **Te llega el aviso "Bloque de N borradores listo".** Pídele a Claude «revisa el bloque del blog»: revisa cada borrador completo (arranque, cifras, CTAs, categoría, año, SEO) y lo marca **✓ revisado**.
+2. **Subes las imágenes.** En cada borrador, **🖼 Imágenes**: en cada lugar (portada e interiores 1–3) pulsa **Copiar prompt**, pégalo en tu generador y sube el resultado con **Subir imagen**. Se recorta solo a 16:9 y entra en su lugar del artículo. Puedes escribir una descripción en español (ayuda en Google). Revisa que no haya rostros y que cualquier texto esté en español.
+3. **Apruebas.** En la lista ves *imágenes N/4* y *✓ revisado / falta revisión*. Al aprobar, si le faltan imágenes o revisión, te avisa.

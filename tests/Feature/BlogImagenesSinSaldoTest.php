@@ -77,4 +77,29 @@ class BlogImagenesSinSaldoTest extends TestCase
         app(GenerateBlogImagesAction::class)->injectIntoBody($post->fresh());
         $this->assertSame(1, substr_count($post->fresh()->body, 'interior_1-abc.png'));
     }
+
+    public function test_subir_imagen_a_mano_la_recorta_y_la_pone_en_su_lugar(): void
+    {
+        Storage::fake('public');
+        $post = $this->crearPost('<p>a</p>{{IMG1}}<h2>x</h2>{{IMG2}}<h2>y</h2>{{IMG3}}');
+        $tmp = tempnam(sys_get_temp_dir(), 'img') . '.png';
+        $gd = imagecreatetruecolor(1376, 768);
+        imagepng($gd, $tmp);
+
+        $accion = app(GenerateBlogImagesAction::class);
+        $accion->subir($post, 'interior_2', $tmp, 'Sala de un departamento en Narvarte');
+        $accion->subir($post, 'featured', $tmp);
+
+        $p = $post->fresh();
+        $this->assertStringContainsString('alt="Sala de un departamento en Narvarte"', $p->body);
+        $this->assertStringNotContainsString('{{IMG2}}', $p->body);
+        $this->assertStringContainsString('{{IMG1}}', $p->body);   // las que faltan esperan su imagen
+        $this->assertNotNull($p->featured_image);
+        [$w, $h] = getimagesizefromstring(Storage::disk('public')->get($p->image_prompts['path_interior_2']));
+        $this->assertSame([1440, 810], [$w, $h]);
+
+        // Reemplazar la misma no la duplica
+        $accion->subir($post->fresh(), 'interior_2', $tmp);
+        $this->assertSame(1, substr_count($post->fresh()->body, '<figure'));
+    }
 }

@@ -33,7 +33,8 @@ Schedule::command('blog:publish-scheduled')->everyMinute()->withoutOverlapping()
 // ── Campañas de blog: productor de borradores ────────
 // Una generación por corrida (post completo + 4 imágenes ≈ 2-4 min);
 // cada hora mantiene el colchón sin corridas largas.
-Schedule::command('blog:campaign-produce')->hourly()->withoutOverlapping(30)
+// Cada 15 min (antes cada hora): un bloque de 10 borradores tarda ~2.5 h en vez de 10 h. Uno por corrida.
+Schedule::command('blog:campaign-produce')->everyFifteenMinutes()->withoutOverlapping(30)
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:campaign-produce scheduled run failed'));
 
 // Órdenes de los botones del hub (mapa/producir): corren aquí porque el

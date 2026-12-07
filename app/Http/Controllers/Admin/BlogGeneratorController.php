@@ -244,6 +244,27 @@ class BlogGeneratorController extends Controller
         }
     }
 
+    /**
+     * POST /admin/blog/{post}/subir-imagen — Alejandro sube la imagen que generó él (2026-12-07): se recorta a 16:9,
+     * se guarda en su lugar (portada o {{IMGn}}) y entra al texto de inmediato. Reemplaza a la anterior si había.
+     */
+    public function uploadImage(Request $request, Post $post)
+    {
+        $data = $request->validate([
+            'key'    => 'required|in:' . implode(',', GenerateBlogImagesAction::KEYS),
+            'imagen' => 'required|file|mimes:jpg,jpeg,png,webp|max:15360',
+            'alt'    => 'nullable|string|max:180',
+        ]);
+
+        try {
+            $url = $this->imageAction->subir($post, $data['key'], $request->file('imagen')->getRealPath(), $data['alt'] ?? null);
+
+            return response()->json(['success' => true, 'url' => $url]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
     /** POST /admin/blog/{post}/finalizar — inject images into body, go to Step 3 */
     public function finalizeImages(Post $post)
     {
