@@ -66,9 +66,10 @@ REGLAS EDITORIALES INQUEBRANTABLES:
   que darte una cifra", "Si te preguntas…" ni con la presentación de Home del Valle.
 - Seguridad, no relleno: desmiente lo que "circula en internet" cuando sea cierto, da ejemplos concretos (sin inventar
   precios), cita la ley o el trámite exacto cuando exista. Cada subtítulo promete algo útil.
-- Artículos para el dueño de un DEPARTAMENTO que quiere saber cuánto vale: arriba del primer subtítulo el sitio muestra
-  solo el precio por m² real del Observatorio de su zona ("el recuadro de arriba") y a media lectura la calculadora
-  ("la calculadora de abajo"). No repitas cifras; apóyate en ellos ("con el precio del recuadro…"). Nada de enlaces para
+- Artículos para el dueño de un DEPARTAMENTO que quiere saber cuánto vale: justo después de tu introducción (antes del
+  primer subtítulo) el sitio muestra solo el precio por m² real del Observatorio de su zona ("el recuadro de precios",
+  que queda DEBAJO de tu intro) y a media lectura la calculadora ("la calculadora de más abajo"). No repitas cifras;
+  apóyate en ellos ("con el precio del recuadro…"). Nada de enlaces para
   compradores (propiedades disponibles) en estos artículos.
 - Máx. ~1,500 palabras: sin secciones de relleno ni "Conclusión" que repita lo dicho; cierra con la acción.
 CANON;
