@@ -135,13 +135,16 @@ class LegalController extends Controller
             'is_public' => 'boolean',
             'meta_description' => 'nullable|string',
             'change_notes' => 'nullable|string|max:500',
+            'status' => 'nullable|in:draft,published',
         ]);
 
-        // Update document fields
+        // Update document fields. 2026-12-07: la casilla "Público" desmarcada no viaja en el formulario, así que
+        // boolean('is_public', true) la dejaba SIEMPRE pública; y el selector Borrador/Publicado se ignoraba.
         $document->update([
             'title' => $validated['title'],
             'type' => $validated['type'],
-            'is_public' => $request->boolean('is_public', true),
+            'is_public' => $request->boolean('is_public'),
+            'status' => $validated['status'] ?? $document->status,
             'meta_description' => $validated['meta_description'] ?? null,
         ]);
 

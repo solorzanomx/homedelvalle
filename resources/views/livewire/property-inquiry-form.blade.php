@@ -105,7 +105,7 @@
                     />
                     <label for="accept_privacy" class="text-xs text-gray-500 flex-1 leading-relaxed">
                         Acepto la <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="text-brand-600 hover:text-brand-700 font-medium">política de privacidad</a> y autorizo el contacto vía WhatsApp, teléfono o email.
-                    </label>
+                     <x-public.aviso-corto /></label>
                 </div>
                 @error('accept_privacy')
                     <p class="text-xs text-red-600">{{ $message }}</p>

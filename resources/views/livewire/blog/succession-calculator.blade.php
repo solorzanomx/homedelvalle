@@ -82,7 +82,7 @@
 
             <p class="mt-3 text-xs text-gray-400 leading-relaxed">
                 Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>.
-            </p>
+             <x-public.aviso-corto /></p>
             @error('aviso')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
         </form>
     @else

@@ -103,7 +103,7 @@
                     <input type="checkbox" wire:model="aviso" class="rounded mt-1 flex-shrink-0">
                     <span class="text-xs text-gray-600">
                         He leído y acepto el <a href="/legal/aviso-de-privacidad" class="underline text-brand-500 hover:text-brand-600">Aviso de Privacidad</a>.
-                    </span>
+                     <x-public.aviso-corto /></span>
                 </label>
                 @error('aviso') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
             </div>

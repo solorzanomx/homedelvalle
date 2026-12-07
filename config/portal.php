@@ -27,6 +27,8 @@ return [
     // aceptación por clic dentro de una sesión ya autenticada, registrada en
     // LegalAcceptance (email + IP + user agent + versión exacta aceptada).
     'required_legal_documents' => ['aviso-de-privacidad', 'contrato-confidencialidad'],
+    // Solo se piden a propietarios (LegalDocument::esPropietario), 2026-12-07
+    'legal_documents_owner_only' => ['contrato-confidencialidad'],
 
     // Activar banner de impersonación
     'impersonation_banner' => true,

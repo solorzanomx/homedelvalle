@@ -171,7 +171,7 @@
                         <input type="checkbox" name="accept_privacy" id="accept_privacy_landing" required class="mt-1 rounded border-gray-600 bg-gray-700">
                         <label for="accept_privacy_landing" class="text-xs text-gray-400 leading-snug">
                             Acepto el <a href="{{ route('legal.public', $privacyDoc->slug) }}" target="_blank" class="text-indigo-400 underline hover:text-indigo-300">Aviso de Privacidad</a>
-                        </label>
+                         <x-public.aviso-corto /></label>
                     </div>
                     @endif
 

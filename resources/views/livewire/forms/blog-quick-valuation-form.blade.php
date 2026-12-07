@@ -56,7 +56,7 @@
 
                     <p class="text-xs text-gray-500 leading-relaxed pt-1">
                         Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="text-brand-500 hover:text-brand-600 font-medium underline">aviso de privacidad</a> y que te contactemos por WhatsApp o correo.
-                    </p>
+                     <x-public.aviso-corto /></p>
                     @error('aviso')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
 
                     <button type="submit" wire:loading.attr="disabled"
