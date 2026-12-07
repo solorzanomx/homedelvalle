@@ -1,5 +1,5 @@
 @php
-    $input = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 transition-all';
+    $input = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-base sm:text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 transition-all';
     $money = fn ($v) => '$' . number_format((float) $v);
 @endphp
 <div class="rounded-2xl bg-white shadow-xl border border-gray-100 p-6 sm:p-8">

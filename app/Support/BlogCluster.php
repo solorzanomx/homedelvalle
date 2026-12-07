@@ -73,4 +73,17 @@ class BlogCluster
 
         return (bool) preg_match(self::DECIDED_SLUG_PATTERN, $post->slug ?? '');
     }
+
+    /**
+     * Artículos para el dueño de un departamento (campaña de dic-2026): cierran con la calculadora "¿Cuánto vale tu
+     * inmueble?" en vez del formulario genérico del cluster. Herencias conserva el suyo (calculadora de sucesión, etc.).
+     */
+    public static function llevaCalculadora(?Post $post): bool
+    {
+        if (! $post || self::forPost($post) === self::HERENCIAS) {
+            return false;
+        }
+
+        return (bool) preg_match('/departamento|(^|-)depa(-|$)/i', $post->slug ?? '');
+    }
 }

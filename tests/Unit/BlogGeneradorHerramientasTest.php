@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\BlogAIService;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /** El generador de artículos conoce las herramientas que captan (docs/funcionalidades/blog-generador-herramientas.md). */
 class BlogGeneradorHerramientasTest extends TestCase
@@ -21,5 +21,25 @@ class BlogGeneradorHerramientasTest extends TestCase
         foreach (['posts/create', 'posts/edit', 'pages/create', 'pages/edit'] as $v) {
             $this->assertStringContainsString('convert_urls: false', file_get_contents(__DIR__ . "/../../resources/views/admin/{$v}.blade.php"), $v);
         }
+    }
+
+    public function test_desde_noviembre_el_anio_editorial_es_el_siguiente(): void
+    {
+        $this->assertSame(2027, BlogAIService::anioEditorial(new \DateTime('2026-12-06')));
+        $this->assertSame(2027, BlogAIService::anioEditorial(new \DateTime('2026-11-01')));
+        $this->assertSame(2026, BlogAIService::anioEditorial(new \DateTime('2026-10-31')));
+    }
+
+    public function test_articulos_de_departamento_cierran_con_la_calculadora(): void
+    {
+        $post = fn ($slug) => (new \App\Models\Post())->forceFill(['slug' => $slug]);
+        $this->assertTrue(\App\Support\BlogCluster::llevaCalculadora($post('cuanto-vale-mi-departamento-en-del-valle')));
+        $this->assertTrue(\App\Support\BlogCluster::llevaCalculadora($post('vender-o-rentar-mi-depa-bj')));
+        $this->assertFalse(\App\Support\BlogCluster::llevaCalculadora($post('heredar-departamento-benito-juarez-pasos-venderlo')));
+        $this->assertFalse(\App\Support\BlogCluster::llevaCalculadora($post('plusvalia-benito-juarez')));
+
+        $show = file_get_contents(__DIR__ . '/../../resources/views/blog/show.blade.php');
+        $this->assertStringContainsString("livewire:forms.valor-inmueble :source-page=\"'/blog/' . \$post->slug\"", $show);
+        $this->assertStringContainsString("'source_page' => \$this->sourcePage", file_get_contents(__DIR__ . '/../../app/Livewire/Forms/ValorInmueble.php'));
     }
 }

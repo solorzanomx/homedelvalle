@@ -74,6 +74,25 @@ CANON;
      *  - mezcla: proporciones deseadas (default: la jerarquía de marca)
      *  - lecciones: bitácora editorial (aprendizajes de campañas previas)
      */
+    /**
+     * Año que se pone en títulos y textos: desde noviembre, el siguiente (un post de diciembre vive todo el año que
+     * viene y la gente ya busca "2027"). Antes la IA ponía el año por su cuenta (2026-12-06: "Guía 2026" en diciembre).
+     */
+    public static function anioEditorial(?\DateTimeInterface $hoy = null): int
+    {
+        $hoy = $hoy ? \Carbon\Carbon::instance($hoy) : now();
+
+        return $hoy->month >= 11 ? $hoy->year + 1 : $hoy->year;
+    }
+
+    private static function lineaFecha(): string
+    {
+        $anio = self::anioEditorial();
+
+        return 'FECHA: hoy es ' . now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY')
+            . ". Si un título o texto lleva año, usa {$anio} (nunca un año anterior). No pongas año si no aporta.";
+    }
+
     public function discoverTopics(string $freeText = '', array $opciones = []): array
     {
         $count   = min(40, max(3, (int) ($opciones['count'] ?? 8)));
@@ -83,7 +102,7 @@ CANON;
         // Perplexity — búsqueda real del mercado actual
         $marketData = '';
         try {
-            $marketData = $this->ai->search("Mercado inmobiliario Benito Juárez CDMX " . now()->year . ": demanda de terrenos y predios para desarrollo vertical, uso de suelo, colonias Del Valle Narvarte Nápoles Portales, herencias y sucesiones de inmuebles CDMX, tendencias compra-venta y renta.{$contextLine}");
+            $marketData = $this->ai->search("Mercado inmobiliario Benito Juárez CDMX " . self::anioEditorial() . ": demanda de terrenos y predios para desarrollo vertical, uso de suelo, colonias Del Valle Narvarte Nápoles Portales, herencias y sucesiones de inmuebles CDMX, tendencias compra-venta y renta.{$contextLine}");
         } catch (\Throwable $e) {
             Log::warning('BlogAIService: Perplexity topic discovery failed', ['error' => $e->getMessage()]);
         }
@@ -98,9 +117,11 @@ CANON;
         $freeTextBlock = $freeText ? "\nEl editor pide ideas sobre: \"{$freeText}\"." : '';
         $brand = self::BRAND_CONTEXT;
         $reglas = self::REGLAS_EDITORIALES;
+        $fecha  = self::lineaFecha();
 
         $prompt = <<<PROMPT
 Eres el estratega de contenido SEO de {$brand}
+{$fecha}
 {$objetivoBlock}{$leccionesBlock}{$freeTextBlock}
 
 {$marketBlock}
@@ -147,7 +168,7 @@ PROMPT;
             $focusKw = $keywords[0] ?? $title;
             try {
                 $marketData = $this->ai->search(
-                    "{$focusKw} Benito Juárez CDMX 2026: precios, tendencias, regulaciones, datos actuales."
+                    "{$focusKw} Benito Juárez CDMX " . self::anioEditorial() . ": precios, tendencias, regulaciones, datos actuales."
                 );
             } catch (\Throwable $e) {
                 Log::warning('BlogAIService: pre-generation search failed', ['error' => $e->getMessage()]);
@@ -196,9 +217,11 @@ PROMPT;
         $brand  = self::BRAND_CONTEXT;
         $reglas = self::REGLAS_EDITORIALES;
         $tags   = implode(', ', self::TAGS_CANONICOS);
+        $fecha  = self::lineaFecha();
 
         return <<<SYSTEM
 Eres el redactor experto en SEO local de {$brand}
+{$fecha}
 
 Tu misión: artículos que posicionen en Google México búsquedas locales de Benito Juárez, alineados a la jerarquía de marca (predios→desarrolladoras primero) y que conviertan lectores en leads.
 

@@ -36,9 +36,16 @@ class ValorInmueble extends Component
     public string $tipo = 'apartment';
     public ?int $coloniaId = null;
 
+    /** Dónde vive el formulario: la página de la calculadora o el artículo del blog que la lleva al final. */
+    #[\Livewire\Attributes\Locked]
+    public string $sourcePage = '/cuanto-vale-mi-inmueble';
+
     /** 2026-12-06: desde /precios/{zona}/{colonia} llega con ?colonia=ID ya elegida. */
-    public function mount(): void
+    public function mount(?string $sourcePage = null): void
     {
+        if ($sourcePage) {
+            $this->sourcePage = $sourcePage;
+        }
         $id = (int) request()->query('colonia');
         if ($id > 0 && \App\Models\MarketColonia::whereKey($id)->where('is_published', true)->exists()) {
             $this->coloniaId = $id;
@@ -130,7 +137,7 @@ class ValorInmueble extends Component
 
         $submission = FormSubmission::create([
             'form_type' => $data['intencion'] === 'rentar' ? 'propietario_renta' : 'vendedor',
-            'source_page' => '/cuanto-vale-mi-inmueble',
+            'source_page' => $this->sourcePage,
             'full_name' => $data['nombre'],
             'email' => $data['email'] ?: null,
             'phone' => preg_replace('/\s+/', '', $data['whatsapp']),

@@ -122,11 +122,13 @@ class BlogLeadOptimizationsTest extends TestCase
         $view = file_get_contents(resource_path('views/blog/show.blade.php'));
 
         $this->assertMatchesRegularExpression(
-            '/@if\(\$cluster\)\s*\{\{--.*?--\}\}\s*(<div data-hdv-form[^>]*>\s*)?<livewire:blog\.cta-capture/s',
+            // 2026-12-06: antes va la rama de artículos de departamento (calculadora), también sin depender del cuerpo.
+            '/@(else)?if\(\$cluster\)\s*\{\{--.*?--\}\}\s*(<div data-hdv-form[^>]*>\s*)?<livewire:blog\.cta-capture/s',
             $view,
             'El cta-capture final debe mostrarse siempre que haya cluster, sin condicionarlo a $bodyEndsWithCta.'
         );
         $this->assertStringNotContainsString('@if(!$bodyEndsWithCta && $cluster)', $view);
+        $this->assertMatchesRegularExpression('/@if\(\\\\App\\\\Support\\\\BlogCluster::llevaCalculadora\(\$post\)\)/', $view);
 
         // El CTA genérico de respaldo (sin cluster) sí debe seguir protegido — ese caso original
         // del bug (dos tarjetas estáticas encimadas) sigue siendo real.

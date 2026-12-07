@@ -298,7 +298,13 @@
                 ];
                 $cta = $ctaMap[$slug] ?? ['icon' => 'message-circle', 'title' => '¿Tienes una propiedad en la Benito Juárez?', 'desc' => 'Platícanos tu caso. Asesoría personalizada, sin costo y sin compromiso.', 'btn' => 'Contactar a un asesor', 'url' => route('contacto')];
             @endphp
-            @if($cluster)
+            @if(\App\Support\BlogCluster::llevaCalculadora($post))
+            {{-- Artículos para dueños de departamento (2026-12-06): cierran con la calculadora, el formulario que ya
+                 convierte (referencia de su colonia gratis → rango con nombre y WhatsApp). El lead queda ligado al post. --}}
+            <div data-hdv-form="final" class="mt-10 not-prose" style="scroll-margin-top: 84px;">
+                <livewire:forms.valor-inmueble :source-page="'/blog/' . $post->slug" :key="'calc-final-'.$post->id" />
+            </div>
+            @elseif($cluster)
             {{-- CTA final por cluster (Fase 3): reemplaza al automático por categoría de abajo — es
                  el mismo lugar, ahora con copy editable y un form real que crea el lead. Se muestra
                  siempre que haya cluster, sin importar $bodyEndsWithCta — ver comentario arriba. --}}

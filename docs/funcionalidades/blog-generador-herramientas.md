@@ -47,3 +47,16 @@ un enlace `/precios` quedaba como `https://admin.homedelvalle.mx/precios` (redir
 extra y no es la URL canónica). Ahora lleva `convert_urls: false` en posts y páginas (los correos y contratos NO: ahí
 sí se quieren absolutas). Se revisaron los 44 posts publicados: ninguno tenía enlaces al host del CRM.
 **Invariante:** un editor de contenido público nunca convierte URLs al host donde se edita.
+
+## Año editorial (2026-12-06)
+El generador no le decía a la IA la fecha y ésta ponía el año por su cuenta ("Guía 2026" en diciembre).
+`BlogAIService::anioEditorial()`: **desde noviembre, el año siguiente** (un post de diciembre vive todo el año que
+viene). La línea `FECHA:` va en el prompt de temas y en el del redactor, y en las búsquedas de mercado.
+
+## Artículos de departamento cierran con la calculadora (2026-12-06)
+`BlogCluster::llevaCalculadora($post)`: slug con "departamento" o "depa" y que NO sea de herencias → el formulario
+final del post es `<livewire:forms.valor-inmueble>` (referencia de su colonia gratis → rango con nombre y WhatsApp),
+en lugar del `cta-capture` del cluster. El lead sale `vendedor`/`propietario_renta`, `LEAD_CALCULADORA_VALOR`, con
+`source_page` = `/blog/{slug}` (`ValorInmueble::$sourcePage`, bloqueado) y su `landing_post_id` por la atribución de sesión.
+**Invariante:** igual que el cta-capture, la calculadora final no depende de `$bodyEndsWithCta`
+(`BlogLeadOptimizationsTest`). Campos a 16 px en celular (`text-base sm:text-sm`, iOS no hace zoom).
