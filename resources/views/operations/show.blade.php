@@ -554,6 +554,36 @@
                         </button>
                     </div>
 
+                    {{-- Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md) --}}
+                    @if($operation->property_id)
+                    @php $ofertaPortal = \App\Support\PortalOferta::compradores($operation); @endphp
+                    <div style="margin:.6rem 0 .75rem;padding:.6rem .7rem;background:#eff6ff;border-radius:8px;font-size:.76rem;">
+                        <div style="font-weight:600;margin-bottom:.3rem;">📱 Compradores que pueden hacer su oferta desde su Portal</div>
+                        @forelse($ofertaPortal as $cp)
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.15rem 0;">
+                                <span>{{ $cp->name }} @if(! $cp->user_id)<span style="color:#b45309;">· sin acceso al Portal</span>@endif</span>
+                                <form method="POST" action="{{ route('operations.oferta-portal.quitar', [$operation->id, $cp->id]) }}" style="margin:0;">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline" style="padding:.1rem .45rem;font-size:.7rem;">Quitar</button>
+                                </form>
+                            </div>
+                        @empty
+                            <div style="color:var(--text-muted);">Nadie todavía. Al habilitar a un cliente, ve este inmueble en su Portal con los lineamientos y genera su Carta Oferta; te llega el aviso y tú se la presentas al dueño.</div>
+                        @endforelse
+                        <form method="POST" action="{{ route('operations.oferta-portal.habilitar', $operation->id) }}" style="display:flex;gap:.4rem;margin-top:.45rem;">
+                            @csrf
+                            <select name="client_id" class="form-select" style="font-size:.76rem;padding:.25rem .4rem;" required>
+                                <option value="">Elige al comprador…</option>
+                                @foreach($clients->whereNotIn('id', $ofertaPortal->pluck('id')->push($operation->client_id)) as $c)
+                                <option value="{{ $c->id }}">{{ $c->name }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary" style="white-space:nowrap;">Habilitar</button>
+                        </form>
+                        <div style="margin-top:.35rem;color:var(--text-muted);">¿Alguien no puede entrar? Genérale la oferta tú con <strong>+ Generar oferta</strong> e imprímela con <strong>Ver PDF</strong>, o usa la <a href="{{ route('admin.documentos.oferta-compra.imprimible') }}" target="_blank">versión en blanco para llenar a mano</a>.</div>
+                    </div>
+                    @endif
+
                     @if($operation->purchaseOffers->isNotEmpty())
                     <div style="display:flex;flex-direction:column;gap:.4rem;">
                         @foreach($operation->purchaseOffers->sortByDesc('offered_at') as $offer)
@@ -561,6 +591,8 @@
                             <div style="display:flex;justify-content:space-between;align-items:center;">
                             <div>
                                 <strong>{{ $offer->client?->name ?? 'Sin candidato vinculado' }}</strong> &middot; <strong>${{ number_format($offer->precio_ofertado) }}</strong>
+                                @if($offer->origen === 'portal')<span class="badge badge-blue" title="La hizo el comprador en su Portal{{ $offer->confirmada_at ? ' el ' . $offer->confirmada_at->format('d/m/Y H:i') : '' }}">📱 Portal</span>@endif
+                                @if($offer->forma_pago)<span style="color:var(--text-muted);"> &middot; {{ $offer->forma_pago }}</span>@endif
                                 <span style="color:var(--text-muted);"> &middot; {{ $offer->offered_at->format('d/m/Y') }} &middot; vigente hasta {{ $offer->vigente_hasta->format('d/m/Y') }}</span>
                             </div>
                             <div style="display:flex;align-items:center;gap:.5rem;">

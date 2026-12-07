@@ -433,6 +433,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/sala/extender', [\App\Http\Controllers\OfertaSalaController::class, 'extender'])->name('operations.purchase-offer.sala.extender');
     Route::get('operations/{operation}/oferta-compra/{purchaseOffer}/sala/whatsapp', [\App\Http\Controllers\OfertaSalaController::class, 'whatsapp'])->name('operations.purchase-offer.sala.whatsapp');
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/reject', [OperationController::class, 'rejectPurchaseOffer'])->name('operations.purchase-offer.reject');
+    // Oferta desde el Portal del comprador (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
+    Route::post('operations/{operation}/oferta-portal', [\App\Http\Controllers\OfertaPortalController::class, 'habilitar'])->name('operations.oferta-portal.habilitar');
+    Route::delete('operations/{operation}/oferta-portal/{client}', [\App\Http\Controllers\OfertaPortalController::class, 'quitar'])->name('operations.oferta-portal.quitar');
     Route::post('operations/{operation}/expenses', [\App\Http\Controllers\OperationExpenseController::class, 'store'])->name('operations.expenses.store');
     Route::delete('operations/{operation}/expenses/{expense}', [\App\Http\Controllers\OperationExpenseController::class, 'destroy'])->name('operations.expenses.destroy');
     Route::post('operations/{operation}/contrato-compraventa/generar', [\App\Http\Controllers\ContratoCompraventaController::class, 'generar'])->name('operations.contrato-compraventa.generar');

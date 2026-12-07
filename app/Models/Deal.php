@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Deal extends Model
 {
-    protected $fillable = ['property_id', 'client_id', 'broker_id', 'stage', 'amount', 'commission_amount', 'notes', 'expected_close_date', 'closed_at'];
+    protected $fillable = ['property_id', 'client_id', 'broker_id', 'stage', 'amount', 'commission_amount', 'notes', 'expected_close_date', 'closed_at', 'oferta_portal'];
     protected function casts(): array
     {
         return [
@@ -14,6 +14,7 @@ class Deal extends Model
             'commission_amount' => 'decimal:2',
             'expected_close_date' => 'date',
             'closed_at' => 'datetime',
+            'oferta_portal' => 'boolean',
         ];
     }
 

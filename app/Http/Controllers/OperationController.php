@@ -575,20 +575,7 @@ class OperationController extends Controller
             'offered_at'   => now(),
         ]);
 
-        $path = $generator->generatePdf($offer);
-
-        Document::create([
-            'operation_id' => $operation->id,
-            'client_id'    => $operation->client_id,
-            'uploaded_by'  => Auth::id(),
-            'category'     => 'oferta_compra',
-            'label'        => 'Carta Oferta de Compra — ' . now()->format('d/m/Y'),
-            'file_path'    => $path,
-            'file_name'    => 'CO-' . str_pad((string) $offer->id, 5, '0', STR_PAD_LEFT) . '.pdf',
-            'mime_type'    => 'application/pdf',
-            'file_size'    => file_exists($path) ? filesize($path) : null,
-            'status'       => 'verified',
-        ]);
+        $generator->registrar($offer, Auth::id());
 
         // Recibir una oferta es lo que marca que hay candidatos reales interesados
         // — si la Operation todavía no llegó ahí, avanza sola (sin bloquear un

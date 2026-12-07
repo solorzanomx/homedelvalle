@@ -10,7 +10,7 @@ class AvisosPushTest extends TestCase
 {
     public function test_reglas(): void
     {
-        $this->assertSame(['lead_nuevo', 'resumen', 'visitas', 'opiniones'], array_keys(AvisosPush::TIPOS));
+        $this->assertSame(['lead_nuevo', 'resumen', 'visitas', 'opiniones', 'ofertas'], array_keys(AvisosPush::TIPOS));
         $u = new \App\Models\User(['push_avisos' => ['resumen' => false]]);
         $this->assertFalse(AvisosPush::quiere($u, 'resumen'));
         $this->assertTrue(AvisosPush::quiere($u, 'lead_nuevo'));   // todo prendido por default

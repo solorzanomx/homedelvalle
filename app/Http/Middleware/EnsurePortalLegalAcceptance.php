@@ -45,12 +45,10 @@ class EnsurePortalLegalAcceptance
         // (secondary_client_id, se setea al aceptar su oferta) o porque tiene
         // una oferta en curso (purchaseOffers.client_id, desde que la hace,
         // antes incluso de que se acepte). Fuente real de "Mi Proceso de Compra".
-        $portalBuyerOperation = $portalClient
-            ? Operation::where('secondary_client_id', $portalClient->id)
-                ->orWhereHas('purchaseOffers', fn ($q) => $q->where('client_id', $portalClient->id))
-                ->latest()
-                ->first()
-            : null;
+        // 2026-12-07: también la que el asesor le habilitó para ofertar (PortalOferta::operacionDe). La etapa que ve
+        // es la SUYA (PortalOferta::etapa), nunca la del trato del vendedor.
+        $portalBuyerOperation = \App\Support\PortalOferta::operacionDe($portalClient);
+        View::share('portalBuyerStage', $portalBuyerOperation ? \App\Support\PortalOferta::etapa($portalBuyerOperation, $portalClient) : null);
         View::share('portalBuyerOperation', $portalBuyerOperation);
 
         // Documentos legales requeridos (Aviso de Privacidad + Acuerdo de

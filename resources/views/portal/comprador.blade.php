@@ -44,7 +44,7 @@
         @endif
     </div>
     @if($buyerOperation)
-        <a href="{{ route('portal.mi-compra') }}" style="display:inline-block; margin-top:.85rem; background:#fff; color:#1D4ED8; font-weight:700; font-size:.85rem; padding:.55rem 1rem; border-radius:9px;">Ver mi proceso de compra →</a>
+        <a href="{{ route('portal.mi-compra') }}" style="display:inline-block; margin-top:.85rem; background:#fff; color:#1D4ED8; font-weight:700; font-size:.85rem; padding:.55rem 1rem; border-radius:9px;">{{ ($portalBuyerStage ?? null) === 'por_ofertar' ? '📜 Hacer mi oferta' . ($buyerOperation->property ? ' por ' . $buyerOperation->property->title : '') . ' →' : 'Ver mi proceso de compra →' }}</a>
     @endif
 </div>
 

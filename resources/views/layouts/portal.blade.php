@@ -522,8 +522,11 @@
         'Entrega'         => ['entrega'],
         'Cierre'          => ['cierre'],
     ];
-    $buyerStageIdx = ($portalBuyerOperation && isset($ventaStageOrder[$portalBuyerOperation->stage]))
-        ? $ventaStageOrder[$portalBuyerOperation->stage]
+    // La etapa del COMPRADOR (PortalOferta::etapa, 2026-12-07), no la del trato: si se acepta la oferta de otro, a este
+    // comprador no le debe salir "Oferta aceptada".
+    $buyerStageKey = ($portalBuyerStage ?? null) === 'enviada' ? 'candidatos' : ($portalBuyerStage ?? null);
+    $buyerStageIdx = ($portalBuyerOperation && $buyerStageKey && isset($ventaStageOrder[$buyerStageKey]))
+        ? $ventaStageOrder[$buyerStageKey]
         : null;
     $buyerSt = function(array $bucketStages) use ($ventaStageOrder, $buyerStageIdx) {
         if ($buyerStageIdx === null) return 0;
@@ -740,6 +743,9 @@
         @if($isComprador && $portalBuyerOperation)
         <div class="sb-section">
             <div class="sb-section-label">Mi proceso de compra</div>
+            @if(in_array($portalBuyerStage ?? null, ['por_ofertar', 'no_aceptada', 'vencida'], true))
+                <a href="{{ route('portal.mi-compra') }}" class="sb-item {{ $onMiCompra ? 'active' : '' }}"><span>📜</span> {{ ($portalBuyerStage ?? null) === 'por_ofertar' ? 'Hacer mi oferta' : 'Mi oferta' }}</a>
+            @endif
             @foreach(array_keys($buyerBuckets) as $i => $bucketName)
                 @php $bStatus = $buyerSt($buyerBuckets[$bucketName]); @endphp
                 <a href="{{ $bStatus > 0 ? route('portal.mi-compra') : '#' }}"

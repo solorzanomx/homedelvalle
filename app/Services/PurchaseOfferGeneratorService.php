@@ -217,6 +217,31 @@ class PurchaseOfferGeneratorService
         return $path;
     }
 
+    /**
+     * Genera el PDF y lo adjunta como Document del trato. Un solo camino para la oferta que genera el asesor en el CRM
+     * y la que hace el comprador en su Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md).
+     */
+    public function registrar(PurchaseOffer $offer, ?int $uploadedBy): string
+    {
+        $operation = $offer->operation;
+        $path = $this->generatePdf($offer);
+
+        \App\Models\Document::create([
+            'operation_id' => $operation->id,
+            'client_id'    => $operation->client_id,
+            'uploaded_by'  => $uploadedBy,
+            'category'     => 'oferta_compra',
+            'label'        => 'Carta Oferta de Compra — ' . now()->format('d/m/Y') . ($offer->origen === 'portal' ? ' (hecha por el comprador en su Portal)' : ''),
+            'file_path'    => $path,
+            'file_name'    => $offer->folio . '.pdf',
+            'mime_type'    => 'application/pdf',
+            'file_size'    => file_exists($path) ? filesize($path) : null,
+            'status'       => 'verified',
+        ]);
+
+        return $path;
+    }
+
     public function generatePdf(PurchaseOffer $offer): string
     {
         set_time_limit(120);

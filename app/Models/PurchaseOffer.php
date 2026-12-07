@@ -13,6 +13,8 @@ class PurchaseOffer extends Model
         'comentarios', 'status', 'offered_at', 'last_pdf_path',
         // Revisión de documentos en digital (2026-12-06, docs/funcionalidades/sala-documentos-oferta.md)
         'revision_digital', 'plazo_revision_dias', 'revision_checks', 'sala_token', 'sala_abierta_at', 'sala_expira_at', 'sala_documentos',
+        // Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
+        'origen', 'confirmada_at', 'confirmada_ip',
     ];
 
     const STATUS_LABELS = [
@@ -36,6 +38,7 @@ class PurchaseOffer extends Model
             'sala_documentos'      => 'array',
             'sala_abierta_at'      => 'datetime',
             'sala_expira_at'       => 'datetime',
+            'confirmada_at'        => 'datetime',
         ];
     }
 

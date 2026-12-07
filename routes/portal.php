@@ -90,6 +90,9 @@ Route::middleware(['auth', 'client', 'portal.legal'])->name('portal.')->group(fu
     // Mi Proceso de Compra — progreso del lado comprador (oferta→cierre)
     Route::get('/mi-proceso-de-compra', [\App\Http\Controllers\Portal\PortalCompraController::class, 'show'])->name('mi-compra');
     Route::post('/mi-busqueda', [\App\Http\Controllers\Portal\PortalCompraController::class, 'guardarBusqueda'])->name('busqueda.guardar');
+    // Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
+    Route::post('/mi-proceso-de-compra/oferta', [\App\Http\Controllers\Portal\PortalCompraController::class, 'ofertar'])->middleware('throttle:10,60')->name('mi-compra.ofertar');
+    Route::get('/mi-proceso-de-compra/oferta/{offer}', [\App\Http\Controllers\Portal\PortalCompraController::class, 'descargarOferta'])->name('mi-compra.oferta-pdf');
 
     // Mi Expediente — datos legales del cliente
     Route::get('/mi-expediente',                      [PortalExpedienteController::class, 'show'])->name('expediente');

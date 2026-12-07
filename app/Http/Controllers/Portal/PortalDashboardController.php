@@ -37,8 +37,7 @@ class PortalDashboardController extends Controller
 
         // Comprador (2026-12-03): inmuebles que le cuadran, sus visitas y su búsqueda (antes: "configurando tu expediente")
         if (in_array('compra', $interests, true) && ! $isVenta && ! $isRental) {
-            $buyerOperation = \App\Models\Operation::where('secondary_client_id', $client->id)
-                ->orWhereHas('purchaseOffers', fn ($q) => $q->where('client_id', $client->id))->latest()->first();
+            $buyerOperation = \App\Support\PortalOferta::operacionDe($client);
 
             return view('portal.comprador', ['client' => $client, 'buyerOperation' => $buyerOperation,
                 'asesor' => \App\Support\AsesorPortal::para($client, null, 'Hola, soy ' . $client->name . '. Tengo una pregunta sobre mi búsqueda.')]

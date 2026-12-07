@@ -21,6 +21,7 @@ class AvisosPush
         'resumen' => 'Resumen de la mañana (9:00)',
         'visitas' => 'Una visita confirmó o pidió cambiar de fecha',
         'opiniones' => 'Llegó la opinión de una visita',
+        'ofertas' => 'Un comprador hizo su oferta en el Portal',
     ];
 
     public static function configurado(): bool
