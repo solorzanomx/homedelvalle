@@ -20,7 +20,7 @@ use App\Models\PurchaseOffer;
  */
 class CaminoComprador
 {
-    public const ID = ['ine_ambas', 'ine_frente', 'ine_reverso', 'pasaporte', 'identificacion', 'identificacion_oficial'];
+    public const ID = ['ine_ambas', 'ine_frente', 'ine_reverso', 'pasaporte', 'identificacion', 'identificacion_oficial', 'documento_migratorio'];
 
     public const FONDOS = ['carta_preautorizacion', 'estado_cuenta'];
 
@@ -38,6 +38,10 @@ class CaminoComprador
     {
         $docs ??= self::docs($c);
         $id = SellerDocumentChecklist::conIdentificacion($docs)->get('identificacion');
+        // Extranjeros: la tarjeta de residente (documento migratorio) también los identifica (2026-12-07)
+        if ((! $id || collect($id)->isEmpty()) && collect($docs->get('documento_migratorio', []))->isNotEmpty()) {
+            $id = $docs->get('documento_migratorio');
+        }
         if (! $id || collect($id)->isEmpty()) {
             return null;
         }
@@ -85,7 +89,7 @@ class CaminoComprador
         $pasos = [
             ['key' => 'identificacion', 'titulo' => 'Identifícate',
                 'estado' => $id ? 'hecho' : 'ahora',
-                'detalle' => match ($id) { 'aprobada' => 'Tu identificación está aprobada.', 'revision' => 'Recibimos tu identificación; tu asesor la revisa.', default => 'Sube tu INE (frente y vuelta) o tu pasaporte.' }],
+                'detalle' => match ($id) { 'aprobada' => 'Tu identificación está aprobada.', 'revision' => 'Recibimos tu identificación; tu asesor la revisa.', default => 'Sube tu INE (frente y vuelta), tu pasaporte o, si eres extranjero, tu tarjeta de residente.' }],
             // Opcional (2026-12-07): para la propuesta solo se pide la identificación; nunca es "lo que sigue"
             ['key' => 'pago', 'titulo' => '¿Cómo vas a pagar? (opcional)',
                 'estado' => $fondos ? 'hecho' : 'recomendado',

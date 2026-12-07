@@ -63,6 +63,12 @@ class EnsurePortalLegalAcceptance
         // ha aceptado — se bloquean TODOS en un solo modal, no uno a la vez.
         $pendingDocs = LegalDocument::pendingRequiredForPortal($user->email);
 
+        // Vista previa del asesor ("Ver su portal"): nunca se le muestra el aviso para aceptar. Solo el cliente puede
+        // aceptarlo (2026-12-07: una aceptación hecha en la vista previa quedó registrada como si fuera de la clienta).
+        if (session('impersonating_as')) {
+            $pendingDocs = collect();
+        }
+
         if ($pendingDocs->isNotEmpty()) {
             View::share('showLegalModal', true);
             View::share('pendingLegalDocs', $pendingDocs);

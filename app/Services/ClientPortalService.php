@@ -191,17 +191,15 @@ class ClientPortalService
     }
 
     /**
-     * ¿Esta persona ya creó su contraseña y entró al Portal? (usó una liga de activación o aceptó los documentos
-     * legales, que solo se aceptan ya dentro). Si no, hay que mandarle una liga de activación, no la de inicio de sesión.
+     * ¿Esta persona ya creó su contraseña? (usó una liga de activación). Si no, hay que mandarle una liga de activación,
+     * no la de inicio de sesión.
      */
     public function yaActivo(User $user): bool
     {
-        if (\Illuminate\Support\Facades\Schema::hasTable('portal_invitations')
-            && DB::table('portal_invitations')->where('user_id', $user->id)->whereNotNull('used_at')->exists()) {
-            return true;
-        }
-
-        return \App\Models\LegalAcceptance::where('email', $user->email)->exists();
+        // Solo cuenta haber usado una liga de activación. La aceptación legal NO prueba nada: pudo hacerse en la vista
+        // previa del asesor (caso real 2026-12-07). Si alguien ya activo recibe otra liga, solo vuelve a crear su contraseña.
+        return \Illuminate\Support\Facades\Schema::hasTable('portal_invitations')
+            && DB::table('portal_invitations')->where('user_id', $user->id)->whereNotNull('used_at')->exists();
     }
 
     /**

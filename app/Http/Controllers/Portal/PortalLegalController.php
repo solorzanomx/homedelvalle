@@ -37,6 +37,10 @@ class PortalLegalController extends Controller
 
     public function aceptar(Request $request)
     {
+        // En la vista previa del asesor nadie acepta por el cliente (el consentimiento es personal)
+        if (session('impersonating_as')) {
+            return redirect()->route('portal.dashboard')->with('status', 'Vista previa: los documentos legales solo los acepta el cliente.');
+        }
         $user = Auth::user();
         $pendingDocs = LegalDocument::pendingRequiredForPortal($user->email);
 

@@ -99,13 +99,16 @@
 
         @if($actual === 'identificacion')
             <h3>{{ $ayuda ? 'Identificación de ' . $nom : 'Identifícate' }}</h3>
-            <p>{{ $ayuda ? 'Sube la INE de ' . $nom . ' por los dos lados (o su pasaporte). Es lo único obligatorio para hacer la propuesta, porque la compra va a su nombre.' : 'Sube tu INE por los dos lados (o tu pasaporte). Es lo único obligatorio para hacer tu oferta, y así el propietario sabe que es una propuesta seria.' }}</p>
+            <p>{{ $ayuda ? 'Sube la INE de ' . $nom . ' por los dos lados (o su pasaporte o tarjeta de residente). Es lo único obligatorio para hacer la propuesta, porque la compra va a su nombre.' : 'Sube tu INE por los dos lados (o tu pasaporte o, si eres extranjero, tu tarjeta de residente). Es lo único obligatorio para hacer tu oferta, y así el propietario sabe que es una propuesta seria.' }}</p>
             <div class="mc-up">
                 <div><small>INE — frente</small>@livewire('portal.document-uploader', $uploader(['ine_frente'], 'f'), key('mc-ine-frente'))</div>
                 <div><small>INE — vuelta</small>@livewire('portal.document-uploader', $uploader(['ine_reverso'], 'r'), key('mc-ine-reverso'))</div>
             </div>
-            <details style="margin-top:.8rem;"><summary style="cursor:pointer; font-size:.85rem;">¿Tienes pasaporte en lugar de INE?</summary>
-                <div style="margin-top:.6rem;">@livewire('portal.document-uploader', $uploader(['pasaporte'], 'p'), key('mc-pasaporte'))</div>
+            <details style="margin-top:.8rem;"><summary style="cursor:pointer; font-size:.85rem;">¿No tienes INE? Pasaporte o tarjeta de residente (extranjeros)</summary>
+                <div class="mc-up">
+                    <div><small>Pasaporte (página con tus datos)</small>@livewire('portal.document-uploader', $uploader(['pasaporte'], 'p'), key('mc-pasaporte'))</div>
+                    <div><small>Tarjeta de residente (frente y vuelta)</small>@livewire('portal.document-uploader', $uploader(['documento_migratorio'], 'm') + ['maxSlots' => 2], key('mc-residente'))</div>
+                </div>
             </details>
             <div class="mc-btns"><a href="{{ route('portal.mi-compra') }}" class="mc-btn sec">Ya la subí: continuar →</a></div>
 

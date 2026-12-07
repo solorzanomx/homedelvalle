@@ -198,6 +198,19 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertSame(['id' => 'revision', 'fondos' => null], PortalOferta::respaldo($this->a));
     }
 
+    public function test_extranjera_se_identifica_con_tarjeta_de_residente(): void
+    {
+        Model::withoutEvents(fn () => \App\Models\Document::create(['client_id' => $this->b->id, 'category' => 'documento_migratorio', 'status' => 'pending', 'file_path' => 'x']));
+        $this->assertSame('revision', \App\Support\CaminoComprador::identificacion($this->b));
+    }
+
+    public function test_en_la_vista_previa_nadie_acepta_por_el_cliente(): void
+    {
+        $this->assertStringContainsString("session('impersonating_as')", file_get_contents(app_path('Http/Controllers/Portal/PortalLegalController.php')));
+        $this->assertStringContainsString("session('impersonating_as')", file_get_contents(app_path('Http/Middleware/EnsurePortalLegalAcceptance.php')));
+        $this->assertStringNotContainsString('LegalAcceptance::where', file_get_contents(app_path('Services/ClientPortalService.php')));
+    }
+
     public function test_confirmar_la_oferta_que_lleno_el_asesor(): void
     {
         $o = Model::withoutEvents(fn () => PurchaseOffer::create(['operation_id' => $this->op->id, 'client_id' => $this->a->id, 'precio_ofertado' => 4900000,

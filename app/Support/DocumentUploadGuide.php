@@ -41,7 +41,7 @@ class DocumentUploadGuide
         'declaratoria_herederos' => self::KIND_LEGAL, 'reglamento_condominio' => self::KIND_LEGAL, 'planos' => self::KIND_LEGAL,
         'adjudicacion_conyugal' => self::KIND_LEGAL, 'cancelacion_hipoteca' => self::KIND_LEGAL,
         'carta_no_adeudo_mantenimiento' => self::KIND_LEGAL, 'certificado_no_adeudo_contribuciones' => self::KIND_LEGAL,
-        'avaluo_notarial' => self::KIND_LEGAL, 'pagare' => self::KIND_LEGAL, 'documento_migratorio' => self::KIND_LEGAL,
+        'avaluo_notarial' => self::KIND_LEGAL, 'pagare' => self::KIND_LEGAL, 'documento_migratorio' => self::KIND_ID,
         'curp' => self::KIND_LEGAL,
     ];
 
