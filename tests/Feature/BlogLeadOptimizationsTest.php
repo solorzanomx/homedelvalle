@@ -44,7 +44,8 @@ class BlogLeadOptimizationsTest extends TestCase
         $view = file_get_contents(resource_path('views/blog/show.blade.php'));
 
         $this->assertMatchesRegularExpression(
-            '/@if\(\$post->show_succession_calculator\).*?@else.*?blog-quick-valuation-form.*?@endif/s',
+            // 2026-12-06: primero la rama de dueños de departamento (calculadora de valor), mismo principio: un solo form a media lectura.
+            '/@if\(\$llevaCalculadora\).*?forms\.valor-inmueble.*?@elseif\(\$post->show_succession_calculator\).*?@else.*?blog-quick-valuation-form.*?@endif/s',
             $view
         );
     }
@@ -128,7 +129,8 @@ class BlogLeadOptimizationsTest extends TestCase
             'El cta-capture final debe mostrarse siempre que haya cluster, sin condicionarlo a $bodyEndsWithCta.'
         );
         $this->assertStringNotContainsString('@if(!$bodyEndsWithCta && $cluster)', $view);
-        $this->assertMatchesRegularExpression('/@if\(\\\\App\\\\Support\\\\BlogCluster::llevaCalculadora\(\$post\)\)/', $view);
+        // Dueños de departamento: la calculadora va en el slot medio (como la de sucesión), el final sigue siendo el cta-capture.
+        $this->assertStringContainsString('@if($llevaCalculadora)', $view);
 
         // El CTA genérico de respaldo (sin cluster) sí debe seguir protegido — ese caso original
         // del bug (dos tarjetas estáticas encimadas) sigue siendo real.

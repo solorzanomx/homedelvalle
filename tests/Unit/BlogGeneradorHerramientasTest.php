@@ -42,4 +42,13 @@ class BlogGeneradorHerramientasTest extends TestCase
         $this->assertStringContainsString("livewire:forms.valor-inmueble :source-page=\"'/blog/' . \$post->slug\"", $show);
         $this->assertStringContainsString("'source_page' => \$this->sourcePage", file_get_contents(__DIR__ . '/../../app/Livewire/Forms/ValorInmueble.php'));
     }
+
+    public function test_respuesta_corta_toma_la_zona_del_slug(): void
+    {
+        $z = fn ($slug) => \App\Support\PrecioDepaBlog::zonasDe((new \App\Models\Post())->forceFill(['slug' => $slug]));
+        $this->assertSame(['narvarte'], $z('cuanto-vale-mi-departamento-en-narvarte'));
+        $this->assertSame(['del-valle'], $z('cuanto-vale-mi-departamento-en-del-valle'));
+        $this->assertSame(['napoles-florida', 'portales'], $z('cuanto-vale-mi-departamento-en-napoles-o-portales'));
+        $this->assertSame([], $z('vender-mi-departamento-con-hipoteca-cdmx'));
+    }
 }

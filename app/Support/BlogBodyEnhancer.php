@@ -29,7 +29,7 @@ class BlogBodyEnhancer
      * @return array{first: string, second: string} — 'second' vacío si no
      *         hubo dónde partir (el form se muestra al final igualmente).
      */
-    public static function enhance(string $html, string $valuationCta = '', string $predioCta = '', string $postTitle = '', ?string $predioCtaAfterHeading = null, string $clusterCta = '', string $respuestaCorta = ''): array
+    public static function enhance(string $html, string $valuationCta = '', string $predioCta = '', string $postTitle = '', ?string $predioCtaAfterHeading = null, string $clusterCta = '', string $respuestaCorta = '', float $corte = 0.55): array
     {
         $html = self::stripImageSlots($html);
         $html = self::fixImages($html, $postTitle);
@@ -53,7 +53,7 @@ class BlogBodyEnhancer
             $html = self::injectAfterFirstTable($html, $valuationCta);
         }
 
-        [$first, $second] = self::splitAtMidHeading($html);
+        [$first, $second] = self::splitAtMidHeading($html, $corte);
 
         if ($predioCta !== '') {
             $injected = false;
@@ -265,7 +265,7 @@ class BlogBodyEnhancer
      * de h2/p/table al nivel raíz), así que cortar en un límite de <h2>
      * mantiene ambas mitades bien formadas.
      */
-    public static function splitAtMidHeading(string $html): array
+    public static function splitAtMidHeading(string $html, float $corte = 0.55): array
     {
         preg_match_all('/<h2\b/i', $html, $matches, PREG_OFFSET_CAPTURE);
         $positions = array_column($matches[0], 1);
@@ -276,7 +276,7 @@ class BlogBodyEnhancer
 
         array_shift($positions); // nunca partir en el primer h2
 
-        $target = (int) (strlen($html) * 0.55);
+        $target = (int) (strlen($html) * $corte);
         usort($positions, fn ($a, $b) => abs($a - $target) <=> abs($b - $target));
         $cut = $positions[0];
 

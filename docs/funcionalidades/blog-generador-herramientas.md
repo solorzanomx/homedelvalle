@@ -60,3 +60,19 @@ en lugar del `cta-capture` del cluster. El lead sale `vendedor`/`propietario_ren
 `source_page` = `/blog/{slug}` (`ValorInmueble::$sourcePage`, bloqueado) y su `landing_post_id` por la atribución de sesión.
 **Invariante:** igual que el cta-capture, la calculadora final no depende de `$bodyEndsWithCta`
 (`BlogLeadOptimizationsTest`). Campos a 16 px en celular (`text-base sm:text-sm`, iOS no hace zoom).
+
+## Artículos de departamento con el patrón de los que más convierten (2026-12-06, reemplaza la sección anterior)
+Comparados con los dos posts que traen casi todos los leads (costo de sucesión e ISR de herencia): estos abren con la
+situación del lector y una **respuesta concreta arriba** (tabla), y su **herramienta** (calculadora de sucesión) está a
+300–670 palabras; el form final es el `cta-capture`. Los primeros posts de departamento abrían con "depende", sin cifra,
+el primer formulario real era el genérico a ~860 palabras y la calculadora quedaba al final (~1,500).
+Ahora, si `BlogCluster::llevaCalculadora($post)`:
+- **Respuesta corta** (`blog/_respuesta-precio-depa`, `App\Support\PrecioDepaBlog`): precio por m² de departamentos en
+  venta de su zona (zona sacada del slug, máx. 2), por antigüedad, con nº de anuncios y mes — solo publicados de
+  anuncios reales (`oficialesDeZona` + `es_anuncios_reales`); sin dato no sale.
+- **La calculadora va en el slot medio** (`#hdv-form`, en lugar del form rápido genérico), con el corte a ~30% del
+  artículo (`BlogBodyEnhancer::enhance(..., $corte)`); el atajo del celular dice "Calcula cuánto vale tu depa".
+- El **final** vuelve a ser el `cta-capture` del cluster (como los posts de herencias).
+- El generador tiene reglas de **arranque** (situación del lector + respuesta en 3 frases; prohibido "depende",
+  "Si te preguntas…", presentarse), seguridad sin relleno y ~1,500 palabras máx.
+**Invariante:** un solo formulario a media lectura (calculadora XOR sucesión XOR form rápido) — `BlogLeadOptimizationsTest`.

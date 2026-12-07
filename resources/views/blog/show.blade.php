@@ -215,12 +215,17 @@
                     'propiedad-sin-testamento-cdmx-como-regularizar-vender-2026' => view('blog._succession-steps-summary')->render(),
                     default => '',
                 };
+                // Dueños de departamento (2026-12-06): precio real de su zona arriba, como la sucesión con sus cifras.
+                $llevaCalculadora = \App\Support\BlogCluster::llevaCalculadora($post);
+                if ($llevaCalculadora) {
+                    $respuestaCortaHtml .= view('blog._respuesta-precio-depa', ['post' => $post])->render();
+                }
 
                 // Celular: la acción del post (calculadora o valuación) quedaba a 6–7 pantallas. Un atajo
                 // antes del primer subtítulo + la barra fija abajo (docs/funcionalidades/blog-movil-conversion.md).
                 $accionMovil = $post->show_succession_calculator
                     ? 'Calcula el costo de tu caso'
-                    : ($isHerencia ? 'Calcula tu ISR gratis' : '¿Cuánto vale tu propiedad?');
+                    : ($llevaCalculadora ? 'Calcula cuánto vale tu depa' : ($isHerencia ? 'Calcula tu ISR gratis' : '¿Cuánto vale tu propiedad?'));
                 $respuestaCortaHtml .= '<div class="hdv-atajo not-prose"><a href="#hdv-form" data-track-location="cta_atajo_movil">'
                     . e($accionMovil) . ' →</a></div>';
 
@@ -237,6 +242,9 @@
                     $isHerencia ? 'Ejemplo pr' : null,
                     $clusterCtaHtml,
                     $respuestaCortaHtml,
+                    // La herramienta a ~30% del artículo (los que más convierten la tienen a 300–670 palabras;
+                    // a 55% caía a ~860, más de la mitad del post).
+                    $llevaCalculadora ? 0.3 : 0.55,
                 );
             @endphp
             <article class="{{ $proseClasses }}"
@@ -245,7 +253,11 @@
             </article>
 
             <div id="hdv-form" data-hdv-form="medio" style="scroll-margin-top: 84px;">
-            @if($post->show_succession_calculator)
+            @if($llevaCalculadora)
+                {{-- Dueños de departamento (2026-12-06): la calculadora es LA herramienta de estos posts, como la de
+                     sucesión en herencias — va aquí, a media lectura, no hasta el final. --}}
+                <livewire:forms.valor-inmueble :source-page="'/blog/' . $post->slug" :key="'calc-medio-'.$post->id" />
+            @elseif($post->show_succession_calculator)
                 {{-- Calculadora de costo de sucesión (Fase 4) justo antes del form de valuación:
                      quien llegó hasta aquí ya leyó la respuesta corta, este es el momento de más
                      intención — "y en mi caso, ¿cuánto sería?". --}}
@@ -298,13 +310,7 @@
                 ];
                 $cta = $ctaMap[$slug] ?? ['icon' => 'message-circle', 'title' => '¿Tienes una propiedad en la Benito Juárez?', 'desc' => 'Platícanos tu caso. Asesoría personalizada, sin costo y sin compromiso.', 'btn' => 'Contactar a un asesor', 'url' => route('contacto')];
             @endphp
-            @if(\App\Support\BlogCluster::llevaCalculadora($post))
-            {{-- Artículos para dueños de departamento (2026-12-06): cierran con la calculadora, el formulario que ya
-                 convierte (referencia de su colonia gratis → rango con nombre y WhatsApp). El lead queda ligado al post. --}}
-            <div data-hdv-form="final" class="mt-10 not-prose" style="scroll-margin-top: 84px;">
-                <livewire:forms.valor-inmueble :source-page="'/blog/' . $post->slug" :key="'calc-final-'.$post->id" />
-            </div>
-            @elseif($cluster)
+            @if($cluster)
             {{-- CTA final por cluster (Fase 3): reemplaza al automático por categoría de abajo — es
                  el mismo lugar, ahora con copy editable y un form real que crea el lead. Se muestra
                  siempre que haya cluster, sin importar $bodyEndsWithCta — ver comentario arriba. --}}

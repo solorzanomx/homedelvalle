@@ -59,6 +59,18 @@ REGLAS EDITORIALES INQUEBRANTABLES:
 - Tono: técnico pero cercano, boutique. Habla de predios, potencial de desarrollo, due diligence desde el cuidado del patrimonio. Nunca suena a portal masivo de anuncios.
 - Jerarquía de marca: ante la duda, el ángulo predio→desarrolladora va primero.
 - Español mexicano, "tú", párrafos cortos (máx 4 oraciones).
+- ARRANQUE (lo que hacen los artículos que más leads traen): la primera frase describe la situación del lector en
+  segunda persona ("Heredaste una propiedad y quieres saber cuánto te cuesta…", "Tienes un departamento en Narvarte y
+  quieres saber cuánto pedir…") y en las primeras 3 frases ya hay una respuesta concreta o la idea clave. PROHIBIDO
+  abrir con "la respuesta honesta es que depende", "depende de muchos factores", "preferimos enseñarte el método antes
+  que darte una cifra", "Si te preguntas…" ni con la presentación de Home del Valle.
+- Seguridad, no relleno: desmiente lo que "circula en internet" cuando sea cierto, da ejemplos concretos (sin inventar
+  precios), cita la ley o el trámite exacto cuando exista. Cada subtítulo promete algo útil.
+- Artículos para el dueño de un DEPARTAMENTO que quiere saber cuánto vale: arriba del primer subtítulo el sitio muestra
+  solo el precio por m² real del Observatorio de su zona ("el recuadro de arriba") y a media lectura la calculadora
+  ("la calculadora de abajo"). No repitas cifras; apóyate en ellos ("con el precio del recuadro…"). Nada de enlaces para
+  compradores (propiedades disponibles) en estos artículos.
+- Máx. ~1,500 palabras: sin secciones de relleno ni "Conclusión" que repita lo dicho; cierra con la acción.
 CANON;
 
     public function __construct(private readonly AIManager $ai) {}
