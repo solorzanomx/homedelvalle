@@ -442,6 +442,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('operations/{operation}/oferta-compra/{purchaseOffer}/sala/whatsapp', [\App\Http\Controllers\OfertaSalaController::class, 'whatsapp'])->name('operations.purchase-offer.sala.whatsapp');
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/reject', [OperationController::class, 'rejectPurchaseOffer'])->name('operations.purchase-offer.reject');
     // Oferta desde el Portal del comprador (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
+    Route::post('properties/{property}/operacion-venta', [\App\Http\Controllers\OfertaPortalController::class, 'crearVenta'])->name('properties.operacion-venta.store');
     Route::post('operations/{operation}/oferta-portal', [\App\Http\Controllers\OfertaPortalController::class, 'habilitar'])->name('operations.oferta-portal.habilitar');
     Route::delete('operations/{operation}/oferta-portal/{client}', [\App\Http\Controllers\OfertaPortalController::class, 'quitar'])->name('operations.oferta-portal.quitar');
     Route::post('operations/{operation}/acompanante', [\App\Http\Controllers\OfertaPortalController::class, 'acompanante'])->name('operations.acompanante.store');

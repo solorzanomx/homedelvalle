@@ -13,6 +13,31 @@ use Illuminate\Http\Request;
  */
 class OfertaPortalController extends Controller
 {
+    /**
+     * Crear la operación de venta de un inmueble que ya se promueve pero nunca pasó por la captación (2026-12-07): sin
+     * ella no hay dónde generar la Carta Oferta ni habilitar al comprador. Nace en Publicación; nunca duplica una activa.
+     */
+    public function crearVenta(\App\Models\Property $property)
+    {
+        $activa = Operation::where('type', 'venta')->where('property_id', $property->id)->where('status', 'active')->first();
+        if ($activa) {
+            return redirect()->route('operations.show', $activa)->with('success', 'Este inmueble ya tenía su operación de venta.');
+        }
+        abort_unless($property->client_id, 422, 'Primero asigna al propietario en la ficha del inmueble.');
+        $op = Operation::create([
+            'type' => 'venta', 'stage' => 'publicacion', 'phase' => Operation::PHASE_MAP['publicacion'] ?? 'operacion', 'status' => 'active',
+            'property_id' => $property->id, 'client_id' => $property->client_id, 'user_id' => auth()->id(),
+            'amount' => $property->price, 'currency' => $property->currency ?: 'MXN',
+            'notes' => 'Creada desde la ficha del inmueble (ya estaba en promoción, sin captación en el sistema).',
+        ]);
+        $svc = app(\App\Services\OperationChecklistService::class);
+        $svc->initializeChecklistForStage($op, 'publicacion');
+        \App\Models\OperationStageLog::create(['operation_id' => $op->id, 'user_id' => auth()->id(), 'to_stage' => 'publicacion',
+            'to_phase' => $op->phase, 'notes' => 'Operación de venta creada desde la ficha del inmueble']);
+
+        return redirect()->route('operations.show', $op)->with('success', 'Listo: operación de venta creada. Ya puedes habilitar compradores y generar ofertas.');
+    }
+
     public function habilitar(Request $request, Operation $operation)
     {
         abort_unless($operation->type === 'venta' && $operation->property_id, 422, 'Solo operaciones de venta con inmueble.');

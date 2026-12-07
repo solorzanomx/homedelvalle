@@ -255,6 +255,9 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertStringContainsString('(int) $offer->client_id === (int) $client->id', $ctl);
         $this->assertStringContainsString('PortalOferta::operacionDe', file_get_contents(app_path('Http/Middleware/EnsurePortalLegalAcceptance.php')));
         $this->assertStringContainsString('$portalBuyerStage', file_get_contents(resource_path('views/layouts/portal.blade.php')));
+        // Inmueble en venta sin operación: botón en su ficha para crearla (nunca duplica una activa)
+        $this->assertStringContainsString("properties.operacion-venta.store", file_get_contents(resource_path('views/properties/show.blade.php')));
+        $this->assertStringContainsString("where('status', 'active')->first()", file_get_contents(app_path('Http/Controllers/OfertaPortalController.php')));
         $show = file_get_contents(resource_path('views/operations/show.blade.php'));
         $this->assertStringContainsString("route('operations.oferta-portal.habilitar'", $show);
         $this->assertStringContainsString("oferta-compra.imprimible", $show);

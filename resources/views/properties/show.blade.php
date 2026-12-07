@@ -391,6 +391,12 @@
         @if($property->assignedUser?->phone)
             <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($property->assignedUser->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Responsable</a>
         @endif
+        {{-- Inmueble en venta sin operación (nunca pasó por captación): crearla para habilitar compradores y ofertas (2026-12-07) --}}
+        @if($property->operation_type === 'sale' && $property->client_id && ! \App\Models\Operation::where('type', 'venta')->where('property_id', $property->id)->where('status', 'active')->exists())
+            <form method="POST" action="{{ route('properties.operacion-venta.store', $property) }}" style="display:inline;">@csrf
+                <button type="submit" class="btn btn-outline" style="color:#16a34a;border-color:#16a34a;" title="Para generar Cartas Oferta y habilitar compradores en el Portal">&#10133; Crear operación de venta</button>
+            </form>
+        @endif
         <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="btn btn-outline" style="color:#f59e0b;border-color:#f59e0b;">&#128197; Agendar visita</button>
         <a href="{{ route('properties.index') }}" class="btn btn-outline">Volver</a>
     </div>

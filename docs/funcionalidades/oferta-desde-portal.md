@@ -89,6 +89,12 @@ expediente: el checklist de lo que pide la **notaría** para la escritura, no al
 - **El paso 2 "¿Cómo vas a pagar?" es opcional**: nunca es "lo que sigue", y después de la INE sigue la propuesta. Los
   lineamientos dicen que para la propuesta **solo se necesita la identificación**.
 
+## Inmueble en venta sin operación (2026-12-07)
+Caso real: un departamento ya promovido (City Towers Grand) nunca pasó por la captación en el sistema y no tenía
+operación de venta. Sin ella no hay dónde habilitar al comprador ni generar la Carta Oferta. En la ficha del inmueble
+(venta, con propietario y sin operación activa) aparece **➕ Crear operación de venta** (`OfertaPortalController::crearVenta`).
+La operación nace en *Publicación* con el precio del inmueble y nunca duplica una activa.
+
 ## INVARIANTES
 - El comprador solo ve SUS ofertas y SU estado; nunca cifras, nombres ni la etapa del trato de otros.
 - Una sola regla para saber cuál es "su" operación (`PortalOferta::operacionDe`) y un solo camino para generar y
