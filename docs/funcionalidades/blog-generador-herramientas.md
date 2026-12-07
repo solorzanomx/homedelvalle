@@ -76,3 +76,9 @@ Ahora, si `BlogCluster::llevaCalculadora($post)`:
 - El generador tiene reglas de **arranque** (situación del lector + respuesta en 3 frases; prohibido "depende",
   "Si te preguntas…", presentarse), seguridad sin relleno y ~1,500 palabras máx.
 **Invariante:** un solo formulario a media lectura (calculadora XOR sucesión XOR form rápido) — `BlogLeadOptimizationsTest`.
+
+## Cifras de la búsqueda web (2026-12-06)
+El prompt del redactor recibía el resultado de la búsqueda web de mercado con "úsalos en el artículo", y un borrador
+salió con plusvalías y proyecciones sin fuente ("8.7%", "de 5 a 5.4 millones en 2027"). Ahora ese bloque es **solo
+contexto** y la regla de cero cifras incluye porcentajes de plusvalía y proyecciones. **Invariante:** ninguna cifra de
+mercado en un post sale de la IA; los precios los pone el sitio (recuadro del Observatorio, calculadora).

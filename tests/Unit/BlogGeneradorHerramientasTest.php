@@ -51,4 +51,11 @@ class BlogGeneradorHerramientasTest extends TestCase
         $this->assertSame(['napoles-florida', 'portales'], $z('cuanto-vale-mi-departamento-en-napoles-o-portales'));
         $this->assertSame([], $z('vender-mi-departamento-con-hipoteca-cdmx'));
     }
+
+    public function test_el_contexto_web_no_se_copia_como_cifras(): void
+    {
+        $src = file_get_contents(__DIR__ . '/../../app/Services/BlogAIService.php');
+        $this->assertStringNotContainsString('úsalos en el artículo', $src);
+        $this->assertStringContainsString('porcentajes de plusvalía ni proyecciones', $src);
+    }
 }

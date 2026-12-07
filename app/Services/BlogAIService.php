@@ -53,7 +53,7 @@ class BlogAIService
     private const REGLAS_EDITORIALES = <<<'CANON'
 REGLAS EDITORIALES INQUEBRANTABLES:
 - Di siempre "opinión de valor gratuita" — JAMÁS "valuación gratuita" (la valuación formal la hace un valuador certificado externo y tiene costo).
-- CERO cifras de precios inventadas: nunca escribas montos de precio por m² ni valores de propiedades. Refiere siempre al "Observatorio de precios" de Home del Valle (/precios) como la fuente viva de cifras actualizadas.
+- CERO cifras de precios inventadas: nunca escribas montos de precio por m², valores de propiedades, porcentajes de plusvalía ni proyecciones ("podría valer X en 2027") — aunque vengan en el contexto de mercado (2026-12-06: un borrador publicó "8.7%" y "de 5 a 5.4 millones" sacados de una búsqueda web). Refiere siempre al "Observatorio de precios" de Home del Valle (/precios) como la fuente viva de cifras actualizadas.
 - Tiempo de venta: "45 a 60 días" cuando aplique mencionarlo.
 - El contrato se llama "Acuerdo de Representación" y se presenta como garantía de compromiso mutuo — jamás como imposición.
 - Tono: técnico pero cercano, boutique. Habla de predios, potencial de desarrollo, due diligence desde el cuidado del patrimonio. Nunca suena a portal masivo de anuncios.
@@ -260,7 +260,7 @@ SYSTEM;
         $keywordList  = implode(', ', $keywords);
         $focusKeyword = $keywords[0] ?? $title;
         $marketBlock  = $marketData
-            ? "Datos actuales del mercado en Benito Juárez / CDMX (úsalos en el artículo):\n{$marketData}"
+            ? "Contexto del mercado en Benito Juárez / CDMX (búsqueda web, SOLO para entender el tema; NO copies de aquí porcentajes, plusvalías, proyecciones, montos ni precios: no están verificados y el sitio ya muestra los precios reales del Observatorio):\n{$marketData}"
             : '';
 
         $internalUrls = collect(self::INTERNAL_PAGES)
