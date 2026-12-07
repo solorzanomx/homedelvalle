@@ -55,7 +55,7 @@ class OfertaDesdePortalTest extends TestCase
             $t->decimal('monto_apartado', 14, 2)->nullable(); $t->decimal('pago_firma_contrato', 14, 2)->nullable(); $t->decimal('pago_firma_escritura', 14, 2)->nullable();
             $t->string('forma_pago')->nullable(); $t->unsignedSmallInteger('vigencia_dias')->default(8); $t->text('comentarios')->nullable(); $t->string('status')->default('pending');
             $t->timestamp('offered_at')->nullable(); $t->string('sala_token')->nullable(); $t->timestamp('sala_abierta_at')->nullable(); $t->timestamp('sala_expira_at')->nullable(); $t->string('last_pdf_path')->nullable(); $t->boolean('revision_digital')->default(false); $t->unsignedSmallInteger('plazo_revision_dias')->nullable();
-            $t->string('origen', 10)->default('crm'); $t->timestamp('confirmada_at')->nullable(); $t->string('confirmada_ip', 45)->nullable(); $t->timestamps();
+            $t->string('origen', 10)->default('crm'); $t->string('hecha_por')->nullable(); $t->timestamp('confirmada_at')->nullable(); $t->string('confirmada_ip', 45)->nullable(); $t->timestamps();
         });
         Schema::create('notifications', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('user_id'); $t->string('type'); $t->string('title'); $t->text('body')->nullable(); $t->text('data')->nullable(); $t->timestamp('read_at')->nullable(); $t->timestamps();
@@ -210,21 +210,33 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertStringContainsString("'signed'", file_get_contents(base_path('routes/web.php')));
     }
 
-    public function test_acompanante_ve_la_compra_sin_poder_actuar(): void
+    public function test_papa_ayuda_y_la_hija_confirma(): void
     {
         Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->a));
-        $this->ine($this->a);
-        $oa = $this->crear($this->a);
         $papa = Model::withoutEvents(fn () => PortalOferta::agregarAcompanante($this->a, ['name' => 'Papá Ficticio', 'email' => 'papa@test.local', 'relacion' => 'papa_mama'], null));
-
         $this->assertTrue($papa->esTercero());                                  // fuera de "Todos" los clientes
         $this->assertSame($this->a->id, PortalOferta::acompanaA($papa)->id);
         $this->assertSame($this->op->id, PortalOferta::operacionDe($papa)->id); // ve la operación de su hija
-        $this->assertSame('enviada', PortalOferta::etapa($this->op, PortalOferta::acompanaA($papa)));
-        // Él no tiene oferta propia ni está habilitado: no puede ofertar
-        $this->assertNotNull(PortalOferta::bloqueo($this->op, $papa));
+
+        // Su comprobante de fondos cuenta para la hija (él paga); su INE no la identifica a ella
+        Model::withoutEvents(fn () => \App\Models\Document::create(['client_id' => $papa->id, 'category' => 'estado_cuenta', 'status' => 'pending', 'file_path' => 'x']));
+        $this->assertSame('revision', PortalOferta::respaldo($this->a)['fondos']);
+        $this->assertNull(PortalOferta::respaldo($this->a)['id']);
+
+        // Llena la propuesta A NOMBRE de la hija: queda por confirmar
+        $this->ine($this->a);
+        $o = Model::withoutEvents(fn () => PortalOferta::crear($this->op, $this->a, $this->datos(), null, '127.0.0.1', $papa));
+        $this->assertSame($this->a->id, $o->client_id);
+        $this->assertSame('familiar', $o->origen);
+        $this->assertTrue($o->por_confirmar);
+        $this->assertStringContainsString('Papá Ficticio (papá / mamá)', $o->hecha_por);
+        Model::withoutEvents(fn () => PortalOferta::confirmar($o, '127.0.0.1'));
+        $this->assertFalse($o->fresh()->por_confirmar);
+
+        // Solo la hija confirma; el cargador deja al papá subir a nombre de ella
         $ctl = file_get_contents(app_path('Http/Controllers/Portal/PortalCompraController.php'));
-        $this->assertStringContainsString("abort_unless(\$client && ! \\App\\Support\\PortalOferta::acompanaA(\$client), 403)", $ctl);
+        $this->assertStringContainsString('(int) $offer->client_id === (int) $client->id && $offer->status', $ctl);
+        $this->assertStringContainsString('CompraAcompanante::where(\'acompanante_id\', $me->id)', file_get_contents(app_path('Livewire/Portal/DocumentUploader.php')));
         // Mismo correo = mismo cliente (no se duplica)
         $otra = Model::withoutEvents(fn () => PortalOferta::agregarAcompanante($this->b, ['name' => 'Otro nombre', 'email' => 'papa@test.local'], null));
         $this->assertSame($papa->id, $otra->id);

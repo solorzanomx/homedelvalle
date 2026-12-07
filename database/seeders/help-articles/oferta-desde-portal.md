@@ -56,9 +56,14 @@ Cuando el dueño responde, en la oferta tienes **💬 Avisarle**, con el mensaje
 Cada comprador ve **solo su oferta y su estado**. Si el dueño acepta la de otro, a él le aparece "El propietario no aceptó tu oferta" y ya no puede ofertar. Nunca ve cifras ni nombres de otros compradores.
 
 ## Acompañante: papá, pareja o abogado
-Si alguien acompaña la compra (por ejemplo, el papá que le compra a su hija), en la operación abre **👀 Agregar acompañante**. Pon su nombre, correo, WhatsApp y su relación con el comprador. Después, en su ficha, dale el acceso al Portal con **💬 WhatsApp** o **Crear acceso (correo)**.
+Si alguien ayuda al comprador (por ejemplo, el papá que le compra a su hija), en la operación abre **👀 Agregar acompañante**. Pon su nombre, correo, WhatsApp y su relación. Después, en su ficha, dale el acceso al Portal con **💬 WhatsApp** o **Crear acceso (correo)**.
 
-Al entrar ve **la compra del comprador**: el camino, la oferta, el PDF y los documentos del inmueble cuando se compartan. **No puede firmar, confirmar, ofertar ni subir documentos por él.** Eso siempre lo hace el comprador.
+Con **su propio usuario** puede:
+- **Subir la INE del comprador** por él.
+- **Subir sus propios documentos como quien paga**: su estado de cuenta y su INE. Su comprobante cuenta para la propuesta.
+- **Llenar la propuesta a nombre del comprador.**
+
+**El comprador siempre confirma** con un clic: *"Sí, estoy de acuerdo"*, desde su Portal o con la liga que le mandas con **📲 Mandársela para confirmar**. Mientras no confirme, en la operación ves *"👪 La llenó Héctor… · ⏳ Falta que el comprador la confirme"*. **No la presentes al dueño hasta que esté confirmada.**
 
 ## Si alguien no puede entrar al Portal
 - Genérale la oferta tú con **+ Generar oferta** y toca **📲 Mandársela para confirmar**. Le llega por WhatsApp una liga que abre **sin contraseña**, con su oferta explicada y un botón **"Sí, estoy de acuerdo"**. Queda registrado y te llega el aviso. Mientras tanto, la oferta muestra "⏳ Falta que el comprador la confirme".

@@ -346,6 +346,10 @@ class DocumentUploader extends Component
         // Subida a nombre de una segunda persona del trato (obligado solidario o co-arrendatario): solo si quien
         // sube es el inquilino titular de esa renta y esa persona sigue vigente en el trato.
         if ($this->forClientId) {
+            // Acompañante de una compra (papá que le ayuda a su hija, 2026-12-07): sube a nombre del comprador al que acompaña
+            if (\App\Models\CompraAcompanante::where('acompanante_id', $me->id)->where('comprador_id', $this->forClientId)->exists()) {
+                return \App\Models\Client::find($this->forClientId);
+            }
             $rental = app(\App\Services\ObligadoSolidarioService::class)->tenantMayActFor($me, $this->forClientId)
                 ?? app(\App\Services\CoTenantService::class)->tenantMayActFor($me, $this->forClientId);
 

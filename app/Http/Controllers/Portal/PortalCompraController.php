@@ -33,7 +33,7 @@ class PortalCompraController extends Controller
         // Solo SUS ofertas y SU estado: nunca las de otros compradores ni la etapa del trato del vendedor
         $offer    = \App\Support\PortalOferta::ofertaDe($operation, $client);
         $stage    = \App\Support\PortalOferta::etapa($operation, $client, $offer);
-        $bloqueo  = $soloLectura ? 'solo-lectura' : \App\Support\PortalOferta::bloqueo($operation, $client);
+        $bloqueo  = \App\Support\PortalOferta::bloqueo($operation, $client);   // $client = el comprador (también para su acompañante)
         $asesor   = \App\Support\AsesorPortal::para($client, $operation->user, 'Hola, soy ' . $titular->name . '. Tengo una pregunta sobre ' . ($soloLectura ? 'la compra de ' . $client->name : 'mi oferta') . ($property ? ' por ' . $property->title : '') . '.');
         $camino   = \App\Support\CaminoComprador::para($client, $operation, $offer, $stage);
 
@@ -53,9 +53,12 @@ class PortalCompraController extends Controller
     public function ofertar(\Illuminate\Http\Request $request)
     {
         $client = $this->portalService->getClientForUser(Auth::user());
-        abort_unless($client && ! \App\Support\PortalOferta::acompanaA($client), 403);
+        abort_unless($client, 403);
         $operation = \App\Support\PortalOferta::operacionDe($client);
         abort_unless($operation, 404);
+        // Acompañante (papá que le ayuda a su hija): llena la propuesta A NOMBRE del comprador; el comprador la confirma
+        $ayudante = \App\Support\PortalOferta::acompanaA($client) ? $client : null;
+        $comprador = $ayudante ? \App\Support\PortalOferta::acompanaA($client) : $client;
 
         $num = fn ($v) => $v === null || $v === '' ? null : preg_replace('/[^0-9.]/', '', (string) $v);
         $request->merge([
@@ -71,8 +74,8 @@ class PortalCompraController extends Controller
             'forma_pago_detalle' => 'nullable|string|max:120',
             'vigencia_dias' => 'required|in:' . implode(',', \App\Support\PortalOferta::VIGENCIAS),
             'comentarios' => 'nullable|string|max:1000',
-            'first_name' => ($client->first_name ? 'nullable' : 'required') . '|string|max:80',
-            'last_name_paterno' => ($client->last_name_paterno ? 'nullable' : 'required') . '|string|max:80',
+            'first_name' => ($comprador->first_name ? 'nullable' : 'required') . '|string|max:80',
+            'last_name_paterno' => ($comprador->last_name_paterno ? 'nullable' : 'required') . '|string|max:80',
             'last_name_materno' => 'nullable|string|max:80',
             'revision_digital' => 'nullable|boolean',
             'confirmo' => 'accepted',
@@ -84,9 +87,11 @@ class PortalCompraController extends Controller
             'confirmo.accepted' => 'Confirma que leíste los lineamientos y que tus datos son correctos.',
         ]);
 
-        $oferta = \App\Support\PortalOferta::crear($operation, $client, $d, Auth::user(), $request->ip());
+        $oferta = \App\Support\PortalOferta::crear($operation, $comprador, $d, Auth::user(), $request->ip(), $ayudante);
 
-        return redirect()->route('portal.mi-compra')->with('success', 'Listo: tu oferta ' . $oferta->folio . ' quedó registrada. Tu asesor la revisa y se la presenta al propietario.');
+        return redirect()->route('portal.mi-compra')->with('success', $ayudante
+            ? 'Listo: la propuesta ' . $oferta->folio . ' quedó lista. Ahora ' . $comprador->name . ' tiene que confirmarla con un clic en su Portal; avísale.'
+            : 'Listo: tu oferta ' . $oferta->folio . ' quedó registrada. Tu asesor la revisa y se la presenta al propietario.');
     }
 
     /** PDF de SU oferta (autoriza por pertenencia: la oferta es de este comprador). */

@@ -51,7 +51,7 @@ td:last-child{text-align:right;font-weight:700;}
         @elseif($o->status !== 'pending')
             <div class="aviso info">Esta oferta ya tuvo respuesta ({{ mb_strtolower($o->status_label) }}). Si tienes dudas, escríbele a tu asesor.</div>
         @else
-            <div class="aviso info">Hola{{ $nombre ? ' ' . $nombre : '' }}, tu asesor preparó tu oferta con lo que platicaron. Revisa que todo esté bien y confírmala.</div>
+            <div class="aviso info">Hola{{ $nombre ? ' ' . $nombre : '' }}, {{ $o->hecha_por ? \Illuminate\Support\Str::before($o->hecha_por, ' (') . ' llenó tu oferta' : 'tu asesor preparó tu oferta con lo que platicaron' }}. Revisa que todo esté bien y confírmala.</div>
         @endif
 
         <table>

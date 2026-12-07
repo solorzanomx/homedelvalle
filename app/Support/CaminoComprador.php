@@ -49,6 +49,13 @@ class CaminoComprador
     {
         $docs ??= self::docs($c);
         $f = collect(self::FONDOS)->flatMap(fn ($k) => $docs->get($k, []));
+        // Quien paga puede ser un acompañante (el papá que le compra a su hija): su comprobante cuenta para el comprador
+        if (\Illuminate\Support\Facades\Schema::hasTable('compra_acompanantes')) {
+            $ids = \App\Models\CompraAcompanante::where('comprador_id', $c->id)->pluck('acompanante_id');
+            if ($ids->isNotEmpty()) {
+                $f = $f->merge(Document::whereIn('client_id', $ids)->whereIn('category', self::FONDOS)->where('status', '!=', 'rejected')->get());
+            }
+        }
         if ($f->isEmpty()) {
             return null;
         }
@@ -85,7 +92,7 @@ class CaminoComprador
             ['key' => 'propuesta', 'titulo' => 'Haz tu propuesta',
                 'estado' => $propEstado,
                 'detalle' => $oferta && $propEstado === 'hecho'
-                    ? 'Ofreciste $' . number_format((float) $oferta->precio_ofertado) . ' (' . $oferta->folio . ').' . ($oferta->origen === 'crm' && ! $oferta->confirmada_at ? ' Tu asesor la llenó: confírmala.' : '')
+                    ? 'Ofreciste $' . number_format((float) $oferta->precio_ofertado) . ' (' . $oferta->folio . ').' . ($oferta->por_confirmar ? ' La llenó ' . ($oferta->hecha_por ?: 'tu asesor') . ': falta confirmarla.' : '')
                     : ($id ? 'Lee los lineamientos y llena tu Carta Oferta.' : 'Primero identifícate.')],
             ['key' => 'respuesta', 'titulo' => 'Respuesta del propietario',
                 'estado' => match (true) { $gano => 'hecho', $etapa === 'enviada' => 'espera', $perdio => 'no', default => 'bloqueado' },

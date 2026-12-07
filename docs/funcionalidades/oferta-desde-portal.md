@@ -58,23 +58,26 @@ otro comprador, a todos los compradores con oferta en ese trato les salía "¡Tu
   - en el CRM: "⏳ Falta que el comprador la confirme" o "✓ la confirmó".
 - **💬 Avisarle:** mensaje de WhatsApp listo cuando la oferta se acepta o se rechaza. Lo manda el asesor; nunca es automático.
 
-## Acompañante de la compra (solo lectura)
-Caso real: el papá le compra el depa a su hija y pidió acceso al Portal con su correo.
+## Acompañante de la compra: ayuda en todo, el comprador solo confirma
+Caso real: el papá le compra el depa a su hija y pidió acceso al Portal con su correo. Decisión de Alejandro: el papá
+**entra a ayudarle**. Lo más correcto es que él haga el trabajo y la hija confirme con un clic, porque la compra y la
+escritura van a nombre de ella.
 - **Cómo se registra:** tabla `compra_acompanantes` (acompañante → comprador, relación) y modelo `CompraAcompanante`.
-- **Alta desde la operación:** bloque 📱 → «👀 Agregar acompañante», con `OfertaPortalController::acompanante` y
-  `PortalOferta::agregarAcompanante`.
+- **Alta desde la operación:** bloque 📱 → «👀 Agregar acompañante» (`PortalOferta::agregarAcompanante`).
   - Si ya hay un cliente con ese correo, se usa ese.
-  - Si no, se crea con `lead_source = acompanante_compra` (`Client::FUENTES_TERCERO`), así queda fuera de "Todos".
-  - Su acceso se da desde su ficha (Crear acceso / 💬 WhatsApp).
-- **Lo que ve en su Portal:**
-  - su inicio lleva a "La compra de Frida", con un aviso de solo lectura;
-  - ve el camino, la oferta y su PDF, y la Sala cuando esté abierta;
-  - no ve formularios, cargadores, confirmación ni "Quiero visitarlo".
-- **Protección en el servidor:**
-  - `ofertar` y `quiereVisitar` responden 403/404 si el usuario es acompañante;
-  - confirmar solo lo puede hacer el dueño de la oferta;
-  - el PDF solo se entrega si la oferta es del comprador al que acompaña.
-- **Menú y etapa:** salen del comprador (`$portalAcompanaA` en el middleware).
+  - Si no, se crea con `lead_source = acompanante_compra`, así queda fuera de "Todos".
+  - Su acceso se da desde su ficha.
+- **Lo que hace en su propio Portal** (su inicio lleva a "La compra de Frida"):
+  - Sube la INE **de ella**: `document-uploader` con `forClientId`, autorizado solo si existe el vínculo
+    (`DocumentUploader::getClient`). `uploaded_by` = él.
+  - Sube **sus** documentos como quien paga (estado de cuenta e INE, a su nombre). Su comprobante **cuenta para el paso
+    2 del comprador** (`CaminoComprador::fondos`). Su INE NO identifica al comprador.
+  - **Llena la propuesta a nombre de ella:** `PortalOferta::crear(..., $hechoPor)` con `origen = familiar`,
+    `hecha_por = "Héctor Castro (papá / mamá)"` y **sin confirmar**.
+- **Confirmar:** solo el comprador, desde su Portal o con la liga firmada. Su camino dice "La llenó Héctor…: falta
+  confirmarla". El asesor ve "👪 La llenó … · ⏳ Falta que el comprador la confirme" y tiene **📲 Mandársela para
+  confirmar** (`PurchaseOffer::por_confirmar`).
+- **No puede:** confirmar, ni pedir visitas en nombre del comprador.
 
 ## INVARIANTES
 - El comprador solo ve SUS ofertas y SU estado; nunca cifras, nombres ni la etapa del trato de otros.
@@ -87,7 +90,7 @@ Caso real: el papá le compra el depa a su hija y pidió acceso al Portal con su
 - Sin identificación no hay oferta desde el Portal; el comprobante de pago nunca bloquea.
 - La liga para confirmar es firmada y caduca; con la firma alterada da 403. Solo muestra esa oferta.
 - No se agranda la tipografía del Portal.
-- Un acompañante NUNCA actúa en nombre del comprador: no oferta, no confirma, no sube documentos del comprador.
+- Un acompañante puede llenar y subir POR el comprador, pero NUNCA confirma: la propuesta que él llena queda `por_confirmar` hasta que el comprador la confirma.
 
 ## Probar
 `php artisan test --filter=OfertaDesdePortalTest`

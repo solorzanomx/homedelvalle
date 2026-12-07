@@ -14,7 +14,7 @@ class PurchaseOffer extends Model
         // Revisión de documentos en digital (2026-12-06, docs/funcionalidades/sala-documentos-oferta.md)
         'revision_digital', 'plazo_revision_dias', 'revision_checks', 'sala_token', 'sala_abierta_at', 'sala_expira_at', 'sala_documentos',
         // Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
-        'origen', 'confirmada_at', 'confirmada_ip',
+        'origen', 'confirmada_at', 'confirmada_ip', 'hecha_por',
     ];
 
     const STATUS_LABELS = [
@@ -66,6 +66,12 @@ class PurchaseOffer extends Model
     public function addendums()
     {
         return $this->hasMany(PurchaseOfferAddendum::class)->orderBy('numero');
+    }
+
+    /** La llenó alguien distinto del comprador (asesor o acompañante) y el comprador todavía no la confirma. */
+    public function getPorConfirmarAttribute(): bool
+    {
+        return $this->origen !== 'portal' && ! $this->confirmada_at && ($this->status ?? 'pending') === 'pending';
     }
 
     public function getStatusLabelAttribute(): string

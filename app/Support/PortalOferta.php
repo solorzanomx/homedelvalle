@@ -210,7 +210,7 @@ class PortalOferta
         if ($resp) {
             $titulo = '✅ ' . ($c?->name ?? 'El comprador') . ' confirmó su oferta ' . $o->folio;
             Notification::create(['user_id' => $resp->id, 'type' => 'oferta_portal', 'title' => $titulo,
-                'body' => 'Confirmó la Carta Oferta que le llenaste por $' . number_format((float) $o->precio_ofertado) . ($op->property ? ' · ' . $op->property->title : '') . '.',
+                'body' => 'Confirmó la Carta Oferta' . ($o->hecha_por ? ' que llenó ' . $o->hecha_por : ' que le llenaste') . ' por $' . number_format((float) $o->precio_ofertado) . ($op->property ? ' · ' . $op->property->title : '') . '.',
                 'data' => ['url' => route('operations.show', $op->id), 'operation_id' => $op->id, 'purchase_offer_id' => $o->id]]);
             try {
                 AvisosPush::enviar($resp, 'ofertas', $titulo, $op->property?->title ?? '', route('operations.show', $op->id, false));
@@ -259,7 +259,7 @@ class PortalOferta
      * Crea la oferta del comprador, genera el PDF (mismo documento que el CRM), avanza el trato a Candidatos si no había
      * llegado y avisa al responsable. $d ya viene validado por el controlador.
      */
-    public static function crear(Operation $op, Client $c, array $d, ?User $portalUser, ?string $ip): PurchaseOffer
+    public static function crear(Operation $op, Client $c, array $d, ?User $portalUser, ?string $ip, ?Client $hechoPor = null): PurchaseOffer
     {
         if ($motivo = self::bloqueo($op, $c)) {
             throw ValidationException::withMessages(['precio_ofertado' => $motivo]);
@@ -301,9 +301,12 @@ class PortalOferta
             'revision_digital' => $revision,
             'plazo_revision_dias' => $revision ? SalaDocumentos::PLAZO_DEFAULT : null,
             'offered_at' => now(),
-            'origen' => 'portal',
-            'confirmada_at' => now(),
-            'confirmada_ip' => $ip,
+            'status' => 'pending',
+            // La llena un acompañante (papá…): queda por confirmar; el comprador la confirma con un clic
+            'origen' => $hechoPor ? 'familiar' : 'portal',
+            'confirmada_at' => $hechoPor ? null : now(),
+            'confirmada_ip' => $hechoPor ? null : $ip,
+            'hecha_por' => $hechoPor ? $hechoPor->name . ' (' . self::relacion($hechoPor, $c) . ')' : null,
         ]);
 
         app(PurchaseOfferGeneratorService::class)->registrar($oferta, $portalUser?->id);
@@ -316,12 +319,17 @@ class PortalOferta
             app(OperationChecklistService::class)->changeStage($op, 'candidatos', $responsable, 'Oferta recibida desde el Portal del comprador');
         }
 
-        self::avisar($op, $c, $oferta, $responsable);
+        self::avisar($op, $c, $oferta, $responsable, $hechoPor);
 
         return $oferta;
     }
 
-    private static function avisar(Operation $op, Client $c, PurchaseOffer $o, ?User $responsable): void
+    public static function relacion(Client $acompanante, Client $comprador): string
+    {
+        return mb_strtolower(\App\Models\CompraAcompanante::where('acompanante_id', $acompanante->id)->where('comprador_id', $comprador->id)->first()?->relacion_label ?? 'acompañante');
+    }
+
+    private static function avisar(Operation $op, Client $c, PurchaseOffer $o, ?User $responsable, ?Client $hechoPor = null): void
     {
         $quienes = collect([$responsable])->filter();
         if ($quienes->isEmpty()) {
@@ -329,7 +337,7 @@ class PortalOferta
         }
         $inmueble = $op->property?->title ?? 'operación #' . $op->id;
         $titulo = '📜 Oferta de ' . $c->name . ' — $' . number_format((float) $o->precio_ofertado);
-        $cuerpo = $c->name . ' hizo su Carta Oferta desde el Portal por ' . $inmueble . ': $' . number_format((float) $o->precio_ofertado)
+        $cuerpo = ($hechoPor ? $hechoPor->name . ' llenó la Carta Oferta de ' . $c->name . ' (falta que ' . $c->name . ' la confirme en su Portal)' : $c->name . ' hizo su Carta Oferta desde el Portal') . ' por ' . $inmueble . ': $' . number_format((float) $o->precio_ofertado)
             . ' · ' . $o->forma_pago . ' · vigente hasta ' . $o->vigente_hasta->format('d/m/Y') . '. Revísala y preséntala al propietario.';
         foreach ($quienes as $u) {
             Notification::create(['user_id' => $u->id, 'type' => 'oferta_portal', 'title' => $titulo, 'body' => $cuerpo,

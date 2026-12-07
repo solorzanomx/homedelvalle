@@ -66,17 +66,20 @@
     $paso = collect($camino['pasos'])->firstWhere('key', $actual);
     $idPaso = collect($camino['pasos'])->firstWhere('key', 'propuesta');
     $puedeOfertar = ! $bloqueo && in_array($stage, ['por_ofertar', 'no_aceptada', 'vencida'], true);
-    $porConfirmar = $offer && $offer->origen === 'crm' && ! $offer->confirmada_at && $offer->status === 'pending';
+    $porConfirmar = $offer && $offer->por_confirmar;
+    // $soloLectura = el comprador al que ayuda este acompañante (papá…): sube documentos y llena la propuesta POR él; el comprador confirma
+    $ayuda = (bool) $soloLectura;
+    $nom = \Illuminate\Support\Str::before($client->name, ' ') ?: $client->name;
     $m = fn ($v) => $v ? '$' . number_format((float) $v) : '—';
     $icono = ['hecho' => '✓', 'ahora' => '●', 'espera' => '…', 'recomendado' => '★', 'bloqueado' => '', 'no' => '✕'];
-    $uploader = fn ($cats, $key) => ['allowedCategories' => $cats, 'rentalProcessId' => null];
+    $uploader = fn ($cats, $key, $propio = false) => ['allowedCategories' => $cats, 'rentalProcessId' => null, 'forClientId' => ($ayuda && ! $propio) ? $client->id : null];
 @endphp
 
 <div class="page-header"><div><h2>{{ $soloLectura ? 'La compra de ' . (\Illuminate\Support\Str::before($client->name, ' ') ?: $client->name) : 'Mi proceso de compra' }}</h2></div></div>
 
 @if($soloLectura)
     <div class="mc-card mc-pad" style="margin-bottom:1rem; background:#eff6ff; border-color:#bfdbfe; font-size:.88rem;">
-        👀 Estás viendo el proceso de compra de <strong>{{ $client->name }}</strong>. Aquí puedes seguir cada paso, ver la oferta y, cuando se compartan, los documentos del inmueble. Las firmas y confirmaciones las hace {{ \Illuminate\Support\Str::before($client->name, ' ') ?: $client->name }}.
+        🤝 Estás ayudando a <strong>{{ $client->name }}</strong> con su compra. Puedes subir sus documentos, llenar la propuesta por ella y subir los tuyos como quien paga. {{ $nom }} solo tiene que <strong>confirmar la propuesta con un clic</strong> desde su Portal.
     </div>
 @endif
 
@@ -94,15 +97,9 @@
     <div class="mc-card mc-pad mc-next {{ in_array($stage, ['oferta_aceptada','investigacion','contrato','entrega','cierre'], true) ? 'ok' : '' }}">
         <div class="mc-eyebrow">Lo que sigue</div>
 
-        @if($soloLectura)
-            {{-- Acompañante: ve el paso, sin acciones (las hace el comprador) --}}
-            <h3>{{ $paso['titulo'] }}</h3>
-            <p>{{ $paso['detalle'] }}@if(in_array($actual, ['identificacion', 'pago', 'propuesta'], true) || $porConfirmar) Este paso lo hace {{ \Illuminate\Support\Str::before($client->name, ' ') ?: $client->name }} desde su Portal.@endif</p>
-            @if($sala)<div class="mc-btns"><a href="{{ $sala }}" target="_blank" class="mc-btn prim">📂 Ver los documentos del inmueble</a></div>@endif
-
-        @elseif($actual === 'identificacion')
-            <h3>Identifícate</h3>
-            <p>Sube tu INE por los dos lados (o tu pasaporte). Es lo único obligatorio para hacer tu oferta, y así el propietario sabe que es una propuesta seria.</p>
+        @if($actual === 'identificacion')
+            <h3>{{ $ayuda ? 'Identificación de ' . $nom : 'Identifícate' }}</h3>
+            <p>{{ $ayuda ? 'Sube la INE de ' . $nom . ' por los dos lados (o su pasaporte). Es lo único obligatorio para hacer la propuesta, porque la compra va a su nombre.' : 'Sube tu INE por los dos lados (o tu pasaporte). Es lo único obligatorio para hacer tu oferta, y así el propietario sabe que es una propuesta seria.' }}</p>
             <div class="mc-up">
                 <div><small>INE — frente</small>@livewire('portal.document-uploader', $uploader(['ine_frente'], 'f'), key('mc-ine-frente'))</div>
                 <div><small>INE — vuelta</small>@livewire('portal.document-uploader', $uploader(['ine_reverso'], 'r'), key('mc-ine-reverso'))</div>
@@ -113,12 +110,20 @@
             <div class="mc-btns"><a href="{{ route('portal.mi-compra') }}" class="mc-btn sec">Ya la subí: continuar →</a></div>
 
         @elseif($actual === 'pago')
-            <h3>¿Cómo vas a pagar?</h3>
+            <h3>{{ $ayuda ? '¿Cómo van a pagar?' : '¿Cómo vas a pagar?' }}</h3>
+            @if($ayuda)
+                <p>Como el pago sale de ti, sube <strong>tus</strong> documentos: quedan a tu nombre y cuentan para la propuesta de {{ $nom }}. La notaría identifica a quien aporta los recursos.</p>
+                <div class="mc-up">
+                    <div><small>Tu estado de cuenta (o comprobante de fondos)</small>@livewire('portal.document-uploader', $uploader(['estado_cuenta'], 'e', true), key('mc-fondos-propio'))</div>
+                    <div><small>Tu INE (de quien paga)</small>@livewire('portal.document-uploader', $uploader(['ine_ambas'], 'i', true), key('mc-ine-propio'))</div>
+                </div>
+            @else
             <p>Un comprobante hace tu oferta más fuerte: el propietario ve que puedes pagar. Si todavía no lo tienes, puedes hacer tu oferta y subirlo después.</p>
             <div class="mc-up">
                 <div><small>Con crédito: carta de preautorización</small>@livewire('portal.document-uploader', $uploader(['carta_preautorizacion'], 'c'), key('mc-preaut'))</div>
                 <div><small>De contado: estado de cuenta</small>@livewire('portal.document-uploader', $uploader(['estado_cuenta'], 'e'), key('mc-fondos'))</div>
             </div>
+            @endif
             <div class="mc-btns">
                 <a href="{{ route('portal.mi-compra') }}" class="mc-btn sec">Ya lo subí: continuar →</a>
                 @if($puedeOfertar)<button type="button" class="mc-btn prim" onclick="var f=document.getElementById('oferta');f.hidden=false;f.scrollIntoView({behavior:'smooth'});">Hacer mi oferta ahora</button>@endif
@@ -130,10 +135,10 @@
             <div class="mc-btns"><a href="#oferta" class="mc-btn prim">Llenar mi oferta ↓</a></div>
 
         @elseif($actual === 'respuesta' && $stage === 'enviada')
-            <h3>{{ $porConfirmar ? 'Confirma tu oferta' : 'Esperando la respuesta del propietario' }}</h3>
-            <p>{{ $porConfirmar ? 'Tu asesor llenó tu oferta con lo que platicaron. Revísala y confírmala para presentarla.' : $paso['detalle'] . ' Te avisamos en cuanto responda.' }}</p>
+            <h3>{{ $porConfirmar ? ($ayuda ? 'Falta que ' . $nom . ' confirme la propuesta' : 'Confirma tu oferta') : 'Esperando la respuesta del propietario' }}</h3>
+            <p>{{ $porConfirmar ? ($ayuda ? $nom . ' tiene que entrar a su Portal y tocar «Sí, estoy de acuerdo». En cuanto lo haga, tu asesor la presenta al propietario.' : ($offer->hecha_por ?: 'Tu asesor') . ' llenó tu oferta. Revísala y confírmala para presentarla.') : $paso['detalle'] . ' Te avisamos en cuanto responda.' }}</p>
             <div class="mc-btns">
-                @if($porConfirmar)
+                @if($porConfirmar && ! $ayuda)
                     <form method="POST" action="{{ route('portal.mi-compra.confirmar', $offer) }}">@csrf<button class="mc-btn verde">Sí, estoy de acuerdo con mi oferta</button></form>
                     <a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="mc-btn sec">📄 Ver mi Carta Oferta</a>
                 @endif
@@ -185,7 +190,8 @@
     {{-- Formulario de la oferta --}}
     @if($puedeOfertar)
     <div class="mc-card mc-pad" style="margin-top:1rem;" id="oferta" @if($actual !== 'propuesta' && ! $errors->any()) hidden @endif>
-        <strong style="color:#0E304B; font-size:1rem;">Tu Carta Oferta</strong>
+        <strong style="color:#0E304B; font-size:1rem;">{{ $ayuda ? 'La Carta Oferta de ' . $nom : 'Tu Carta Oferta' }}</strong>
+        @if($ayuda)<div style="font-size:.84rem; color:var(--text-muted); margin-top:.3rem;">La llenas a nombre de {{ $nom }}. Después ella la confirma con un clic desde su Portal.</div>@endif
         <details style="margin-top:.6rem;" {{ $stage === 'por_ofertar' && ! $errors->any() ? 'open' : '' }}>
             <summary style="cursor:pointer; font-weight:600; font-size:.88rem;">Lineamientos: léelos antes de ofertar</summary>
             <ol class="mc-lin">
@@ -201,7 +207,7 @@
 
             <fieldset data-paso="1">
                 @if(! $client->first_name || ! $client->last_name_paterno)
-                    <div style="font-size:.82rem; color:var(--text-muted); margin-top:.6rem;">Tu nombre como aparece en tu identificación:</div>
+                    <div style="font-size:.82rem; color:var(--text-muted); margin-top:.6rem;">{{ $ayuda ? 'Nombre de ' . $nom . ' como aparece en su identificación:' : 'Tu nombre como aparece en tu identificación:' }}</div>
                     <div class="fila">
                         @if(! $client->first_name)<div><label>Nombre(s)</label><input type="text" name="first_name" value="{{ old('first_name') }}" required autocomplete="given-name"></div>@endif
                         @if(! $client->last_name_paterno)<div><label>Apellido paterno</label><input type="text" name="last_name_paterno" value="{{ old('last_name_paterno') }}" required autocomplete="family-name"></div>@endif
@@ -245,13 +251,13 @@
                 @if(\App\Support\SalaDocumentos::clausulasValidadas())
                     <label style="display:flex; gap:.5rem; align-items:flex-start; font-weight:500; color:inherit;"><input type="checkbox" name="revision_digital" value="1" @checked(old('revision_digital')) style="margin-top:.2rem;"> Quiero revisar los documentos del inmueble en digital (acepto las cláusulas de confidencialidad y de no tramitar avisos en el Registro Público).</label>
                 @endif
-                <label style="display:flex; gap:.5rem; align-items:flex-start; font-weight:500; color:inherit;"><input type="checkbox" name="confirmo" value="1" required style="margin-top:.2rem;"> Leí los lineamientos, mis datos son correctos y entiendo que mi Carta Oferta es una intención de compra.</label>
+                <label style="display:flex; gap:.5rem; align-items:flex-start; font-weight:500; color:inherit;"><input type="checkbox" name="confirmo" value="1" required style="margin-top:.2rem;"> {{ $ayuda ? 'Leí los lineamientos y los datos son correctos. Entiendo que es una intención de compra a nombre de ' . $nom . ' y que ella la confirma.' : 'Leí los lineamientos, mis datos son correctos y entiendo que mi Carta Oferta es una intención de compra.' }}</label>
             </fieldset>
 
             <div class="mc-btns">
                 <button type="button" class="mc-btn sec" data-wiz="atras" hidden>← Atrás</button>
                 <button type="button" class="mc-btn prim" data-wiz="sigue" hidden>Siguiente →</button>
-                <button type="submit" class="mc-btn verde" data-wiz="enviar">Generar mi Carta Oferta</button>
+                <button type="submit" class="mc-btn verde" data-wiz="enviar">{{ $ayuda ? 'Generar la propuesta de ' . $nom : 'Generar mi Carta Oferta' }}</button>
             </div>
         </form>
     </div>

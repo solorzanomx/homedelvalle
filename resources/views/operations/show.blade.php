@@ -621,15 +621,15 @@
                             <div style="display:flex;justify-content:space-between;align-items:center;">
                             <div>
                                 <strong>{{ $offer->client?->name ?? 'Sin candidato vinculado' }}</strong> &middot; <strong>${{ number_format($offer->precio_ofertado) }}</strong>
-                                @if($offer->origen === 'portal')<span class="badge badge-blue" title="La hizo el comprador en su Portal{{ $offer->confirmada_at ? ' el ' . $offer->confirmada_at->format('d/m/Y H:i') : '' }}">📱 Portal</span>@endif
+                                @if(in_array($offer->origen, ['portal', 'familiar'], true))<span class="badge badge-blue" title="Hecha en el Portal{{ $offer->confirmada_at ? ' el ' . $offer->confirmada_at->format('d/m/Y H:i') : '' }}">📱 Portal</span>@endif
                                 @if($offer->forma_pago)<span style="color:var(--text-muted);"> &middot; {{ $offer->forma_pago }}</span>@endif
                                 @php $resp = \App\Support\PortalOferta::respaldo($offer->client); @endphp
                                 @if($offer->client)
                                 <div style="margin-top:.2rem;display:flex;flex-wrap:wrap;gap:.3rem;font-size:.7rem;">
                                     <span style="color:{{ $resp['id'] ? '#166534' : '#b45309' }};">{{ $resp['id'] ? '✓ Identificado' . ($resp['id'] === 'revision' ? ' (por revisar)' : '') : '⚠ Sin identificación' }}</span>
                                     <span style="color:{{ $resp['fondos'] ? '#166534' : '#b45309' }};">· {{ $resp['fondos'] ? '✓ Comprobó cómo paga' . ($resp['fondos'] === 'revision' ? ' (por revisar)' : '') : '⚠ Sin comprobar cómo paga' }}</span>
-                                    @if($offer->origen === 'crm' && $offer->status === 'pending')
-                                        <span style="color:{{ $offer->confirmada_at ? '#166534' : '#b45309' }};">· {{ $offer->confirmada_at ? '✓ El comprador la confirmó el ' . $offer->confirmada_at->format('d/m H:i') : '⏳ Falta que el comprador la confirme' }}</span>
+                                    @if($offer->origen !== 'portal' && $offer->status === 'pending')
+                                        <span style="color:{{ $offer->confirmada_at ? '#166534' : '#b45309' }};">· {{ $offer->hecha_por ? '👪 La llenó ' . $offer->hecha_por . ' · ' : '' }}{{ $offer->confirmada_at ? '✓ El comprador la confirmó el ' . $offer->confirmada_at->format('d/m H:i') : '⏳ Falta que el comprador la confirme' }}</span>
                                     @endif
                                 </div>
                                 @endif
@@ -638,7 +638,7 @@
                             <div style="display:flex;align-items:center;gap:.5rem;">
                                 <span class="badge badge-{{ match($offer->status) { 'accepted' => 'green', 'rejected' => 'red', 'expired' => 'yellow', default => 'blue' } }}">{{ $offer->status_label }}</span>
                                 <a href="{{ route('operations.purchase-offer.show', [$operation->id, $offer->id]) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
-                                @if($offer->client && $offer->origen === 'crm' && $offer->status === 'pending' && ! $offer->confirmada_at)
+                                @if($offer->client && $offer->por_confirmar)
                                 <a href="{{ route('operations.oferta-portal.whatsapp', [$operation->id, $offer->id, 'confirmar']) }}" target="_blank" class="btn btn-sm btn-outline" title="Le manda por WhatsApp una liga para revisarla y confirmarla, sin contraseña">📲 Mandársela para confirmar</a>
                                 @endif
                                 @if($offer->client && in_array($offer->status, ['accepted', 'rejected'], true))

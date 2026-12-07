@@ -80,7 +80,7 @@ class OfertaPortalController extends Controller
         $portal = rtrim(config('portal.url', 'https://miportal.homedelvalle.mx'), '/');
 
         $texto = match ($para) {
-            'confirmar' => 'Hola' . ($nombre ? " {$nombre}" : '') . ', te preparé tu Carta Oferta por ' . $inmueble . ' con lo que platicamos ($'
+            'confirmar' => 'Hola' . ($nombre ? " {$nombre}" : '') . ', ' . ($purchaseOffer->hecha_por ? \Illuminate\Support\Str::before($purchaseOffer->hecha_por, ' (') . ' llenó tu Carta Oferta' : 'te preparé tu Carta Oferta') . ' por ' . $inmueble . ' ($'
                 . number_format((float) $purchaseOffer->precio_ofertado) . '). Revísala aquí y, si todo está bien, toca «Sí, estoy de acuerdo»: '
                 . PortalOferta::urlConfirmar($purchaseOffer) . ' · Cualquier duda, aquí estoy.',
             default => match ($purchaseOffer->status) {
