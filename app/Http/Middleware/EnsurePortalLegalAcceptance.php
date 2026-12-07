@@ -48,10 +48,14 @@ class EnsurePortalLegalAcceptance
         // 2026-12-07: también la que el asesor le habilitó para ofertar (PortalOferta::operacionDe). La etapa que ve
         // es la SUYA (PortalOferta::etapa), nunca la del trato del vendedor.
         $portalBuyerOperation = \App\Support\PortalOferta::operacionDe($portalClient);
-        $portalBuyerStage = $portalBuyerOperation ? \App\Support\PortalOferta::etapa($portalBuyerOperation, $portalClient) : null;
+        // Acompañante (papá, abogado…): ve el camino del comprador al que acompaña, solo lectura
+        $portalAcompanaA = \App\Support\PortalOferta::acompanaA($portalClient);
+        $comprador = $portalAcompanaA ?? $portalClient;
+        View::share('portalAcompanaA', $portalAcompanaA);
+        $portalBuyerStage = $portalBuyerOperation ? \App\Support\PortalOferta::etapa($portalBuyerOperation, $comprador) : null;
         View::share('portalBuyerStage', $portalBuyerStage);
-        View::share('portalBuyerCamino', $portalBuyerOperation ? \App\Support\CaminoComprador::para($portalClient, $portalBuyerOperation,
-            \App\Support\PortalOferta::ofertaDe($portalBuyerOperation, $portalClient), $portalBuyerStage) : null);
+        View::share('portalBuyerCamino', $portalBuyerOperation ? \App\Support\CaminoComprador::para($comprador, $portalBuyerOperation,
+            \App\Support\PortalOferta::ofertaDe($portalBuyerOperation, $comprador), $portalBuyerStage) : null);
         View::share('portalBuyerOperation', $portalBuyerOperation);
 
         // Documentos legales requeridos (Aviso de Privacidad + Acuerdo de

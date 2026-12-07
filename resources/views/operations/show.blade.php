@@ -567,6 +567,17 @@
                                     <button type="submit" class="btn btn-sm btn-outline" style="padding:.1rem .45rem;font-size:.7rem;">Quitar</button>
                                 </form>
                             </div>
+                            {{-- Acompañantes (papá, abogado…): ven su compra en su propio Portal, solo lectura --}}
+                            @foreach(\App\Models\CompraAcompanante::with('acompanante')->where('comprador_id', $cp->id)->get() as $ac)
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.1rem 0 .1rem 1rem;color:var(--text-muted);">
+                                    <span>👀 {{ $ac->acompanante?->name }} · {{ $ac->relacion_label }}
+                                        @if(! $ac->acompanante?->user_id)<a href="{{ route('clients.show', $ac->acompanante_id) }}" style="color:#b45309;">· falta darle acceso →</a>@endif</span>
+                                    <form method="POST" action="{{ route('operations.acompanante.destroy', [$operation->id, $ac->id]) }}" style="margin:0;">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline" style="padding:.1rem .45rem;font-size:.7rem;">Quitar</button>
+                                    </form>
+                                </div>
+                            @endforeach
                         @empty
                             <div style="color:var(--text-muted);">Nadie todavía. Al habilitar a un cliente, ve este inmueble en su Portal con los lineamientos y genera su Carta Oferta; te llega el aviso y tú se la presentas al dueño.</div>
                         @endforelse
@@ -580,6 +591,25 @@
                             </select>
                             <button type="submit" class="btn btn-sm btn-primary" style="white-space:nowrap;">Habilitar</button>
                         </form>
+                        @if($ofertaPortal->isNotEmpty())
+                        <details style="margin-top:.45rem;">
+                            <summary style="cursor:pointer;font-weight:600;">👀 Agregar acompañante (papá, pareja, abogado): ve la compra en su Portal, sin firmar ni ofertar</summary>
+                            <form method="POST" action="{{ route('operations.acompanante.store', $operation->id) }}" style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:.4rem;">
+                                @csrf
+                                <select name="comprador_id" class="form-select" style="font-size:.76rem;" required>
+                                    @foreach($ofertaPortal as $cp)<option value="{{ $cp->id }}">Acompaña a {{ $cp->name }}</option>@endforeach
+                                </select>
+                                <select name="relacion" class="form-select" style="font-size:.76rem;">
+                                    @foreach(\App\Models\CompraAcompanante::RELACIONES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
+                                </select>
+                                <input name="name" class="form-input" style="font-size:.76rem;" placeholder="Nombre" required>
+                                <input name="email" type="email" class="form-input" style="font-size:.76rem;" placeholder="Correo (para su acceso)" required>
+                                <input name="phone" class="form-input" style="font-size:.76rem;" placeholder="WhatsApp (opcional)">
+                                <button type="submit" class="btn btn-sm btn-primary">Agregar</button>
+                            </form>
+                            <div style="margin-top:.25rem;">Después, en su ficha: «💬 WhatsApp» (acceso al Portal). Si ya existe un cliente con ese correo, se usa ese.</div>
+                        </details>
+                        @endif
                         <div style="margin-top:.35rem;color:var(--text-muted);">¿Alguien no puede entrar? Genérale la oferta tú con <strong>+ Generar oferta</strong> e imprímela con <strong>Ver PDF</strong>, o usa la <a href="{{ route('admin.documentos.oferta-compra.imprimible') }}" target="_blank">versión en blanco para llenar a mano</a>.</div>
                     </div>
                     @endif

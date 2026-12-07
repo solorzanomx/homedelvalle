@@ -443,6 +443,8 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // Oferta desde el Portal del comprador (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
     Route::post('operations/{operation}/oferta-portal', [\App\Http\Controllers\OfertaPortalController::class, 'habilitar'])->name('operations.oferta-portal.habilitar');
     Route::delete('operations/{operation}/oferta-portal/{client}', [\App\Http\Controllers\OfertaPortalController::class, 'quitar'])->name('operations.oferta-portal.quitar');
+    Route::post('operations/{operation}/acompanante', [\App\Http\Controllers\OfertaPortalController::class, 'acompanante'])->name('operations.acompanante.store');
+    Route::delete('operations/{operation}/acompanante/{acompanante}', [\App\Http\Controllers\OfertaPortalController::class, 'quitarAcompanante'])->name('operations.acompanante.destroy');
     Route::get('operations/{operation}/oferta-compra/{purchaseOffer}/whatsapp/{para}', [\App\Http\Controllers\OfertaPortalController::class, 'whatsapp'])->whereIn('para', ['confirmar', 'respuesta'])->name('operations.oferta-portal.whatsapp');
     Route::post('operations/{operation}/expenses', [\App\Http\Controllers\OperationExpenseController::class, 'store'])->name('operations.expenses.store');
     Route::delete('operations/{operation}/expenses/{expense}', [\App\Http\Controllers\OperationExpenseController::class, 'destroy'])->name('operations.expenses.destroy');

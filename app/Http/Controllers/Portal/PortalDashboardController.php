@@ -26,6 +26,11 @@ class PortalDashboardController extends Controller
             ]);
         }
 
+        // Acompañante de una compra (2026-12-07): su inicio ES el proceso del comprador al que acompaña
+        if (\App\Support\PortalOferta::acompanaA($client) && \App\Support\PortalOferta::operacionDe($client)) {
+            return redirect()->route('portal.mi-compra');
+        }
+
         // Inquilino con una renta activa: su "inicio" ES "Mi camino" (una sola pantalla que dice qué sigue).
         if ($this->portalService->activeTenantRental($client)) {
             return redirect()->route('portal.journey');

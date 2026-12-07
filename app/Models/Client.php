@@ -16,7 +16,7 @@ class Client extends Model
      * Personas que solo existen como parte de un trato de renta de OTRO cliente: no son prospectos
      * (2026-11-29). Se reconocen por lead_source, que ponen ObligadoSolidarioService / CoTenantService.
      */
-    public const FUENTES_TERCERO = ['obligado_solidario' => 'Obligado solidario', 'co_tenant' => 'Co-arrendatario'];
+    public const FUENTES_TERCERO = ['obligado_solidario' => 'Obligado solidario', 'co_tenant' => 'Co-arrendatario', 'acompanante_compra' => 'Acompañante de compra'];
 
     public function esTercero(): bool
     {

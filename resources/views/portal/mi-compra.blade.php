@@ -72,7 +72,13 @@
     $uploader = fn ($cats, $key) => ['allowedCategories' => $cats, 'rentalProcessId' => null];
 @endphp
 
-<div class="page-header"><div><h2>Mi proceso de compra</h2></div></div>
+<div class="page-header"><div><h2>{{ $soloLectura ? 'La compra de ' . (\Illuminate\Support\Str::before($client->name, ' ') ?: $client->name) : 'Mi proceso de compra' }}</h2></div></div>
+
+@if($soloLectura)
+    <div class="mc-card mc-pad" style="margin-bottom:1rem; background:#eff6ff; border-color:#bfdbfe; font-size:.88rem;">
+        👀 Estás viendo el proceso de compra de <strong>{{ $client->name }}</strong>. Aquí puedes seguir cada paso, ver la oferta y, cuando se compartan, los documentos del inmueble. Las firmas y confirmaciones las hace {{ \Illuminate\Support\Str::before($client->name, ' ') ?: $client->name }}.
+    </div>
+@endif
 
 @if($errors->any())<div class="mc-err" style="margin-bottom:1rem;">{{ $errors->first() }}</div>@endif
 
@@ -88,7 +94,13 @@
     <div class="mc-card mc-pad mc-next {{ in_array($stage, ['oferta_aceptada','investigacion','contrato','entrega','cierre'], true) ? 'ok' : '' }}">
         <div class="mc-eyebrow">Lo que sigue</div>
 
-        @if($actual === 'identificacion')
+        @if($soloLectura)
+            {{-- Acompañante: ve el paso, sin acciones (las hace el comprador) --}}
+            <h3>{{ $paso['titulo'] }}</h3>
+            <p>{{ $paso['detalle'] }}@if(in_array($actual, ['identificacion', 'pago', 'propuesta'], true) || $porConfirmar) Este paso lo hace {{ \Illuminate\Support\Str::before($client->name, ' ') ?: $client->name }} desde su Portal.@endif</p>
+            @if($sala)<div class="mc-btns"><a href="{{ $sala }}" target="_blank" class="mc-btn prim">📂 Ver los documentos del inmueble</a></div>@endif
+
+        @elseif($actual === 'identificacion')
             <h3>Identifícate</h3>
             <p>Sube tu INE por los dos lados (o tu pasaporte). Es lo único obligatorio para hacer tu oferta, y así el propietario sabe que es una propuesta seria.</p>
             <div class="mc-up">
@@ -155,7 +167,7 @@
     @if($offer && ! in_array($actual, ['propuesta'], true))
     <div class="mc-card mc-pad" style="margin-top:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.4rem;">
-            <strong style="color:#0E304B;">Tu oferta {{ $offer->folio }}</strong>
+            <strong style="color:#0E304B;">{{ $soloLectura ? 'Oferta' : 'Tu oferta' }} {{ $offer->folio }}</strong>
             <span style="font-size:.78rem; font-weight:700; color:{{ match($offer->status) { 'accepted' => '#16a34a', 'rejected' => '#dc2626', default => '#1D4ED8' } }};">{{ $offer->status_label }}</span>
         </div>
         <table class="mc-resumen">
@@ -315,7 +327,7 @@
             @endforeach
         </div>
     </div>
-    @elseif(in_array($stage, ['no_aceptada', 'vencida'], true))
+    @elseif(! $soloLectura && in_array($stage, ['no_aceptada', 'vencida'], true))
     <div class="mc-card mc-pad" style="margin-top:1rem;">
         <strong style="color:#0E304B;">Te seguimos buscando</strong>
         <p style="color:var(--text-muted); margin-top:.3rem;">Ahora mismo no hay otro inmueble que cuadre con tu búsqueda. Revisa que tu búsqueda esté al día y te avisamos en cuanto llegue algo.</p>
@@ -339,7 +351,7 @@
     @endif
 
     <div class="mc-card mc-pad">
-        <strong style="color:#0E304B;">Tu camino</strong>
+        <strong style="color:#0E304B;">{{ $soloLectura ? 'El camino' : 'Tu camino' }}</strong>
         <ul class="mc-pasos" style="margin-top:.4rem;">
             @foreach($camino['pasos'] as $k => $p)
                 <li class="{{ $p['estado'] }}">

@@ -38,6 +38,33 @@ class OfertaPortalController extends Controller
         return redirect()->route('operations.show', $operation)->with('success', $client->name . ' ya no ve este inmueble para ofertar en su Portal (sus ofertas hechas se conservan).');
     }
 
+    /** Acompañante (papá, abogado…) que ve el proceso del comprador en su propio Portal, solo lectura. */
+    public function acompanante(Request $request, Operation $operation)
+    {
+        $d = $request->validate([
+            'comprador_id' => 'required|exists:clients,id',
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:150',
+            'phone' => 'nullable|string|max:30',
+            'relacion' => 'nullable|in:' . implode(',', array_keys(\App\Models\CompraAcompanante::RELACIONES)),
+        ], ['email.required' => 'El acompañante necesita correo para entrar a su Portal.']);
+        $comprador = Client::findOrFail($d['comprador_id']);
+        abort_unless(PortalOferta::habilitado($operation, $comprador) || $operation->purchaseOffers()->where('client_id', $comprador->id)->exists(), 422,
+            'Primero habilita al comprador en esta operación.');
+        $a = PortalOferta::agregarAcompanante($comprador, $d, $request->user()?->id);
+
+        return redirect()->route('operations.show', $operation)->with('success', $a->name . ' ya puede ver la compra de ' . $comprador->name
+            . ($a->user_id ? ' en su Portal.' : '. Falta su acceso: abre su ficha y usa «Crear acceso (correo)» o «💬 WhatsApp» en Portal.'));
+    }
+
+    public function quitarAcompanante(Operation $operation, \App\Models\CompraAcompanante $acompanante)
+    {
+        $n = $acompanante->acompanante?->name;
+        $acompanante->delete();
+
+        return redirect()->route('operations.show', $operation)->with('success', ($n ?: 'El acompañante') . ' ya no ve esta compra (su ficha se conserva).');
+    }
+
     /**
      * WhatsApp al comprador, lo manda el asesor (nunca automático): 'confirmar' = liga para confirmar la oferta que le
      * llenó; 'respuesta' = aviso de que el propietario aceptó o no.

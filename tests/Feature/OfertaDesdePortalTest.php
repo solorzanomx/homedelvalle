@@ -69,6 +69,11 @@ class OfertaDesdePortalTest extends TestCase
             $t->string('title'); $t->text('description')->nullable(); $t->string('priority')->nullable(); $t->string('status')->default('pending');
             $t->date('due_date')->nullable(); $t->string('source')->nullable(); $t->timestamps();
         });
+        Schema::create('compra_acompanantes', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('acompanante_id'); $t->unsignedBigInteger('comprador_id'); $t->string('relacion')->nullable();
+            $t->unsignedBigInteger('created_by')->nullable(); $t->timestamps();
+        });
+        Schema::table('clients', function (Blueprint $t) { $t->string('phone')->nullable(); $t->string('whatsapp')->nullable(); $t->string('lead_source')->nullable(); });
         Schema::create('site_settings', function (Blueprint $t) { $t->id(); $t->boolean('clausulas_revision_validadas')->default(false); $t->timestamps(); });
 
         // El PDF real usa Chrome (Browsershot): aquí solo un archivo de mentira
@@ -203,6 +208,26 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertSame(1, \App\Models\Notification::where('type', 'oferta_portal')->count());
         // La ruta pública exige firma
         $this->assertStringContainsString("'signed'", file_get_contents(base_path('routes/web.php')));
+    }
+
+    public function test_acompanante_ve_la_compra_sin_poder_actuar(): void
+    {
+        Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->a));
+        $this->ine($this->a);
+        $oa = $this->crear($this->a);
+        $papa = Model::withoutEvents(fn () => PortalOferta::agregarAcompanante($this->a, ['name' => 'Papá Ficticio', 'email' => 'papa@test.local', 'relacion' => 'papa_mama'], null));
+
+        $this->assertTrue($papa->esTercero());                                  // fuera de "Todos" los clientes
+        $this->assertSame($this->a->id, PortalOferta::acompanaA($papa)->id);
+        $this->assertSame($this->op->id, PortalOferta::operacionDe($papa)->id); // ve la operación de su hija
+        $this->assertSame('enviada', PortalOferta::etapa($this->op, PortalOferta::acompanaA($papa)));
+        // Él no tiene oferta propia ni está habilitado: no puede ofertar
+        $this->assertNotNull(PortalOferta::bloqueo($this->op, $papa));
+        $ctl = file_get_contents(app_path('Http/Controllers/Portal/PortalCompraController.php'));
+        $this->assertStringContainsString("abort_unless(\$client && ! \\App\\Support\\PortalOferta::acompanaA(\$client), 403)", $ctl);
+        // Mismo correo = mismo cliente (no se duplica)
+        $otra = Model::withoutEvents(fn () => PortalOferta::agregarAcompanante($this->b, ['name' => 'Otro nombre', 'email' => 'papa@test.local'], null));
+        $this->assertSame($papa->id, $otra->id);
     }
 
     public function test_rutas_y_pantallas(): void

@@ -415,7 +415,7 @@
     $isRenta        = !empty(array_intersect(['renta_propietario', 'renta_inquilino'], $interests));
     $isArrendatario = in_array('renta_inquilino', $interests);
     $isArrendador   = in_array('renta_propietario', $interests);
-    $isComprador    = in_array('compra', $interests);
+    $isComprador    = in_array('compra', $interests) || ! empty($portalAcompanaA);   // acompañante de una compra (solo lectura)
 
     // Etiqueta del rol — antes decía "Portal del Propietario" fijo sin
     // importar quién entrara (un arrendatario veía esto y parecía que el

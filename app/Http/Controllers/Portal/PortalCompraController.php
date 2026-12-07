@@ -24,17 +24,21 @@ class PortalCompraController extends Controller
             return redirect()->route('portal.dashboard');
         }
         $operation->load('property.photos');
+        // Acompañante: ve el proceso del comprador, sin poder hacer nada en su nombre
+        $soloLectura = \App\Support\PortalOferta::acompanaA($client);
+        $titular  = $client;
+        $client   = $soloLectura ?? $client;
 
         $property = $operation->property;
         // Solo SUS ofertas y SU estado: nunca las de otros compradores ni la etapa del trato del vendedor
         $offer    = \App\Support\PortalOferta::ofertaDe($operation, $client);
         $stage    = \App\Support\PortalOferta::etapa($operation, $client, $offer);
-        $bloqueo  = \App\Support\PortalOferta::bloqueo($operation, $client);
-        $asesor   = \App\Support\AsesorPortal::para($client, $operation->user, 'Hola, soy ' . $client->name . '. Tengo una pregunta sobre mi oferta' . ($property ? ' por ' . $property->title : '') . '.');
+        $bloqueo  = $soloLectura ? 'solo-lectura' : \App\Support\PortalOferta::bloqueo($operation, $client);
+        $asesor   = \App\Support\AsesorPortal::para($client, $operation->user, 'Hola, soy ' . $titular->name . '. Tengo una pregunta sobre ' . ($soloLectura ? 'la compra de ' . $client->name : 'mi oferta') . ($property ? ' por ' . $property->title : '') . '.');
         $camino   = \App\Support\CaminoComprador::para($client, $operation, $offer, $stage);
 
         // Si no se la aceptan: opciones que le cuadran (misma regla que Enviar a interesados), sin el que ofertó
-        $opciones = in_array($stage, ['no_aceptada', 'vencida'], true)
+        $opciones = ! $soloLectura && in_array($stage, ['no_aceptada', 'vencida'], true)
             ? collect(app(\App\Services\InteresadosService::class)->inmueblesPara($client))
                 ->reject(fn ($f) => $f['property']->id === $operation->property_id)->take(6)
                 ->map(fn ($f) => ['property' => $f['property']->loadMissing('photos'), 'motivos' => array_slice((array) $f['motivos'], 0, 2),
@@ -42,14 +46,14 @@ class PortalCompraController extends Controller
             : collect();
         $sala = $offer && \App\Support\SalaDocumentos::abierta($offer) ? \App\Support\SalaDocumentos::url($offer) : null;
 
-        return view('portal.mi-compra', compact('client', 'property', 'operation', 'stage', 'offer', 'bloqueo', 'asesor', 'camino', 'opciones', 'sala'));
+        return view('portal.mi-compra', compact('client', 'property', 'operation', 'stage', 'offer', 'bloqueo', 'asesor', 'camino', 'opciones', 'sala', 'soloLectura'));
     }
 
     /** El comprador genera su Carta Oferta (mismo documento que el CRM). */
     public function ofertar(\Illuminate\Http\Request $request)
     {
         $client = $this->portalService->getClientForUser(Auth::user());
-        abort_unless($client, 403);
+        abort_unless($client && ! \App\Support\PortalOferta::acompanaA($client), 403);
         $operation = \App\Support\PortalOferta::operacionDe($client);
         abort_unless($operation, 404);
 
@@ -89,7 +93,8 @@ class PortalCompraController extends Controller
     public function descargarOferta(\App\Models\PurchaseOffer $offer)
     {
         $client = $this->portalService->getClientForUser(Auth::user());
-        abort_unless($client && (int) $offer->client_id === (int) $client->id, 404);
+        $comprador = $client ? (\App\Support\PortalOferta::acompanaA($client) ?? $client) : null;
+        abort_unless($comprador && (int) $offer->client_id === (int) $comprador->id, 404);
         if (! $offer->last_pdf_path || ! is_file($offer->last_pdf_path)) {
             app(\App\Services\PurchaseOfferGeneratorService::class)->generatePdf($offer);
             $offer->refresh();
@@ -103,7 +108,7 @@ class PortalCompraController extends Controller
     public function quiereVisitar(\App\Models\Property $property)
     {
         $client = $this->portalService->getClientForUser(Auth::user());
-        abort_unless($client && $property->status === 'available', 404);
+        abort_unless($client && ! \App\Support\PortalOferta::acompanaA($client) && $property->status === 'available', 404);
         \App\Support\PortalOferta::quiereVisitar($client, $property);
 
         return back()->with('success', 'Listo: tu asesor te contacta hoy para agendar la visita a ' . $property->title . '.');

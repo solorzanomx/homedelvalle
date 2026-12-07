@@ -58,6 +58,24 @@ otro comprador, a todos los compradores con oferta en ese trato les salía "¡Tu
   - en el CRM: "⏳ Falta que el comprador la confirme" o "✓ la confirmó".
 - **💬 Avisarle:** mensaje de WhatsApp listo cuando la oferta se acepta o se rechaza. Lo manda el asesor; nunca es automático.
 
+## Acompañante de la compra (solo lectura)
+Caso real: el papá le compra el depa a su hija y pidió acceso al Portal con su correo.
+- **Cómo se registra:** tabla `compra_acompanantes` (acompañante → comprador, relación) y modelo `CompraAcompanante`.
+- **Alta desde la operación:** bloque 📱 → «👀 Agregar acompañante», con `OfertaPortalController::acompanante` y
+  `PortalOferta::agregarAcompanante`.
+  - Si ya hay un cliente con ese correo, se usa ese.
+  - Si no, se crea con `lead_source = acompanante_compra` (`Client::FUENTES_TERCERO`), así queda fuera de "Todos".
+  - Su acceso se da desde su ficha (Crear acceso / 💬 WhatsApp).
+- **Lo que ve en su Portal:**
+  - su inicio lleva a "La compra de Frida", con un aviso de solo lectura;
+  - ve el camino, la oferta y su PDF, y la Sala cuando esté abierta;
+  - no ve formularios, cargadores, confirmación ni "Quiero visitarlo".
+- **Protección en el servidor:**
+  - `ofertar` y `quiereVisitar` responden 403/404 si el usuario es acompañante;
+  - confirmar solo lo puede hacer el dueño de la oferta;
+  - el PDF solo se entrega si la oferta es del comprador al que acompaña.
+- **Menú y etapa:** salen del comprador (`$portalAcompanaA` en el middleware).
+
 ## INVARIANTES
 - El comprador solo ve SUS ofertas y SU estado; nunca cifras, nombres ni la etapa del trato de otros.
 - Una sola regla para saber cuál es "su" operación (`PortalOferta::operacionDe`) y un solo camino para generar y
@@ -69,6 +87,7 @@ otro comprador, a todos los compradores con oferta en ese trato les salía "¡Tu
 - Sin identificación no hay oferta desde el Portal; el comprobante de pago nunca bloquea.
 - La liga para confirmar es firmada y caduca; con la firma alterada da 403. Solo muestra esa oferta.
 - No se agranda la tipografía del Portal.
+- Un acompañante NUNCA actúa en nombre del comprador: no oferta, no confirma, no sube documentos del comprador.
 
 ## Probar
 `php artisan test --filter=OfertaDesdePortalTest`

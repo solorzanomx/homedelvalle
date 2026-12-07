@@ -49,11 +49,45 @@ class PortalOferta
         if (! $c) {
             return null;
         }
+        // Acompañante (papá, abogado…): ve la operación del comprador al que acompaña
+        if ($comprador = self::acompanaA($c)) {
+            return self::operacionDe($comprador);
+        }
         $conOferta = Operation::where('secondary_client_id', $c->id)
             ->orWhereHas('purchaseOffers', fn ($q) => $q->where('client_id', $c->id))
             ->latest()->first();
 
         return $conOferta ?? self::habilitadas($c)->first();
+    }
+
+    /**
+     * Si este cliente es acompañante de una compra, el comprador al que acompaña (solo lectura). Solo cuenta si NO es
+     * comprador él mismo con una compra propia en curso.
+     */
+    public static function acompanaA(?Client $c): ?Client
+    {
+        if (! $c || ! \Illuminate\Support\Facades\Schema::hasTable('compra_acompanantes')) {
+            return null;
+        }
+        $id = \App\Models\CompraAcompanante::where('acompanante_id', $c->id)->latest()->value('comprador_id');
+
+        return $id ? Client::find($id) : null;
+    }
+
+    /** Liga a un acompañante con el comprador; si no existe como cliente, lo da de alta como tercero (fuera de "Todos"). */
+    public static function agregarAcompanante(Client $comprador, array $d, ?int $userId): Client
+    {
+        $a = ! empty($d['client_id']) ? Client::findOrFail($d['client_id']) : null;
+        if (! $a && ! empty($d['email'])) {
+            $a = Client::where('email', $d['email'])->first();
+        }
+        $a ??= Client::create(['name' => trim($d['name']), 'email' => $d['email'] ?? null, 'phone' => $d['phone'] ?? null,
+            'whatsapp' => $d['phone'] ?? null, 'lead_source' => 'acompanante_compra', 'assigned_user_id' => $comprador->assigned_user_id ?? $userId]);
+        abort_if($a->id === $comprador->id, 422, 'El comprador no puede acompañarse a sí mismo.');
+        \App\Models\CompraAcompanante::updateOrCreate(['acompanante_id' => $a->id, 'comprador_id' => $comprador->id],
+            ['relacion' => $d['relacion'] ?? null, 'created_by' => $userId]);
+
+        return $a;
     }
 
     /** Operaciones de venta activas cuyo inmueble el asesor le habilitó para ofertar desde el Portal. */
