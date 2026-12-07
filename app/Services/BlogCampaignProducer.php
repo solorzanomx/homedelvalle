@@ -133,15 +133,18 @@ class BlogCampaignProducer
             return null;
         }
 
-        // Imágenes automáticas (Gemini). Si fallan, el borrador queda sin
-        // imágenes y el paso de imágenes del generador permite reintentarlas.
+        // Imágenes automáticas (GPT Image). Si fallan, el borrador conserva sus {{IMGn}} y el aviso lo dice con el
+        // error de la API (2026-12-06: se acabó el saldo y los borradores salían sin imágenes sin que nadie lo supiera).
         try {
-            $this->imagesAction->execute($post->fresh());
+            $errores = $this->imagesAction->execute($post->fresh());
         } catch (\Throwable $e) {
-            Log::warning('BlogCampaignProducer: imágenes fallaron (borrador queda sin ellas)', ['post_id' => $post->id, 'error' => $e->getMessage()]);
+            $errores = ['todas' => $e->getMessage()];
+        }
+        if ($errores) {
+            Log::error('BlogCampaignProducer: imágenes fallaron', ['post_id' => $post->id, 'errores' => $errores]);
         }
 
-        $this->notifyDraftReady($campaign, $post->fresh());
+        $this->notifyDraftReady($campaign, $post->fresh(), $errores);
 
         return $post->fresh();
     }
@@ -160,7 +163,7 @@ class BlogCampaignProducer
         return $this->produceNext($campaign);
     }
 
-    private function notifyDraftReady(BlogCampaign $campaign, Post $post): void
+    private function notifyDraftReady(BlogCampaign $campaign, Post $post, array $erroresImagenes = []): void
     {
         $yaAvisado = Notification::where('type', 'blog_campaign_draft')
             ->where('data->post_id', $post->id)
@@ -169,8 +172,30 @@ class BlogCampaignProducer
             return;
         }
 
+        if ($erroresImagenes) {
+            $this->notifyAdmins($campaign, 'blog_campaign_draft', '⚠ Borrador listo, pero SIN imágenes',
+                "«{$post->title}»: " . \Illuminate\Support\Str::limit(self::motivoImagenes($erroresImagenes), 150)
+                . ' Arréglalo y en el borrador usa Re-generar imágenes → Generar todas.', ['post_id' => $post->id]);
+
+            return;
+        }
+
         $this->notifyAdmins($campaign, 'blog_campaign_draft', 'Borrador de blog listo para tu OK',
             "Campaña «{$campaign->name}»: «{$post->title}» espera revisión.", ['post_id' => $post->id]);
+    }
+
+    /** El error de la API en palabras: el caso conocido es el saldo agotado. */
+    public static function motivoImagenes(array $errores): string
+    {
+        $msg = (string) reset($errores);
+        if (str_contains($msg, 'no credits') || str_contains($msg, 'billing') || str_contains($msg, 'insufficient_quota')) {
+            return 'Se acabó el saldo de OpenAI (platform.openai.com → Billing).';
+        }
+        if (str_contains($msg, 'OPENAI_API_KEY')) {
+            return 'Falta OPENAI_API_KEY en el .env del servidor.';
+        }
+
+        return $msg;
     }
 
     private function notifyAdmins(BlogCampaign $campaign, string $type, string $title, string $body, array $extra = []): void

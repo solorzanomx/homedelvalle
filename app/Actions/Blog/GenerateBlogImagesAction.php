@@ -43,18 +43,25 @@ class GenerateBlogImagesAction
      * Full pipeline: generateAll + injectIntoBody.
      * Used by the async job to do everything in one shot.
      */
-    public function execute(Post $post): void
+    public function execute(Post $post): array
     {
-        $this->generateAll($post);
-        $this->injectIntoBody($post->fresh());
+        $errores = $this->generateAll($post);
+        // Si alguna falló, su {{IMGn}} se queda en el borrador: al reintentar ("Generar todas" → Continuar) entra
+        // en su lugar. Antes se borraban y la imagen ya no tenía dónde ir (2026-12-06: sin saldo en la API).
+        $this->injectIntoBody($post->fresh(), conservarFaltantes: $errores !== []);
+
+        return $errores;
     }
 
     /**
      * Generate all 4 images, store paths in image_prompts, set featured_image.
      * Does NOT modify body — call injectIntoBody() separately when ready.
+     *
+     * @return array<string,string> imágenes que fallaron: clave => mensaje de la API
      */
-    public function generateAll(Post $post): void
+    public function generateAll(Post $post): array
     {
+        $errores = [];
         $this->ensureApiKey();
 
         $prompts = $post->image_prompts ?? [];
@@ -80,8 +87,11 @@ class GenerateBlogImagesAction
                     'post_id' => $post->id,
                     'error'   => $e->getMessage(),
                 ]);
+                $errores[$key] = $e->getMessage();
             }
         }
+
+        return $errores;
     }
 
     /**
@@ -119,39 +129,63 @@ class GenerateBlogImagesAction
     /**
      * Replace {{IMG1}} {{IMG2}} {{IMG3}} in post body with actual <figure><img> tags.
      * Safe to call multiple times — only replaces if placeholder is still present.
+     *
+     * Con $conservarFaltantes, el marcador de una imagen que no se generó se queda (para reintentar). Si una imagen
+     * interior existe pero su marcador ya no está y no aparece en el texto (borradores de antes del arreglo), se
+     * inserta antes del 2.º / 4.º / 6.º subtítulo.
      */
-    public function injectIntoBody(Post $post): void
+    public function injectIntoBody(Post $post, bool $conservarFaltantes = false): void
     {
         $prompts = $post->image_prompts ?? [];
-        $body    = $post->body;
+        $body    = (string) $post->body;
 
         foreach ([1 => 'interior_1', 2 => 'interior_2', 3 => 'interior_3'] as $num => $key) {
             $placeholder = "{{IMG{$num}}}";
+            $storedPath  = $prompts["path_{$key}"] ?? null;
+            $imgHtml     = $storedPath ? self::figura(Storage::disk('public')->url($storedPath)) : null;
 
-            if (!str_contains($body, $placeholder)) {
-                continue; // already injected or removed — don't touch
-            }
-
-            $storedPath = $prompts["path_{$key}"] ?? null;
-
-            if (!$storedPath) {
-                $body = str_replace($placeholder, '', $body);
+            if (str_contains($body, $placeholder)) {
+                if ($imgHtml) {
+                    $body = str_replace($placeholder, $imgHtml, $body);
+                } elseif (! $conservarFaltantes) {
+                    $body = str_replace($placeholder, '', $body);
+                }
                 continue;
             }
 
-            $imgUrl  = Storage::disk('public')->url($storedPath);
-            $imgHtml = "<figure class=\"blog-img\"><img src=\"{$imgUrl}\" alt=\"\" width=\"720\" height=\"405\" loading=\"lazy\" style=\"width:720px;max-width:100%;height:auto;\"></figure>";
-            $body    = str_replace($placeholder, $imgHtml, $body);
+            // Sin marcador: si la imagen existe y no está en el texto, va antes del subtítulo que le toca.
+            if ($imgHtml && ! str_contains($body, basename($storedPath))) {
+                $body = self::insertarAntesDeSubtitulo($body, $imgHtml, $num * 2);
+            }
         }
 
-        // Clean up any remaining unfilled placeholders
-        $body = preg_replace('/\{\{IMG\d+\}\}/', '', $body);
+        if (! $conservarFaltantes) {
+            $body = preg_replace('/\{\{IMG\d+\}\}/', '', $body);
+        }
 
         $post->update(['body' => $body]);
     }
 
+    private static function figura(string $url): string
+    {
+        return "<figure class=\"blog-img\"><img src=\"{$url}\" alt=\"\" width=\"720\" height=\"405\" loading=\"lazy\" style=\"width:720px;max-width:100%;height:auto;\"></figure>";
+    }
+
+    /** Antes del n-ésimo <h2> (o del último si hay menos); sin subtítulos, al final. */
+    private static function insertarAntesDeSubtitulo(string $body, string $html, int $n): string
+    {
+        preg_match_all('/<h2\b/i', $body, $m, PREG_OFFSET_CAPTURE);
+        $h2 = $m[0];
+        if ($h2 === []) {
+            return $body . $html;
+        }
+        $pos = $h2[min($n, count($h2)) - 1][1];
+
+        return substr($body, 0, $pos) . $html . substr($body, $pos);
+    }
+
     // ──────────────────────────────────────────────────────────────────
-    // Helpers
+    // Private helpers
     // ──────────────────────────────────────────────────────────────────
 
     private function ensureApiKey(): void

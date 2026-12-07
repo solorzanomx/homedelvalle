@@ -136,10 +136,15 @@ class BlogCampaignController extends Controller
     {
         abort_unless($post->blog_campaign_id === $blogCampaign->id, 404);
 
+        // Nunca sale al sitio un {{IMGn}} literal de una imagen que falló.
+        app(\App\Actions\Blog\GenerateBlogImagesAction::class)->injectIntoBody($post);
+
         $fecha = $blogCampaign->nextPublishDate();
         $post->update(['status' => 'scheduled', 'published_at' => $fecha]);
 
-        return back()->with('success', "«{$post->title}» programado para el {$fecha->translatedFormat('d \d\e F H:i')}.");
+        $aviso = $post->fresh()->featured_image ? '' : ' Ojo: no tiene imagen de portada.';
+
+        return back()->with('success', "«{$post->title}» programado para el {$fecha->translatedFormat('d \d\e F H:i')}.{$aviso}");
     }
 
     /** Descarta un borrador (motivo → bitácora editorial). */

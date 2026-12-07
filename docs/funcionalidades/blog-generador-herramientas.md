@@ -22,3 +22,21 @@ diciembre (`sitio-publico-revision-2026-12.md`). Los artículos para dueños man
 
 ## Cómo probarlo
 `php artisan test --filter=BlogGeneradorHerramientasTest`.
+
+## Imágenes que fallan (2026-12-06)
+Las imágenes de los borradores las genera `GenerateBlogImagesAction` con **GPT Image 1 Mini** (OpenAI, `OPENAI_API_KEY`;
+ya no Gemini). El primer borrador de la campaña de diciembre salió sin imágenes: la cuenta de la API **no tenía saldo**
+(429 "no credits remaining"). El fallo era mudo: el aviso decía "listo para tu OK" y los `{{IMGn}}` se borraban, así que
+al reintentar las imágenes interiores ya no tenían dónde ir.
+
+Ahora:
+- `generateAll()`/`execute()` devuelven las imágenes que fallaron con el mensaje de la API.
+- Si alguna falló, el borrador **conserva sus `{{IMGn}}`**; al reintentar (Re-generar imágenes → Generar todas →
+  Continuar al editor) entran en su lugar.
+- `injectIntoBody()` inserta antes del 2.º/4.º/6.º `<h2>` una imagen interior que existe pero ya no tiene marcador ni
+  está en el texto (borradores de antes del arreglo), sin duplicarla.
+- El aviso de la campaña dice **"⚠ Borrador listo, pero SIN imágenes"** con el motivo en palabras
+  (`BlogCampaignProducer::motivoImagenes`: saldo agotado / falta la llave / mensaje de la API).
+- Aprobar un borrador limpia cualquier `{{IMGn}}` que quede (nunca sale literal al sitio) y avisa si no tiene portada.
+
+Prueba: `tests/Feature/BlogImagenesSinSaldoTest.php`.
