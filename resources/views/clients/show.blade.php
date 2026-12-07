@@ -920,6 +920,23 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             </div>
         </div>
 
+        {{-- Pausar envíos a este cliente (2026-12-07): ningún correo ni automatización mientras esté pausado --}}
+        <div class="side-card" @if($client->envios_pausados_at) style="border-color:#fecaca;" @endif>
+            <div class="side-card-header">{{ $client->envios_pausados_at ? '⏸ Envíos pausados' : 'Envíos a este cliente' }}</div>
+            <div class="side-card-body" style="font-size:.78rem;">
+                @if($client->envios_pausados_at)
+                    <div style="color:#991b1b;margin-bottom:.4rem;">No le sale ningún correo (automático ni manual) ni automatización desde el {{ $client->envios_pausados_at->format('d/m/Y H:i') }}.@if($client->envios_pausados_motivo) Motivo: {{ $client->envios_pausados_motivo }}@endif</div>
+                    <form method="POST" action="{{ route('clients.pausar-envios', $client) }}">@csrf<button class="btn btn-sm btn-outline" style="width:100%;">▶ Reanudar envíos</button></form>
+                @else
+                    <form method="POST" action="{{ route('clients.pausar-envios', $client) }}" style="display:flex;gap:.35rem;">@csrf
+                        <input name="motivo" class="form-input" style="font-size:.74rem;flex:1;" placeholder="Motivo (opcional)">
+                        <button class="btn btn-sm btn-outline" style="white-space:nowrap;">⏸ Pausar envíos</button>
+                    </form>
+                    <div style="color:var(--text-muted);margin-top:.3rem;">Detiene correos y automatizaciones a este cliente hasta que lo reanudes.</div>
+                @endif
+            </div>
+        </div>
+
         {{-- Portal Access (admin) --}}
         @if(auth()->user() && auth()->user()->role === 'admin')
         <div class="side-card">

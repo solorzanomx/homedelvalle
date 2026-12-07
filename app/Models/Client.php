@@ -18,6 +18,24 @@ class Client extends Model
      */
     public const FUENTES_TERCERO = ['obligado_solidario' => 'Obligado solidario', 'co_tenant' => 'Co-arrendatario', 'acompanante_compra' => 'Acompañante de compra'];
 
+    /**
+     * ¿Hay un cliente con envíos pausados con este correo? Lo consulta el candado de ModoPrueba: si está pausado, no le
+     * sale NINGÚN correo (ni automático ni manual). 2026-12-07.
+     */
+    public static function correoPausado(?string $email): bool
+    {
+        $e = mb_strtolower(trim((string) $email));
+        if ($e === '') {
+            return false;
+        }
+        try {
+            return \Illuminate\Support\Facades\Schema::hasColumn('clients', 'envios_pausados_at')
+                && static::whereRaw('LOWER(email) = ?', [$e])->whereNotNull('envios_pausados_at')->exists();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public function esTercero(): bool
     {
         return isset(self::FUENTES_TERCERO[$this->lead_source]) && empty($this->interest_types);
@@ -31,7 +49,7 @@ class Client extends Model
     ];
 
     protected $fillable = [
-        'name', 'email', 'phone', 'whatsapp',
+        'name', 'email', 'phone', 'whatsapp', 'envios_pausados_at', 'envios_pausados_motivo',
         'address', 'city', 'curp', 'rfc',
         'interest_types', 'lead_temperature', 'priority', 'initial_notes',
         'budget_min', 'budget_max', 'property_type', 'search_urgency',
@@ -100,6 +118,7 @@ class Client extends Model
     const PET_SIZES = ['chico' => 'Chico', 'mediano' => 'Mediano', 'grande' => 'Grande'];
 
     protected $casts = [
+        'envios_pausados_at' => 'datetime',
         'budget_min'   => 'decimal:2',
         'budget_max'   => 'decimal:2',
         'acquisition_cost' => 'decimal:2',

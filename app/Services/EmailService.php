@@ -114,7 +114,7 @@ class EmailService
     {
         // Modo prueba: solo al equipo hasta que se activen los envíos (App\Support\ModoPrueba).
         if (! \App\Support\ModoPrueba::permitido($to)) {
-            \App\Support\ModoPrueba::registrar($to, $subject, 'EmailService');
+            \App\Support\ModoPrueba::registrar($to, $subject, \App\Models\Client::correoPausado($to) ? 'Cliente con envíos pausados' : 'EmailService');
 
             return false;
         }

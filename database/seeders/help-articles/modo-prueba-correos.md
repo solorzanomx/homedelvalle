@@ -33,3 +33,8 @@ Puedes volver a modo prueba con el mismo botón.
 ## Leads que solo dejaron su correo
 Muchos leads de portales no dejan teléfono. En su ficha (y en el teléfono, marcados con **📵 Solo dejó correo**) la respuesta con IA se escribe para **correo** y lleva el botón **"Escríbeme por WhatsApp"**: al tocarlo, te escribe a tu WhatsApp con su mensaje ya listo y así obtienes su número. Cuando te escriba, guárdalo en **Completar sus datos → WhatsApp** (o en el teléfono, "Guardar" en su ficha) y sigue el flujo normal.
 
+
+## Pausar los envíos a un solo cliente
+Si un cliente pide que no le lleguen mensajes, o quieres frenar todo con él por un momento, abre su ficha y toca **⏸ Pausar envíos**. Puedes escribir un motivo.
+
+Desde ese momento **no le sale ningún correo**: ni automático ni de los que mandas con un botón, aunque el modo prueba esté apagado. Además se cancelan sus automatizaciones. Para volver a la normalidad toca **▶ Reanudar envíos**.

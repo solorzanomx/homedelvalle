@@ -98,6 +98,10 @@ class ModoPrueba
     /** ¿Puede salir un correo a esta dirección ahora? */
     public static function permitido(?string $email): bool
     {
+        // Cliente con envíos pausados: no le sale nada, ni manual (2026-12-07)
+        if (\App\Models\Client::correoPausado($email)) {
+            return false;
+        }
         if (! self::activo() || (self::$enManual && self::manualesActivos())) {
             return true;
         }
@@ -127,10 +131,17 @@ class ModoPrueba
      */
     public static function filtrarMensaje(Email $message): bool
     {
+        $destinos = array_map(fn ($a) => $a->getAddress(), array_merge($message->getTo(), $message->getCc(), $message->getBcc()));
+        // Cliente con envíos pausados: se detiene aunque el modo prueba esté apagado o sea manual (2026-12-07)
+        $pausados = array_values(array_filter($destinos, fn ($d) => \App\Models\Client::correoPausado($d)));
+        if ($pausados) {
+            self::registrar(implode(', ', $pausados), (string) $message->getSubject(), 'Cliente con envíos pausados');
+
+            return false;
+        }
         if (! self::activo() || (self::$enManual && self::manualesActivos())) {
             return true;
         }
-        $destinos = array_map(fn ($a) => $a->getAddress(), array_merge($message->getTo(), $message->getCc(), $message->getBcc()));
         $externos = array_values(array_filter($destinos, fn ($d) => ! self::esDelEquipo($d)));
         if ($externos) {
             self::registrar(implode(', ', $externos), (string) $message->getSubject(), 'Laravel Mail');

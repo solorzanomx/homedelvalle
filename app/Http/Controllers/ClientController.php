@@ -1057,6 +1057,22 @@ class ClientController extends Controller
         }
     }
 
+    /** Pausar / reanudar TODOS los envíos a este cliente (correos automáticos y manuales, automatizaciones). 2026-12-07 */
+    public function pausarEnvios(Request $request, Client $client)
+    {
+        if ($client->envios_pausados_at) {
+            $client->update(['envios_pausados_at' => null, 'envios_pausados_motivo' => null]);
+
+            return back()->with('success', 'Envíos reanudados para ' . $client->name . '.');
+        }
+        $d = $request->validate(['motivo' => 'nullable|string|max:200']);
+        $client->update(['envios_pausados_at' => now(), 'envios_pausados_motivo' => $d['motivo'] ?? null]);
+        // Cancela de una vez sus automatizaciones activas
+        \App\Models\AutomationEnrollment::where('client_id', $client->id)->where('status', 'active')->update(['status' => 'cancelled', 'next_run_at' => null]);
+
+        return back()->with('success', 'Listo: a ' . $client->name . ' no le llegará ningún correo ni automatización hasta que reanudes.');
+    }
+
     public function createPortalAccount(Request $request, Client $client)
     {
         if ($client->user_id) {

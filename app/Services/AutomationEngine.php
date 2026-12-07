@@ -349,6 +349,15 @@ class AutomationEngine
             return true;
         }
 
+        // Cliente con envíos pausados (2026-12-07): no se ejecuta ningún paso; la inscripción se cancela
+        if ($enrollment->client?->envios_pausados_at) {
+            AutomationStepLog::create(['enrollment_id' => $enrollment->id, 'step_id' => $step->id, 'status' => 'skipped',
+                'result' => ['reason' => 'cliente con envíos pausados'], 'executed_at' => now()]);
+            $enrollment->update(['status' => 'cancelled', 'next_run_at' => null]);
+
+            return true;
+        }
+
         // Salida automática por actividad real (2026-10-06): antes de ejecutar CUALQUIER paso, si
         // la automatización lo pide (exit_on_engagement) y el cliente ya muestra actividad real
         // (trato activo o una interacción reciente), se cancela la inscripción en vez de seguir la

@@ -44,3 +44,16 @@
 
 ## Cómo probar
 `php artisan test --filter=ModoPruebaTest`. En el CRM: Correo → Configuración muestra "Modo prueba"; mandar una respuesta por correo a un lead → no llega y aparece en "Correos detenidos recientes".
+
+## Pausar envíos a UN cliente (2026-12-07)
+Caso real: un comprador se molestó con los mensajes de la plataforma y Alejandro pidió que no le llegara nada más.
+- **Datos:** `clients.envios_pausados_at` y `envios_pausados_motivo`. Se manejan con el botón **⏸ Pausar envíos** /
+  **▶ Reanudar** en la ficha del cliente (`ClientController::pausarEnvios`).
+- **Correos:** `Client::correoPausado($email)` se revisa en el MISMO candado que el modo prueba
+  (`ModoPrueba::permitido` y `filtrarMensaje`). Así detiene **todo**: automáticos, manuales y aunque el modo prueba
+  esté apagado. Lo detenido queda en la lista "Correos detenidos" con el motivo "Cliente con envíos pausados".
+- **Automatizaciones:** al pausar se cancelan sus inscripciones activas, y `AutomationEngine::executeStep` cancela
+  cualquier paso de un cliente pausado.
+- **WhatsApp:** nunca sale solo (lo manda una persona). Las tareas con mensaje listo siguen apareciendo para que el
+  asesor decida.
+- **Prueba:** `php artisan test --filter=EnviosPausadosTest`.
