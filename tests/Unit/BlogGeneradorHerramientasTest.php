@@ -58,4 +58,14 @@ class BlogGeneradorHerramientasTest extends TestCase
         $this->assertStringNotContainsString('úsalos en el artículo', $src);
         $this->assertStringContainsString('porcentajes de plusvalía ni proyecciones', $src);
     }
+
+    public function test_recuadro_general_de_bj_con_renta_si_el_post_habla_de_rentar(): void
+    {
+        $p = fn ($slug) => (new \App\Models\Post())->forceFill(['slug' => $slug]);
+        $this->assertTrue(\App\Support\PrecioDepaBlog::hablaDeRenta($p('vender-o-rentar-mi-departamento-benito-juarez')));
+        $this->assertTrue(\App\Support\PrecioDepaBlog::hablaDeRenta($p('en-cuanto-rento-mi-departamento-de-2-recamaras')));
+        $this->assertFalse(\App\Support\PrecioDepaBlog::hablaDeRenta($p('cuanto-vale-mi-departamento-en-narvarte')));
+        $this->assertSame([], \App\Support\PrecioDepaBlog::zonasDe($p('vender-o-rentar-mi-departamento-benito-juarez')));
+        $this->assertStringContainsString("'roma-sur-doctores'", file_get_contents(__DIR__ . '/../../app/Support/PrecioDepaBlog.php'));
+    }
 }

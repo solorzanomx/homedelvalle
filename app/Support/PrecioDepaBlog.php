@@ -41,6 +41,49 @@ class PrecioDepaBlog
         return array_slice(array_values($hallados), 0, 2);
     }
 
+    /** ¿El artículo habla de rentar? Entonces el recuadro agrega la renta por m² al lado del precio de venta. */
+    public static function hablaDeRenta(Post $post): bool
+    {
+        return (bool) preg_match('/(^|-)rent(a|ar|o)(-|$)/', $post->slug ?? '');
+    }
+
+    /**
+     * Artículo sin colonia en el slug (p. ej. "vender o rentar mi departamento en Benito Juárez"): una fila por zona del
+     * Observatorio con el departamento seminuevo (6–20 años) en venta y, si aplica, en renta. Solo anuncios reales.
+     *
+     * @return array{filas:list<array{zona:string, url:string, venta:?int, renta:?int}>, anuncios:int, mes:?string, conRenta:bool}
+     */
+    public static function resumenBj(Post $post): array
+    {
+        $conRenta = self::hablaDeRenta($post);
+        $filas = [];
+        $anuncios = 0;
+        $periodo = null;
+        // roma-sur-doctores es Cuauhtémoc: no va en una tabla titulada "en Benito Juárez".
+        foreach (MarketZone::published()->where('slug', '!=', 'roma-sur-doctores')->get() as $zona) {
+            $of = MarketZoneSnapshot::oficialesDeZona($zona->id);
+            $v = $of['sale']['apartment']['mid'] ?? null;
+            $r = $of['rent']['apartment']['mid'] ?? null;
+            $v = ($v && $v->es_anuncios_reales && $v->price_m2_avg) ? $v : null;
+            $r = ($conRenta && $r && $r->es_anuncios_reales && $r->price_m2_avg) ? $r : null;
+            if (! $v && ! $r) {
+                continue;
+            }
+            foreach (array_filter([$v, $r]) as $s) {
+                $anuncios += (int) $s->sample_size;
+                $periodo = max($periodo ?? $s->period, $s->period);
+            }
+            $filas[] = ['zona' => $zona->name, 'url' => '/precios/' . $zona->slug, 'venta' => $v ? (int) $v->price_m2_avg : null, 'renta' => $r ? (int) $r->price_m2_avg : null];
+        }
+
+        return [
+            'filas' => $filas,
+            'anuncios' => $anuncios,
+            'mes' => $periodo ? Carbon::parse($periodo)->locale('es')->isoFormat('MMMM YYYY') : null,
+            'conRenta' => $conRenta && collect($filas)->whereNotNull('renta')->isNotEmpty(),
+        ];
+    }
+
     /**
      * @return list<array{zona:string, url:string, filas:list<array{edad:string, avg:int, low:int, high:int}>, anuncios:int, mes:string}>
      */

@@ -93,3 +93,7 @@ mercado en un post sale de la IA; los precios los pone el sitio (recuadro del Ob
   imagen** → `GenerateBlogImagesAction::subir()`: recorte 1440×810 JPG 82, `storePath` (reemplaza la anterior y su URL en el
   texto), portada o `injectIntoBody(conservarFaltantes)`; `alt_{key}` en `image_prompts` (default: título del post).
 Prueba: `BlogImagenesSinSaldoTest::test_subir_imagen_a_mano_la_recorta_y_la_pone_en_su_lugar`.
+- (2026-12-07) Post de departamento **sin colonia en el slug** (p. ej. "vender o rentar mi departamento en Benito Juárez"):
+  el recuadro muestra **todas las zonas de BJ** con el depa seminuevo (`PrecioDepaBlog::resumenBj`), excluye
+  `roma-sur-doctores` (es Cuauhtémoc) y, si el slug habla de rentar (`hablaDeRenta`: renta/rentar/rento), agrega la
+  **renta por m² al mes** al lado de la venta. Solo anuncios reales publicados.
