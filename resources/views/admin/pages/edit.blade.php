@@ -134,6 +134,8 @@ tinymce.init({
     content_style: 'body { font-family: Inter, Arial, sans-serif; font-size: 14px; padding: 8px; }',
     branding: false,
     license_key: 'gpl',
+    // Enlaces tal cual: sin esto, "/precios" se guardaba como https://admin.homedelvalle.mx/precios (2026-12-06).
+    convert_urls: false,
     relative_urls: false,
     remove_script_host: false,
     images_upload_handler: function(blobInfo) {

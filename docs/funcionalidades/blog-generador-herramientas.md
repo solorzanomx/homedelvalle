@@ -40,3 +40,10 @@ Ahora:
 - Aprobar un borrador limpia cualquier `{{IMGn}}` que quede (nunca sale literal al sitio) y avisa si no tiene portada.
 
 Prueba: `tests/Feature/BlogImagenesSinSaldoTest.php`.
+
+## Enlaces internos en el editor (2026-12-06)
+El editor (TinyMCE) de posts y páginas tenía `relative_urls: false` sin `convert_urls: false`: al guardar desde el CRM,
+un enlace `/precios` quedaba como `https://admin.homedelvalle.mx/precios` (redirige con 301 al sitio, pero es un salto
+extra y no es la URL canónica). Ahora lleva `convert_urls: false` en posts y páginas (los correos y contratos NO: ahí
+sí se quieren absolutas). Se revisaron los 44 posts publicados: ninguno tenía enlaces al host del CRM.
+**Invariante:** un editor de contenido público nunca convierte URLs al host donde se edita.
