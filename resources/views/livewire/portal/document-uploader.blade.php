@@ -70,10 +70,10 @@
                     <span wire:loading.remove wire:target="file" style="font-size:.8rem;color:#64748b;">
                         <strong style="color:#1D4ED8;">Subir archivo</strong> — PDF, JPG o PNG
                     </span>
-                    <span wire:loading wire:target="upload" style="font-size:.8rem;color:#1D4ED8;display:inline-flex;align-items:center;gap:.4rem;">
+                    <span wire:loading.inline-flex wire:target="upload" style="font-size:.8rem;color:#1D4ED8;align-items:center;gap:.4rem;">
                         <span class="lw-spinner"></span> Revisando que se lea bien...
                     </span>
-                    <span wire:loading wire:target="file" style="font-size:.8rem;color:#1D4ED8;display:inline-flex;align-items:center;gap:.4rem;">
+                    <span wire:loading.inline-flex wire:target="file" style="font-size:.8rem;color:#1D4ED8;align-items:center;gap:.4rem;">
                         <span class="lw-spinner"></span> Subiendo...
                     </span>
                 </div>
@@ -185,7 +185,7 @@
                         <p style="font-size:.72rem;color:#94a3b8;margin-top:.25rem;">PDF, JPG, PNG, DOC — máx. 10 MB</p>
                     @endif
                 </span>
-                <span wire:loading wire:target="file" style="font-size:.83rem;color:#1D4ED8;display:inline-flex;align-items:center;gap:.4rem;">
+                <span wire:loading.inline-flex wire:target="file" style="font-size:.83rem;color:#1D4ED8;align-items:center;gap:.4rem;">
                     <span class="lw-spinner"></span> Cargando...
                 </span>
             </div>
