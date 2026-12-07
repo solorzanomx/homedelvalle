@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -131,27 +132,38 @@ class ClientPortalService
     // ── Invitación de portal ─────────────────────────────────────────────────
 
     /**
-     * Genera un token de invitación con TTL de 7 días para activar la cuenta.
-     * Almacena en cache (array de IDs, no objeto Eloquent).
+     * Liga de activación con vigencia de 7 días. Se guarda en la BD (solo el hash del token): antes vivía en la caché y
+     * cada deploy (`cache:clear`) invalidaba todas las ligas enviadas (2026-12-07).
      */
     public function generateInvitationToken(User $user): string
     {
         $token = Str::random(64);
-        // Cache: sólo IDs — nunca objetos Eloquent
-        Cache::put("portal_invitation:{$token}", ['user_id' => $user->id], now()->addDays(7));
+        if (\Illuminate\Support\Facades\Schema::hasTable('portal_invitations')) {
+            DB::table('portal_invitations')->insert(['user_id' => $user->id, 'token_hash' => hash('sha256', $token),
+                'expires_at' => now()->addDays(7), 'created_at' => now(), 'updated_at' => now()]);
+        } else {
+            Cache::put("portal_invitation:{$token}", ['user_id' => $user->id], now()->addDays(7));
+        }
+
         return $token;
     }
 
     /**
-     * Devuelve el User vinculado al token de invitación, o null si inválido/expirado.
+     * Devuelve el User vinculado al token de invitación, o null si inválido/expirado/usado.
      */
     public function getUserByInvitationToken(string $token): ?User
     {
-        $data = Cache::get("portal_invitation:{$token}");
-        if (! $data || empty($data['user_id'])) {
-            return null;
+        if (\Illuminate\Support\Facades\Schema::hasTable('portal_invitations')) {
+            $row = DB::table('portal_invitations')->where('token_hash', hash('sha256', $token))
+                ->whereNull('used_at')->where('expires_at', '>', now())->first();
+            if ($row) {
+                return User::find($row->user_id);
+            }
         }
-        return User::find($data['user_id']);
+        // Ligas emitidas antes de la tabla (siguen en la caché mientras no se limpie)
+        $data = Cache::get("portal_invitation:{$token}");
+
+        return ! empty($data['user_id']) ? User::find($data['user_id']) : null;
     }
 
     /**
@@ -170,9 +182,26 @@ class ClientPortalService
             'is_active'  => true,
         ])->save();
 
+        if (\Illuminate\Support\Facades\Schema::hasTable('portal_invitations')) {
+            DB::table('portal_invitations')->where('token_hash', hash('sha256', $token))->update(['used_at' => now(), 'updated_at' => now()]);
+        }
         Cache::forget("portal_invitation:{$token}");
 
         return $user;
+    }
+
+    /**
+     * ¿Esta persona ya creó su contraseña y entró al Portal? (usó una liga de activación o aceptó los documentos
+     * legales, que solo se aceptan ya dentro). Si no, hay que mandarle una liga de activación, no la de inicio de sesión.
+     */
+    public function yaActivo(User $user): bool
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('portal_invitations')
+            && DB::table('portal_invitations')->where('user_id', $user->id)->whereNotNull('used_at')->exists()) {
+            return true;
+        }
+
+        return \App\Models\LegalAcceptance::where('email', $user->email)->exists();
     }
 
     /**

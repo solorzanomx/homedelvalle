@@ -1122,6 +1122,9 @@ class ClientController extends Controller
         $result = $service->createPortalAccount($client);
         $user = $result['user'];
 
+        // Cuenta nueva o que nunca activó su contraseña → liga de activación (antes, con cuenta ya creada, mandaba solo
+        // la de inicio de sesión y la persona no podía entrar)
+        $isNewAccount = $isNewAccount || ! $service->yaActivo($user);
         $portalUrl = $isNewAccount
             ? rtrim(config('portal.url'), '/') . '/activar/' . $service->generateInvitationToken($user)
             : config('portal.url');

@@ -31,6 +31,7 @@ class TenantChecklistService
         $result = $this->portalService->createPortalAccount($client);
         $user = $result['user'];
 
+        $isNewAccount = $isNewAccount || ! $this->portalService->yaActivo($user);   // nunca activó → liga de activación
         $portalUrl = $isNewAccount
             ? rtrim(config('portal.url'), '/') . '/activar/' . $this->portalService->generateInvitationToken($user)
             : config('portal.url');

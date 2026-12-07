@@ -53,3 +53,15 @@ Copia de la BD con clientes de prueba de cada tipo; capturas en 390 px (ver la s
 
 ## Pendientes
 - Que el asesor pueda ver el Portal tal cual desde la ficha del cliente para cada tipo (ya existe vista previa).
+
+## Ligas de activación en la BD (2026-12-07)
+Caso real: una clienta abrió su liga y vio "Enlace inválido o expirado". Las ligas vivían en la caché, y el
+`php artisan cache:clear` de cada deploy las borraba todas.
+- Ahora se guardan en `portal_invitations`: solo el hash del token, vigencia de 7 días, `used_at` y un solo uso. Lo maneja
+  `ClientPortalService::generateInvitationToken/getUserByInvitationToken/acceptInvitation`. Las ligas viejas que aún
+  sigan en la caché todavía se aceptan.
+- `ClientPortalService::yaActivo($user)`: usó una liga o aceptó los documentos legales. El botón 💬 WhatsApp de la
+  ficha y la checklist del inquilino mandan **liga de activación** a quien nunca activó, aunque la cuenta ya exista.
+  Antes mandaban solo la de inicio de sesión y la persona no tenía contraseña.
+- **INVARIANTE:** nada que deba sobrevivir a un deploy se guarda en la caché (el deploy hace `cache:clear`).
+- Prueba: `php artisan test --filter=PortalInvitacionTest`.
