@@ -1,238 +1,363 @@
 @extends('layouts.portal')
 @section('title', 'Mi Proceso de Compra')
 
+{{-- Camino del comprador (2026-12-07, docs/funcionalidades/oferta-desde-portal.md): una cosa que sigue, el camino
+     completo al lado (abajo en celular) y, si no se acepta su oferta, opciones que le cuadran. Tipografía normal del
+     Portal: no se agranda (mucha gente ya trae la letra grande en su teléfono). --}}
 @section('styles')
-.compra-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-}
-.compra-stat-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1.25rem 1rem;
-    text-align: center;
-}
-.compra-stat-val {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: #0E304B;
-    line-height: 1;
-    margin-bottom: .35rem;
-}
-.compra-stat-lbl {
-    font-size: .72rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: .4px;
-}
-
-.oferta-prop { display:flex; gap:1rem; align-items:center; }
-.oferta-prop img { width:110px; height:80px; object-fit:cover; border-radius:10px; flex-shrink:0; }
-.oferta-lin { margin:0; padding-left:1.1rem; }
-.oferta-lin li { margin-bottom:.55rem; font-size:.86rem; line-height:1.45; }
-.oferta-form label { display:block; font-size:.78rem; font-weight:600; color:var(--text-muted); margin:.75rem 0 .3rem; }
+.mc-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:1.25rem; align-items:start; }
+.mc-side { display:flex; flex-direction:column; gap:1rem; position:sticky; top:1rem; }
+@media (max-width: 900px) { .mc-grid { grid-template-columns:1fr; } .mc-side { position:static; } }
+.mc-card { background:var(--card,#fff); border:1px solid var(--border); border-radius:14px; }
+.mc-pad { padding:1.1rem 1.2rem; }
+.mc-prog { display:flex; align-items:center; gap:.75rem; margin-bottom:1rem; }
+.mc-prog-bar { flex:1; height:8px; background:#E6EAF1; border-radius:99px; overflow:hidden; }
+.mc-prog-bar i { display:block; height:100%; background:#1D4ED8; border-radius:99px; }
+.mc-eyebrow { font-size:.72rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:#1D4ED8; }
+.mc-next h3 { font-size:1.1rem; color:#0E304B; margin:.2rem 0 .4rem; }
+.mc-next p { color:var(--text-muted); line-height:1.5; }
+.mc-next.ok { border-color:#86efac; background:#f0fdf4; }
+.mc-next.mal { border-color:#fecaca; }
+.mc-btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; padding:.7rem 1.1rem; border-radius:10px; font-weight:700; text-decoration:none; border:0; cursor:pointer; font:inherit; font-weight:700; }
+.mc-btn.prim { background:#1D4ED8; color:#fff; }
+.mc-btn.verde { background:#16a34a; color:#fff; }
+.mc-btn.sec { background:#fff; color:#0E304B; border:1px solid var(--border); }
+.mc-btns { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.9rem; }
+@media (max-width: 560px) { .mc-btns .mc-btn { width:100%; } }
+.mc-up { margin-top:.8rem; display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+@media (max-width: 560px) { .mc-up { grid-template-columns:1fr; } }
+.mc-up small { display:block; color:var(--text-muted); margin-bottom:.3rem; font-weight:600; }
+.mc-pasos { list-style:none; margin:0; padding:0; }
+.mc-pasos li { display:flex; gap:.65rem; padding:.55rem 0; border-bottom:1px solid #EEF1F5; }
+.mc-pasos li:last-child { border-bottom:0; }
+.mc-ic { width:24px; height:24px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:800; background:#E6EAF1; color:#64748b; }
+.mc-ic.hecho { background:#16a34a; color:#fff; }
+.mc-ic.ahora, .mc-ic.espera { background:#1D4ED8; color:#fff; }
+.mc-ic.recomendado { background:#f59e0b; color:#fff; }
+.mc-pasos .t { font-weight:700; font-size:.86rem; color:#0E304B; }
+.mc-pasos .d { font-size:.78rem; color:var(--text-muted); line-height:1.4; }
+.mc-pasos li.bloqueado .t, .mc-pasos li.no .t { color:#94a3b8; }
+.mc-prop img { width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:14px 14px 0 0; display:block; }
+.mc-resumen { width:100%; border-collapse:collapse; font-size:.86rem; }
+.mc-resumen td { padding:.45rem 0; border-bottom:1px solid #EEF1F5; }
+.mc-resumen td:last-child { text-align:right; font-weight:700; }
+.mc-lin { margin:.6rem 0 0; padding-left:1.1rem; }
+.mc-lin li { margin-bottom:.5rem; font-size:.86rem; line-height:1.45; }
+.oferta-form label { display:block; font-size:.8rem; font-weight:600; color:var(--text-muted); margin:.8rem 0 .3rem; }
 .oferta-form input[type=text], .oferta-form select, .oferta-form textarea { width:100%; font-size:16px; padding:.6rem .7rem; border:1px solid var(--border); border-radius:9px; background:#fff; }
 .oferta-form .fila { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
-@media (max-width: 560px) { .oferta-form .fila { grid-template-columns:1fr; } .oferta-prop img { width:84px; height:64px; } }
+@media (max-width: 560px) { .oferta-form .fila { grid-template-columns:1fr; } }
+.oferta-form fieldset { border:0; margin:0; padding:0; }
+.mc-wiz-head { display:flex; gap:.35rem; margin:.8rem 0 .2rem; }
+.mc-wiz-head span { flex:1; height:4px; border-radius:99px; background:#E6EAF1; }
+.mc-wiz-head span.on { background:#1D4ED8; }
 .oferta-total { margin-top:.75rem; padding:.7rem .85rem; background:#f1f5f9; border-radius:9px; font-size:.86rem; }
-.oferta-err { color:#dc2626; font-size:.8rem; margin-top:.25rem; }
+.mc-err { color:#991b1b; background:#fef2f2; border-radius:8px; padding:.55rem .7rem; font-size:.85rem; margin-top:.6rem; }
+.mc-opc { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:.8rem; margin-top:.8rem; }
+.mc-opc .mc-card { overflow:hidden; display:flex; flex-direction:column; }
+.mc-opc img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:#E6EAF1; }
+.mc-opc .b { padding:.7rem .8rem; flex:1; display:flex; flex-direction:column; }
+.mc-opc .b .mc-btn { padding:.5rem .7rem; font-size:.82rem; }
 @endsection
 
-
 @section('content')
-
 @php
-    $foto = $property?->cover_photo_url;
+    $actual = $camino['actual'];
+    $paso = collect($camino['pasos'])->firstWhere('key', $actual);
+    $idPaso = collect($camino['pasos'])->firstWhere('key', 'propuesta');
     $puedeOfertar = ! $bloqueo && in_array($stage, ['por_ofertar', 'no_aceptada', 'vencida'], true);
-    $stageCopy = [
-        'por_ofertar'     => ['title' => 'Haz tu oferta', 'text' => 'Lee los lineamientos y llena tu Carta Oferta. Tu asesor la revisa y se la presenta al propietario.'],
-        'enviada'         => ['title' => 'Tu oferta está en revisión', 'text' => 'Tu asesor ya la tiene y se la presenta al propietario. Te avisamos en cuanto haya respuesta.'],
-        'no_aceptada'     => ['title' => 'El propietario no aceptó tu oferta', 'text' => $bloqueo ? 'Habla con tu asesor: te ayuda a ver qué sigue o a buscar opciones parecidas.' : 'Si sigues interesado, puedes hacer una nueva oferta abajo. Tu asesor te puede orientar sobre qué mejorar.'],
-        'vencida'         => ['title' => 'Tu oferta venció', 'text' => $bloqueo ? 'Habla con tu asesor para saber si el inmueble sigue disponible.' : 'Pasó su vigencia sin respuesta. Si sigues interesado, puedes hacer una nueva.'],
-        'oferta_aceptada' => ['title' => '¡Tu oferta fue aceptada!', 'text' => 'Felicidades. El siguiente paso es verificar tu documentación.'],
-        'investigacion'   => ['title' => 'Verificando tu documentación', 'text' => 'Tu asesor está confirmando tus fondos y documentación legal para continuar.'],
-        'contrato'        => ['title' => 'Preparando el contrato', 'text' => 'Tu asesor está preparando el contrato de compraventa. Te avisaremos cuando esté listo para firmar.'],
-        'entrega'         => ['title' => 'Preparando la entrega', 'text' => 'Ya casi: estamos coordinando la firma ante notario y la entrega de llaves.'],
-        'cierre'          => ['title' => '¡Compra cerrada con éxito!', 'text' => 'Gracias por tu confianza en Home del Valle.'],
-    ];
-    $copy = $stageCopy[$stage] ?? ['title' => 'En proceso', 'text' => ''];
+    $porConfirmar = $offer && $offer->origen === 'crm' && ! $offer->confirmada_at && $offer->status === 'pending';
+    $m = fn ($v) => $v ? '$' . number_format((float) $v) : '—';
+    $icono = ['hecho' => '✓', 'ahora' => '●', 'espera' => '…', 'recomendado' => '★', 'bloqueado' => '', 'no' => '✕'];
+    $uploader = fn ($cats, $key) => ['allowedCategories' => $cats, 'rentalProcessId' => null];
 @endphp
 
-<div class="page-header">
-    <div><h2>Mi Proceso de Compra</h2></div>
-</div>
+<div class="page-header"><div><h2>Mi proceso de compra</h2></div></div>
 
-@if($property)
-<div class="card" style="margin-bottom:1rem;">
-    <div class="card-body oferta-prop" style="padding:1rem 1.1rem;">
-        @if($foto)<img src="{{ $foto }}" alt="{{ $property->title }}">@endif
-        <div style="min-width:0;">
-            <div style="font-weight:700; color:#0E304B; font-size:1rem;">{{ $property->title }}</div>
-            <div style="font-size:.84rem; color:var(--text-muted);">{{ collect([$property->colony, 'Benito Juárez'])->filter()->unique()->implode(', ') }}</div>
-            @if($property->price)<div style="font-size:.9rem; font-weight:700; margin-top:.2rem;">Precio de lista: ${{ number_format((float) $property->price) }}</div>@endif
-            <a href="{{ \App\Support\PortalComprador::urlPublica($property) }}" target="_blank" rel="noopener" style="font-size:.8rem;">Ver el anuncio →</a>
-        </div>
+@if($errors->any())<div class="mc-err" style="margin-bottom:1rem;">{{ $errors->first() }}</div>@endif
+
+<div class="mc-grid">
+<div>
+    {{-- Avance --}}
+    <div class="mc-prog">
+        <span style="font-size:.8rem; font-weight:700; white-space:nowrap;">Paso {{ $camino['numero'] }} de {{ $camino['total'] }}</span>
+        <div class="mc-prog-bar"><i style="width:{{ round($camino['hechos'] / $camino['total'] * 100) }}%"></i></div>
     </div>
-</div>
-@endif
 
-<div class="card" style="margin-bottom:1.25rem;">
-    <div class="card-body" style="padding:1.1rem 1.25rem;">
-        <div style="font-size:1.05rem; font-weight:700; color:#0E304B; margin-bottom:.3rem;">{{ $copy['title'] }}</div>
-        <div style="font-size:.88rem; color:var(--text-muted);">{{ $copy['text'] }}</div>
-        @if($bloqueo && $stage === 'por_ofertar')
-            <div style="font-size:.85rem; margin-top:.6rem; padding:.6rem .75rem; background:#fef9c3; border-radius:8px;">{{ $bloqueo }}</div>
+    {{-- LO QUE SIGUE --}}
+    <div class="mc-card mc-pad mc-next {{ in_array($stage, ['oferta_aceptada','investigacion','contrato','entrega','cierre'], true) ? 'ok' : '' }}">
+        <div class="mc-eyebrow">Lo que sigue</div>
+
+        @if($actual === 'identificacion')
+            <h3>Identifícate</h3>
+            <p>Sube tu INE por los dos lados (o tu pasaporte). Es lo único obligatorio para hacer tu oferta, y así el propietario sabe que es una propuesta seria.</p>
+            <div class="mc-up">
+                <div><small>INE — frente</small>@livewire('portal.document-uploader', $uploader(['ine_frente'], 'f'), key('mc-ine-frente'))</div>
+                <div><small>INE — vuelta</small>@livewire('portal.document-uploader', $uploader(['ine_reverso'], 'r'), key('mc-ine-reverso'))</div>
+            </div>
+            <details style="margin-top:.8rem;"><summary style="cursor:pointer; font-size:.85rem;">¿Tienes pasaporte en lugar de INE?</summary>
+                <div style="margin-top:.6rem;">@livewire('portal.document-uploader', $uploader(['pasaporte'], 'p'), key('mc-pasaporte'))</div>
+            </details>
+            <div class="mc-btns"><a href="{{ route('portal.mi-compra') }}" class="mc-btn sec">Ya la subí: continuar →</a></div>
+
+        @elseif($actual === 'pago')
+            <h3>¿Cómo vas a pagar?</h3>
+            <p>Un comprobante hace tu oferta más fuerte: el propietario ve que puedes pagar. Si todavía no lo tienes, puedes hacer tu oferta y subirlo después.</p>
+            <div class="mc-up">
+                <div><small>Con crédito: carta de preautorización</small>@livewire('portal.document-uploader', $uploader(['carta_preautorizacion'], 'c'), key('mc-preaut'))</div>
+                <div><small>De contado: estado de cuenta</small>@livewire('portal.document-uploader', $uploader(['estado_cuenta'], 'e'), key('mc-fondos'))</div>
+            </div>
+            <div class="mc-btns">
+                <a href="{{ route('portal.mi-compra') }}" class="mc-btn sec">Ya lo subí: continuar →</a>
+                @if($puedeOfertar)<button type="button" class="mc-btn prim" onclick="var f=document.getElementById('oferta');f.hidden=false;f.scrollIntoView({behavior:'smooth'});">Hacer mi oferta ahora</button>@endif
+            </div>
+
+        @elseif($actual === 'propuesta')
+            <h3>{{ $stage === 'por_ofertar' ? 'Haz tu propuesta' : 'Haz una nueva propuesta' }}</h3>
+            <p>{{ match($stage) { 'no_aceptada' => 'El propietario no aceptó tu oferta anterior, pero el inmueble sigue disponible. Puedes intentarlo de nuevo; tu asesor te orienta sobre qué mejorar.', 'vencida' => 'Tu oferta anterior venció sin respuesta. Si sigues interesado, haz una nueva.', default => 'Lee los lineamientos y llena tu Carta Oferta. Tu asesor la revisa y se la presenta al propietario.' } }}</p>
+            <div class="mc-btns"><a href="#oferta" class="mc-btn prim">Llenar mi oferta ↓</a></div>
+
+        @elseif($actual === 'respuesta' && $stage === 'enviada')
+            <h3>{{ $porConfirmar ? 'Confirma tu oferta' : 'Esperando la respuesta del propietario' }}</h3>
+            <p>{{ $porConfirmar ? 'Tu asesor llenó tu oferta con lo que platicaron. Revísala y confírmala para presentarla.' : $paso['detalle'] . ' Te avisamos en cuanto responda.' }}</p>
+            <div class="mc-btns">
+                @if($porConfirmar)
+                    <form method="POST" action="{{ route('portal.mi-compra.confirmar', $offer) }}">@csrf<button class="mc-btn verde">Sí, estoy de acuerdo con mi oferta</button></form>
+                    <a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="mc-btn sec">📄 Ver mi Carta Oferta</a>
+                @endif
+            </div>
+
+        @elseif($actual === 'respuesta')
+            <h3>{{ $stage === 'vencida' ? 'Tu oferta venció' : 'Esta vez no se aceptó tu oferta' }}</h3>
+            <p>No te preocupes: pasa seguido. Tus documentos ya quedaron listos, así que la próxima oferta es más rápida. Abajo te dejamos opciones que cuadran con lo que buscas.</p>
+
+        @elseif($actual === 'apartado')
+            <h3>¡El propietario aceptó tu oferta! 🎉</h3>
+            <p>El siguiente paso es el apartado de {{ $m($offer?->monto_apartado) }}. Entrégalo solo a la cuenta que tu asesor te indique por escrito; te damos un recibo por cada pago.</p>
+
+        @elseif($actual === 'papeles')
+            <h3>Revisa los papeles del inmueble</h3>
+            <p>{{ $paso['detalle'] }} Si tu abogado o notario los revisa contigo, mejor.</p>
+            @if($sala)<div class="mc-btns"><a href="{{ $sala }}" target="_blank" class="mc-btn prim">📂 Ver los documentos</a></div>@endif
+
+        @elseif($actual === 'notaria')
+            <h3>Contrato y notaría</h3>
+            <p>{{ $paso['detalle'] }} Completa tus datos para que la notaría prepare la escritura.</p>
+            <div class="mc-btns"><a href="{{ route('portal.expediente') }}" class="mc-btn prim">Completar mis datos →</a></div>
+
+        @else
+            <h3>{{ $paso['titulo'] }}</h3>
+            <p>{{ $paso['detalle'] }}</p>
         @endif
     </div>
-</div>
 
-@if($offer)
-<div class="compra-stats">
-    <div class="compra-stat-card">
-        <div class="compra-stat-val">${{ number_format($offer->precio_ofertado, 0) }}</div>
-        <div class="compra-stat-lbl">Monto ofertado</div>
-    </div>
-    <div class="compra-stat-card">
-        <div class="compra-stat-val">{{ $offer->status_label }}</div>
-        <div class="compra-stat-lbl">Estatus de tu oferta</div>
-    </div>
-    @if($offer->status === 'pending')
-    <div class="compra-stat-card">
-        <div class="compra-stat-val">{{ $offer->vigente_hasta->format('d/m/Y') }}</div>
-        <div class="compra-stat-lbl">Vigente hasta</div>
+    {{-- Resumen de su oferta --}}
+    @if($offer && ! in_array($actual, ['propuesta'], true))
+    <div class="mc-card mc-pad" style="margin-top:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.4rem;">
+            <strong style="color:#0E304B;">Tu oferta {{ $offer->folio }}</strong>
+            <span style="font-size:.78rem; font-weight:700; color:{{ match($offer->status) { 'accepted' => '#16a34a', 'rejected' => '#dc2626', default => '#1D4ED8' } }};">{{ $offer->status_label }}</span>
+        </div>
+        <table class="mc-resumen">
+            <tr><td>Precio que ofreciste</td><td>{{ $m($offer->precio_ofertado) }}</td></tr>
+            <tr><td>Apartado</td><td>{{ $m($offer->monto_apartado) }}</td></tr>
+            <tr><td>A la firma del contrato</td><td>{{ $m($offer->pago_firma_contrato) }}</td></tr>
+            <tr><td>A la firma de la escritura</td><td>{{ $m($offer->pago_firma_escritura) }}</td></tr>
+            <tr><td>Cómo pagas</td><td>{{ $offer->forma_pago ?: '—' }}</td></tr>
+            @if($offer->status === 'pending')<tr><td>Vigente hasta</td><td>{{ $offer->vigente_hasta->format('d/m/Y') }}</td></tr>@endif
+        </table>
+        <div class="mc-btns"><a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="mc-btn sec">📄 Ver PDF</a></div>
     </div>
     @endif
-</div>
-<div class="card" style="margin-bottom:1.25rem;">
-    <div class="card-body" style="display:flex; flex-wrap:wrap; gap:.6rem; align-items:center;">
-        <a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="btn btn-primary btn-sm">📄 Ver mi Carta Oferta ({{ $offer->folio }})</a>
-        @if(in_array($stage, ['enviada', 'oferta_aceptada', 'investigacion'], true))
-            <a href="{{ route('portal.documents.index') }}" class="btn btn-sm btn-outline">Subir mi INE y {{ str_contains(mb_strtolower((string) $offer->forma_pago), 'contado') ? 'comprobante de fondos' : 'preautorización' }} →</a>
-        @endif
-    </div>
-</div>
-@endif
 
-@if(in_array($stage, ['oferta_aceptada', 'investigacion']))
-<div class="card" style="margin-bottom:1.25rem;">
-    <div class="card-body">
-        <p style="font-size:.88rem; margin-bottom:.75rem;">Para continuar con tu compra necesitamos verificar tu documentación e información de financiamiento.</p>
-        <a href="{{ route('portal.expediente') }}" class="btn btn-primary btn-sm">Completar mi expediente →</a>
-    </div>
-</div>
-@endif
-
-@if($puedeOfertar)
-<div class="card" style="margin-bottom:1.25rem;">
-    <div class="card-body">
-        <details {{ $stage === 'por_ofertar' && ! $errors->any() ? 'open' : '' }}>
-            <summary style="font-weight:700; color:#0E304B; cursor:pointer;">Lineamientos para hacer tu oferta</summary>
-            <ol class="oferta-lin" style="margin-top:.75rem;">
+    {{-- Formulario de la oferta --}}
+    @if($puedeOfertar)
+    <div class="mc-card mc-pad" style="margin-top:1rem;" id="oferta" @if($actual !== 'propuesta' && ! $errors->any()) hidden @endif>
+        <strong style="color:#0E304B; font-size:1rem;">Tu Carta Oferta</strong>
+        <details style="margin-top:.6rem;" {{ $stage === 'por_ofertar' && ! $errors->any() ? 'open' : '' }}>
+            <summary style="cursor:pointer; font-weight:600; font-size:.88rem;">Lineamientos: léelos antes de ofertar</summary>
+            <ol class="mc-lin">
                 @foreach(\App\Support\PortalOferta::lineamientos() as [$t, $txt])
                     <li><strong>{{ $t }}.</strong> {{ $txt }}</li>
                 @endforeach
             </ol>
         </details>
-    </div>
-</div>
 
-<div class="card" style="margin-bottom:1.25rem;" id="oferta">
-    <div class="card-body">
-        <div style="font-weight:700; color:#0E304B; font-size:1rem;">Tu Carta Oferta</div>
-        @if($errors->any())
-            <div class="oferta-err" style="margin-top:.5rem; padding:.55rem .7rem; background:#fef2f2; border-radius:8px;">{{ $errors->first() }}</div>
-        @endif
         <form method="POST" action="{{ route('portal.mi-compra.ofertar') }}" class="oferta-form" id="oferta-form">
             @csrf
-            @if(! $client->first_name || ! $client->last_name_paterno)
-                <div style="font-size:.8rem; color:var(--text-muted); margin-top:.6rem;">Tu nombre como aparece en tu identificación oficial:</div>
+            <div class="mc-wiz-head" id="mc-wiz-head" hidden><span></span><span></span><span></span></div>
+
+            <fieldset data-paso="1">
+                @if(! $client->first_name || ! $client->last_name_paterno)
+                    <div style="font-size:.82rem; color:var(--text-muted); margin-top:.6rem;">Tu nombre como aparece en tu identificación:</div>
+                    <div class="fila">
+                        @if(! $client->first_name)<div><label>Nombre(s)</label><input type="text" name="first_name" value="{{ old('first_name') }}" required autocomplete="given-name"></div>@endif
+                        @if(! $client->last_name_paterno)<div><label>Apellido paterno</label><input type="text" name="last_name_paterno" value="{{ old('last_name_paterno') }}" required autocomplete="family-name"></div>@endif
+                        @if(! $client->last_name_materno)<div><label>Apellido materno</label><input type="text" name="last_name_materno" value="{{ old('last_name_materno') }}"></div>@endif
+                    </div>
+                @endif
+                <label>Precio que ofreces</label>
+                <input type="text" inputmode="numeric" name="precio_ofertado" data-monto value="{{ old('precio_ofertado') }}" placeholder="{{ $property?->price ? 'Precio de lista: $' . number_format((float) $property->price) : '' }}" required>
                 <div class="fila">
-                    @if(! $client->first_name)
-                    <div><label>Nombre(s)</label><input type="text" name="first_name" value="{{ old('first_name') }}" required autocomplete="given-name"></div>
-                    @endif
-                    @if(! $client->last_name_paterno)
-                    <div><label>Apellido paterno</label><input type="text" name="last_name_paterno" value="{{ old('last_name_paterno') }}" required autocomplete="family-name"></div>
-                    @endif
-                    @if(! $client->last_name_materno)
-                    <div><label>Apellido materno</label><input type="text" name="last_name_materno" value="{{ old('last_name_materno') }}"></div>
-                    @endif
+                    <div><label>Apartado (al aceptarse tu oferta)</label><input type="text" inputmode="numeric" name="monto_apartado" data-monto value="{{ old('monto_apartado') }}" placeholder="0"></div>
+                    <div><label>Pago a la firma del contrato</label><input type="text" inputmode="numeric" name="pago_firma_contrato" data-monto value="{{ old('pago_firma_contrato') }}" placeholder="0"></div>
                 </div>
-            @endif
+                <div class="oferta-total">A la firma de la escritura pagarías: <strong id="oferta-escritura">—</strong></div>
+            </fieldset>
 
-            <label>Precio que ofreces</label>
-            <input type="text" inputmode="numeric" name="precio_ofertado" data-monto value="{{ old('precio_ofertado') }}" placeholder="{{ $property?->price ? number_format((float) $property->price) : '' }}" required>
-
-            <div class="fila">
-                <div><label>Apartado (al aceptar tu oferta)</label><input type="text" inputmode="numeric" name="monto_apartado" data-monto value="{{ old('monto_apartado') }}" placeholder="0"></div>
-                <div><label>Pago a la firma del contrato</label><input type="text" inputmode="numeric" name="pago_firma_contrato" data-monto value="{{ old('pago_firma_contrato') }}" placeholder="0"></div>
-            </div>
-            <div class="oferta-total">A la firma de la escritura pagarías: <strong id="oferta-escritura">—</strong></div>
-
-            <div class="fila">
-                <div>
-                    <label>¿Cómo vas a pagar?</label>
-                    <select name="forma_pago" required>
-                        <option value="">Elige…</option>
-                        @foreach(\App\Support\PortalOferta::FORMAS_PAGO as $k => $l)
-                            <option value="{{ $k }}" @selected(old('forma_pago') === $k)>{{ $l }}</option>
-                        @endforeach
-                    </select>
+            <fieldset data-paso="2">
+                <div class="fila">
+                    <div>
+                        <label>¿Cómo vas a pagar?</label>
+                        <select name="forma_pago" required>
+                            <option value="">Elige…</option>
+                            @foreach(\App\Support\PortalOferta::FORMAS_PAGO as $k => $l)
+                                <option value="{{ $k }}" @selected(old('forma_pago') === $k)>{{ $l }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div><label>Banco o detalle (opcional)</label><input type="text" name="forma_pago_detalle" value="{{ old('forma_pago_detalle') }}" placeholder="Ej. BBVA, ya tengo preautorización"></div>
                 </div>
-                <div><label>Banco o detalle (opcional)</label><input type="text" name="forma_pago_detalle" value="{{ old('forma_pago_detalle') }}" placeholder="Ej. BBVA, ya tengo preautorización"></div>
+                <label>¿Cuántos días vale tu oferta?</label>
+                <select name="vigencia_dias" required>
+                    @foreach(\App\Support\PortalOferta::VIGENCIAS as $v)
+                        <option value="{{ $v }}" @selected((int) old('vigencia_dias', 15) === $v)>{{ $v }} días</option>
+                    @endforeach
+                </select>
+                <label>Comentarios para el propietario (opcional)</label>
+                <textarea name="comentarios" rows="2" placeholder="Ej. fecha en que te gustaría firmar…">{{ old('comentarios') }}</textarea>
+            </fieldset>
+
+            <fieldset data-paso="3">
+                <div class="oferta-total" id="mc-repaso" hidden></div>
+                @if(\App\Support\SalaDocumentos::clausulasValidadas())
+                    <label style="display:flex; gap:.5rem; align-items:flex-start; font-weight:500; color:inherit;"><input type="checkbox" name="revision_digital" value="1" @checked(old('revision_digital')) style="margin-top:.2rem;"> Quiero revisar los documentos del inmueble en digital (acepto las cláusulas de confidencialidad y de no tramitar avisos en el Registro Público).</label>
+                @endif
+                <label style="display:flex; gap:.5rem; align-items:flex-start; font-weight:500; color:inherit;"><input type="checkbox" name="confirmo" value="1" required style="margin-top:.2rem;"> Leí los lineamientos, mis datos son correctos y entiendo que mi Carta Oferta es una intención de compra.</label>
+            </fieldset>
+
+            <div class="mc-btns">
+                <button type="button" class="mc-btn sec" data-wiz="atras" hidden>← Atrás</button>
+                <button type="button" class="mc-btn prim" data-wiz="sigue" hidden>Siguiente →</button>
+                <button type="submit" class="mc-btn verde" data-wiz="enviar">Generar mi Carta Oferta</button>
             </div>
-
-            <label>Vigencia de tu oferta</label>
-            <select name="vigencia_dias" required>
-                @foreach(\App\Support\PortalOferta::VIGENCIAS as $v)
-                    <option value="{{ $v }}" @selected((int) old('vigencia_dias', 15) === $v)>{{ $v }} días</option>
-                @endforeach
-            </select>
-
-            <label>Comentarios para el propietario (opcional)</label>
-            <textarea name="comentarios" rows="2" placeholder="Ej. fecha en que te gustaría firmar, si lo quieres con muebles…">{{ old('comentarios') }}</textarea>
-
-            @if(\App\Support\SalaDocumentos::clausulasValidadas())
-                <label style="display:flex; gap:.5rem; align-items:flex-start; font-weight:500; color:inherit;"><input type="checkbox" name="revision_digital" value="1" @checked(old('revision_digital')) style="margin-top:.2rem;"> Quiero revisar los documentos del inmueble en digital (aceptas las cláusulas de confidencialidad y de no tramitar avisos en el Registro Público).</label>
-            @endif
-
-            <label style="display:flex; gap:.5rem; align-items:flex-start; font-weight:500; color:inherit; margin-top:1rem;"><input type="checkbox" name="confirmo" value="1" required style="margin-top:.2rem;"> Leí los lineamientos, mis datos son correctos y entiendo que esta Carta Oferta es una intención de compra.</label>
-
-            <button type="submit" class="btn btn-primary" style="margin-top:1rem; width:100%;">Generar mi Carta Oferta</button>
         </form>
     </div>
-</div>
-<script>
-(function () {
-    var f = document.getElementById('oferta-form');
-    if (!f) return;
-    var n = function (el) { return parseFloat(String(el && el.value || '').replace(/[^0-9.]/g, '')) || 0; };
-    var fmt = function (v) { return '$' + Math.round(v).toLocaleString('es-MX'); };
-    var calc = function () {
-        var p = n(f.precio_ofertado), r = p - n(f.monto_apartado) - n(f.pago_firma_contrato);
-        var out = document.getElementById('oferta-escritura');
-        out.textContent = p ? fmt(r) : '—';
-        out.style.color = r < 0 ? '#dc2626' : '';
-    };
-    f.querySelectorAll('[data-monto]').forEach(function (el) {
-        el.addEventListener('input', function () {
-            var d = el.value.replace(/[^0-9]/g, '');
-            el.value = d ? Number(d).toLocaleString('es-MX') : '';
-            calc();
+    <script>
+    (function () {
+        var f = document.getElementById('oferta-form');
+        if (!f) return;
+        var n = function (el) { return parseFloat(String(el && el.value || '').replace(/[^0-9.]/g, '')) || 0; };
+        var fmt = function (v) { return '$' + Math.round(v).toLocaleString('es-MX'); };
+        var calc = function () {
+            var p = n(f.precio_ofertado), r = p - n(f.monto_apartado) - n(f.pago_firma_contrato);
+            var out = document.getElementById('oferta-escritura');
+            out.textContent = p ? fmt(r) : '—';
+            out.style.color = r < 0 ? '#dc2626' : '';
+            return r;
+        };
+        f.querySelectorAll('[data-monto]').forEach(function (el) {
+            el.addEventListener('input', function () {
+                var d = el.value.replace(/[^0-9]/g, '');
+                el.value = d ? Number(d).toLocaleString('es-MX') : '';
+                calc();
+            });
         });
-    });
-    calc();
-})();
-</script>
-@endif
+        calc();
 
-@if(! empty($asesor['wa']))
-<div style="text-align:center; margin:1rem 0 2rem;">
-    <a href="{{ $asesor['wa'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">💬 Escribirle a {{ $asesor['nombre'] }}</a>
+        // Una pregunta a la vez (sin JS se ve todo junto y funciona igual)
+        var pasos = f.querySelectorAll('fieldset[data-paso]'), i = 0;
+        var head = document.getElementById('mc-wiz-head'), atras = f.querySelector('[data-wiz=atras]'),
+            sigue = f.querySelector('[data-wiz=sigue]'), enviar = f.querySelector('[data-wiz=enviar]');
+        if ({{ $errors->any() ? 'true' : 'false' }}) return;
+        var ver = function () {
+            pasos.forEach(function (p, k) { p.hidden = k !== i; });
+            head.hidden = false;
+            head.querySelectorAll('span').forEach(function (s, k) { s.className = k <= i ? 'on' : ''; });
+            atras.hidden = i === 0; sigue.hidden = i === pasos.length - 1; enviar.hidden = i !== pasos.length - 1;
+            if (i === pasos.length - 1) {
+                var sel = f.forma_pago, r = document.getElementById('mc-repaso');
+                r.hidden = false;
+                r.innerHTML = 'Ofreces <strong>' + fmt(n(f.precio_ofertado)) + '</strong> · ' + (sel.options[sel.selectedIndex] || {}).text + ' · vale ' + f.vigencia_dias.value + ' días.';
+            }
+        };
+        sigue.addEventListener('click', function () {
+            var ok = true;
+            pasos[i].querySelectorAll('input,select,textarea').forEach(function (el) { if (ok && !el.checkValidity()) { el.reportValidity(); ok = false; } });
+            if (ok && i === 0 && calc() < 0) { document.getElementById('oferta-escritura').textContent = 'El apartado más el pago del contrato no pueden ser mayores que el precio'; ok = false; }
+            if (ok) { i++; ver(); f.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+        });
+        atras.addEventListener('click', function () { i--; ver(); });
+        ver();
+    })();
+    </script>
+    @endif
+
+    {{-- Opciones que le cuadran (si no se aceptó su oferta) --}}
+    @if($opciones->isNotEmpty())
+    <div class="mc-card mc-pad" style="margin-top:1rem;">
+        <strong style="color:#0E304B; font-size:1rem;">Opciones que cuadran con lo que buscas</strong>
+        <div class="mc-opc">
+            @foreach($opciones as $op)
+                @php $pp = $op['property']; @endphp
+                <div class="mc-card">
+                    @if($pp->cover_photo_url)<img src="{{ $pp->cover_photo_url }}" alt="{{ $pp->title }}" loading="lazy">@else<div style="aspect-ratio:16/10; background:#E6EAF1;"></div>@endif
+                    <div class="b">
+                        <div style="font-weight:700; font-size:.88rem; color:#0E304B;">{{ $pp->title }}</div>
+                        <div style="font-size:.8rem; color:var(--text-muted);">{{ $pp->colony }}@if($pp->price) · ${{ number_format((float) $pp->price) }}@endif</div>
+                        @if($op['motivos'])<div style="font-size:.75rem; color:#16a34a; margin:.3rem 0;">{{ implode(' · ', $op['motivos']) }}</div>@endif
+                        <div class="mc-btns" style="margin-top:auto; padding-top:.5rem;">
+                            <form method="POST" action="{{ route('portal.mi-compra.visitar', $pp) }}" style="flex:1;">@csrf<button class="mc-btn prim" style="width:100%;">Quiero visitarlo</button></form>
+                            <a href="{{ $op['url'] }}" target="_blank" rel="noopener" class="mc-btn sec">Ver</a>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @elseif(in_array($stage, ['no_aceptada', 'vencida'], true))
+    <div class="mc-card mc-pad" style="margin-top:1rem;">
+        <strong style="color:#0E304B;">Te seguimos buscando</strong>
+        <p style="color:var(--text-muted); margin-top:.3rem;">Ahora mismo no hay otro inmueble que cuadre con tu búsqueda. Revisa que tu búsqueda esté al día y te avisamos en cuanto llegue algo.</p>
+        <div class="mc-btns"><a href="{{ route('portal.dashboard') }}#busqueda" class="mc-btn sec">Revisar mi búsqueda</a></div>
+    </div>
+    @endif
 </div>
-@endif
 
+{{-- Columna lateral (abajo en celular): el inmueble, el camino completo y el asesor --}}
+<div class="mc-side">
+    @if($property)
+    <div class="mc-card mc-prop">
+        @if($property->cover_photo_url)<img src="{{ $property->cover_photo_url }}" alt="{{ $property->title }}">@endif
+        <div class="mc-pad" style="padding-top:.8rem;">
+            <div style="font-weight:700; color:#0E304B;">{{ $property->title }}</div>
+            <div style="font-size:.82rem; color:var(--text-muted);">{{ collect([$property->colony, 'Benito Juárez'])->filter()->unique()->implode(', ') }}</div>
+            @if($property->price)<div style="font-weight:700; margin-top:.2rem;">${{ number_format((float) $property->price) }}</div>@endif
+            <a href="{{ \App\Support\PortalComprador::urlPublica($property) }}" target="_blank" rel="noopener" style="font-size:.8rem;">Ver el anuncio →</a>
+        </div>
+    </div>
+    @endif
+
+    <div class="mc-card mc-pad">
+        <strong style="color:#0E304B;">Tu camino</strong>
+        <ul class="mc-pasos" style="margin-top:.4rem;">
+            @foreach($camino['pasos'] as $k => $p)
+                <li class="{{ $p['estado'] }}">
+                    <span class="mc-ic {{ $p['estado'] }}">{{ $icono[$p['estado']] ?: $k + 1 }}</span>
+                    <div><div class="t">{{ $k + 1 }}. {{ $p['titulo'] }}{{ $p['estado'] === 'recomendado' ? ' (recomendado)' : '' }}</div>
+                        @if(! in_array($p['estado'], ['bloqueado'], true))<div class="d">{{ $p['detalle'] }}</div>@endif</div>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+
+    @if(! empty($asesor['wa']))
+    <div class="mc-card mc-pad">
+        <div style="font-size:.8rem; color:var(--text-muted);">¿Dudas? Tu asesor</div>
+        <div style="font-weight:700; color:#0E304B; margin:.15rem 0 .6rem;">{{ $asesor['nombre'] }}</div>
+        <a href="{{ $asesor['wa'] }}" target="_blank" rel="noopener" class="mc-btn sec" style="width:100%;">💬 Escribirle por WhatsApp</a>
+    </div>
+    @endif
+</div>
+</div>
 @endsection

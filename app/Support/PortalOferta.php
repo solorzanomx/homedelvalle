@@ -139,8 +139,70 @@ class PortalOferta
         if ($mia && $mia->status === 'pending' && ! $mia->vigente_hasta->isPast()) {
             return 'Ya tienes una oferta en revisión. Si quieres cambiarla, escríbele a tu asesor.';
         }
+        // Paso 1 obligatorio: toda propuesta llega con identidad (la Sala de documentos también la exige)
+        if (! CaminoComprador::identificacion($c)) {
+            return 'Antes de hacer tu oferta, identifícate: sube tu INE (frente y vuelta) o tu pasaporte.';
+        }
 
         return null;
+    }
+
+    /** Respaldo de la oferta para el asesor y el dueño: ¿se identificó? ¿comprobó cómo paga? */
+    public static function respaldo(?Client $c): array
+    {
+        if (! $c) {
+            return ['id' => null, 'fondos' => null];
+        }
+        $docs = CaminoComprador::docs($c);
+
+        return ['id' => CaminoComprador::identificacion($c, $docs), 'fondos' => CaminoComprador::fondos($c, $docs)];
+    }
+
+    /** Liga para que el comprador confirme la oferta que le llenó el asesor (sin contraseña, firmada, caduca). */
+    public static function urlConfirmar(PurchaseOffer $o): string
+    {
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute('oferta.confirmar', now()->addDays(max(8, (int) $o->vigencia_dias)), ['offer' => $o->id]);
+    }
+
+    public static function confirmar(PurchaseOffer $o, ?string $ip): void
+    {
+        if ($o->confirmada_at) {
+            return;
+        }
+        $o->update(['confirmada_at' => now(), 'confirmada_ip' => $ip]);
+        $op = $o->operation;
+        $c = $o->client;
+        $resp = $op->user ?? $c?->assignedUser ?? User::whereIn('role', ['super_admin', 'admin'])->where('is_active', true)->first();
+        if ($resp) {
+            $titulo = '✅ ' . ($c?->name ?? 'El comprador') . ' confirmó su oferta ' . $o->folio;
+            Notification::create(['user_id' => $resp->id, 'type' => 'oferta_portal', 'title' => $titulo,
+                'body' => 'Confirmó la Carta Oferta que le llenaste por $' . number_format((float) $o->precio_ofertado) . ($op->property ? ' · ' . $op->property->title : '') . '.',
+                'data' => ['url' => route('operations.show', $op->id), 'operation_id' => $op->id, 'purchase_offer_id' => $o->id]]);
+            try {
+                AvisosPush::enviar($resp, 'ofertas', $titulo, $op->property?->title ?? '', route('operations.show', $op->id, false));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Aviso de confirmación de oferta: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /** "Quiero visitarlo" desde las opciones que le cuadran: tarea para hoy a su asesor (una sola mientras siga abierta). */
+    public static function quiereVisitar(Client $c, \App\Models\Property $p): void
+    {
+        $resp = $c->assignedUser ?? User::whereIn('role', ['super_admin', 'admin'])->where('is_active', true)->first();
+        if (! $resp) {
+            return;
+        }
+        $abierta = \App\Models\Task::where('client_id', $c->id)->where('property_id', $p->id)->where('source', 'portal')
+            ->where('status', '!=', 'completed')->exists();
+        if ($abierta) {
+            return;
+        }
+        \App\Models\Task::create(['user_id' => $resp->id, 'client_id' => $c->id, 'property_id' => $p->id, 'source' => 'portal',
+            'title' => 'Quiere visitar: ' . $p->title, 'description' => $c->name . ' lo pidió desde su Portal (opciones que le cuadran). Agenda la visita.',
+            'priority' => 'high', 'status' => 'pending', 'due_date' => today()]);
+        Notification::create(['user_id' => $resp->id, 'type' => 'visita_portal', 'title' => '🏠 ' . $c->name . ' quiere visitar ' . $p->title,
+            'body' => 'Lo pidió desde su Portal. Ya está en tus tareas de hoy.', 'data' => ['url' => route('clients.show', $c->id)]]);
     }
 
     /** Lineamientos que el comprador lee antes de ofertar (también salen en el manual del broker). */
@@ -154,7 +216,7 @@ class PortalOferta
             ['Si pagas de contado', 'Te pediremos un comprobante de que cuentas con los fondos (estado de cuenta o constancia).'],
             ['Vigencia', 'Tu oferta vale los días que elijas (8, 15 o 30). Si el propietario no responde en ese plazo, se tiene por no presentada.'],
             ['Revisión de documentos', 'Puedes revisar la documentación del inmueble antes de comprometerte. Se comparte con tu nombre y sin datos personales del propietario, y no puedes tramitar avisos en el Registro Público por tu cuenta.'],
-            ['Tus datos', 'Escribe tu nombre como aparece en tu identificación oficial. Después sube tu INE y tu comprobante de fondos o preautorización en "Mis documentos".'],
+            ['Tus datos', 'Escribe tu nombre como aparece en tu identificación oficial. Para ofertar necesitamos tu INE o pasaporte; tu comprobante de fondos o preautorización hace tu oferta más fuerte.'],
             ['Qué sigue', 'Tu asesor recibe tu oferta, la revisa contigo si hace falta y se la presenta al propietario. Te avisamos en cuanto haya respuesta.'],
         ];
     }

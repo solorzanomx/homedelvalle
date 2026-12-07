@@ -44,7 +44,7 @@ class OfertaDesdePortalTest extends TestCase
         Schema::create('operations', function (Blueprint $t) {
             $t->id(); $t->string('type'); $t->string('stage')->nullable(); $t->string('phase')->nullable(); $t->string('status')->default('active');
             $t->unsignedBigInteger('property_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('secondary_client_id')->nullable();
-            $t->unsignedBigInteger('user_id')->nullable(); $t->decimal('amount', 14, 2)->nullable(); $t->timestamps();
+            $t->unsignedBigInteger('user_id')->nullable(); $t->decimal('amount', 14, 2)->nullable(); $t->date('expected_close_date')->nullable(); $t->timestamps();
         });
         Schema::create('deals', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('property_id'); $t->unsignedBigInteger('client_id'); $t->string('stage')->default('lead');
@@ -54,11 +54,20 @@ class OfertaDesdePortalTest extends TestCase
             $t->id(); $t->unsignedBigInteger('operation_id'); $t->unsignedBigInteger('client_id')->nullable(); $t->decimal('precio_ofertado', 14, 2);
             $t->decimal('monto_apartado', 14, 2)->nullable(); $t->decimal('pago_firma_contrato', 14, 2)->nullable(); $t->decimal('pago_firma_escritura', 14, 2)->nullable();
             $t->string('forma_pago')->nullable(); $t->unsignedSmallInteger('vigencia_dias')->default(8); $t->text('comentarios')->nullable(); $t->string('status')->default('pending');
-            $t->timestamp('offered_at')->nullable(); $t->string('last_pdf_path')->nullable(); $t->boolean('revision_digital')->default(false); $t->unsignedSmallInteger('plazo_revision_dias')->nullable();
+            $t->timestamp('offered_at')->nullable(); $t->string('sala_token')->nullable(); $t->timestamp('sala_abierta_at')->nullable(); $t->timestamp('sala_expira_at')->nullable(); $t->string('last_pdf_path')->nullable(); $t->boolean('revision_digital')->default(false); $t->unsignedSmallInteger('plazo_revision_dias')->nullable();
             $t->string('origen', 10)->default('crm'); $t->timestamp('confirmada_at')->nullable(); $t->string('confirmada_ip', 45)->nullable(); $t->timestamps();
         });
         Schema::create('notifications', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('user_id'); $t->string('type'); $t->string('title'); $t->text('body')->nullable(); $t->text('data')->nullable(); $t->timestamp('read_at')->nullable(); $t->timestamps();
+        });
+        Schema::create('documents', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('operation_id')->nullable(); $t->string('category');
+            $t->string('status')->default('pending'); $t->string('file_path')->nullable(); $t->timestamps();
+        });
+        Schema::create('tasks', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('user_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('property_id')->nullable();
+            $t->string('title'); $t->text('description')->nullable(); $t->string('priority')->nullable(); $t->string('status')->default('pending');
+            $t->date('due_date')->nullable(); $t->string('source')->nullable(); $t->timestamps();
         });
         Schema::create('site_settings', function (Blueprint $t) { $t->id(); $t->boolean('clausulas_revision_validadas')->default(false); $t->timestamps(); });
 
@@ -84,6 +93,11 @@ class OfertaDesdePortalTest extends TestCase
         });
     }
 
+    private function ine(Client $c, string $status = 'pending'): void
+    {
+        Model::withoutEvents(fn () => \App\Models\Document::create(['client_id' => $c->id, 'category' => 'ine_ambas', 'status' => $status, 'file_path' => 'x']));
+    }
+
     private function datos(array $extra = []): array
     {
         return $extra + ['precio_ofertado' => 4800000, 'monto_apartado' => 50000, 'pago_firma_contrato' => 450000,
@@ -105,6 +119,9 @@ class OfertaDesdePortalTest extends TestCase
     public function test_habilitado_ofertar_genera_la_oferta_del_portal(): void
     {
         Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->a));
+        // Sin identificación no puede ofertar (paso 1 obligatorio)
+        $this->assertStringContainsString('identifícate', PortalOferta::bloqueo($this->op, $this->a));
+        $this->ine($this->a);
         $this->assertSame($this->op->id, PortalOferta::operacionDe($this->a)?->id);
         $this->assertSame('por_ofertar', PortalOferta::etapa($this->op, $this->a));
 
@@ -125,6 +142,7 @@ class OfertaDesdePortalTest extends TestCase
     public function test_no_pisa_el_nombre_legal_ni_acepta_pagos_mayores_al_precio(): void
     {
         Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->b));
+        $this->ine($this->a); $this->ine($this->b);
         $this->crear($this->b, ['first_name' => 'Otro']);
         $this->assertSame('Beto', $this->b->fresh()->first_name);
 
@@ -139,6 +157,7 @@ class OfertaDesdePortalTest extends TestCase
             PortalOferta::habilitar($this->op, $this->a);
             PortalOferta::habilitar($this->op, $this->b);
         });
+        $this->ine($this->a); $this->ine($this->b);
         $oa = $this->crear($this->a);
         $ob = $this->crear($this->b);
         // El dueño acepta la de B (como acceptPurchaseOffer): la de A queda rechazada
@@ -150,6 +169,40 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertSame('no_aceptada', PortalOferta::etapa($this->op->fresh(), $this->a));   // antes le salía "¡aceptada!"
         $this->assertNotNull(PortalOferta::bloqueo($this->op->fresh(), $this->a));
         $this->assertSame($oa->id, PortalOferta::ofertaDe($this->op, $this->a)->id);
+
+        // Camino: el que no ganó se detiene en "Respuesta"; el que ganó sigue al apartado
+        $ca = \App\Support\CaminoComprador::para($this->a, $this->op->fresh(), $oa->fresh(), 'no_aceptada');
+        $this->assertSame('respuesta', $ca['actual']);
+        $this->assertSame('bloqueado', collect($ca['pasos'])->firstWhere('key', 'apartado')['estado']);
+        $cb = \App\Support\CaminoComprador::para($this->b, $this->op->fresh(), $ob->fresh(), 'oferta_aceptada');
+        $this->assertSame('apartado', $cb['actual']);
+    }
+
+    public function test_camino_identificate_primero_y_pago_recomendado(): void
+    {
+        Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->a));
+        $c = \App\Support\CaminoComprador::para($this->a, $this->op, null, 'por_ofertar');
+        $this->assertSame('identificacion', $c['actual']);
+        $this->assertSame('bloqueado', collect($c['pasos'])->firstWhere('key', 'propuesta')['estado']);
+        $this->ine($this->a);
+        $c = \App\Support\CaminoComprador::para($this->a, $this->op, null, 'por_ofertar');
+        $this->assertSame('pago', $c['actual']);   // recomendado, no bloquea
+        $this->assertSame('ahora', collect($c['pasos'])->firstWhere('key', 'propuesta')['estado']);
+        $this->assertNull(PortalOferta::bloqueo($this->op, $this->a));
+        $this->assertSame(['id' => 'revision', 'fondos' => null], PortalOferta::respaldo($this->a));
+    }
+
+    public function test_confirmar_la_oferta_que_lleno_el_asesor(): void
+    {
+        $o = Model::withoutEvents(fn () => PurchaseOffer::create(['operation_id' => $this->op->id, 'client_id' => $this->a->id, 'precio_ofertado' => 4900000,
+            'vigencia_dias' => 8, 'offered_at' => now(), 'origen' => 'crm']));
+        $url = PortalOferta::urlConfirmar($o);
+        $this->assertStringContainsString('signature=', $url);
+        Model::withoutEvents(fn () => PortalOferta::confirmar($o, '127.0.0.1'));
+        $this->assertNotNull($o->fresh()->confirmada_at);
+        $this->assertSame(1, \App\Models\Notification::where('type', 'oferta_portal')->count());
+        // La ruta pública exige firma
+        $this->assertStringContainsString("'signed'", file_get_contents(base_path('routes/web.php')));
     }
 
     public function test_rutas_y_pantallas(): void

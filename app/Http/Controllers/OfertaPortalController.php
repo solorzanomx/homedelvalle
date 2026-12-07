@@ -37,4 +37,34 @@ class OfertaPortalController extends Controller
 
         return redirect()->route('operations.show', $operation)->with('success', $client->name . ' ya no ve este inmueble para ofertar en su Portal (sus ofertas hechas se conservan).');
     }
+
+    /**
+     * WhatsApp al comprador, lo manda el asesor (nunca automático): 'confirmar' = liga para confirmar la oferta que le
+     * llenó; 'respuesta' = aviso de que el propietario aceptó o no.
+     */
+    public function whatsapp(Operation $operation, \App\Models\PurchaseOffer $purchaseOffer, string $para)
+    {
+        abort_unless($purchaseOffer->operation_id === $operation->id && $purchaseOffer->client, 404);
+        $c = $purchaseOffer->client;
+        $tel = \App\Support\LeadResumen::tel10($c->whatsapp ?: $c->phone);
+        abort_unless($tel, 404, 'El comprador no tiene teléfono en su ficha.');
+        $nombre = explode(' ', trim((string) $c->name))[0] ?: '';
+        $inmueble = $operation->property?->title ?? 'el inmueble';
+        $portal = rtrim(config('portal.url', 'https://miportal.homedelvalle.mx'), '/');
+
+        $texto = match ($para) {
+            'confirmar' => 'Hola' . ($nombre ? " {$nombre}" : '') . ', te preparé tu Carta Oferta por ' . $inmueble . ' con lo que platicamos ($'
+                . number_format((float) $purchaseOffer->precio_ofertado) . '). Revísala aquí y, si todo está bien, toca «Sí, estoy de acuerdo»: '
+                . PortalOferta::urlConfirmar($purchaseOffer) . ' · Cualquier duda, aquí estoy.',
+            default => match ($purchaseOffer->status) {
+                'accepted' => '¡Hola' . ($nombre ? " {$nombre}" : '') . '! Buenas noticias: el propietario aceptó tu oferta por ' . $inmueble
+                    . '. En tu Portal ya ves el siguiente paso: ' . $portal . ' · Te llamo para coordinar el apartado.',
+                'rejected' => 'Hola' . ($nombre ? " {$nombre}" : '') . ', te cuento que esta vez el propietario no aceptó tu oferta por ' . $inmueble
+                    . '. No te preocupes: ya tienes tus documentos listos y en tu Portal te dejé opciones que cuadran con lo que buscas: ' . $portal . ' · ¿Te late que veamos alguna?',
+                default => abort(404),
+            },
+        };
+
+        return redirect()->away('https://wa.me/52' . $tel . '?text=' . rawurlencode($texto));
+    }
 }

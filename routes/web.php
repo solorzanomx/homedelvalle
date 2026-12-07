@@ -113,6 +113,13 @@ Route::get('/wa/{post}', \App\Http\Controllers\BlogWaController::class)->whereNu
 Route::get('/sala/{token}', [\App\Http\Controllers\OfertaSalaController::class, 'sala'])->middleware('throttle:60,1')->name('sala.documentos');
 Route::get('/sala/{token}/doc/{document}', [\App\Http\Controllers\OfertaSalaController::class, 'documento'])->middleware('throttle:60,1')->name('sala.documento');
 
+// Confirmar la Carta Oferta que el asesor llenó por el comprador: liga firmada que caduca (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
+Route::middleware(['signed', 'throttle:30,1'])->group(function () {
+    Route::get('/oferta/{offer}/confirmar', [\App\Http\Controllers\OfertaConfirmarController::class, 'ver'])->whereNumber('offer')->name('oferta.confirmar');
+    Route::post('/oferta/{offer}/confirmar', [\App\Http\Controllers\OfertaConfirmarController::class, 'confirmar'])->whereNumber('offer')->name('oferta.confirmar.post');
+    Route::get('/oferta/{offer}/pdf', [\App\Http\Controllers\OfertaConfirmarController::class, 'pdf'])->whereNumber('offer')->name('oferta.confirmar.pdf');
+});
+
 // Propiedades públicas
 Route::get('/propiedades', [PublicController::class, 'propiedades'])->name('propiedades.index');
 Route::get('/propiedades/{property}/ficha.pdf', [PropertyFichaController::class, 'pdf'])->name('properties.pdf.public');
@@ -436,6 +443,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // Oferta desde el Portal del comprador (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
     Route::post('operations/{operation}/oferta-portal', [\App\Http\Controllers\OfertaPortalController::class, 'habilitar'])->name('operations.oferta-portal.habilitar');
     Route::delete('operations/{operation}/oferta-portal/{client}', [\App\Http\Controllers\OfertaPortalController::class, 'quitar'])->name('operations.oferta-portal.quitar');
+    Route::get('operations/{operation}/oferta-compra/{purchaseOffer}/whatsapp/{para}', [\App\Http\Controllers\OfertaPortalController::class, 'whatsapp'])->whereIn('para', ['confirmar', 'respuesta'])->name('operations.oferta-portal.whatsapp');
     Route::post('operations/{operation}/expenses', [\App\Http\Controllers\OperationExpenseController::class, 'store'])->name('operations.expenses.store');
     Route::delete('operations/{operation}/expenses/{expense}', [\App\Http\Controllers\OperationExpenseController::class, 'destroy'])->name('operations.expenses.destroy');
     Route::post('operations/{operation}/contrato-compraventa/generar', [\App\Http\Controllers\ContratoCompraventaController::class, 'generar'])->name('operations.contrato-compraventa.generar');

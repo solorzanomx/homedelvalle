@@ -13,7 +13,20 @@ Revisa dos cosas en su ficha:
 
 El inmueble también queda como su "propiedad de interés".
 
-## 2. Lo que ve el comprador
+## 2. El camino del comprador
+En su Portal, el comprador ve **8 pasos** y siempre una tarjeta de **"Lo que sigue"**:
+1. **Identifícate:** sube su INE por los dos lados o su pasaporte. Es **obligatorio** para ofertar.
+2. **¿Cómo vas a pagar?:** con crédito, su carta de preautorización; de contado, un estado de cuenta. Es **recomendado**: puede ofertar sin esto, pero tú ves "⚠ Sin comprobar cómo paga".
+3. **Haz tu propuesta.**
+4. **Respuesta del propietario.**
+5. **Apartado.**
+6. **Revisa los papeles del inmueble:** la Sala de documentos.
+7. **Contrato y notaría.**
+8. **Entrega de llaves.**
+
+Los pasos 5 a 8 solo se abren para el comprador que ganó. **Si no se acepta su oferta**, ve un mensaje amable y opciones que cuadran con su búsqueda. Si toca **Quiero visitarlo**, te llega una tarea para hoy. En el celular todo va en una columna, con una acción a la vez.
+
+## 3. Lo que ve el comprador al ofertar
 En **Mi proceso de compra** ve el inmueble con su foto, el precio de lista y la liga al anuncio. Debajo están los **lineamientos**:
 - es una intención de compra, no un contrato;
 - cómo dividir el pago;
@@ -33,13 +46,16 @@ Luego llena su oferta:
 
 Al terminar puede ver y descargar su PDF.
 
-## 3. Lo que te llega a ti
+## 4. Lo que te llega a ti
 - **Aviso** en el CRM y en el celular (📜 Oferta de …).
 - La oferta aparece en la operación con la marca **📱 Portal**, su forma de pago y los botones de siempre: Ver PDF, Aceptar, Rechazar, Adéndum.
 - Si la operación no había llegado a *Candidatos*, pasa sola.
 
+Cuando el dueño responde, en la oferta tienes **💬 Avisarle**, con el mensaje listo para el comprador.
+
 Cada comprador ve **solo su oferta y su estado**. Si el dueño acepta la de otro, a él le aparece "El propietario no aceptó tu oferta" y ya no puede ofertar. Nunca ve cifras ni nombres de otros compradores.
 
 ## Si alguien no puede entrar al Portal
-- Genérale la oferta tú con **+ Generar oferta** e imprímela con **Ver PDF**.
+- Genérale la oferta tú con **+ Generar oferta** y toca **📲 Mandársela para confirmar**. Le llega por WhatsApp una liga que abre **sin contraseña**, con su oferta explicada y un botón **"Sí, estoy de acuerdo"**. Queda registrado y te llega el aviso. Mientras tanto, la oferta muestra "⏳ Falta que el comprador la confirme".
+- Para imprimirla, usa **Ver PDF**.
 - O usa la **versión en blanco para llenar a mano** (Documentos → Oferta de compra → Imprimible).

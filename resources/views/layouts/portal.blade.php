@@ -740,22 +740,19 @@
             <a href="{{ route('portal.dashboard') }}#visitas" class="sb-item"><span>📅</span> Mis visitas</a>
         </div>
         @endif
-        @if($isComprador && $portalBuyerOperation)
+        @if($isComprador && $portalBuyerOperation && ($portalBuyerCamino ?? null))
+        {{-- Camino del comprador (CaminoComprador, 2026-12-07): sus pasos, no las etapas del trato del vendedor --}}
         <div class="sb-section">
-            <div class="sb-section-label">Mi proceso de compra</div>
-            @if(in_array($portalBuyerStage ?? null, ['por_ofertar', 'no_aceptada', 'vencida'], true))
-                <a href="{{ route('portal.mi-compra') }}" class="sb-item {{ $onMiCompra ? 'active' : '' }}"><span>📜</span> {{ ($portalBuyerStage ?? null) === 'por_ofertar' ? 'Hacer mi oferta' : 'Mi oferta' }}</a>
-            @endif
-            @foreach(array_keys($buyerBuckets) as $i => $bucketName)
-                @php $bStatus = $buyerSt($buyerBuckets[$bucketName]); @endphp
-                <a href="{{ $bStatus > 0 ? route('portal.mi-compra') : '#' }}"
-                   class="sb-item {{ $onMiCompra || $bStatus === 2 ? 'active' : ($bStatus === 1 ? 'done' : 'locked') }}">
+            <div class="sb-section-label">Mi proceso de compra · paso {{ $portalBuyerCamino['numero'] }} de {{ $portalBuyerCamino['total'] }}</div>
+            @foreach($portalBuyerCamino['pasos'] as $i => $bp)
+                <a href="{{ route('portal.mi-compra') }}"
+                   class="sb-item {{ $bp['key'] === $portalBuyerCamino['actual'] ? 'active' : ($bp['estado'] === 'hecho' ? 'done' : (in_array($bp['estado'], ['bloqueado', 'no'], true) ? 'locked' : '')) }}">
                     <span class="sb-stage-num">
-                        @if($bStatus === 1) <span class="sb-stage-check">&#10003;</span>
+                        @if($bp['estado'] === 'hecho') <span class="sb-stage-check">&#10003;</span>
                         @else {{ $i + 1 }}
                         @endif
                     </span>
-                    {{ $bucketName }}
+                    {{ $bp['titulo'] }}
                 </a>
             @endforeach
         </div>
