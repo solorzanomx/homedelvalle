@@ -964,7 +964,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                         <summary>Más opciones del portal</summary>
                     <p style="font-size:0.68rem;color:var(--text-muted);margin:0.4rem 0;">"Ver portal como…" no manda ningún correo: entras tú a su sesión para revisar cómo lo ve.</p>
                     <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                        <form method="POST" action="{{ route('clients.toggle-portal', $client) }}">@csrf
+                        <form method="POST" action="{{ route('clients.toggle-portal', $client) }}">@csrf @method('PATCH')
                             <button class="btn btn-sm btn-outline">{{ $portalUser && $portalUser->is_active ? 'Desactivar' : 'Activar' }}</button>
                         </form>
                         <form method="POST" action="{{ route('clients.delete-portal', $client) }}" onsubmit="return confirm('Eliminar acceso al portal?')">@csrf @method('DELETE')
