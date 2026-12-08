@@ -69,3 +69,8 @@ Con **su propio usuario** puede:
 - Genérale la oferta tú con **+ Generar oferta** y toca **📲 Mandársela para confirmar**. Le llega por WhatsApp una liga que abre **sin contraseña**, con su oferta explicada y un botón **"Sí, estoy de acuerdo"**. Queda registrado y te llega el aviso. Mientras tanto, la oferta muestra "⏳ Falta que el comprador la confirme".
 - Para imprimirla, usa **Ver PDF**.
 - O usa la **versión en blanco para llenar a mano** (Documentos → Oferta de compra → Imprimible).
+
+## Quien ya visitó, oferta solo (desde diciembre 2026)
+No necesitas habilitar a un comprador que ya visitó el inmueble: al entrar a su Portal le aparece «Mi proceso de compra» para subir su INE y hacer su oferta. Solo queda fuera si en su opinión dijo que no le gustó o si la visita se canceló. Si no quieres que oferte, usa **Quitar** en la operación y ya no le aparece, aunque lo haya visitado.
+
+El **apartado es opcional**. Al comprador se le explica que sirve para que, al aceptarse su oferta, el inmueble deje de mostrarse y no se lo ganen. Si lo deja en 0, ese paso no aparece en su camino.

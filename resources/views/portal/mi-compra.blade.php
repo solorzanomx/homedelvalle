@@ -153,7 +153,7 @@
 
         @elseif($actual === 'apartado')
             <h3>¡El propietario aceptó tu oferta! 🎉</h3>
-            <p>El siguiente paso es el apartado de {{ $m($offer?->monto_apartado) }}. Entrégalo solo a la cuenta que tu asesor te indique por escrito; te damos un recibo por cada pago.</p>
+            <p>Ofreciste un apartado de {{ $m($offer?->monto_apartado) }}: con él el inmueble deja de mostrarse a otros compradores. Entrégalo solo a la cuenta que tu asesor te indique por escrito; te damos un recibo por cada pago.</p>
 
         @elseif($actual === 'papeles')
             <h3>Revisa los papeles del inmueble</h3>
@@ -220,7 +220,8 @@
                 <label>Precio que ofreces</label>
                 <input type="text" inputmode="numeric" name="precio_ofertado" data-monto value="{{ old('precio_ofertado') }}" placeholder="{{ $property?->price ? 'Precio de lista: $' . number_format((float) $property->price) : '' }}" required>
                 <div class="fila">
-                    <div><label>Apartado (al aceptarse tu oferta)</label><input type="text" inputmode="numeric" name="monto_apartado" data-monto value="{{ old('monto_apartado') }}" placeholder="0"></div>
+                    <div><label>Apartado (opcional)</label><input type="text" inputmode="numeric" name="monto_apartado" data-monto value="{{ old('monto_apartado') }}" placeholder="0">
+                        <div style="font-size:.78rem; color:var(--text-muted); margin-top:.25rem;">Casi no se usa. Sirve si quieres que, al aceptarse tu oferta, el inmueble deje de mostrarse para que no te lo ganen. Si no, déjalo en 0.</div></div>
                     <div><label>Pago a la firma del contrato</label><input type="text" inputmode="numeric" name="pago_firma_contrato" data-monto value="{{ old('pago_firma_contrato') }}" placeholder="0"></div>
                 </div>
                 <div class="oferta-total">A la firma de la escritura pagarías: <strong id="oferta-escritura">—</strong></div>

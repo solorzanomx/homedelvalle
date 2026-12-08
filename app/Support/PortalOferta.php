@@ -94,10 +94,32 @@ class PortalOferta
         return $a;
     }
 
-    /** Operaciones de venta activas cuyo inmueble el asesor le habilitó para ofertar desde el Portal. */
+    /**
+     * Inmuebles por los que este comprador puede ofertar desde su Portal: los que el asesor le habilitó y (2026-12-08)
+     * los que YA VISITÓ (visita pasada, no cancelada y sin "no me gustó"), salvo que el asesor le haya quitado el
+     * acceso. Decisión de Alejandro: el comprador que visitó entra a su Portal a subir su INE y hacer su oferta, sin
+     * esperar a que alguien lo habilite.
+     *
+     * @return \Illuminate\Support\Collection<int, int> property_id
+     */
+    public static function propiedadesHabilitadas(Client $c)
+    {
+        $deals = Deal::where('client_id', $c->id)->get(['property_id', 'oferta_portal', 'oferta_portal_quitada_at']);
+        $quitadas = $deals->whereNotNull('oferta_portal_quitada_at')->pluck('property_id');
+        $visitadas = \App\Models\Interaction::where('client_id', $c->id)->where('type', 'visit')->whereNotNull('property_id')
+            ->where('scheduled_at', '<', now())
+            ->where(fn ($q) => $q->whereNull('outcome')->orWhere('outcome', '!=', 'cancelada'))
+            ->where(fn ($q) => $q->whereNull('visitor_reaction')->orWhere('visitor_reaction', '!=', 'disliked'))
+            ->pluck('property_id');
+
+        return $deals->where('oferta_portal', true)->pluck('property_id')
+            ->concat($visitadas->diff($quitadas))->unique()->values();
+    }
+
+    /** Operaciones de venta activas por las que puede ofertar desde el Portal (ver propiedadesHabilitadas). */
     public static function habilitadas(Client $c)
     {
-        $props = Deal::where('client_id', $c->id)->where('oferta_portal', true)->pluck('property_id');
+        $props = self::propiedadesHabilitadas($c);
         if ($props->isEmpty()) {
             return collect();
         }
@@ -109,30 +131,35 @@ class PortalOferta
     public static function habilitado(Operation $op, Client $c): bool
     {
         return $op->type === 'venta' && $op->property_id
-            && Deal::where('client_id', $c->id)->where('property_id', $op->property_id)->where('oferta_portal', true)->exists();
+            && self::propiedadesHabilitadas($c)->contains($op->property_id);
     }
 
-    /** Compradores habilitados en esta operación (para la ficha del CRM). */
+    /** Compradores que pueden ofertar en esta operación (para la ficha del CRM): habilitados y los que la visitaron. */
     public static function compradores(Operation $op)
     {
         if (! $op->property_id) {
             return collect();
         }
+        $candidatos = Deal::where('property_id', $op->property_id)->where('oferta_portal', true)->pluck('client_id')
+            ->concat(\App\Models\Interaction::where('property_id', $op->property_id)->where('type', 'visit')->whereNotNull('client_id')->pluck('client_id'))
+            ->unique();
 
-        return Client::whereIn('id', Deal::where('property_id', $op->property_id)->where('oferta_portal', true)->pluck('client_id'))
-            ->orderBy('name')->get();
+        return Client::whereIn('id', $candidatos)->orderBy('name')->get()
+            ->filter(fn (Client $c) => self::habilitado($op, $c))->values();
     }
 
     public static function habilitar(Operation $op, Client $c): void
     {
         // firstOrCreate: si ya había trato de "propiedad de interés" (quizá avanzado), no se toca su etapa
         $deal = Deal::firstOrCreate(['client_id' => $c->id, 'property_id' => $op->property_id], ['stage' => 'lead']);
-        $deal->update(['oferta_portal' => true]);
+        $deal->update(['oferta_portal' => true, 'oferta_portal_quitada_at' => null]);
     }
 
+    /** Quitar el acceso queda guardado: la visita ya no lo vuelve a habilitar solo. */
     public static function quitar(Operation $op, Client $c): void
     {
-        Deal::where('client_id', $c->id)->where('property_id', $op->property_id)->update(['oferta_portal' => false]);
+        $deal = Deal::firstOrCreate(['client_id' => $c->id, 'property_id' => $op->property_id], ['stage' => 'lead']);
+        $deal->update(['oferta_portal' => false, 'oferta_portal_quitada_at' => now()]);
     }
 
     /** La última oferta de ESTE comprador en la operación. */
@@ -249,7 +276,7 @@ class PortalOferta
         return [
             ['Es una intención de compra', 'La Carta Oferta expresa que quieres comprar y en qué condiciones. No es todavía un contrato: la compraventa se formaliza después, con el contrato y la escritura ante notario.'],
             ['El precio y cómo lo pagas', 'Ofrece el precio que de verdad estás dispuesto a pagar. Divide el pago en apartado, pago a la firma del contrato y el resto a la firma de la escritura: el sistema calcula el último solo.'],
-            ['El apartado', 'Se entrega una vez que el propietario acepta tu oferta y cuenta a cuenta del precio. No lo deposites antes ni a una cuenta distinta de la que te indique tu asesor por escrito.'],
+            ['El apartado (opcional)', 'No es obligatorio. Sirve si quieres que, una vez aceptada tu oferta, el inmueble deje de mostrarse a otros compradores para que no te lo ganen. Cuenta a cuenta del precio. No lo deposites antes ni a una cuenta distinta de la que te indique tu asesor por escrito.'],
             ['Si pagas con crédito', 'No es obligatorio para la propuesta, pero una carta de preautorización vigente (banco, Infonavit o Fovissste) la hace mucho más fuerte.'],
             ['Si pagas de contado', 'Tampoco es obligatorio ahora. Antes de la escritura, la notaría sí pide acreditar el origen de los recursos.'],
             ['Vigencia', 'Tu oferta vale los días que elijas (8, 15 o 30). Si el propietario no responde en ese plazo, se tiene por no presentada.'],

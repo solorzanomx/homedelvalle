@@ -109,7 +109,7 @@ class CaminoComprador
                     default => 'Aquí verás si el propietario la acepta.' }],
             ['key' => 'apartado', 'titulo' => 'Apartado',
                 'estado' => ! $gano ? 'bloqueado' : ($apartado || $idx >= 2 ? 'hecho' : 'ahora'),
-                'detalle' => $apartado || $idx >= 2 ? 'Recibimos tu apartado.' : 'Entrega el apartado solo a la cuenta que tu asesor te indique por escrito.'],
+                'detalle' => $apartado || $idx >= 2 ? 'Recibimos tu apartado.' : 'Con el apartado el inmueble deja de mostrarse a otros compradores. Entrégalo solo a la cuenta que tu asesor te indique por escrito.'],
             ['key' => 'papeles', 'titulo' => 'Revisa los papeles del inmueble',
                 'estado' => ! $gano ? 'bloqueado' : ($idx >= 2 ? 'hecho' : ($sala ? 'ahora' : 'espera')),
                 'detalle' => $idx >= 2 ? 'Revisión terminada.' : ($sala ? 'Los documentos están listos para que los revises.' : 'Tu asesor te comparte la escritura y los demás papeles para revisarlos.')],
@@ -127,7 +127,9 @@ class CaminoComprador
         $pasos = array_values(array_filter($pasos, fn ($p) => match ($p['key']) {
             'pago' => false,
             'respuesta' => (bool) $oferta,
-            'apartado', 'papeles', 'notaria', 'entrega' => $gano,
+            // Apartado opcional (2026-12-08): solo si lo ofreció
+            'apartado' => $gano && (float) ($oferta?->monto_apartado ?? 0) > 0,
+            'papeles', 'notaria', 'entrega' => $gano,
             default => true,
         }));
 

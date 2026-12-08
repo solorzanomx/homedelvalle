@@ -48,7 +48,11 @@ class OfertaDesdePortalTest extends TestCase
         });
         Schema::create('deals', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('property_id'); $t->unsignedBigInteger('client_id'); $t->string('stage')->default('lead');
-            $t->boolean('oferta_portal')->default(false); $t->timestamps();
+            $t->boolean('oferta_portal')->default(false); $t->timestamp('oferta_portal_quitada_at')->nullable(); $t->timestamps();
+        });
+        Schema::create('interactions', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('property_id')->nullable(); $t->string('type');
+            $t->timestamp('scheduled_at')->nullable(); $t->string('outcome')->nullable(); $t->string('visitor_reaction')->nullable(); $t->timestamps();
         });
         Schema::create('purchase_offers', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('operation_id'); $t->unsignedBigInteger('client_id')->nullable(); $t->decimal('precio_ofertado', 14, 2);
@@ -119,6 +123,31 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertNull(PortalOferta::operacionDe($this->a));
         $this->expectException(ValidationException::class);
         $this->crear($this->a);
+    }
+
+    /** 2026-12-08: quien ya visitó el inmueble entra a su Portal y oferta, sin esperar a que lo habiliten. */
+    public function test_quien_ya_visito_puede_ofertar_salvo_que_no_le_gusto_o_se_le_quito(): void
+    {
+        $visita = fn (Client $c, array $x = []) => \Illuminate\Support\Facades\DB::table('interactions')->insert($x + [
+            'client_id' => $c->id, 'property_id' => $this->op->property_id, 'type' => 'visit', 'scheduled_at' => now()->subDays(2), 'created_at' => now(), 'updated_at' => now()]);
+
+        $visita($this->a);
+        $this->assertSame($this->op->id, PortalOferta::operacionDe($this->a)?->id);
+        $this->assertTrue(PortalOferta::compradores($this->op)->contains('id', $this->a->id));
+
+        $visita($this->b, ['visitor_reaction' => 'disliked']);
+        $this->assertNull(PortalOferta::operacionDe($this->b));
+
+        // Visita futura o cancelada: todavía no
+        $c = Model::withoutEvents(fn () => Client::create(['name' => 'C', 'interest_types' => ['compra']]));
+        $visita($c, ['scheduled_at' => now()->addDay()]);
+        $this->assertNull(PortalOferta::operacionDe($c));
+
+        // El asesor le quita el acceso: la visita ya no lo vuelve a habilitar
+        Model::withoutEvents(fn () => PortalOferta::quitar($this->op, $this->a));
+        $this->assertNull(PortalOferta::operacionDe($this->a));
+        Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->a));
+        $this->assertSame($this->op->id, PortalOferta::operacionDe($this->a)?->id);
     }
 
     public function test_habilitado_ofertar_genera_la_oferta_del_portal(): void

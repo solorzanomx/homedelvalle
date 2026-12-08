@@ -137,3 +137,16 @@ Las opciones parecidas vuelven solo si su oferta no se aceptó o venció.
 - Co-comprador en la Carta Oferta: hoy va en Comentarios.
 - Contraoferta del propietario: el comprador acepta o rechaza en su camino.
 - Aviso automático por correo al comprador al cambiar su oferta (hoy es WhatsApp con un botón del asesor).
+
+## Quien ya visitó oferta sin esperar (2026-12-08)
+Caso real: un comprador entró a su Portal después de visitar un inmueble y solo veía «Te pueden interesar», porque nadie lo había habilitado. Decisión de Alejandro: el comprador que ya visitó llega, sube su identificación y hace su oferta.
+- `PortalOferta::propiedadesHabilitadas()` es la única regla. Puede ofertar por:
+  - los inmuebles habilitados a mano (`deals.oferta_portal`);
+  - los que **ya visitó**: visita con fecha pasada, `outcome` distinto de `cancelada` y `visitor_reaction` distinto de `disliked`;
+
+  menos aquellos donde el asesor le quitó el acceso (`deals.oferta_portal_quitada_at`, migración `2026_12_08_120000`).
+- Lo usan `habilitadas`, `habilitado` y `compradores`. Como el inicio del comprador redirige a «Mi proceso de compra» cuando hay operación, quien visitó entra directo a ofertar.
+- `quitar()` guarda la fecha y la visita ya no lo vuelve a habilitar. `habilitar()` la limpia.
+- **Apartado opcional**: el formulario dice «Apartado (opcional)» y explica que sirve para que el inmueble deje de mostrarse y no te lo ganen. En el camino, el paso «Apartado» solo aparece si la oferta lo incluye (`monto_apartado > 0`). Los lineamientos lo explican igual.
+- Crédito: ya existía (2026-12-07). Con crédito pregunta cuánto paga de contado y cuánto con crédito, y tienen que sumar el precio.
+- **INVARIANTE**: una visita cancelada, una visita futura o un «no me gustó» no habilitan. Un acceso quitado no se reactiva solo. Test: `OfertaDesdePortalTest::test_quien_ya_visito_puede_ofertar_salvo_que_no_le_gusto_o_se_le_quito`.
