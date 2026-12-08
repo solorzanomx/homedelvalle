@@ -365,7 +365,7 @@
             @foreach($camino['pasos'] as $k => $p)
                 <li class="{{ $p['estado'] }}">
                     <span class="mc-ic {{ $p['estado'] }}">{{ $icono[$p['estado']] ?: $k + 1 }}</span>
-                    <div><div class="t">{{ $k + 1 }}. {{ $p['titulo'] }}{{ $p['estado'] === 'recomendado' ? ' (recomendado)' : '' }}</div>
+                    <div><div class="t">{{ $k + 1 }}. {{ $p['titulo'] }}</div>
                         @if(! in_array($p['estado'], ['bloqueado'], true))<div class="d">{{ $p['detalle'] }}</div>@endif</div>
                 </li>
             @endforeach
