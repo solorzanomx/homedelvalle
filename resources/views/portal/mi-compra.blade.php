@@ -186,7 +186,17 @@
             <tr><td>Cómo pagas</td><td>{{ $offer->forma_pago ?: '—' }}</td></tr>
             @if($offer->status === 'pending')<tr><td>Vigente hasta</td><td>{{ $offer->vigente_hasta->format('d/m/Y') }}</td></tr>@endif
         </table>
-        <div class="mc-btns"><a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="mc-btn sec">📄 Ver PDF</a></div>
+        <div class="mc-btns">
+            <a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="mc-btn sec">📄 Ver PDF</a>
+            @if(\App\Support\PortalOferta::puedeCorregir($offer))
+                <form method="POST" action="{{ route('portal.mi-compra.corregir', $offer) }}" onsubmit="return confirm('Tu oferta {{ $offer->folio }} se anula y llenas una nueva con estos mismos datos para corregirlos. ¿Seguimos?');">@csrf
+                    <button class="mc-btn sec">✏️ Corregir mi oferta</button>
+                </form>
+            @endif
+        </div>
+        @if(\App\Support\PortalOferta::puedeCorregir($offer))
+            <div style="font-size:.78rem; color:var(--text-muted); margin-top:.4rem;">¿Te equivocaste en algo? Puedes corregirla mientras sigue en revisión.</div>
+        @endif
     </div>
     @endif
 

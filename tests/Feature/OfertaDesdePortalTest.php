@@ -150,6 +150,33 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertSame($this->op->id, PortalOferta::operacionDe($this->a)?->id);
     }
 
+    /** 2026-12-08: "si la generas y te equivocas no puedes regresar". */
+    public function test_corregir_anula_la_oferta_y_precarga_la_nueva(): void
+    {
+        Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->a));
+        $this->ine($this->a);
+        $o = $this->crear($this->a, ['forma_pago' => 'credito_bancario', 'monto_contado' => 3300000, 'monto_credito' => 1500000, 'forma_pago_detalle' => 'BBVA']);
+        $this->assertTrue(PortalOferta::puedeCorregir($o));
+
+        $datos = Model::withoutEvents(fn () => PortalOferta::corregir($o));
+        $this->assertSame('corregida', $o->fresh()->status);
+        $this->assertSame('4,800,000', $datos['precio_ofertado']);
+        $this->assertSame('credito_bancario', $datos['forma_pago']);
+        $this->assertSame('3,300,000', $datos['monto_contado']);
+        $this->assertSame('1,500,000', $datos['monto_credito']);
+        $this->assertSame('BBVA', $datos['forma_pago_detalle']);
+        // Vuelve a "haz tu propuesta" y puede generar la corregida; la anterior no se borra
+        $this->assertSame('por_ofertar', PortalOferta::etapa($this->op, $this->a));
+        $this->assertNull(PortalOferta::bloqueo($this->op, $this->a));
+        $nueva = $this->crear($this->a, ['precio_ofertado' => 4700000]);
+        $this->assertSame($nueva->id, PortalOferta::ofertaDe($this->op, $this->a)->id);
+        $this->assertSame(2, PurchaseOffer::count());
+
+        // Aceptada ya no se corrige
+        Model::withoutEvents(fn () => $nueva->update(['status' => 'accepted']));
+        $this->assertFalse(PortalOferta::puedeCorregir($nueva->fresh()));
+    }
+
     public function test_habilitado_ofertar_genera_la_oferta_del_portal(): void
     {
         Model::withoutEvents(fn () => PortalOferta::habilitar($this->op, $this->a));

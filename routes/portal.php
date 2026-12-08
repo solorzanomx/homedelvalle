@@ -93,6 +93,7 @@ Route::middleware(['auth', 'client', 'portal.legal'])->name('portal.')->group(fu
     // Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
     Route::post('/mi-proceso-de-compra/oferta', [\App\Http\Controllers\Portal\PortalCompraController::class, 'ofertar'])->middleware('throttle:10,60')->name('mi-compra.ofertar');
     Route::get('/mi-proceso-de-compra/oferta/{offer}', [\App\Http\Controllers\Portal\PortalCompraController::class, 'descargarOferta'])->name('mi-compra.oferta-pdf');
+    Route::post('/mi-proceso-de-compra/oferta/{offer}/corregir', [\App\Http\Controllers\Portal\PortalCompraController::class, 'corregirOferta'])->middleware('throttle:10,60')->name('mi-compra.corregir');
     Route::post('/mi-proceso-de-compra/oferta/{offer}/confirmar', [\App\Http\Controllers\Portal\PortalCompraController::class, 'confirmarOferta'])->name('mi-compra.confirmar');
     Route::post('/mi-proceso-de-compra/visitar/{property}', [\App\Http\Controllers\Portal\PortalCompraController::class, 'quiereVisitar'])->middleware('throttle:20,60')->name('mi-compra.visitar');
 

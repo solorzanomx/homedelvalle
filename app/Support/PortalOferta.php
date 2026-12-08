@@ -165,7 +165,8 @@ class PortalOferta
     /** La última oferta de ESTE comprador en la operación. */
     public static function ofertaDe(Operation $op, Client $c): ?PurchaseOffer
     {
-        return $op->purchaseOffers()->where('client_id', $c->id)->latest('offered_at')->latest('id')->first();
+        // Las corregidas no cuentan: la vigente es la que la reemplazó (o ninguna, mientras llena la nueva)
+        return $op->purchaseOffers()->where('client_id', $c->id)->where('status', '!=', 'corregida')->latest('offered_at')->latest('id')->first();
     }
 
     /**
@@ -202,7 +203,7 @@ class PortalOferta
         }
         $mia = self::ofertaDe($op, $c);
         if ($mia && $mia->status === 'pending' && ! $mia->vigente_hasta->isPast()) {
-            return 'Ya tienes una oferta en revisión. Si quieres cambiarla, escríbele a tu asesor.';
+            return 'Ya tienes una oferta en revisión. Si te equivocaste en algo, usa «Corregir mi oferta».';
         }
         // Paso 1 obligatorio: toda propuesta llega con identidad (la Sala de documentos también la exige)
         if (! CaminoComprador::identificacion($c)) {
@@ -249,6 +250,61 @@ class PortalOferta
                 \Illuminate\Support\Facades\Log::warning('Aviso de confirmación de oferta: ' . $e->getMessage());
             }
         }
+    }
+
+    /** ¿Puede corregirla? Mientras siga en revisión (pendiente y vigente) y nadie haya ganado el inmueble. */
+    public static function puedeCorregir(?PurchaseOffer $o): bool
+    {
+        if (! $o || $o->status !== 'pending' || $o->vigente_hasta->isPast()) {
+            return false;
+        }
+        $op = $o->operation;
+
+        return $op && $op->status === 'active' && ! $op->secondary_client_id
+            && ! $op->purchaseOffers()->where('status', 'accepted')->exists();
+    }
+
+    /**
+     * "Me equivoqué" (2026-12-08): la oferta en revisión queda 'corregida' (nunca se borra, sigue en el CRM) y el comprador
+     * llena una nueva con esos datos ya puestos. El responsable recibe aviso para presentar la nueva, no la anterior.
+     *
+     * @return array<string, mixed> los datos para precargar el formulario
+     */
+    public static function corregir(PurchaseOffer $o, ?string $quien = null): array
+    {
+        if (! self::puedeCorregir($o)) {
+            throw ValidationException::withMessages(['precio_ofertado' => 'Esta oferta ya no se puede corregir: escríbele a tu asesor.']);
+        }
+        $o->update(['status' => 'corregida']);
+        $op = $o->operation;
+        $c = $o->client;
+        $resp = $op->user ?? $c?->assignedUser ?? User::whereIn('role', ['super_admin', 'admin'])->where('is_active', true)->first();
+        if ($resp) {
+            $titulo = '✏️ ' . ($quien ?: ($c?->name ?? 'El comprador')) . ' está corrigiendo su oferta ' . $o->folio;
+            Notification::create(['user_id' => $resp->id, 'type' => 'oferta_portal', 'title' => $titulo,
+                'body' => 'La oferta ' . $o->folio . ' quedó anulada. No la presentes: en cuanto genere la corregida te llega el aviso.',
+                'data' => ['url' => route('operations.show', $op->id), 'operation_id' => $op->id, 'purchase_offer_id' => $o->id]]);
+        }
+
+        // Precarga: la forma de pago se guardó como texto ("Crédito bancario: $x con recursos propios + $y con crédito — BBVA")
+        // La etiqueta más larga que coincida ("Crédito bancario con Apoyo Infonavit" antes que "Crédito bancario")
+        $forma = collect(self::FORMAS_PAGO)->filter(fn ($l) => str_starts_with((string) $o->forma_pago, $l))
+            ->sortByDesc(fn ($l) => mb_strlen($l))->keys()->first();
+        preg_match('/\$([\d,]+) con recursos propios \+ \$([\d,]+) con crédito/u', (string) $o->forma_pago, $mm);
+        $detalle = str_contains((string) $o->forma_pago, ' — ') ? trim(explode(' — ', (string) $o->forma_pago, 2)[1]) : null;
+        $n = fn ($v) => $v !== null && (float) $v > 0 ? number_format((float) $v) : null;
+
+        return array_filter([
+            'precio_ofertado' => $n($o->precio_ofertado),
+            'monto_apartado' => $n($o->monto_apartado),
+            'pago_firma_contrato' => $n($o->pago_firma_contrato),
+            'forma_pago' => $forma,
+            'forma_pago_detalle' => $detalle,
+            'monto_contado' => $mm[1] ?? null,
+            'monto_credito' => $mm[2] ?? null,
+            'vigencia_dias' => (string) $o->vigencia_dias,
+            'comentarios' => $o->comentarios,
+        ], fn ($v) => $v !== null && $v !== '');
     }
 
     /** "Quiero visitarlo" desde las opciones que le cuadran: tarea para hoy a su asesor (una sola mientras siga abierta). */

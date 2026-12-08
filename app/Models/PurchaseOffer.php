@@ -22,6 +22,7 @@ class PurchaseOffer extends Model
         'accepted' => 'Aceptada',
         'rejected' => 'Rechazada',
         'expired'  => 'Vencida',
+        'corregida' => 'Corregida (la reemplazó otra)',
     ];
 
     protected function casts(): array

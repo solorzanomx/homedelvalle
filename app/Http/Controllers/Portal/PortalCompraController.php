@@ -111,6 +111,18 @@ class PortalCompraController extends Controller
             'Content-Disposition' => 'inline; filename="Carta-Oferta-' . $offer->folio . '.pdf"']);
     }
 
+    /** "Me equivoqué": anula la oferta en revisión y abre el formulario con sus datos para corregirlos (2026-12-08). */
+    public function corregirOferta(\App\Models\PurchaseOffer $offer)
+    {
+        $client = $this->portalService->getClientForUser(Auth::user());
+        $comprador = $client ? (\App\Support\PortalOferta::acompanaA($client) ?? $client) : null;
+        abort_unless($comprador && (int) $offer->client_id === (int) $comprador->id, 404);
+        $datos = \App\Support\PortalOferta::corregir($offer, $client->id !== $comprador->id ? $client->name : null);
+
+        return redirect()->to(route('portal.mi-compra') . '#oferta')->withInput($datos)
+            ->with('success', 'Tu oferta ' . $offer->folio . ' quedó anulada. Corrige lo que necesites y genera la nueva: es la que tu asesor presenta.');
+    }
+
     /** "Quiero visitarlo" desde las opciones que le cuadran: tarea para hoy a su asesor. */
     public function quiereVisitar(\App\Models\Property $property)
     {

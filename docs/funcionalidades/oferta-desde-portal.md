@@ -150,3 +150,11 @@ Caso real: un comprador entró a su Portal después de visitar un inmueble y sol
 - **Apartado opcional**: el formulario dice «Apartado (opcional)» y explica que sirve para que el inmueble deje de mostrarse y no te lo ganen. En el camino, el paso «Apartado» solo aparece si la oferta lo incluye (`monto_apartado > 0`). Los lineamientos lo explican igual.
 - Crédito: ya existía (2026-12-07). Con crédito pregunta cuánto paga de contado y cuánto con crédito, y tienen que sumar el precio.
 - **INVARIANTE**: una visita cancelada, una visita futura o un «no me gustó» no habilitan. Un acceso quitado no se reactiva solo. Test: `OfertaDesdePortalTest::test_quien_ya_visito_puede_ofertar_salvo_que_no_le_gusto_o_se_le_quito`.
+
+## Corregir la oferta (2026-12-08)
+Antes, si el comprador generaba la oferta y se equivocaba, no podía regresar. Ahora:
+- Mientras la oferta está **en revisión** (pendiente, vigente y nadie ganó el inmueble: `PortalOferta::puedeCorregir`), el resumen muestra **✏️ Corregir mi oferta**. Lo pueden usar el comprador o su acompañante.
+- `PortalOferta::corregir()` deja la oferta en `status = corregida`. Nunca se borra y sigue en el CRM como «Corregida (la reemplazó otra)». Avisa al responsable que no la presente y devuelve los datos para precargar el formulario: precio, apartado, contrato, forma de pago con contado/crédito y banco, vigencia y comentarios.
+- `ofertaDe()` ignora las corregidas, así que el camino regresa a «Haz tu propuesta» y la nueva es la vigente.
+- `purchase_offers.status` pasó de ENUM a string(20) (migración `2026_12_08_130000`).
+- **INVARIANTE**: una oferta aceptada, rechazada o vencida no se corrige. Una corregida nunca se presenta ni se borra. Test: `OfertaDesdePortalTest::test_corregir_anula_la_oferta_y_precarga_la_nueva`.

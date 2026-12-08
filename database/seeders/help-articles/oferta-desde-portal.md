@@ -74,3 +74,6 @@ Con **su propio usuario** puede:
 No necesitas habilitar a un comprador que ya visitó el inmueble: al entrar a su Portal le aparece «Mi proceso de compra» para subir su INE y hacer su oferta. Solo queda fuera si en su opinión dijo que no le gustó o si la visita se canceló. Si no quieres que oferte, usa **Quitar** en la operación y ya no le aparece, aunque lo haya visitado.
 
 El **apartado es opcional**. Al comprador se le explica que sirve para que, al aceptarse su oferta, el inmueble deje de mostrarse y no se lo ganen. Si lo deja en 0, ese paso no aparece en su camino.
+
+## Si el comprador se equivoca
+Mientras su oferta está en revisión, el comprador puede tocar **✏️ Corregir mi oferta**. La anterior queda como «Corregida»: no se borra, pero **no la presentes**. Te llega un aviso y, en cuanto genera la nueva, otro con la oferta corregida, que es la que presentas.
