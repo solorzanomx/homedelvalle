@@ -100,7 +100,7 @@ Prueba: `BlogImagenesSinSaldoTest::test_subir_imagen_a_mano_la_recorta_y_la_pone
 
 ## Cadencia diaria y huecos (2026-12-07)
 Alejandro decidió publicar **mínimo 1 diario** en diciembre (opción de 2) y después nunca dejar de publicar.
-- `BlogCampaign::CADENCIAS`: 14 (2 diarios), 7 (diario), 5, 3, 2, 1 por semana; se cambia en la campaña → **Publicar** (form de ajustes) o al crearla.
+- `BlogCampaign::CADENCIAS`: 21 (3 diarios: 08/13/18 h, 2026-12-08 para sacar todo antes de enero), 14 (2 diarios), 7 (diario), 5, 3, 2, 1 por semana; se cambia en la campaña → **Publicar** (form de ajustes) o al crearla.
 - `horasDelDia()`: la hora fija y, con 2 diarios, otra 10 h después (08:00 → 18:00).
 - `nextPublishDate()` con diario o más: el **primer día libre desde mañana**, contando cualquier post programado o publicado ese día (de la campaña o no). Antes programaba después del último y los días sueltos quedaban vacíos. Menos que diario: igual que antes (último + intervalo).
 - **INVARIANTE**: aprobar nunca amontona más posts en un día que los de la cadencia. Test: `BlogCadenciaDiariaTest`.

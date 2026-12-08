@@ -70,6 +70,7 @@ class BlogCampaign extends Model
 
     /** Cadencias que se pueden elegir en la campaña (posts por semana). */
     public const CADENCIAS = [
+        21 => '3 diarios (mañana, mediodía y tarde)',
         14 => '2 diarios (mañana y tarde)',
         7  => '1 diario',
         5  => '5 por semana',
@@ -89,7 +90,11 @@ class BlogCampaign extends Model
     {
         [$h, $m] = array_map('intval', array_pad(explode(':', $this->publish_hour ?: '08:00'), 2, 0));
         $horas = [[$h, $m]];
-        if ($this->posts_per_week > 7) {
+        if ($this->posts_per_week > 14) {
+            // 3 diarios (2026-12-08, para sacar todo lo de diciembre): 08:00 → 13:00 → 18:00
+            $horas[] = [min(23, $h + 5), $m];
+            $horas[] = [min(23, $h + 10), $m];
+        } elseif ($this->posts_per_week > 7) {
             $horas[] = [min(23, $h + 10), $m];
         }
 

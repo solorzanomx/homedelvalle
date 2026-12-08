@@ -78,6 +78,20 @@ class BlogCadenciaDiariaTest extends TestCase
         $this->assertSame('2026-12-09 08:00', $c->nextPublishDate()->format('Y-m-d H:i'));
     }
 
+    public function test_tres_diarios_usan_manana_mediodia_y_tarde(): void
+    {
+        Carbon::setTestNow('2026-12-08 21:00');
+        $c = $this->campania(21);
+        $this->programado('2026-12-09 08:00');
+        $this->assertSame('2026-12-09 13:00', $c->nextPublishDate()->format('Y-m-d H:i'));
+
+        $this->programado('2026-12-09 13:00');
+        $this->assertSame('2026-12-09 18:00', $c->nextPublishDate()->format('Y-m-d H:i'));
+
+        $this->programado('2026-12-09 18:00');
+        $this->assertSame('2026-12-10 08:00', $c->nextPublishDate()->format('Y-m-d H:i'));
+    }
+
     public function test_menos_que_diario_conserva_el_intervalo(): void
     {
         Carbon::setTestNow('2026-12-07 21:00');
