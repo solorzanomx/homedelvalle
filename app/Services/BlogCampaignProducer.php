@@ -43,7 +43,8 @@ class BlogCampaignProducer
             throw new \RuntimeException('La IA respondió pero no se pudo leer ningún tema.');
         }
 
-        $existentes = collect($campaign->topics ?? [])->where('status', '!=', 'pending')->values();
+        // Los temas escritos a mano (manual) se conservan aunque sigan pendientes.
+        $existentes = collect($campaign->topics ?? [])->filter(fn ($t) => ($t['status'] ?? '') !== 'pending' || ! empty($t['manual']))->values();
         $nuevos = collect($topics)->map(fn ($t) => [
             'title'       => $t['title'] ?? '',
             'description' => $t['description'] ?? '',
@@ -124,6 +125,9 @@ class BlogCampaignProducer
             $brief = [];
             if ($campaign->lecciones) {
                 $brief['key_points'] = "LECCIONES EDITORIALES del editor (respétalas):\n" . $campaign->lecciones;
+            }
+            if (! empty($topic['enfoque'])) {
+                $brief['key_points'] = trim("ENFOQUE QUE PIDIÓ EL EDITOR PARA ESTE ARTÍCULO (obligatorio):\n" . $topic['enfoque'] . "\n\n" . ($brief['key_points'] ?? ''));
             }
 
             $post = $this->postAction->execute($post, $topic['title'], $topic['keywords'] ?? [], '', $brief);

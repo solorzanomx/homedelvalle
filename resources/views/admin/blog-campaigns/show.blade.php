@@ -157,6 +157,13 @@
         </form>
         @endif
     </div>
+    <details style="padding:0.6rem 1.25rem;border-bottom:1px solid var(--border)">
+        <summary style="cursor:pointer;font-size:0.82rem;font-weight:600">✍ Agregar temas a mano (se producen primero)</summary>
+        <form method="POST" action="{{ route('admin.blog-campaigns.add-topics', $campaign) }}" style="margin-top:0.6rem">@csrf
+            <textarea name="temas" rows="5" class="form-control" style="width:100%;font-size:0.8rem" placeholder="Un tema por línea: Título | búsqueda objetivo | enfoque (para quién, qué CTA, qué evitar)&#10;¿Cuánto tarda un juicio intestamentario en la CDMX? | cuánto tarda un juicio intestamentario | herederos con un inmueble en CDMX; cerrar con la calculadora de sucesión"></textarea>
+            <button class="btn btn-outline" style="font-size:0.8rem;margin-top:0.4rem">Agregar al mapa</button>
+        </form>
+    </details>
     <div class="card-body" style="padding:0">
         @forelse($topics as $i => $topic)
         <div style="padding:0.8rem 1.25rem;border-bottom:1px solid var(--border);display:flex;gap:1rem;align-items:flex-start;{{ ($topic['status'] ?? '') === 'discarded' ? 'opacity:0.45' : '' }}">
@@ -164,7 +171,7 @@
             <div style="flex:1;min-width:220px">
                 <p style="font-weight:600;margin:0;font-size:0.9rem">{{ $topic['title'] }}</p>
                 <p style="font-size:0.78rem;color:var(--text-muted);margin:0.2rem 0 0">
-                    {{ $topic['categoria'] ?? '—' }} · {{ implode(', ', array_slice($topic['keywords'] ?? [], 0, 2)) }}
+                    @if(! empty($topic['manual']))<strong>✍ a mano</strong> · @endif {{ $topic['categoria'] ?? '—' }} · {{ implode(', ', array_slice($topic['keywords'] ?? [], 0, 2)) }}
                     @if(($topic['status'] ?? '') === 'generated') · <strong style="color:#059669">generado</strong>
                     @elseif(($topic['status'] ?? '') === 'discarded') · descartado @endif
                 </p>

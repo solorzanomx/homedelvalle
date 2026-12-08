@@ -871,6 +871,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
             Route::post('/{blogCampaign}/activar', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'activate'])->name('activate');
             Route::post('/{blogCampaign}/pausar',  [\App\Http\Controllers\Admin\BlogCampaignController::class, 'pause'])->name('pause');
             Route::post('/{blogCampaign}/descartar-tema', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'discardTopic'])->name('discard-topic');
+            Route::post('/{blogCampaign}/agregar-temas', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'addTopics'])->name('add-topics');
             Route::post('/{blogCampaign}/producir', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'produceNext'])->name('produce');
             Route::post('/{blogCampaign}/aprobar/{post}',   [\App\Http\Controllers\Admin\BlogCampaignController::class, 'approvePost'])->name('approve-post');
             Route::post('/{blogCampaign}/descartar/{post}', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'discardPost'])->name('discard-post');

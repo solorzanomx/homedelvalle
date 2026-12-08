@@ -104,3 +104,10 @@ Alejandro decidió publicar **mínimo 1 diario** en diciembre (opción de 2) y d
 - `horasDelDia()`: la hora fija y, con 2 diarios, otra 10 h después (08:00 → 18:00).
 - `nextPublishDate()` con diario o más: el **primer día libre desde mañana**, contando cualquier post programado o publicado ese día (de la campaña o no). Antes programaba después del último y los días sueltos quedaban vacíos. Menos que diario: igual que antes (último + intervalo).
 - **INVARIANTE**: aprobar nunca amontona más posts en un día que los de la cadencia. Test: `BlogCadenciaDiariaTest`.
+
+## Temas a mano (2026-12-08)
+La auditoría de diciembre mostró que los temas que eligió la IA (departamento y zonificación) no traen clics ni leads, y que herencias con intención de dinero o plazo da el 95 % de los clics y todos los leads. Alejandro decidió escoger él los temas.
+- Campaña → Mapa de temas → **✍ Agregar temas a mano**: una línea por tema, `Título | búsqueda objetivo | enfoque` (`BlogCampaignController::addTopics`, `BlogCampaign::parseTemasManuales`).
+- Entran **al principio** de los pendientes (se producen primero), con `manual = true` (etiqueta "✍ a mano"); no se repiten títulos que ya estén en el mapa.
+- El **enfoque** llega al generador en `brief.key_points`, antes de las lecciones editoriales (`BlogCampaignProducer::produceNext`).
+- **INVARIANTE**: "Generar más temas" reemplaza los pendientes de la IA pero **conserva los manuales**. Test: `BlogTemasManualesTest`.

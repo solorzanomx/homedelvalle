@@ -141,6 +141,29 @@ class BlogCampaignController extends Controller
         return back()->with('success', 'Tema descartado' . ($motivo ? ' (motivo guardado para futuras generaciones)' : '') . '.');
     }
 
+    /**
+     * Temas escritos a mano (2026-12-08): una línea por tema, "Título | búsqueda objetivo | enfoque".
+     * Entran AL PRINCIPIO de los pendientes (se producen primero) y "Generar más temas" no los borra.
+     * El enfoque llega al generador como indicación del editor (para quién es, qué CTA, qué evitar).
+     */
+    public function addTopics(Request $request, BlogCampaign $blogCampaign)
+    {
+        $data = $request->validate(['temas' => 'required|string|max:10000']);
+
+        $nuevos = BlogCampaign::parseTemasManuales($data['temas']);
+        if (! $nuevos) {
+            return back()->with('error', 'No encontré ningún tema. Escribe uno por línea: Título | búsqueda objetivo | enfoque.');
+        }
+
+        $topics = collect($blogCampaign->topics ?? []);
+        $titulos = $topics->pluck('title')->map(fn ($t) => mb_strtolower(trim((string) $t)))->all();
+        $nuevos = array_values(array_filter($nuevos, fn ($t) => ! in_array(mb_strtolower($t['title']), $titulos, true)));
+
+        $blogCampaign->update(['topics' => array_values(array_merge($nuevos, $topics->all()))]);
+
+        return back()->with('success', count($nuevos) . ' tema(s) agregados al principio del mapa: se producen antes que los de la IA.');
+    }
+
     /** Deja la orden de producir el siguiente borrador; el worker por cron la ejecuta (~3-5 min). */
     public function produceNext(BlogCampaign $blogCampaign)
     {

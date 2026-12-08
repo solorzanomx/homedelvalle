@@ -37,6 +37,37 @@ class BlogCampaign extends Model
         return collect($this->topics ?? [])->where('status', 'pending')->values()->all();
     }
 
+    /**
+     * "Título | búsqueda objetivo | enfoque" por línea → temas pendientes marcados como manuales.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function parseTemasManuales(string $texto): array
+    {
+        $temas = [];
+        foreach (preg_split('/\R/', $texto) as $linea) {
+            $partes = array_map('trim', explode('|', $linea));
+            $titulo = $partes[0] ?? '';
+            if (mb_strlen($titulo) < 8) {
+                continue;
+            }
+            $busqueda = $partes[1] ?? '';
+            $temas[] = [
+                'title'       => mb_substr($titulo, 0, 160),
+                'description' => '',
+                'keywords'    => $busqueda !== '' ? [$busqueda] : [],
+                'enfoque'     => mb_substr($partes[2] ?? '', 0, 600),
+                'categoria'   => null,
+                'score'       => null,
+                'status'      => 'pending',
+                'post_id'     => null,
+                'manual'      => true,
+            ];
+        }
+
+        return $temas;
+    }
+
     /** Cadencias que se pueden elegir en la campaña (posts por semana). */
     public const CADENCIAS = [
         14 => '2 diarios (mañana y tarde)',

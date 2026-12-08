@@ -41,3 +41,6 @@ En la campaña, el recuadro **Borradores por bloque** decide cuántos prepara de
 1. **Te llega el aviso "Bloque de N borradores listo".** Pídele a Claude «revisa el bloque del blog»: revisa cada borrador completo (arranque, cifras, CTAs, categoría, año, SEO) y lo marca **✓ revisado**.
 2. **Subes las imágenes.** En cada borrador, **🖼 Imágenes**: en cada lugar (portada e interiores 1–3) pulsa **Copiar prompt**, pégalo en tu generador y sube el resultado con **Subir imagen**. Se recorta solo a 16:9 y entra en su lugar del artículo. Puedes escribir una descripción en español (ayuda en Google). Revisa que no haya rostros y que cualquier texto esté en español.
 3. **Apruebas.** En la lista ves *imágenes N/4* y *✓ revisado / falta revisión*. Al aprobar, si le faltan imágenes o revisión, te avisa.
+
+## Escoger tú los temas (desde diciembre 2026)
+En **Mapa de temas → ✍ Agregar temas a mano** escribe un tema por línea: `Título | búsqueda que quieres ganar | enfoque`. En el enfoque di para quién es y con qué cierra (por ejemplo: "herederos con un inmueble en la CDMX; cerrar con la calculadora de sucesión"). Esos temas se producen antes que los de la IA y "Generar más temas" no los borra.
