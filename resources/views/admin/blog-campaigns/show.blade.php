@@ -12,7 +12,7 @@
         <h1 style="font-size:1.4rem;font-weight:700;margin:0">{{ $campaign->name }}</h1>
         <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">
             <span class="badge {{ ['active'=>'badge-green','draft'=>'badge-yellow','paused'=>'','done'=>'badge-blue'][$campaign->status] ?? '' }}">{{ ['active'=>'Activa','draft'=>'Borrador','paused'=>'Pausada','done'=>'Terminada'][$campaign->status] ?? $campaign->status }}</span>
-            · {{ $campaign->posts_per_week }}/semana a las {{ $campaign->publish_hour }}
+            · {{ \App\Models\BlogCampaign::CADENCIAS[$campaign->posts_per_week] ?? $campaign->posts_per_week.'/semana' }} desde las {{ $campaign->publish_hour }}
             · {{ $topics->where('status','pending')->count() }} temas pendientes · colchón {{ $campaign->buffer }}
         </p>
     </div>
@@ -50,6 +50,12 @@
     <div class="card-body">
         <form method="POST" action="{{ route('admin.blog-campaigns.ajustes', $campaign) }}" style="display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap">
             @csrf
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Publicar</label>
+                <select name="posts_per_week" class="form-select">
+                    @foreach(\App\Models\BlogCampaign::CADENCIAS as $n => $txt)<option value="{{ $n }}" @selected((int) $campaign->posts_per_week === $n)>{{ $txt }}</option>@endforeach
+                </select>
+            </div>
             <div class="form-group" style="margin:0">
                 <label class="form-label">Borradores por bloque</label>
                 <select name="buffer" class="form-select">

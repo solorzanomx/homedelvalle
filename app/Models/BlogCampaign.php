@@ -37,27 +37,71 @@ class BlogCampaign extends Model
         return collect($this->topics ?? [])->where('status', 'pending')->values()->all();
     }
 
-    /** Días entre publicaciones según la cadencia (diaria = 1). */
+    /** Cadencias que se pueden elegir en la campaña (posts por semana). */
+    public const CADENCIAS = [
+        14 => '2 diarios (mañana y tarde)',
+        7  => '1 diario',
+        5  => '5 por semana',
+        3  => '3 por semana',
+        2  => '2 por semana (mantenimiento)',
+        1  => '1 por semana',
+    ];
+
+    /** Días entre publicaciones según la cadencia (diaria o más = 1). */
     public function intervalDays(): int
     {
         return max(1, (int) ceil(7 / max(1, $this->posts_per_week)));
     }
 
+    /** Horas de publicación de cada día: la hora fija y, con 2 diarios, otra 10 horas después (08:00 → 18:00). */
+    public function horasDelDia(): array
+    {
+        [$h, $m] = array_map('intval', array_pad(explode(':', $this->publish_hour ?: '08:00'), 2, 0));
+        $horas = [[$h, $m]];
+        if ($this->posts_per_week > 7) {
+            $horas[] = [min(23, $h + 10), $m];
+        }
+
+        return $horas;
+    }
+
     /**
-     * Siguiente fecha de publicación: después del último post programado de
-     * la campaña (o desde mañana), respetando la cadencia y la hora fija.
+     * Siguiente fecha de publicación. Diario o más (2026-12-07): el primer hueco libre desde mañana — antes se
+     * programaba después del último post y los días sueltos de en medio quedaban sin publicar. Cuenta cualquier
+     * post programado o publicado ese día (de esta campaña o no) para no amontonar dos el mismo día.
+     * Menos que diario: después del último programado de la campaña, con su intervalo.
      */
     public function nextPublishDate(): \Carbon\Carbon
     {
+        $horas = $this->horasDelDia();
+
+        if ($this->posts_per_week >= 7) {
+            $desde = now()->addDay()->startOfDay();
+            $porDia = Post::whereIn('status', ['scheduled', 'published'])
+                ->where('published_at', '>=', $desde)
+                ->pluck('published_at')
+                ->countBy(fn ($f) => \Carbon\Carbon::parse($f)->toDateString());
+
+            for ($i = 0; $i < 730; $i++) {
+                $dia = $desde->copy()->addDays($i);
+                $ocupados = $porDia[$dia->toDateString()] ?? 0;
+                if ($ocupados < count($horas)) {
+                    [$h, $m] = $horas[$ocupados];
+
+                    return $dia->setTime($h, $m);
+                }
+            }
+        }
+
         $last = $this->posts()->where('status', 'scheduled')->max('published_at');
 
         $base = $last
             ? \Carbon\Carbon::parse($last)->addDays($this->intervalDays())
             : now()->addDay();
 
-        [$h, $m] = array_pad(explode(':', $this->publish_hour ?: '08:00'), 2, 0);
+        [$h, $m] = $horas[0];
 
-        return $base->setTime((int) $h, (int) $m);
+        return $base->setTime($h, $m);
     }
 
     /** Agrega una lección a la bitácora editorial (alimenta prompts futuros). */

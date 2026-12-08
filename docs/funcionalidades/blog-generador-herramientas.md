@@ -97,3 +97,10 @@ Prueba: `BlogImagenesSinSaldoTest::test_subir_imagen_a_mano_la_recorta_y_la_pone
   el recuadro muestra **todas las zonas de BJ** con el depa seminuevo (`PrecioDepaBlog::resumenBj`), excluye
   `roma-sur-doctores` (es Cuauhtémoc) y, si el slug habla de rentar (`hablaDeRenta`: renta/rentar/rento), agrega la
   **renta por m² al mes** al lado de la venta. Solo anuncios reales publicados.
+
+## Cadencia diaria y huecos (2026-12-07)
+Alejandro decidió publicar **mínimo 1 diario** en diciembre (opción de 2) y después nunca dejar de publicar.
+- `BlogCampaign::CADENCIAS`: 14 (2 diarios), 7 (diario), 5, 3, 2, 1 por semana; se cambia en la campaña → **Publicar** (form de ajustes) o al crearla.
+- `horasDelDia()`: la hora fija y, con 2 diarios, otra 10 h después (08:00 → 18:00).
+- `nextPublishDate()` con diario o más: el **primer día libre desde mañana**, contando cualquier post programado o publicado ese día (de la campaña o no). Antes programaba después del último y los días sueltos quedaban vacíos. Menos que diario: igual que antes (último + intervalo).
+- **INVARIANTE**: aprobar nunca amontona más posts en un día que los de la cadencia. Test: `BlogCadenciaDiariaTest`.

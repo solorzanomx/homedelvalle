@@ -26,7 +26,7 @@ class BlogCampaignController extends Controller
         $validated = $request->validate([
             'name'           => 'required|string|max:160',
             'objetivo'       => 'nullable|string|max:2000',
-            'posts_per_week' => 'required|integer|min:1|max:7',
+            'posts_per_week' => 'required|integer|in:' . implode(',', array_keys(BlogCampaign::CADENCIAS)),
             'topic_count'    => 'required|integer|min:5|max:40',
             'mezcla'         => 'nullable|string|max:500',
             'publish_hour'   => 'nullable|date_format:H:i',
@@ -102,12 +102,13 @@ class BlogCampaignController extends Controller
     public function ajustes(Request $request, BlogCampaign $blogCampaign)
     {
         $data = $request->validate([
-            'buffer'        => 'required|integer|in:1,3,5,10',
-            'imagenes_auto' => 'required|boolean',
+            'buffer'         => 'required|integer|in:1,3,5,10',
+            'imagenes_auto'  => 'required|boolean',
+            'posts_per_week' => 'sometimes|integer|in:' . implode(',', array_keys(BlogCampaign::CADENCIAS)),
         ]);
         $blogCampaign->update($data);
 
-        return back()->with('success', "Listo: bloques de {$data['buffer']} borradores · imágenes " . ($data['imagenes_auto'] ? 'automáticas' : 'las subes tú') . '.');
+        return back()->with('success', 'Listo: ' . BlogCampaign::CADENCIAS[$blogCampaign->posts_per_week] . " · bloques de {$data['buffer']} borradores · imágenes " . ($data['imagenes_auto'] ? 'automáticas' : 'las subes tú') . '.');
     }
 
     /** El borrador pasó la revisión completa (texto, CTAs, SEO, año, categoría): solo le faltan imágenes. */

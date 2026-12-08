@@ -27,6 +27,7 @@
                 <div class="form-group">
                     <label class="form-label">Posts por semana *</label>
                     <select name="posts_per_week" class="form-select">
+                        <option value="14" {{ old('posts_per_week')==14?'selected':'' }}>14 (2 diarios)</option>
                         <option value="7" {{ old('posts_per_week')==7?'selected':'' }}>7 (diario)</option>
                         <option value="5" {{ old('posts_per_week')==5?'selected':'' }}>5 (L-V)</option>
                         <option value="3" {{ old('posts_per_week')==3?'selected':'' }}>3</option>
