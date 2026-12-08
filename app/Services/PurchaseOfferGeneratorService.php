@@ -242,6 +242,25 @@ class PurchaseOfferGeneratorService
         return $path;
     }
 
+    /**
+     * El PDF de la oferta con el formato vigente: si falta o se generó antes del último cambio de la plantilla, se
+     * vuelve a generar (2026-12-07: ofertas generadas antes mostraban el nombre del propietario al comprador).
+     */
+    public function pdfVigente(PurchaseOffer $offer): ?string
+    {
+        $path = $offer->last_pdf_path;
+        $plantilla = @filemtime(resource_path('views/pdf/oferta-compra.blade.php')) ?: 0;
+        if (! $path || ! is_file($path) || filemtime($path) < $plantilla) {
+            try {
+                $path = $this->generatePdf($offer);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Oferta ' . $offer->id . ': no se pudo regenerar el PDF: ' . $e->getMessage());
+            }
+        }
+
+        return $path && is_file($path) ? $path : null;
+    }
+
     public function generatePdf(PurchaseOffer $offer): string
     {
         set_time_limit(120);

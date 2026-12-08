@@ -103,7 +103,7 @@ class CaminoComprador
                 'estado' => match (true) { $gano => 'hecho', $etapa === 'enviada' => 'espera', $perdio => 'no', default => 'bloqueado' },
                 'detalle' => match (true) {
                     $gano => '¡Aceptó tu oferta!',
-                    $etapa === 'enviada' => 'Tu asesor ya se la presentó. Vigente hasta el ' . $oferta->vigente_hasta->locale('es')->isoFormat('D [de] MMMM') . '.',
+                    $etapa === 'enviada' => 'Tu asesor la revisa y se la presenta al propietario. Vigente hasta el ' . $oferta->vigente_hasta->locale('es')->isoFormat('D [de] MMMM') . '.',
                     $etapa === 'no_aceptada' => 'Esta vez no se aceptó.',
                     $etapa === 'vencida' => 'Tu oferta venció sin respuesta.',
                     default => 'Aquí verás si el propietario la acepta.' }],

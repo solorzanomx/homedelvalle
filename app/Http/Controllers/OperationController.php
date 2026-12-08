@@ -689,11 +689,10 @@ class OperationController extends Controller
     {
         abort_unless($purchaseOffer->operation_id === $operation->id, 404);
 
-        if (empty($purchaseOffer->last_pdf_path) || !file_exists($purchaseOffer->last_pdf_path)) {
-            abort(404, 'PDF no encontrado.');
-        }
+        $path = app(PurchaseOfferGeneratorService::class)->pdfVigente($purchaseOffer);
+        abort_unless($path, 404, 'PDF no encontrado.');
 
-        return Response::make(file_get_contents($purchaseOffer->last_pdf_path), 200, [
+        return Response::make(file_get_contents($path), 200, [
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'inline; filename="oferta-compra.pdf"',
         ]);

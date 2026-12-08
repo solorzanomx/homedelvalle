@@ -104,12 +104,10 @@ class PortalCompraController extends Controller
         $client = $this->portalService->getClientForUser(Auth::user());
         $comprador = $client ? (\App\Support\PortalOferta::acompanaA($client) ?? $client) : null;
         abort_unless($comprador && (int) $offer->client_id === (int) $comprador->id, 404);
-        if (! $offer->last_pdf_path || ! is_file($offer->last_pdf_path)) {
-            app(\App\Services\PurchaseOfferGeneratorService::class)->generatePdf($offer);
-            $offer->refresh();
-        }
+        $path = app(\App\Services\PurchaseOfferGeneratorService::class)->pdfVigente($offer);   // formato vigente (sin nombre del propietario)
+        abort_unless($path, 404);
 
-        return response()->file($offer->last_pdf_path, ['Content-Type' => 'application/pdf',
+        return response()->file($path, ['Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="Carta-Oferta-' . $offer->folio . '.pdf"']);
     }
 
