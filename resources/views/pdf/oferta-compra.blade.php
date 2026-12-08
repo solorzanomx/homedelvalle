@@ -170,7 +170,9 @@ strong { color: #0f172a; }
       </div>
       <div class="sign-col">
         <div class="sign-line">
-          <div class="sign-name">{{ $sellerName }}</div>
+          {{-- Sin el nombre del propietario: el comprador recibe esta carta y la identidad del dueño queda bajo custodia de
+               Home del Valle (2026-12-07). El propietario escribe su nombre y firma al aceptar. --}}
+          <div class="sign-name">&nbsp;</div>
           Nombre y firma del propietario — Acepta la oferta
         </div>
       </div>

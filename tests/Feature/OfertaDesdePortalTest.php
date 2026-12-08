@@ -256,6 +256,12 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertSame($papa->id, $otra->id);
     }
 
+    public function test_la_carta_oferta_no_muestra_el_nombre_del_propietario(): void
+    {
+        // El comprador recibe la carta; la identidad del dueño queda bajo custodia de Home del Valle (2026-12-07)
+        $this->assertStringNotContainsString('{{ $sellerName }}', file_get_contents(resource_path('views/pdf/oferta-compra.blade.php')));
+    }
+
     public function test_rutas_y_pantallas(): void
     {
         // Con una compra en curso, su inicio es ese proceso: sin "otros inmuebles que te pueden interesar"
