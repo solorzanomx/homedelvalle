@@ -237,7 +237,12 @@
                             @endforeach
                         </select>
                     </div>
-                    <div><label>Banco o detalle (opcional)</label><input type="text" name="forma_pago_detalle" value="{{ old('forma_pago_detalle') }}" placeholder="Ej. BBVA, ya tengo preautorización"></div>
+                    <div><label>Banco o institución (opcional)</label><input type="text" name="forma_pago_detalle" value="{{ old('forma_pago_detalle') }}" placeholder="Ej. BBVA, ya tengo carta de aprobación"></div>
+                </div>
+                {{-- Con crédito: cuánto es de contado y cuánto de crédito (deben sumar el precio) --}}
+                <div class="fila" id="mc-montos" @if(! in_array(old('forma_pago'), \App\Support\PortalOferta::CON_MONTOS, true)) hidden @endif>
+                    <div><label>¿Cuánto pagas con recursos propios?</label><input type="text" inputmode="numeric" name="monto_contado" data-monto value="{{ old('monto_contado') }}" placeholder="0"></div>
+                    <div><label>¿Cuánto con el crédito?</label><input type="text" inputmode="numeric" name="monto_credito" data-monto value="{{ old('monto_credito') }}" placeholder="0"></div>
                 </div>
                 <label>¿Cuántos días vale tu oferta?</label>
                 <select name="vigencia_dias" required>
@@ -285,6 +290,19 @@
             });
         });
         calc();
+
+        // Montos de contado y crédito: solo con formas de pago que llevan crédito
+        var conMontos = @json(\App\Support\PortalOferta::CON_MONTOS), montos = document.getElementById('mc-montos');
+        f.forma_pago.addEventListener('change', function () {
+            montos.hidden = conMontos.indexOf(f.forma_pago.value) === -1;
+            if (!montos.hidden && !f.monto_contado.value && n(f.precio_ofertado)) {
+                f.monto_credito.focus();
+            }
+        });
+        f.monto_credito.addEventListener('input', function () {
+            var p = n(f.precio_ofertado), c = n(f.monto_credito);
+            if (p && c && c <= p) { f.monto_contado.value = Math.round(p - c).toLocaleString('es-MX'); }
+        });
 
         // Una pregunta a la vez (sin JS se ve todo junto y funciona igual)
         var pasos = f.querySelectorAll('fieldset[data-paso]'), i = 0;

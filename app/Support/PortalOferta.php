@@ -34,11 +34,15 @@ class PortalOferta
         'infonavit' => 'Infonavit',
         'fovissste' => 'Fovissste',
         'cofinavit' => 'Cofinavit (Infonavit + banco)',
+        'apoyo_infonavit' => 'Crédito bancario con Apoyo Infonavit',
         'mixto' => 'Mixto: recursos propios + crédito',
     ];
 
+    /** Formas de pago donde se pregunta cuánto es de contado y cuánto de crédito (2026-12-07). */
+    public const CON_MONTOS = ['credito_bancario', 'infonavit', 'fovissste', 'cofinavit', 'apoyo_infonavit', 'mixto'];
+
     /** Formas de pago con crédito: piden carta de preautorización. */
-    public const CON_CREDITO = ['credito_bancario', 'infonavit', 'fovissste', 'cofinavit', 'mixto'];
+    public const CON_CREDITO = ['credito_bancario', 'infonavit', 'fovissste', 'cofinavit', 'apoyo_infonavit', 'mixto'];
 
     /**
      * La operación de venta de "Mi proceso de compra": donde ya es el comprador (ganó), donde tiene una oferta, o la
@@ -283,6 +287,15 @@ class PortalOferta
         }
 
         $forma = self::FORMAS_PAGO[$d['forma_pago']];
+        // Cuánto es de contado y cuánto de crédito (caso real: 4.7 M de contado + 1.5 M de crédito bancario)
+        $contado = (float) ($d['monto_contado'] ?? 0);
+        $credito = (float) ($d['monto_credito'] ?? 0);
+        if (in_array($d['forma_pago'], self::CON_MONTOS, true) && ($contado || $credito)) {
+            if (abs($contado + $credito - $precio) > 1) {
+                throw ValidationException::withMessages(['monto_credito' => 'Lo que pagas de contado más lo del crédito debe sumar el precio que ofreces ($' . number_format($precio) . ').']);
+            }
+            $forma .= ': $' . number_format($contado) . ' con recursos propios + $' . number_format($credito) . ' con crédito';
+        }
         if (filled($d['forma_pago_detalle'] ?? null)) {
             $forma .= ' — ' . trim($d['forma_pago_detalle']);
         }

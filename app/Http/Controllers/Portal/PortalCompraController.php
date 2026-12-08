@@ -65,6 +65,8 @@ class PortalCompraController extends Controller
             'precio_ofertado' => $num($request->input('precio_ofertado')),
             'monto_apartado' => $num($request->input('monto_apartado')),
             'pago_firma_contrato' => $num($request->input('pago_firma_contrato')),
+            'monto_contado' => $num($request->input('monto_contado')),
+            'monto_credito' => $num($request->input('monto_credito')),
         ]);
         $d = $request->validate([
             'precio_ofertado' => 'required|numeric|min:1',
@@ -72,6 +74,8 @@ class PortalCompraController extends Controller
             'pago_firma_contrato' => 'nullable|numeric|min:0',
             'forma_pago' => 'required|in:' . implode(',', array_keys(\App\Support\PortalOferta::FORMAS_PAGO)),
             'forma_pago_detalle' => 'nullable|string|max:120',
+            'monto_contado' => 'nullable|numeric|min:0',
+            'monto_credito' => 'nullable|numeric|min:0',
             'vigencia_dias' => 'required|in:' . implode(',', \App\Support\PortalOferta::VIGENCIAS),
             'comentarios' => 'nullable|string|max:1000',
             'first_name' => ($comprador->first_name ? 'nullable' : 'required') . '|string|max:80',
