@@ -111,3 +111,11 @@ La auditoría de diciembre mostró que los temas que eligió la IA (departamento
 - Entran **al principio** de los pendientes (se producen primero), con `manual = true` (etiqueta "✍ a mano"); no se repiten títulos que ya estén en el mapa.
 - El **enfoque** llega al generador en `brief.key_points`, antes de las lecciones editoriales (`BlogCampaignProducer::produceNext`).
 - **INVARIANTE**: "Generar más temas" reemplaza los pendientes de la IA pero **conserva los manuales**. Test: `BlogTemasManualesTest`.
+
+## Fecha propuesta y «Aprobar los revisados» (2026-12-08)
+Alejandro: «que tú les pongas la fecha y los dejes listos ya solo para aprobar».
+- `posts.publicar_el` (migración `2026_12_08_140000`): fecha propuesta de un **borrador**. La pone quien revisa, en el orden pensado (alternando temas), desde la fila del borrador en la campaña: «📅 Sale: …» con un campo de fecha. Vacío = la siguiente libre. Ruta `admin.blog-campaigns.fecha`.
+- `published_at` sigue siendo solo de programados y publicados. El editor de posts la limpia en los borradores, por eso la propuesta va en otra columna.
+- `nextPublishDate($excluir)` cuenta como ocupados los programados y publicados **y** los borradores con `publicar_el`. Elige la primera hora libre del día (08/13/18 con 3 diarios), no la «n-ésima».
+- `fechaAlAprobar()`: la propuesta si sigue en el futuro; si no, la siguiente libre. La usan «Aprobar y programar» y **✓ Aprobar los N revisados** (`aprobarRevisados`, en orden de fecha propuesta). Al aprobar, `publicar_el` vuelve a null.
+- **INVARIANTE**: dos propuestas nunca caen en el mismo horario, y una propuesta vencida no programa en el pasado. Test: `BlogCadenciaDiariaTest::test_fecha_propuesta_aparta_el_horario_y_aprobar_la_usa`.

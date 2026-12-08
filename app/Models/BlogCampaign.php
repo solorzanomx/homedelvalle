@@ -107,24 +107,32 @@ class BlogCampaign extends Model
      * post programado o publicado ese día (de esta campaña o no) para no amontonar dos el mismo día.
      * Menos que diario: después del último programado de la campaña, con su intervalo.
      */
-    public function nextPublishDate(): \Carbon\Carbon
+    public function nextPublishDate(?int $excluirPostId = null): \Carbon\Carbon
     {
         $horas = $this->horasDelDia();
 
         if ($this->posts_per_week >= 7) {
             $desde = now()->addDay()->startOfDay();
-            $porDia = Post::whereIn('status', ['scheduled', 'published'])
-                ->where('published_at', '>=', $desde)
-                ->pluck('published_at')
-                ->countBy(fn ($f) => \Carbon\Carbon::parse($f)->toDateString());
+            // Ocupado = programado/publicado ese día, o un borrador con fecha propuesta (2026-12-08) — así dos
+            // propuestas no caen en el mismo horario.
+            $fechas = Post::whereIn('status', ['scheduled', 'published'])->where('published_at', '>=', $desde)
+                ->when($excluirPostId, fn ($q) => $q->where('id', '!=', $excluirPostId))->pluck('published_at')
+                ->concat(Post::where('status', 'draft')->whereNotNull('publicar_el')->where('publicar_el', '>=', $desde)
+                    ->when($excluirPostId, fn ($q) => $q->where('id', '!=', $excluirPostId))->pluck('publicar_el'))
+                ->map(fn ($f) => \Carbon\Carbon::parse($f));
+            $porDia = $fechas->groupBy(fn ($f) => $f->toDateString());
 
             for ($i = 0; $i < 730; $i++) {
                 $dia = $desde->copy()->addDays($i);
-                $ocupados = $porDia[$dia->toDateString()] ?? 0;
-                if ($ocupados < count($horas)) {
-                    [$h, $m] = $horas[$ocupados];
-
-                    return $dia->setTime($h, $m);
+                $ese = $porDia[$dia->toDateString()] ?? collect();
+                if ($ese->count() >= count($horas)) {
+                    continue;
+                }
+                $tomadas = $ese->map(fn ($f) => $f->format('H:i'))->all();
+                foreach ($horas as [$h, $m]) {
+                    if (! in_array(sprintf('%02d:%02d', $h, $m), $tomadas, true)) {
+                        return $dia->setTime($h, $m);
+                    }
                 }
             }
         }
@@ -138,6 +146,14 @@ class BlogCampaign extends Model
         [$h, $m] = $horas[0];
 
         return $base->setTime($h, $m);
+    }
+
+    /** Fecha con la que sale un borrador al aprobarlo: la propuesta si sigue en el futuro, si no el siguiente hueco. */
+    public function fechaAlAprobar(Post $post): \Carbon\Carbon
+    {
+        return $post->publicar_el && $post->publicar_el->isFuture()
+            ? $post->publicar_el->copy()
+            : $this->nextPublishDate($post->id);
     }
 
     /** Agrega una lección a la bitácora editorial (alimenta prompts futuros). */

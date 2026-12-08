@@ -38,6 +38,7 @@ class BlogCadenciaDiariaTest extends TestCase
             $t->longText('body');
             $t->string('status')->default('draft');
             $t->timestamp('published_at')->nullable();
+            $t->timestamp('publicar_el')->nullable();
             $t->timestamps();
         });
     }
@@ -90,6 +91,25 @@ class BlogCadenciaDiariaTest extends TestCase
 
         $this->programado('2026-12-09 18:00');
         $this->assertSame('2026-12-10 08:00', $c->nextPublishDate()->format('Y-m-d H:i'));
+    }
+
+    /** 2026-12-08: la fecha propuesta al revisar aparta su horario y aprobar la respeta. */
+    public function test_fecha_propuesta_aparta_el_horario_y_aprobar_la_usa(): void
+    {
+        Carbon::setTestNow('2026-12-08 21:00');
+        $c = $this->campania(21);
+        $a = new Post();
+        $a->forceFill(['title' => 'A', 'slug' => 'a', 'body' => '', 'status' => 'draft', 'user_id' => 1, 'blog_campaign_id' => $c->id, 'publicar_el' => '2026-12-09 08:00'])->saveQuietly();
+        $b = new Post();
+        $b->forceFill(['title' => 'B', 'slug' => 'b', 'body' => '', 'status' => 'draft', 'user_id' => 1, 'blog_campaign_id' => $c->id])->saveQuietly();
+
+        // B no choca con la propuesta de A
+        $this->assertSame('2026-12-09 13:00', $c->nextPublishDate($b->id)->format('Y-m-d H:i'));
+        // A sale en su fecha propuesta aunque haya huecos antes del día
+        $this->assertSame('2026-12-09 08:00', $c->fechaAlAprobar($a->fresh())->format('Y-m-d H:i'));
+        // Una propuesta vencida no se respeta: toma la siguiente libre
+        $a->forceFill(['publicar_el' => '2026-12-01 08:00'])->saveQuietly();
+        $this->assertSame('2026-12-09 08:00', $c->fechaAlAprobar($a->fresh())->format('Y-m-d H:i'));
     }
 
     public function test_menos_que_diario_conserva_el_intervalo(): void

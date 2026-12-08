@@ -876,6 +876,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
             Route::post('/{blogCampaign}/aprobar/{post}',   [\App\Http\Controllers\Admin\BlogCampaignController::class, 'approvePost'])->name('approve-post');
             Route::post('/{blogCampaign}/descartar/{post}', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'discardPost'])->name('discard-post');
             Route::post('/{blogCampaign}/ajustes',          [\App\Http\Controllers\Admin\BlogCampaignController::class, 'ajustes'])->name('ajustes');
+            Route::post('/{blogCampaign}/fecha/{post}',     [\App\Http\Controllers\Admin\BlogCampaignController::class, 'fecha'])->name('fecha');
+            Route::post('/{blogCampaign}/aprobar-revisados', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'aprobarRevisados'])->name('aprobar-revisados');
             Route::post('/{blogCampaign}/revisado/{post}',  [\App\Http\Controllers\Admin\BlogCampaignController::class, 'marcarRevisado'])->name('revisado');
         });
         Route::get('content-calendar', [ContentCalendarController::class, 'index'])->name('content-calendar');

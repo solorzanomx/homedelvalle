@@ -47,3 +47,6 @@ En **Mapa de temas → ✍ Agregar temas a mano** escribe un tema por línea: `T
 
 ## Posts de renta: el lead llega como «quiere rentar»
 Los artículos para el dueño que quiere rentar (en cuánto rentar, póliza, contrato, inquilino que no paga…) cierran con el formulario «Quiero rentar mi inmueble». El lead entra como propietario de renta, ya no como vendedor. El texto del recuadro se cambia en Blog → CTAs → «Rentar mi inmueble».
+
+## Fechas ya puestas: solo apruebas
+Cada borrador revisado muestra **📅 Sale: (fecha)**: es la fecha que le propusimos al revisarlo, alternando temas. Si quieres otra, cámbiala ahí y pulsa Guardar; vacía = la siguiente libre. **✓ Aprobar los N revisados** programa todos de una vez, cada uno en su fecha.

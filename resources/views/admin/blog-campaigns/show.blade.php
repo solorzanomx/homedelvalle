@@ -78,7 +78,15 @@
 {{-- ═══ COLA DE REVISIÓN — borradores esperando tu OK ═══ --}}
 @if($drafts->count())
 <div class="card" style="border-left:4px solid #f59e0b">
-    <div class="card-header"><h3>📝 Esperan tu OK ({{ $drafts->count() }})</h3></div>
+    @php $revisados = $drafts->whereNotNull('revisado_at')->count(); @endphp
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+        <h3>📝 Esperan tu OK ({{ $drafts->count() }})</h3>
+        @if($revisados)
+        <form method="POST" action="{{ route('admin.blog-campaigns.aprobar-revisados', $campaign) }}" onsubmit="return confirm('Se programan los {{ $revisados }} revisados, cada uno en la fecha que muestra. ¿Seguimos?');">@csrf
+            <button class="btn btn-primary" style="font-size:0.8rem">✓ Aprobar los {{ $revisados }} revisados</button>
+        </form>
+        @endif
+    </div>
     <div class="card-body" style="padding:0">
         @foreach($drafts as $post)
         <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
@@ -92,6 +100,12 @@
                     · imágenes {{ min(4, $nImg) }}/4
                     · @if($post->revisado_at)<span style="color:#059669;font-weight:700">✓ revisado</span>@else<span style="color:#b45309;font-weight:700">falta revisión</span>@endif
                 </p>
+                <form method="POST" action="{{ route('admin.blog-campaigns.fecha', [$campaign, $post]) }}" style="display:flex;gap:.4rem;align-items:center;margin-top:.4rem;font-size:0.8rem">@csrf
+                    <span>📅 Sale:</span>
+                    @if($post->publicar_el)<strong>{{ $post->publicar_el->locale('es')->isoFormat('ddd D MMM, HH:mm') }}</strong>@else<span style="color:var(--text-muted)">la siguiente libre al aprobar</span>@endif
+                    <input type="datetime-local" name="publicar_el" value="{{ $post->publicar_el?->format('Y-m-d\TH:i') }}" style="font-size:0.75rem;padding:.15rem .3rem">
+                    <button class="btn btn-outline" style="padding:0.15rem 0.5rem;font-size:0.72rem" title="Vacío = la siguiente fecha libre">Guardar</button>
+                </form>
             </div>
             <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
                 <a href="{{ route('admin.posts.edit', $post) }}" class="btn btn-outline" style="padding:0.35rem 0.8rem;font-size:0.8rem" target="_blank">👁 Revisar</a>

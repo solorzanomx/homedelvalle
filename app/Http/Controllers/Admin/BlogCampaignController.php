@@ -184,14 +184,43 @@ class BlogCampaignController extends Controller
         // Nunca sale al sitio un {{IMGn}} literal de una imagen que falló.
         app(\App\Actions\Blog\GenerateBlogImagesAction::class)->injectIntoBody($post);
 
-        $fecha = $blogCampaign->nextPublishDate();
-        $post->update(['status' => 'scheduled', 'published_at' => $fecha]);
+        // Fecha propuesta al revisar (2026-12-08) o, si no hay, el siguiente hueco
+        $fecha = $blogCampaign->fechaAlAprobar($post);
+        $post->update(['status' => 'scheduled', 'published_at' => $fecha, 'publicar_el' => null]);
 
         $fresco = $post->fresh();
         $nImg = ($fresco->featured_image ? 1 : 0) + substr_count((string) $fresco->body, '<figure');
         $aviso = ($nImg < 4 ? " Ojo: tiene {$nImg} de 4 imágenes." : '') . ($fresco->revisado_at ? '' : ' Ojo: no está marcado como revisado.');
 
         return back()->with('success', "«{$post->title}» programado para el {$fecha->translatedFormat('d \d\e F H:i')}.{$aviso}");
+    }
+
+    /**
+     * Fecha propuesta de un borrador (2026-12-08): la pone quien revisa; vacía = la siguiente libre. Aprobar la respeta.
+     */
+    public function fecha(Request $request, BlogCampaign $blogCampaign, Post $post)
+    {
+        abort_unless($post->blog_campaign_id === $blogCampaign->id && $post->status === 'draft', 404);
+        $d = $request->validate(['publicar_el' => 'nullable|date|after:now']);
+        $fecha = ! empty($d['publicar_el']) ? \Carbon\Carbon::parse($d['publicar_el']) : $blogCampaign->nextPublishDate($post->id);
+        $post->update(['publicar_el' => $fecha]);
+
+        return back()->with('success', "«{$post->title}» sale el {$fecha->translatedFormat('D d \\d\\e F H:i')} al aprobarlo.");
+    }
+
+    /** Aprueba de una vez todos los borradores revisados, cada uno con su fecha propuesta (o la siguiente libre). */
+    public function aprobarRevisados(BlogCampaign $blogCampaign)
+    {
+        $posts = $blogCampaign->draftsPendingReview()->whereNotNull('revisado_at')->get()
+            ->sortBy(fn ($p) => $p->publicar_el?->timestamp ?? PHP_INT_MAX);
+        $n = 0;
+        foreach ($posts as $post) {
+            app(\App\Actions\Blog\GenerateBlogImagesAction::class)->injectIntoBody($post);
+            $post->update(['status' => 'scheduled', 'published_at' => $blogCampaign->fechaAlAprobar($post), 'publicar_el' => null]);
+            $n++;
+        }
+
+        return back()->with('success', $n ? "{$n} post(s) aprobados y programados en su fecha." : 'No hay borradores revisados por aprobar.');
     }
 
     /** Descarta un borrador (motivo → bitácora editorial). */
