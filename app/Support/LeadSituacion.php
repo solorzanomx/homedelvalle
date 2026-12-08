@@ -333,6 +333,12 @@ class LeadSituacion
                 'dar' => 'Ofrecer ayudarle a encontrar opciones en esa colonia o resolver dudas de la zona.',
                 'pregunta' => 'si busca comprar o rentar, y para cuándo',
             ],
+            BlogCluster::RENTA_PROPIETARIO => [
+                'busca' => 'Rentar su inmueble (departamento o casa) sin problemas: en cuánto, a quién y con qué garantía.',
+                'dar' => 'Orientación sobre la duda del artículo y ofrecer decirle en cuánto se renta un inmueble como el suyo en su zona.',
+                'pregunta' => 'en qué colonia está y cuántas recámaras tiene',
+                'evitar' => ['Hablar de vender: quiere rentar.'],
+            ],
             BlogCluster::PROCESO_VENTA => ($p['cta_variant'] ?? '') === 'decidido' ? [
                 'busca' => 'Vender su inmueble y entender cómo hacerlo bien.',
                 'dar' => 'Ofrecer la opinión de valor gratuita y explicarle cómo trabajamos.',

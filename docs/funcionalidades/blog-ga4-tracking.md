@@ -73,3 +73,12 @@ que probar) para no registrar una dimensión que todavía no recibe datos útile
 Sobre marcar eventos como clave: **`cta_view` es de volumen, no de conversión — no lo marques como
 clave** (ensuciaría el reporte de conversiones con "vio un botón"). Cuando lleguen la Fase 3/4, te doy
 la lista completa a estrellar.
+
+## Medición por formulario (2026-12-08)
+La auditoría de diciembre encontró 391 `form_start` contra 69 `generate_lead`. No era una tasa de cierre: `form_start` contaba cualquier `<form>`, incluido el buscador del inicio, y todos llegaban como `form_id = "form"`.
+- `form_start` ignora los formularios GET (buscadores) y usa `data-form-name` como `form_id`.
+- Todo formulario público lleva `data-form-name`: `calculadora_sucesion`, `cta_blog_{cluster}`, `valuacion_rapida_blog`, `calculadora_valor_paso1` y `_paso2`, `analiza_predio_busqueda` y `_datos`, `propietario_renta`, `opinion_valor_vendedor`, `vender_terreno`, `contacto`, `contacto_segmentado`, `busqueda_comprador`, `busqueda_inquilino`, `brief_desarrolladora`, `consulta_propiedad`.
+- **`form_error`** (`form_id`, `campos`, `page_path`): hook `commit` de Livewire en `layouts/public.blade.php`. Se dispara cuando el snapshot regresa con `memo.errors`, uno por envío fallido.
+- Tasa real por formulario = `generate_lead` (por `form_type`) / `form_start` (por `form_id`). La calculadora de sucesión además tiene `calculator_start` y `calculator_complete`.
+- **INVARIANTE**: un formulario público nuevo lleva `data-form-name` (si no, cae como «form»).
+- En GA4: registrar `form_id` y `campos` como dimensiones personalizadas (evento) para poder verlas en los informes.

@@ -18,7 +18,7 @@
             </p>
         </div>
     @else
-        <form wire:submit="submit" class="space-y-6">
+        <form wire:submit="submit" data-form-name="contacto_segmentado" class="space-y-6">
             {{-- ¿En qué te podemos ayudar? --}}
             <div>
                 <label class="block text-sm font-medium text-gray-900 mb-2">

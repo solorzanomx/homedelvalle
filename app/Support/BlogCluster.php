@@ -20,6 +20,7 @@ class BlogCluster
     public const PRECIOS_INVERSION = 'precios_inversion';
     public const GUIAS_COLONIA = 'guias_colonia';
     public const PROCESO_VENTA = 'proceso_venta';
+    public const RENTA_PROPIETARIO = 'renta_propietario';
 
     public const LABELS = [
         self::HERENCIAS              => 'Herencias y sucesiones',
@@ -27,6 +28,7 @@ class BlogCluster
         self::PRECIOS_INVERSION      => 'Precios e inversión',
         self::GUIAS_COLONIA          => 'Guías de colonia',
         self::PROCESO_VENTA          => 'Proceso de venta',
+        self::RENTA_PROPIETARIO      => 'Rentar mi inmueble',
     ];
 
     private const BY_CATEGORY = [
@@ -36,7 +38,14 @@ class BlogCluster
         'inversion-inmobiliaria'    => self::PRECIOS_INVERSION,
         'colonias-de-benito-juarez' => self::GUIAS_COLONIA,
         'vender-tu-propiedad'       => self::PROCESO_VENTA,
+        'renta-e-inquilinos'        => self::RENTA_PROPIETARIO,
     ];
+
+    /**
+     * Artículos para el dueño que quiere RENTAR (2026-12-08): cierran con el formulario de renta y el lead entra como
+     * propietario_renta (antes llegaba como "vendedor"). "Vender o rentar" sigue en proceso de venta.
+     */
+    private const RENTA_SLUG_PATTERN = '/(^|-)(renta|rentar|rento|rentarlo|arrendamiento|inquilino|inquilinos|poliza|fiador)(-|$)/i';
 
     /** Posts de herencias donde el slug ya delata que el lector decidió vender (Fase 3.6 del prompt). */
     private const DECIDED_SLUG_PATTERN = '/^vender-|isr-venta|hermano-no-quiere-vender/i';
@@ -57,7 +66,19 @@ class BlogCluster
             return self::HERENCIAS;
         }
 
+        if (self::esDeRenta($post)) {
+            return self::RENTA_PROPIETARIO;
+        }
+
         return self::BY_CATEGORY[$post->category?->slug] ?? null;
+    }
+
+    /** El slug habla de rentar (y no de vender): el lector es un dueño que quiere rentar su inmueble. */
+    public static function esDeRenta(?Post $post): bool
+    {
+        $slug = $post?->slug ?? '';
+
+        return (bool) preg_match(self::RENTA_SLUG_PATTERN, $slug) && ! preg_match('/(^|-)(vender|venta|vendo|comprar)(-|$)/i', $slug);
     }
 
     /**

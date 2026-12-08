@@ -4,7 +4,7 @@
     'source' => 'contact',
 ])
 
-<form method="POST" action="{{ route('contacto.store') }}" class="space-y-5" x-data="{ submitting: false, focused: '' }" @submit.prevent="submitting = true; $el.submit();">
+<form method="POST" action="{{ route('contacto.store') }}" data-form-name="contacto" class="space-y-5" x-data="{ submitting: false, focused: '' }" @submit.prevent="submitting = true; $el.submit();">
     @csrf
 
     <input type="hidden" name="form_source" value="{{ $source }}">

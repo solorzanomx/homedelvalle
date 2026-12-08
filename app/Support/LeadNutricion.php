@@ -32,7 +32,7 @@ class LeadNutricion
         'sucesion' => [BlogCluster::HERENCIAS],
         'predio' => [BlogCluster::TERRENO_DESARROLLADORA, BlogCluster::HERENCIAS],
         'vendedor' => [BlogCluster::PROCESO_VENTA, BlogCluster::PRECIOS_INVERSION],
-        'renta' => [BlogCluster::PRECIOS_INVERSION, BlogCluster::GUIAS_COLONIA],
+        'renta' => [BlogCluster::RENTA_PROPIETARIO, BlogCluster::PRECIOS_INVERSION, BlogCluster::GUIAS_COLONIA],
         'busca' => [BlogCluster::GUIAS_COLONIA, BlogCluster::PRECIOS_INVERSION],
         'general' => [BlogCluster::PRECIOS_INVERSION, BlogCluster::GUIAS_COLONIA],
     ];

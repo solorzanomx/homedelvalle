@@ -8,7 +8,7 @@
     @if($paso === 'datos')
         <h2 class="text-xl font-extrabold text-gray-900">¿Cuánto vale tu inmueble?</h2>
         <p class="mt-1 text-sm text-gray-500">Con datos reales del mercado de Benito Juárez. Sin costo.</p>
-        <form wire:submit="verReferencia" class="mt-6 space-y-4">
+        <form wire:submit="verReferencia" data-form-name="calculadora_valor_paso1" class="mt-6 space-y-4">
             <div class="grid grid-cols-3 gap-2">
                 @foreach(\App\Support\EstimadorValor::TIPOS as $k => $lbl)
                 <label class="flex items-center justify-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold cursor-pointer text-center leading-tight {{ $tipo === $k ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-gray-200 text-gray-600' }}">
@@ -77,7 +77,7 @@
             <p class="text-sm font-bold text-gray-900">¿Cuánto vale <span class="underline decoration-brand-300">tu</span> {{ mb_strtolower(\App\Support\EstimadorValor::TIPOS[$tipo] ?? 'inmueble') }} de {{ $m2 }} m²?</p>
             <p class="text-xs text-gray-500 mt-0.5">Lo comparamos con los inmuebles más parecidos al tuyo en tu colonia. Déjanos tus datos y te mostramos su rango.</p>
         </div>
-        <form wire:submit="calcular" class="mt-4 space-y-3">
+        <form wire:submit="calcular" data-form-name="calculadora_valor_paso2" class="mt-4 space-y-3">
             <input type="text" wire:model="website_url" class="hidden" tabindex="-1" autocomplete="off">
             <div class="grid grid-cols-2 gap-3">
                 <div>

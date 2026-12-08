@@ -124,3 +124,11 @@ lectura + el `ctaMap` automático).
 2. GA4: registra `cta_variant` como dimensión cuando quieras medir por cluster (pendiente desde la
    Fase 2 a propósito, ya hay datos reales que mandarle).
 3. Fase 4 (calculadora) puede montarse dentro del CTA final o aparte — se decide cuando llegue esa fase.
+
+## Cluster «Rentar mi inmueble» (2026-12-08)
+Antes, el dueño que quería rentar y dejaba sus datos en un post de renta llegaba como lead «vendedor», porque esos posts tenían la categoría Vender tu Propiedad. Para medir en el recuento de diciembre qué temas de renta funcionan:
+- `BlogCluster::RENTA_PROPIETARIO` (`renta_propietario`) se asigna por categoría `renta-e-inquilinos` **o** por slug (`esDeRenta`: renta, rentar, rento, rentarlo, arrendamiento, inquilino(s), poliza o fiador), **salvo** si el slug también dice vender, venta, vendo o comprar. «Vender o rentar» y «comprar para rentar» siguen en su cluster. Herencias y el cluster puesto a mano mandan antes.
+- Fila de `blog_cta_configs` sembrada por `2026_12_08_100000_seed_blog_cta_renta_propietario` con `form_type = propietario_renta`. El texto se edita en Blog → CTAs.
+- `CtaCapture` guarda `client_type = owner` también para `propietario_renta`. `LeadSituacion` le dice a la IA que quiere rentar, no vender. `LeadNutricion` («renta») manda primero posts de este cluster.
+- Los posts de departamento en renta conservan la calculadora de valor a media lectura (su paso de «intención» ya separa rentar de vender) y cierran con este formulario.
+- **INVARIANTE**: un post de renta nunca crea un lead «vendedor» desde el formulario final. Test: `BlogCtaClustersTest::test_posts_de_renta_crean_lead_de_propietario_renta`.

@@ -21,7 +21,7 @@
         <h2 class="text-xl font-bold text-gray-900">Descubre lo que tu propiedad vale para una desarrolladora</h2>
         <p class="text-sm text-gray-500 mt-1.5 mb-6">Sin compromiso y confidencial. Respondemos en menos de 24 horas.</p>
 
-        <form wire:submit="submit" class="space-y-4">
+        <form wire:submit="submit" data-form-name="vender_terreno" class="space-y-4">
             {{-- Honeypot anti-spam: invisible para un humano, un bot que recorre el DOM sí lo llena --}}
             <div style="position:absolute; left:-9999px; top:-9999px;" aria-hidden="true">
                 <label for="lsf_website_url">Sitio web</label>

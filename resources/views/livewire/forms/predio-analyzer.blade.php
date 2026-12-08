@@ -15,7 +15,7 @@
     @if($paso === 'buscar')
         <h2 class="text-xl font-extrabold text-gray-900">¿Qué se puede construir en tu predio?</h2>
         <p class="mt-1 text-sm text-gray-500">Escribe la dirección. Usamos los datos oficiales de SEDUVI y catastro de Benito Juárez.</p>
-        <form wire:submit="buscar" class="mt-6 space-y-4">
+        <form wire:submit="buscar" data-form-name="analiza_predio_busqueda" class="mt-6 space-y-4">
             <div class="grid grid-cols-3 gap-3">
                 <div class="col-span-2">
                     <label for="pa_calle" class="block text-sm font-medium text-gray-700 mb-1.5">Calle</label>
@@ -98,7 +98,7 @@
             </div>
         @endif
 
-        <form wire:submit="desbloquear" class="mt-6 space-y-3 border-t border-gray-100 pt-5">
+        <form wire:submit="desbloquear" data-form-name="analiza_predio_datos" class="mt-6 space-y-3 border-t border-gray-100 pt-5">
             <p class="text-sm font-semibold text-gray-900">{{ $noEncontrado ? '¿A dónde te mandamos la revisión?' : 'Ve el análisis completo y recíbelo en tu correo' }}</p>
             <div class="absolute -left-[9999px]" aria-hidden="true"><input type="text" wire:model="website_url" tabindex="-1" autocomplete="off"></div>
             <div>

@@ -15,7 +15,7 @@
             @endif
         </div>
     @else
-        <form wire:submit="submit" class="space-y-6">
+        <form wire:submit="submit" data-form-name="busqueda_inquilino" class="space-y-6">
             {{-- Honeypot anti-spam: invisible para un humano, un bot que recorre el DOM sí lo llena --}}
             <div style="position:absolute; left:-9999px; top:-9999px;" aria-hidden="true">
                 <label for="website_url">Sitio web</label>

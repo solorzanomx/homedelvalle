@@ -24,6 +24,7 @@ class BlogCtaClustersTest extends TestCase
         if (! \Illuminate\Support\Facades\Schema::hasTable('blog_cta_configs')) {
             \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true, '--path' => [
                 'database/migrations/2026_09_29_150001_create_blog_cta_configs_table.php',
+                'database/migrations/2026_12_08_100000_seed_blog_cta_renta_propietario.php',
             ]]);
         }
         // form_submissions no vive en el esquema mínimo del blog — se crea suelta, solo con lo
@@ -73,9 +74,9 @@ class BlogCtaClustersTest extends TestCase
         }
     }
 
-    public function test_cluster_config_seed_has_all_five_clusters_with_copy(): void
+    public function test_cluster_config_seed_has_all_clusters_with_copy(): void
     {
-        $this->assertSame(5, BlogCtaConfig::count());
+        $this->assertSame(count(BlogCluster::LABELS), BlogCtaConfig::count());
         foreach (array_keys(BlogCluster::LABELS) as $cluster) {
             $config = BlogCtaConfig::forCluster($cluster);
             $this->assertNotNull($config, "Falta la config del cluster {$cluster}");
@@ -96,6 +97,32 @@ class BlogCtaClustersTest extends TestCase
         $this->assertTrue(BlogCluster::showsSellCta($decidedA));
         $this->assertTrue(BlogCluster::showsSellCta($decidedB));
         $this->assertTrue(BlogCluster::showsSellCta($decidedC));
+    }
+
+    /** 2026-12-08: el dueño que quiere rentar llegaba como lead "vendedor"; ahora su post cierra con el form de renta. */
+    public function test_posts_de_renta_crean_lead_de_propietario_renta(): void
+    {
+        Mail::fake();
+        $cat = PostCategory::create(['slug' => 'vender-tu-propiedad']);
+        $renta = $this->makePost(['slug' => 'en-cuanto-rento-mi-departamento-2-recamaras-benito-juarez', 'category_id' => $cat->id]);
+        $poliza = $this->makePost(['slug' => 'poliza-juridica-o-fiador-para-rentar-mi-departamento', 'category_id' => $cat->id]);
+        $venderORentar = $this->makePost(['slug' => 'vender-o-rentar-mi-departamento-benito-juarez', 'category_id' => $cat->id]);
+        $comprarParaRentar = $this->makePost(['slug' => 'comprar-para-rentar-benito-juarez', 'category_id' => $cat->id]);
+
+        $this->assertSame(BlogCluster::RENTA_PROPIETARIO, BlogCluster::forPost($renta));
+        $this->assertSame(BlogCluster::RENTA_PROPIETARIO, BlogCluster::forPost($poliza));
+        $this->assertSame(BlogCluster::PROCESO_VENTA, BlogCluster::forPost($venderORentar));
+        $this->assertSame(BlogCluster::PROCESO_VENTA, BlogCluster::forPost($comprarParaRentar));
+
+        Livewire::test(\App\Livewire\Blog\CtaCapture::class, ['postId' => $renta->id, 'location' => 'final'])
+            ->set('whatsapp', '5511113333')
+            ->set('colonia', 'Del Valle Centro')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $lead = FormSubmission::where('phone', '5511113333')->first();
+        $this->assertSame('propietario_renta', $lead->form_type);
+        $this->assertSame('owner', $lead->client_type);
     }
 
     public function test_manual_cluster_override_wins_over_heuristic(): void

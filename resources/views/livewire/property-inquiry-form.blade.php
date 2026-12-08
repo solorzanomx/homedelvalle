@@ -30,7 +30,7 @@
                 </div>
             @endif
 
-            <form wire:submit="submit" class="space-y-4">
+            <form wire:submit="submit" data-form-name="consulta_propiedad" class="space-y-4">
                 {{-- Name --}}
                 <div>
                     <label for="name" class="block text-sm font-medium text-gray-700 mb-1.5">Nombre completo</label>

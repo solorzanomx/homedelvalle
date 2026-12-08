@@ -3,7 +3,7 @@
     <p class="mt-1 text-sm text-gray-500 leading-relaxed">Un estimado al instante, con tus datos. Es una referencia, no una cotización — y sin costo.</p>
 
     @if(! $calculated)
-        <form wire:submit.prevent="calculate" class="mt-5">
+        <form wire:submit.prevent="calculate" data-form-name="calculadora_sucesion" class="mt-5">
             {{-- Honeypot: oculto por CSS, nunca por type=hidden (los bots sí llenan hidden). --}}
             <input type="text" wire:model="website_url" tabindex="-1" autocomplete="off"
                    style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">

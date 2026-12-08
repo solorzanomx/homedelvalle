@@ -178,9 +178,12 @@
             if (!field.matches || !field.matches('input, select, textarea')) return;
             var form = field.closest('form');
             if (!form || form.dataset.hdvStarted) return;
+            // Buscadores (GET: hero del inicio, búsqueda del blog) no son formularios de lead: inflaban
+            // form_start (391 vs 69 generate_lead en la auditoría 2026-12-08).
+            if ((form.getAttribute('method') || '').toLowerCase() === 'get') return;
             form.dataset.hdvStarted = '1';
             window.hdvTrack('form_start', {
-                form_id: form.getAttribute('id') || form.dataset.formName || 'form',
+                form_id: form.dataset.formName || form.getAttribute('id') || 'form',
                 page_path: window.location.pathname
             });
         }, true);
@@ -230,6 +233,24 @@
                     form_type: p.formType || 'desconocido',
                     step: p.step || 0,
                     page_path: window.location.pathname
+                });
+            });
+            // form_error (2026-12-08): el envío regresó con errores de validación (WhatsApp, colonia…). Sin esto el
+            // abandono por error era invisible. Un evento por envío fallido, con los campos que fallaron.
+            Livewire.hook('commit', function (c) {
+                var component = c.component;
+                c.succeed(function (r) {
+                    try {
+                        var snap = typeof r.snapshot === 'string' ? JSON.parse(r.snapshot) : r.snapshot;
+                        var errs = snap && snap.memo && snap.memo.errors;
+                        if (!errs || Array.isArray(errs) || !Object.keys(errs).length) return;
+                        var form = component.el && component.el.querySelector('form[data-form-name]');
+                        window.hdvTrack('form_error', {
+                            form_id: form ? form.dataset.formName : (component.name || 'form'),
+                            campos: Object.keys(errs).join(','),
+                            page_path: window.location.pathname
+                        });
+                    } catch (e) {}
                 });
             });
             // Calculadora de costo de sucesión (Fase 4, prompt de leads del blog): un solo evento

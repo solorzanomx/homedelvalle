@@ -44,3 +44,6 @@ En la campaña, el recuadro **Borradores por bloque** decide cuántos prepara de
 
 ## Escoger tú los temas (desde diciembre 2026)
 En **Mapa de temas → ✍ Agregar temas a mano** escribe un tema por línea: `Título | búsqueda que quieres ganar | enfoque`. En el enfoque di para quién es y con qué cierra (por ejemplo: "herederos con un inmueble en la CDMX; cerrar con la calculadora de sucesión"). Esos temas se producen antes que los de la IA y "Generar más temas" no los borra.
+
+## Posts de renta: el lead llega como «quiere rentar»
+Los artículos para el dueño que quiere rentar (en cuánto rentar, póliza, contrato, inquilino que no paga…) cierran con el formulario «Quiero rentar mi inmueble». El lead entra como propietario de renta, ya no como vendedor. El texto del recuadro se cambia en Blog → CTAs → «Rentar mi inmueble».

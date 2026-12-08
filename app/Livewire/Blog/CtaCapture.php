@@ -143,7 +143,7 @@ class CtaCapture extends Component
                 'cta_location' => $this->location, 'colonia' => $data['colonia'],
             ],
             'lead_tag' => 'LEAD_BLOG',
-            'client_type' => in_array($formType, ['vendedor', 'vendedor_predio'], true) ? 'owner' : null,
+            'client_type' => in_array($formType, ['vendedor', 'vendedor_predio', 'propietario_renta'], true) ? 'owner' : null,
             'lead_temperature' => $decided ? 'hot' : 'warm',
             'referrer' => request()->headers->get('referer'),
             'ip' => request()->ip(),

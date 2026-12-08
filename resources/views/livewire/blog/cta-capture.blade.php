@@ -26,7 +26,7 @@
                 <h3 class="text-xl font-extrabold text-gray-900">{{ $headline }}</h3>
                 <p class="mt-1 text-sm text-gray-500 leading-relaxed max-w-2xl">{{ $body }}</p>
 
-                <form wire:submit.prevent="submit" class="mt-5 flex flex-col sm:flex-row gap-3">
+                <form wire:submit.prevent="submit" data-form-name="cta_blog_{{ $cluster ?: 'general' }}" class="mt-5 flex flex-col sm:flex-row gap-3">
                     {{-- Honeypot: oculto por CSS, nunca por type=hidden (los bots sí llenan hidden). --}}
                     <input type="text" wire:model="website_url" tabindex="-1" autocomplete="off"
                            style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">

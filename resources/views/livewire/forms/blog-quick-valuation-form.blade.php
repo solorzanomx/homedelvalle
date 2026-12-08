@@ -24,7 +24,7 @@
                 <p class="mt-1.5 text-sm text-gray-500 leading-relaxed">Los promedios orientan; tu número real depende de tu inmueble. Déjanos 4 datos y te lo mandamos gratis por WhatsApp en menos de 24 horas.</p>
                 @endif
 
-                <form wire:submit="submit" class="mt-5 space-y-3">
+                <form wire:submit="submit" data-form-name="valuacion_rapida_blog" class="mt-5 space-y-3">
                     {{-- Honeypot anti-spam: invisible para un humano --}}
                     <div style="position:absolute; left:-9999px; top:-9999px;" aria-hidden="true">
                         <label for="bqv_website_url">Sitio web</label>

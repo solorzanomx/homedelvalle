@@ -33,7 +33,7 @@
             </div>
         </div>
 
-        <form wire:submit="submitOrNext" class="space-y-4">
+        <form wire:submit="submitOrNext" data-form-name="opinion_valor_vendedor" class="space-y-4">
             {{-- Honeypot anti-spam: invisible para un humano, un bot que recorre el DOM sí lo llena --}}
             <div style="position:absolute; left:-9999px; top:-9999px;" aria-hidden="true">
                 <label for="website_url">Sitio web</label>
