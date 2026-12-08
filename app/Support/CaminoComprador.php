@@ -121,6 +121,16 @@ class CaminoComprador
                 'detalle' => $idx >= 4 ? '¡Bienvenido a tu nuevo hogar!' : 'El último paso.'],
         ];
 
+        // Lo que ve el comprador, simple (decisión de Alejandro 2026-12-07): al entrar solo "Identifícate" y "Haz tu
+        // propuesta"; "Respuesta del propietario" cuando ya ofertó; del apartado en adelante solo si ganó. El paso de
+        // forma de pago no se muestra (el comprobante lo pide el asesor si hace falta).
+        $pasos = array_values(array_filter($pasos, fn ($p) => match ($p['key']) {
+            'pago' => false,
+            'respuesta' => (bool) $oferta,
+            'apartado', 'papeles', 'notaria', 'entrega' => $gano,
+            default => true,
+        }));
+
         $actual = collect($pasos)->first(fn ($p) => in_array($p['estado'], ['ahora', 'espera'], true))
             ?? collect($pasos)->first(fn ($p) => $p['estado'] === 'no')
             ?? collect($pasos)->last();

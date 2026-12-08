@@ -178,7 +178,7 @@ class OfertaDesdePortalTest extends TestCase
         // Camino: el que no ganó se detiene en "Respuesta"; el que ganó sigue al apartado
         $ca = \App\Support\CaminoComprador::para($this->a, $this->op->fresh(), $oa->fresh(), 'no_aceptada');
         $this->assertSame('respuesta', $ca['actual']);
-        $this->assertSame('bloqueado', collect($ca['pasos'])->firstWhere('key', 'apartado')['estado']);
+        $this->assertNull(collect($ca['pasos'])->firstWhere('key', 'apartado'));   // del apartado en adelante solo si ganó
         $cb = \App\Support\CaminoComprador::para($this->b, $this->op->fresh(), $ob->fresh(), 'oferta_aceptada');
         $this->assertSame('apartado', $cb['actual']);
     }
@@ -191,8 +191,8 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertSame('bloqueado', collect($c['pasos'])->firstWhere('key', 'propuesta')['estado']);
         $this->ine($this->a);
         $c = \App\Support\CaminoComprador::para($this->a, $this->op, null, 'por_ofertar');
-        $this->assertSame('propuesta', $c['actual']);   // después de la INE sigue la propuesta; el pago es opcional
-        $this->assertSame('recomendado', collect($c['pasos'])->firstWhere('key', 'pago')['estado']);
+        $this->assertSame('propuesta', $c['actual']);   // después de la INE sigue la propuesta
+        $this->assertSame(['identificacion', 'propuesta'], array_column($c['pasos'], 'key'));   // al entrar: solo dos pasos
         $this->assertSame('ahora', collect($c['pasos'])->firstWhere('key', 'propuesta')['estado']);
         $this->assertNull(PortalOferta::bloqueo($this->op, $this->a));
         $this->assertSame(['id' => 'revision', 'fondos' => null], PortalOferta::respaldo($this->a));

@@ -95,6 +95,16 @@ operación de venta. Sin ella no hay dónde habilitar al comprador ni generar la
 (venta, con propietario y sin operación activa) aparece **➕ Crear operación de venta** (`OfertaPortalController::crearVenta`).
 La operación nace en *Publicación* con el precio del inmueble y nunca duplica una activa.
 
+## Camino simple: lo que ve el comprador (2026-12-07)
+Decisión de Alejandro: *"tiene que entrar y decirle identifícate y haz tu propuesta de compra"*. `CaminoComprador::para`
+calcula los 8 pasos, pero solo devuelve los visibles:
+- al entrar: **1 Identifícate · 2 Haz tu propuesta**;
+- con oferta enviada: + Respuesta del propietario;
+- si ganó: + Apartado, Papeles, Notaría y Entrega.
+
+El paso "¿Cómo vas a pagar?" no se muestra: el comprobante lo pide el asesor si hace falta. La marca de respaldo
+sigue en el CRM.
+
 ## Enfoque en el inmueble que va a comprar (2026-12-07)
 Alejandro, al ver el Portal como comprador: *"si ya se están decidiendo por un departamento y al entrar les pones más
 opciones, eso distrae y pone en duda la compra"*. Con una compra en curso (`PortalOferta::operacionDe` y etapa distinta de
