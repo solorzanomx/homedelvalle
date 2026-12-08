@@ -797,7 +797,8 @@
                 @endif
             </a>
             @endif
-            @if(! $tenantNav && ! $caminoVenta)
+            {{-- Comprador puro: sin "Mis Documentos" (lo único que sube, su identificación, va dentro de su paso). 2026-12-07 --}}
+            @if(! $tenantNav && ! $caminoVenta && ! ($isComprador && ! $isVenta && ! $isRenta))
             <a href="{{ route('portal.documents.index') }}"
                class="sb-item {{ $onDocs ? 'active' : '' }}">
                 <span>&#128196;</span>
@@ -928,6 +929,13 @@
     @endauth
     @if($tenantNav ?? false)
         @include('portal._tenant_bottom_nav', ['rental' => $activeRental, 'docsBadge' => $tenantDocsBadge])
+    @elseif(($isComprador ?? false) && ! ($isVenta ?? false) && ! ($isRenta ?? false) && ($portalBuyerOperation ?? null) && ! in_array($portalBuyerStage ?? null, ['no_aceptada', 'vencida'], true))
+        {{-- Compra en curso: solo su compra, su asesor y su cuenta (2026-12-07) --}}
+        @include('portal._bottom_nav', ['items' => array_values(array_filter([
+            ['route' => route('portal.mi-compra'), 'on' => $onMiCompra || $onDashboard, 'icon' => '🏠', 'label' => 'Mi compra'],
+            $asesorPortal['wa'] ? ['route' => $asesorPortal['wa'], 'icon' => '💬', 'label' => 'Asesor', 'external' => true] : null,
+            ['route' => route('portal.account'), 'on' => $onAccount, 'icon' => '👤', 'label' => 'Cuenta'],
+        ]))])
     @elseif(($isComprador ?? false) && ! ($isVenta ?? false) && ! ($isRenta ?? false))
         @include('portal._bottom_nav', ['items' => [
             ['route' => route('portal.dashboard'), 'on' => $onDashboard, 'icon' => '🔎', 'label' => 'Inicio'],
