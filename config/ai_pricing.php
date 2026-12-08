@@ -30,7 +30,8 @@ return [
         'gemini-3.1-flash-image-preview' => ['input' => 0.50, 'output' => 60.00],
 
         // OpenAI — imágenes de blog (migrado 2026-07-18, ~9x más barato que Gemini)
-        'gpt-image-1-mini' => ['input' => 2.00, 'output' => 8.00],
+        'gpt-image-1-mini' => ['input' => 2.00, 'output' => 8.00], // apagado 2026-12-01
+        'gpt-image-2.6-flare' => ['input' => 5.00, 'output' => 30.00], // 2026-12-07
     ],
 
 ];

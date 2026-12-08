@@ -69,6 +69,8 @@ return [
 
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
+        // Imágenes del blog. Vacío = el default de GenerateBlogImagesAction.
+        'image_model' => env('OPENAI_IMAGE_MODEL'),
     ],
 
     'google_ai' => [

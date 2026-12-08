@@ -24,7 +24,7 @@ diciembre (`sitio-publico-revision-2026-12.md`). Los artículos para dueños man
 `php artisan test --filter=BlogGeneradorHerramientasTest`.
 
 ## Imágenes que fallan (2026-12-06)
-Las imágenes de los borradores las genera `GenerateBlogImagesAction` con **GPT Image 1 Mini** (OpenAI, `OPENAI_API_KEY`;
+Las imágenes de los borradores las genera `GenerateBlogImagesAction` con **GPT Image 2.6 Flare** (OpenAI, `OPENAI_API_KEY`; desde 2026-12-07 — OpenAI apagó GPT Image 1 Mini el 1-dic-2026 y respondía 400 "model does not exist"; el modelo se cambia sin código con `OPENAI_IMAGE_MODEL` en el .env; ~US$0.03 por imagen a calidad medium;
 ya no Gemini). El primer borrador de la campaña de diciembre salió sin imágenes: la cuenta de la API **no tenía saldo**
 (429 "no credits remaining"). El fallo era mudo: el aviso decía "listo para tu OK" y los `{{IMGn}}` se borraban, así que
 al reintentar las imágenes interiores ya no tenían dónde ir.

@@ -11,10 +11,11 @@ use Intervention\Image\Drivers\Gd\Driver;
 
 class GenerateBlogImagesAction
 {
-    // Antes gemini-3.1-flash-image ($0.045/imagen a 512px). Cambiado a
-    // GPT Image 1 Mini a 1024px (~4-9x más barato que Gemini según
-    // calidad) — probado en vivo el 2026-07-18.
-    private const IMAGE_MODEL   = 'gpt-image-1-mini';
+    // Historial: gemini-3.1-flash-image → gpt-image-1-mini (2026-07-18) →
+    // gpt-image-2.6-flare (2026-12-07: OpenAI apagó gpt-image-1-mini el
+    // 1-dic-2026 y respondía 400 "model does not exist"). Se puede cambiar
+    // sin tocar código con OPENAI_IMAGE_MODEL en el .env (ver model()).
+    private const IMAGE_MODEL   = 'gpt-image-2.6-flare';
     private const IMAGE_QUALITY = 'medium'; // low ~$0.005/img · medium ~$0.011/img · high ~$0.036/img
     private const OUTPUT_WIDTH  = 720;
     private const OUTPUT_HEIGHT = 405; // 720 * 9/16 — 16:9 exacto, incluye la destacada
@@ -228,11 +229,16 @@ class GenerateBlogImagesAction
         }
     }
 
+    public static function model(): string
+    {
+        return config('services.openai.image_model') ?: self::IMAGE_MODEL;
+    }
+
     private function callImageApi(int $postId, string $prompt, string $storagePath): string
     {
         $prompt = self::PROMPT_PREFIX . rtrim($prompt, '. ') . '. ' . self::PROMPT_SUFFIX;
 
-        Log::info('GenerateBlogImagesAction: calling ' . self::IMAGE_MODEL, [
+        Log::info('GenerateBlogImagesAction: calling ' . self::model(), [
             'post_id' => $postId,
             'path'    => $storagePath,
             'prompt'  => substr($prompt, 0, 150),
@@ -243,30 +249,31 @@ class GenerateBlogImagesAction
         $response = Http::withToken($apiKey)
             ->timeout(120)
             ->post('https://api.openai.com/v1/images/generations', [
-                'model'   => self::IMAGE_MODEL,
+                'model'   => self::model(),
                 'prompt'  => $prompt,
-                // gpt-image-1-mini no genera 16:9 nativo (solo 1024x1024,
-                // 1024x1536, 1536x1024) — pedimos el landscape más cercano
+                // Pedimos el landscape estándar (válido en todos los GPT Image)
                 // y recortamos exacto a 16:9 abajo con cover().
                 'size'    => '1536x1024',
                 'quality' => self::IMAGE_QUALITY,
+                // Sin costo extra; "low" = más rápido. Default del modelo = high.
+                'complexity' => 'low',
             ]);
 
         if (!$response->successful()) {
             $error = $response->json('error.message') ?? $response->body();
-            throw new \RuntimeException(self::IMAGE_MODEL . " error ({$response->status()}): {$error}");
+            throw new \RuntimeException(self::model() . " error ({$response->status()}): {$error}");
         }
 
         $b64 = $response->json('data.0.b64_json');
 
         if (!$b64) {
-            throw new \RuntimeException(self::IMAGE_MODEL . ' did not return image data. Body: ' . substr($response->body(), 0, 400));
+            throw new \RuntimeException(self::model() . ' did not return image data. Body: ' . substr($response->body(), 0, 400));
         }
 
         \App\Services\AI\AiUsageLogger::record(
             'blog.images',
             'openai',
-            self::IMAGE_MODEL,
+            self::model(),
             (int) $response->json('usage.input_tokens', 0),
             (int) $response->json('usage.output_tokens', 0),
         );
