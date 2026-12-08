@@ -732,8 +732,11 @@
         @endif
 
         {{-- ── Mi Proceso de Compra ── --}}
-        {{-- Comprador (2026-12-03): su búsqueda e inmuebles que le cuadran siempre; su proceso cuando hay oferta --}}
-        @if($isComprador && ! $isVenta && ! $isRenta && ! $tenantNav)
+        {{-- Comprador (2026-12-03): su búsqueda e inmuebles que le cuadran. 2026-12-07: si ya está comprando un inmueble
+             (camino activo), NO se le muestran otras opciones: distraen y siembran duda justo al ofertar. Vuelven solo si su
+             oferta no se aceptó o venció. --}}
+        @php $compraEnCurso = $portalBuyerOperation && ! in_array($portalBuyerStage ?? null, ['no_aceptada', 'vencida'], true); @endphp
+        @if($isComprador && ! $isVenta && ! $isRenta && ! $tenantNav && ! $compraEnCurso)
         <div class="sb-section">
             <div class="sb-section-label">Mi compra</div>
             <a href="{{ route('portal.dashboard') }}" class="sb-item {{ $onDashboard ? 'active' : '' }}"><span>🔎</span> Mi búsqueda</a>

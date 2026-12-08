@@ -258,6 +258,9 @@ class OfertaDesdePortalTest extends TestCase
 
     public function test_rutas_y_pantallas(): void
     {
+        // Con una compra en curso, su inicio es ese proceso: sin "otros inmuebles que te pueden interesar"
+        $this->assertStringContainsString("return redirect()->route('portal.mi-compra');", file_get_contents(app_path('Http/Controllers/Portal/PortalDashboardController.php')));
+        $this->assertStringContainsString('$compraEnCurso', file_get_contents(resource_path('views/layouts/portal.blade.php')));
         // El expediente (checklist de la notaría) no se le muestra al comprador antes de que acepten su propuesta
         $this->assertStringContainsString('$compradorAntesDeAceptar', file_get_contents(resource_path('views/layouts/portal.blade.php')));
         $this->assertStringContainsString('No necesitas llenar nada de esto ahora', file_get_contents(resource_path('views/portal/expediente.blade.php')));

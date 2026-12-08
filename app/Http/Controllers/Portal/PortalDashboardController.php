@@ -43,6 +43,11 @@ class PortalDashboardController extends Controller
         // Comprador (2026-12-03): inmuebles que le cuadran, sus visitas y su búsqueda (antes: "configurando tu expediente")
         if (in_array('compra', $interests, true) && ! $isVenta && ! $isRental) {
             $buyerOperation = \App\Support\PortalOferta::operacionDe($client);
+            // Ya está comprando un inmueble: su inicio ES ese proceso, sin "otros inmuebles que te pueden interesar"
+            // (distraen y siembran duda al ofertar). Las opciones vuelven si su oferta no se aceptó o venció. 2026-12-07
+            if ($buyerOperation && ! in_array(\App\Support\PortalOferta::etapa($buyerOperation, $client), ['no_aceptada', 'vencida'], true)) {
+                return redirect()->route('portal.mi-compra');
+            }
 
             return view('portal.comprador', ['client' => $client, 'buyerOperation' => $buyerOperation,
                 'asesor' => \App\Support\AsesorPortal::para($client, null, 'Hola, soy ' . $client->name . '. Tengo una pregunta sobre mi búsqueda.')]

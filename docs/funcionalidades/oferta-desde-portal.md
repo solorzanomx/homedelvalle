@@ -95,6 +95,15 @@ operación de venta. Sin ella no hay dónde habilitar al comprador ni generar la
 (venta, con propietario y sin operación activa) aparece **➕ Crear operación de venta** (`OfertaPortalController::crearVenta`).
 La operación nace en *Publicación* con el precio del inmueble y nunca duplica una activa.
 
+## Enfoque en el inmueble que va a comprar (2026-12-07)
+Alejandro, al ver el Portal como comprador: *"si ya se están decidiendo por un departamento y al entrar les pones más
+opciones, eso distrae y pone en duda la compra"*. Con una compra en curso (`PortalOferta::operacionDe` y etapa distinta de
+no_aceptada/vencida):
+- su inicio redirige a **Mi proceso de compra**;
+- el menú esconde "Mi búsqueda" y "Mis visitas" (`$compraEnCurso` en `layouts/portal`).
+
+Las opciones parecidas vuelven solo si su oferta no se aceptó o venció.
+
 ## INVARIANTES
 - El comprador solo ve SUS ofertas y SU estado; nunca cifras, nombres ni la etapa del trato de otros.
 - Una sola regla para saber cuál es "su" operación (`PortalOferta::operacionDe`) y un solo camino para generar y
@@ -107,6 +116,7 @@ La operación nace en *Publicación* con el precio del inmueble y nunca duplica 
 - Al comprador no se le muestra el expediente de notaría antes de que acepten su propuesta.
 - La liga para confirmar es firmada y caduca; con la firma alterada da 403. Solo muestra esa oferta.
 - No se agranda la tipografía del Portal.
+- Con una compra en curso, el Portal no le ofrece otros inmuebles al comprador.
 - Un acompañante puede llenar y subir POR el comprador, pero NUNCA confirma: la propuesta que él llena queda `por_confirmar` hasta que el comprador la confirma.
 
 ## Probar
