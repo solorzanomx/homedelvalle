@@ -52,6 +52,10 @@ class PortalCompraController extends Controller
     /** El comprador genera su Carta Oferta (mismo documento que el CRM). */
     public function ofertar(\Illuminate\Http\Request $request)
     {
+        // Vista previa del asesor: ve el formulario, pero nunca genera una oferta a nombre del cliente
+        if (session('impersonating_as')) {
+            return redirect()->route('portal.mi-compra')->with('error', 'Estás en vista previa: la oferta solo la puede generar el cliente.');
+        }
         $client = $this->portalService->getClientForUser(Auth::user());
         abort_unless($client, 403);
         $operation = \App\Support\PortalOferta::operacionDe($client);
@@ -114,6 +118,7 @@ class PortalCompraController extends Controller
     /** "Me equivoqué": anula la oferta en revisión y abre el formulario con sus datos para corregirlos (2026-12-08). */
     public function corregirOferta(\App\Models\PurchaseOffer $offer)
     {
+        abort_if(session('impersonating_as'), 403, 'En la vista previa no se corrige la oferta del cliente.');
         $client = $this->portalService->getClientForUser(Auth::user());
         $comprador = $client ? (\App\Support\PortalOferta::acompanaA($client) ?? $client) : null;
         abort_unless($comprador && (int) $offer->client_id === (int) $comprador->id, 404);

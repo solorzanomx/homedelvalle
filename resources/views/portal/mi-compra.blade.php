@@ -66,6 +66,10 @@
     $paso = collect($camino['pasos'])->firstWhere('key', $actual);
     $idPaso = collect($camino['pasos'])->firstWhere('key', 'propuesta');
     $puedeOfertar = ! $bloqueo && in_array($stage, ['por_ofertar', 'no_aceptada', 'vencida'], true);
+    // Vista previa del asesor (2026-12-08): puede VER el paso 2 aunque el cliente no se haya identificado, para revisarlo
+    // antes de darle acceso. Nunca genera nada a su nombre (el envío también se rechaza en el servidor).
+    $vistaPrevia = (bool) session('impersonating_as');
+    $verPaso2 = $vistaPrevia && ! $puedeOfertar && in_array($stage, ['por_ofertar', 'no_aceptada', 'vencida'], true);
     $porConfirmar = $offer && $offer->por_confirmar;
     // $soloLectura = el comprador al que ayuda este acompañante (papá…): sube documentos y llena la propuesta POR él; el comprador confirma
     $ayuda = (bool) $soloLectura;
@@ -110,7 +114,10 @@
                     <div><small>Tarjeta de residente (frente y vuelta)</small>@livewire('portal.document-uploader', $uploader(['documento_migratorio'], 'm') + ['maxSlots' => 2], key('mc-residente'))</div>
                 </div>
             </details>
-            <div class="mc-btns"><a href="{{ route('portal.mi-compra') }}" class="mc-btn sec">Ya la subí: continuar →</a></div>
+            <div class="mc-btns">
+                <a href="{{ route('portal.mi-compra') }}" class="mc-btn sec">Ya la subí: continuar →</a>
+                @if($verPaso2)<button type="button" class="mc-btn prim" onclick="var f=document.getElementById('oferta');f.hidden=false;f.scrollIntoView({behavior:'smooth'});">👁 Ver el paso 2 (vista previa)</button>@endif
+            </div>
 
         @elseif($actual === 'pago')
             <h3>{{ $ayuda ? '¿Cómo van a pagar?' : '¿Cómo vas a pagar?' }}</h3>
@@ -201,8 +208,11 @@
     @endif
 
     {{-- Formulario de la oferta --}}
-    @if($puedeOfertar)
-    <div class="mc-card mc-pad" style="margin-top:1rem;" id="oferta" @if($actual !== 'propuesta' && ! $errors->any()) hidden @endif>
+    @if($puedeOfertar || $verPaso2)
+    <div class="mc-card mc-pad" style="margin-top:1rem;" id="oferta" @if(($actual !== 'propuesta' || $verPaso2) && ! $errors->any()) hidden @endif>
+        @if($verPaso2)
+            <div style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:10px; padding:.6rem .8rem; font-size:.82rem; margin-bottom:.7rem;">👁 <strong>Vista previa del asesor.</strong> Así verá {{ $nom }} este paso cuando se identifique. Puedes recorrer los 3 pasos; el botón final no genera nada a su nombre.</div>
+        @endif
         <strong style="color:#0E304B; font-size:1rem;">{{ $ayuda ? 'La Carta Oferta de ' . $nom : 'Tu Carta Oferta' }}</strong>
         @if($ayuda)<div style="font-size:.84rem; color:var(--text-muted); margin-top:.3rem;">La llenas a nombre de {{ $nom }}. Después ella la confirma con un clic desde su Portal.</div>@endif
         <details style="margin-top:.6rem;" {{ $stage === 'por_ofertar' && ! $errors->any() ? 'open' : '' }}>
@@ -276,7 +286,7 @@
             <div class="mc-btns">
                 <button type="button" class="mc-btn sec" data-wiz="atras" hidden>← Atrás</button>
                 <button type="button" class="mc-btn prim" data-wiz="sigue" hidden>Siguiente →</button>
-                <button type="submit" class="mc-btn verde" data-wiz="enviar">{{ $ayuda ? 'Generar la propuesta de ' . $nom : 'Generar mi Carta Oferta' }}</button>
+                <button type="submit" class="mc-btn verde" data-wiz="enviar" @if($vistaPrevia) disabled title="En la vista previa no se genera la oferta" @endif>{{ $ayuda ? 'Generar la propuesta de ' . $nom : 'Generar mi Carta Oferta' }}</button>
             </div>
         </form>
     </div>

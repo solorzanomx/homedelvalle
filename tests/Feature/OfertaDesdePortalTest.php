@@ -265,6 +265,10 @@ class OfertaDesdePortalTest extends TestCase
         $this->assertStringContainsString("session('impersonating_as')", file_get_contents(app_path('Http/Controllers/Portal/PortalLegalController.php')));
         $this->assertStringContainsString("session('impersonating_as')", file_get_contents(app_path('Http/Middleware/EnsurePortalLegalAcceptance.php')));
         $this->assertStringNotContainsString('LegalAcceptance::where', file_get_contents(app_path('Services/ClientPortalService.php')));
+        // 2026-12-08: el asesor puede VER el paso 2 en la vista previa, pero ni generar ni corregir la oferta del cliente
+        $ctrl = file_get_contents(app_path('Http/Controllers/Portal/PortalCompraController.php'));
+        $this->assertSame(2, substr_count($ctrl, "session('impersonating_as')"));
+        $this->assertStringContainsString('$verPaso2', file_get_contents(resource_path('views/portal/mi-compra.blade.php')));
     }
 
     public function test_confirmar_la_oferta_que_lleno_el_asesor(): void

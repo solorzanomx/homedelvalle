@@ -158,3 +158,9 @@ Antes, si el comprador generaba la oferta y se equivocaba, no podía regresar. A
 - `ofertaDe()` ignora las corregidas, así que el camino regresa a «Haz tu propuesta» y la nueva es la vigente.
 - `purchase_offers.status` pasó de ENUM a string(20) (migración `2026_12_08_130000`).
 - **INVARIANTE**: una oferta aceptada, rechazada o vencida no se corrige. Una corregida nunca se presenta ni se borra. Test: `OfertaDesdePortalTest::test_corregir_anula_la_oferta_y_precarga_la_nueva`.
+
+## Ver el paso 2 en la vista previa del asesor (2026-12-08)
+En la vista previa (`session('impersonating_as')`) el asesor no puede subir la INE del cliente, así que no llegaba al paso 2 para revisarlo antes de darle acceso. Ahora:
+- El paso «Identifícate» muestra **👁 Ver el paso 2 (vista previa)**. Abre el formulario de la oferta con un aviso violeta.
+- Se pueden recorrer los 3 pasos, pero el botón final queda deshabilitado.
+- **INVARIANTE**: en la vista previa nunca se genera ni se corrige una oferta a nombre del cliente. `ofertar` redirige con error y `corregirOferta` da 403; también se rechaza en el servidor, no solo en el botón.
