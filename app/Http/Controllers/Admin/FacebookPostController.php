@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\FacebookPost\GenerateFacebookPostAction;
-use App\Actions\FacebookPost\PublishToFacebookAction;
 use App\Actions\FacebookPost\RenderFacebookPostAction;
 use App\Http\Controllers\Controller;
 use App\Models\FacebookPost;
@@ -28,13 +27,15 @@ class FacebookPostController extends Controller
     {
         $query = FacebookPost::with('user')->latest();
 
-        if ($request->filled('status') && in_array($request->status, ['draft', 'review', 'scheduled', 'published'])) {
+        if ($request->filled('status') && in_array($request->status, ['draft', 'review', 'scheduled', 'published', 'failed'])) {
             $query->where('status', $request->status);
         }
 
         $posts = $query->paginate(20)->withQueryString();
 
-        return view('admin.facebook-posts.index', compact('posts'));
+        $tokenError = SiteSetting::first()?->fb_token_error;   // revisión diaria (social:revisar-token)
+
+        return view('admin.facebook-posts.index', compact('posts', 'tokenError'));
     }
 
     public function create()
@@ -51,12 +52,17 @@ class FacebookPostController extends Controller
     {
         $request->validate(['title' => 'required|string|max:200']);
 
+        $sourceId = $request->input('source_id') ?: null;
+        $blog = $sourceId ? Post::find($sourceId) : null;
         $post = FacebookPost::create([
             'user_id'     => Auth::id(),
-            'title'       => $request->input('title'),
-            'source_type' => $request->input('source_type', 'manual'),
-            'source_id'   => $request->input('source_id') ?: null,
-            'template'    => $request->input('template', 'fb-dark'),
+            // El título del post de redes = el del artículo (antes se escribía a mano y no coincidía)
+            'title'       => $blog?->title ?: $request->input('title'),
+            'source_type' => $blog ? 'blog_post' : $request->input('source_type', 'manual'),
+            'source_id'   => $blog?->id,
+            'template'    => $request->input('template', 'fb-foto'),
+            'formato'     => '4x5',
+            'canales'     => \App\Support\RedesPublicador::cuentaInstagram() ? ['facebook', 'instagram'] : ['facebook'],
         ]);
 
         return redirect()->route('admin.facebook.show', $post);
@@ -78,7 +84,11 @@ class FacebookPostController extends Controller
             && $settings?->fb_page_id
             && $settings?->fb_page_access_token);
 
-        return view('admin.facebook-posts.show', compact('post', 'blogPosts', 'imageUrl', 'fbApiConfigured'));
+        $instagram = $fbApiConfigured ? \App\Support\RedesPublicador::cuentaInstagram($settings) : null;
+        $fotoArticulo = $post->source_type === 'blog_post' && $post->source_id
+            ? Post::whereKey($post->source_id)->value('featured_image') : null;
+
+        return view('admin.facebook-posts.show', compact('post', 'blogPosts', 'imageUrl', 'fbApiConfigured', 'instagram', 'fotoArticulo'));
     }
 
     public function update(Request $request, FacebookPost $post)
@@ -88,6 +98,9 @@ class FacebookPostController extends Controller
             'source_type' => 'sometimes|in:blog_post,perplexity,manual',
             'source_id'   => 'nullable|exists:posts,id',
             'template'    => 'sometimes|in:fb-dark,fb-light,fb-foto,fb-gradient,fb-split-dark',
+            'formato'     => 'sometimes|in:' . implode(',', array_keys(FacebookPost::FORMATOS)),
+            'canales'     => 'sometimes|array',
+            'canales.*'   => 'in:' . implode(',', array_keys(FacebookPost::CANALES)),
             'headline'    => 'nullable|string|max:200',
             'subheadline' => 'nullable|string|max:300',
             'body_text'   => 'nullable|string|max:500',
@@ -98,21 +111,17 @@ class FacebookPostController extends Controller
             'scheduled_at'        => 'nullable|date',
         ]);
 
+        // Programar ya no va por aquí (2026-12-08): es POST /programar, que revisa que se pueda publicar
         $updateData = $request->only([
-            'title', 'source_type', 'source_id', 'template',
+            'title', 'source_type', 'source_id', 'template', 'formato', 'canales',
             'headline', 'subheadline', 'body_text', 'caption', 'hashtags',
-            'bg_overlay_opacity', 'scheduled_at',
+            'bg_overlay_opacity',
         ]);
-
-        // Auto-set status to scheduled if scheduled_at is provided
-        if ($request->has('scheduled_at') && $request->input('scheduled_at') && $post->status === 'draft') {
-            $updateData['status'] = 'scheduled';
-        }
 
         $post->update($updateData);
 
-        // If template changed and image was already rendered, mark as stale
-        if ($request->has('template') && $post->rendered_image_path) {
+        // Cambió el diseño o el formato: la imagen generada ya no corresponde
+        if (($request->has('template') || $request->has('formato')) && $post->rendered_image_path) {
             $post->update(['render_status' => 'pending']);
         }
 
@@ -141,8 +150,16 @@ class FacebookPostController extends Controller
     {
         $request->validate(['content' => 'required|string|max:10000']);
 
+        // Con un artículo del blog, Claude lee el artículo de verdad (antes solo recibía "Blog post ID + título")
+        $content = $request->input('content');
+        if ($post->source_type === 'blog_post' && ($blog = Post::find($post->source_id))) {
+            $post->update(['title' => $blog->title]);
+            $texto = trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['</p>', '</h2>', '</li>'], ["\n", "\n", "\n"], (string) $blog->body))));
+            $content = "Título: {$blog->title}\nResumen: {$blog->excerpt}\n\nArtículo:\n" . mb_substr($texto, 0, 7000);
+        }
+
         try {
-            $bgPrompt = $this->generateAction->execute($post, $request->input('content'));
+            $bgPrompt = $this->generateAction->execute($post, $content);
             $post->refresh();
 
             return response()->json([
@@ -169,7 +186,7 @@ class FacebookPostController extends Controller
             return response()->json(['success' => false, 'error' => 'GOOGLE_AI_STUDIO_KEY no configurada.'], 500);
         }
 
-        $promptSuffix = 'Ultra photorealistic, shot on full-frame DSLR, natural lighting, sharp focus, high detail, 4K resolution, aspect ratio 16:9, no text, no logos, no watermarks, no overlays, no UI elements, no borders, no artificial filters — if any signage, street signs, real estate signs or commercial text appears in the scene, render it exclusively in Spanish, Mexico City context.';
+        $promptSuffix = 'Ultra photorealistic, shot on full-frame DSLR, natural lighting, sharp focus, high detail, 4K resolution, no text, no logos, no watermarks, no overlays, no UI elements, no borders, no artificial filters — if any signage, street signs, real estate signs or commercial text appears in the scene, render it exclusively in Spanish, Mexico City context.';
 
         $fullPrompt = rtrim($request->input('prompt'), '. ') . '. ' . $promptSuffix;
 
@@ -210,7 +227,7 @@ class FacebookPostController extends Controller
             // Resize to 1200×628 via Intervention Image
             $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
             $resized  = $manager->read(base64_decode($b64))
-                ->cover(1200, 628)
+                ->cover($post->dims()['w'], $post->dims()['h'])
                 ->toPng();
 
             Storage::disk('public')->put($path, (string) $resized);
@@ -242,7 +259,7 @@ class FacebookPostController extends Controller
 
         $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
         $resized  = $manager->read($request->file('image')->getContent())
-            ->cover(1200, 628)
+            ->cover($post->dims()['w'], $post->dims()['h'])
             ->toPng();
 
         Storage::disk('public')->put($path, (string) $resized);
@@ -287,31 +304,75 @@ class FacebookPostController extends Controller
         return response()->download($absolutePath, $filename);
     }
 
-    /** POST /{post}/publish — publish to Facebook Page */
-    public function publishToFacebook(FacebookPost $post)
+    /** POST /{post}/publish — publicar ahora en los canales elegidos (Facebook / Instagram). */
+    public function publishToFacebook(Request $request, FacebookPost $post)
     {
-        if ($post->render_status !== 'done') {
-            return response()->json(['success' => false, 'error' => 'Primero renderiza la imagen.'], 422);
+        $this->guardarCanales($request, $post);
+        $r = app(\App\Support\RedesPublicador::class)->publicar($post->fresh());
+        $post->refresh();
+
+        if (! $r['ok']) {
+            return response()->json(['success' => false, 'error' => $post->publish_error ?: 'No se pudo publicar.'], 422);
         }
 
-        try {
-            $action = new PublishToFacebookAction();
-            $result = $action->execute($post);
+        return response()->json([
+            'success'      => true,
+            'fb_post_url'  => $post->fb_post_url,
+            'ig_permalink' => $post->ig_permalink,
+            'published_at' => $post->published_at?->format('d M Y H:i'),
+        ]);
+    }
 
-            $post->update([
-                'status'          => 'published',
-                'published_at'    => now(),
-                'fb_page_post_id' => $result['fb_page_post_id'],
-                'fb_post_url'     => $result['fb_post_url'],
-            ]);
+    /** POST /{post}/programar — programa la publicación (revisa antes que se pueda publicar). */
+    public function programar(Request $request, FacebookPost $post)
+    {
+        $request->validate(['scheduled_at' => 'required|date|after:now']);
+        $this->guardarCanales($request, $post);
+        if ($motivo = \App\Support\RedesPublicador::impedimento($post->fresh())) {
+            return back()->with('error', 'No se puede programar: ' . $motivo);
+        }
+        $post->update(['status' => 'scheduled', 'scheduled_at' => $request->date('scheduled_at'), 'publish_error' => null, 'publish_attempts' => 0]);
 
-            return response()->json([
-                'success'      => true,
-                'fb_post_url'  => $result['fb_post_url'],
-                'published_at' => $post->published_at->format('d M Y H:i'),
-            ]);
-        } catch (\Throwable $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+        return back()->with('success', 'Programado para el ' . $post->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM, HH:mm') . '.');
+    }
+
+    /** POST /{post}/desprogramar — regresa a borrador (también sirve para limpiar un "Falló"). */
+    public function desprogramar(FacebookPost $post)
+    {
+        $post->update(['status' => 'draft', 'scheduled_at' => null, 'publish_attempts' => 0]);
+
+        return back()->with('success', 'Regresó a borrador.');
+    }
+
+    /** POST /{post}/foto-articulo — usa la portada del artículo como fondo (cada post del blog ya trae sus fotos). */
+    public function fotoArticulo(FacebookPost $post)
+    {
+        $blog = $post->source_type === 'blog_post' ? Post::find($post->source_id) : null;
+        $src = $blog?->featured_image;
+        if (! $src) {
+            return response()->json(['success' => false, 'error' => 'El artículo no tiene foto de portada.'], 422);
+        }
+        $rel = ltrim(preg_replace('#^.*?/storage/#', '', $src), '/');
+        $disk = Storage::disk('public');
+        $bytes = $disk->exists($rel) ? $disk->get($rel) : Http::timeout(30)->get($src)->body();
+        if (! $bytes) {
+            return response()->json(['success' => false, 'error' => 'No se pudo leer la foto del artículo.'], 422);
+        }
+
+        $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
+        $path = "facebook/{$post->id}/background.png";
+        $disk->makeDirectory("facebook/{$post->id}");
+        $disk->put($path, (string) $manager->read($bytes)->cover($post->dims()['w'], $post->dims()['h'])->toPng());
+        $post->update(['background_image_path' => $path, 'render_status' => 'pending']);
+
+        return response()->json(['success' => true, 'url' => $disk->url($path) . '?t=' . time()]);
+    }
+
+    private function guardarCanales(Request $request, FacebookPost $post): void
+    {
+        if ($request->has('canales')) {
+            $c = array_values(array_intersect((array) $request->input('canales'), array_keys(FacebookPost::CANALES)));
+            $post->update(['canales' => $c ?: ['facebook']]);
         }
     }
 }

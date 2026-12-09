@@ -24,7 +24,7 @@ class RenderFacebookPostAction
             $absolutePath = Storage::disk('public')->path($file);
 
             Browsershot::html($html)
-                ->windowSize(1200, 628)
+                ->windowSize($post->dims()['w'], $post->dims()['h'])
                 ->setChromePath(config('browsershot.chrome_path'))
                 ->setNodeBinary(config('browsershot.node_path'))
                 ->setNpmBinary(config('browsershot.npm_path'))
@@ -57,8 +57,12 @@ class RenderFacebookPostAction
         }
 
         $logoSrc = $this->logoBase64();
+        // Tamaño según el formato (4:5 vertical por default desde 2026-12-08; antes siempre 1200×628)
+        $W = $post->dims()['w'];
+        $H = $post->dims()['h'];
+        $vertical = $H > $W;
 
-        return view($viewName, compact('post', 'logoSrc'))->render();
+        return view($viewName, compact('post', 'logoSrc', 'W', 'H', 'vertical'))->render();
     }
 
     private function logoBase64(): string

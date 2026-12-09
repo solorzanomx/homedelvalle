@@ -23,6 +23,8 @@ tbody tr:last-child td { border-bottom:none; }
 .badge-draft     { background:#f1f5f9; color:#64748b; }
 .badge-review    { background:#fef9c3; color:#854d0e; }
 .badge-published { background:#f0fdf4; color:#15803d; }
+.badge-scheduled, .badge-publishing { background:#f5f3ff; color:#6d28d9; }
+.badge-failed    { background:#fef2f2; color:#b91c1c; }
 .tpl-chip { display:inline-flex; align-items:center; gap:.3rem; font-size:.78rem; padding:.2rem .55rem; border-radius:6px; background:#f1f5f9; color:#475569; font-weight:500; }
 .thumb { width:80px; height:42px; border-radius:5px; object-fit:cover; border:1px solid var(--border); }
 .thumb-placeholder { width:80px; height:42px; border-radius:5px; background:#f1f5f9; border:1px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:.65rem; color:var(--text-muted); text-align:center; }
@@ -37,13 +39,17 @@ tbody tr:last-child td { border-bottom:none; }
             <svg width="22" height="22" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.514c-1.491 0-1.956.93-1.956 1.887v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
             Posts Facebook
         </h2>
-        <p style="font-size:.83rem;color:var(--text-muted);margin-top:.2rem;">Genera imágenes 1200×628 con Claude + Browsershot y publica directo en Facebook</p>
+        <p style="font-size:.83rem;color:var(--text-muted);margin-top:.2rem;">Del artículo a Facebook e Instagram: imagen vertical con la foto del artículo, texto con la liga y programación</p>
     </div>
     <a href="{{ route('admin.facebook.create') }}" class="btn btn-primary">+ Nuevo post</a>
 </div>
 
 @if(session('success'))
 <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#15803d;">{{ session('success') }}</div>
+@endif
+
+@if($tokenError)
+<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#b91c1c;">⚠️ La conexión con Facebook dejó de funcionar: {{ $tokenError }} — <a href="{{ route('admin.integrations.index') }}#fb-api">renueva el token en Integraciones</a>.</div>
 @endif
 
 {{-- Filter tabs --}}
@@ -54,7 +60,9 @@ tbody tr:last-child td { border-bottom:none; }
 <div class="filter-tabs">
     <a href="{{ route('admin.facebook.index') }}" class="filter-tab {{ $filter === 'all' ? 'active' : '' }}">Todos ({{ $allCount }})</a>
     <a href="{{ route('admin.facebook.index', ['status' => 'draft']) }}" class="filter-tab {{ $filter === 'draft' ? 'active' : '' }}">Borradores</a>
+    <a href="{{ route('admin.facebook.index', ['status' => 'scheduled']) }}" class="filter-tab {{ $filter === 'scheduled' ? 'active' : '' }}">Programados</a>
     <a href="{{ route('admin.facebook.index', ['status' => 'published']) }}" class="filter-tab {{ $filter === 'published' ? 'active' : '' }}">Publicados</a>
+    <a href="{{ route('admin.facebook.index', ['status' => 'failed']) }}" class="filter-tab {{ $filter === 'failed' ? 'active' : '' }}">Fallaron</a>
 </div>
 
 <div class="table-card">
@@ -99,10 +107,8 @@ tbody tr:last-child td { border-bottom:none; }
                     </span>
                 </td>
                 <td>
-                    <span class="badge badge-{{ $p->status }}">
-                        @php $sl = ['draft'=>'Borrador','review'=>'Revisión','published'=>'Publicado']; @endphp
-                        {{ $sl[$p->status] ?? $p->status }}
-                    </span>
+                    <span class="badge badge-{{ $p->status }}" title="{{ $p->status === 'failed' ? $p->publish_error : '' }}">{{ $p->status_label }}</span>
+                    @if($p->status === 'scheduled' && $p->scheduled_at)<div style="font-size:.72rem;color:var(--text-muted);margin-top:.2rem;">{{ $p->scheduled_at->format('d/m H:i') }}</div>@endif
                 </td>
                 <td style="color:var(--text-muted);font-size:.8rem;white-space:nowrap;">{{ $p->created_at->format('d M Y') }}</td>
                 <td>

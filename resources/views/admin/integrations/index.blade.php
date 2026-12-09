@@ -188,7 +188,7 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label">App Secret</label>
-                            <input type="password" name="fb_app_secret" id="fbAppSecret" class="form-input" value="{{ old('fb_app_secret', $settings->fb_app_secret ?? '') }}" placeholder="••••••••••••••••">
+                            <input type="password" name="fb_app_secret" id="fbAppSecret" class="form-input" value="" placeholder="{{ ($settings->fb_app_secret ?? null) ? 'Guardado · déjalo vacío para conservarlo' : '••••••••••••••••' }}" autocomplete="off">
                             <p class="form-hint">Secret de tu app (Meta for Developers).</p>
                         </div>
                     </div>
@@ -202,7 +202,7 @@
                     <div class="form-group" style="margin-bottom:1rem;">
                         <label class="form-label">Page Access Token <span style="color:#ef4444">*</span></label>
                         <div style="display:flex;gap:.5rem;align-items:stretch;">
-                            <input type="password" name="fb_page_access_token" id="fbPageToken" class="form-input" value="{{ old('fb_page_access_token', $settings->fb_page_access_token ?? '') }}" placeholder="EAAxxxxxxxx…" style="font-family:monospace;font-size:.8rem;">
+                            <input type="password" name="fb_page_access_token" id="fbPageToken" class="form-input" value="" placeholder="{{ ($settings->fb_page_access_token ?? null) ? 'Guardado · pega uno nuevo solo para cambiarlo' : 'EAAxxxxxxxx…' }}" autocomplete="off" style="font-family:monospace;font-size:.8rem;">
                             <button type="button" onclick="toggleTokenVisibility()" class="btn btn-sm btn-outline" title="Mostrar/ocultar token" style="white-space:nowrap;flex-shrink:0;">&#128065;</button>
                         </div>
                         <p class="form-hint">Page Access Token de larga duración con permisos <code>pages_manage_posts</code> y <code>pages_read_engagement</code>.</p>
@@ -336,7 +336,7 @@ function testFbConnection() {
         result.style.alignItems = 'center';
         result.style.gap = '.35rem';
         if (data.success) {
-            result.innerHTML = '<span style="color:#15803d;font-weight:700;">&#10003; Conectado:</span> <span style="color:#374151;">' + data.name + ' (ID: ' + data.id + ')' + (data.category ? ' · ' + data.category : '') + '</span>';
+            result.innerHTML = '<span style="color:#15803d;font-weight:700;">&#10003; Conectado:</span> <span style="color:#374151;">' + data.name + ' (ID: ' + data.id + ')' + (data.category ? ' · ' + data.category : '') + '</span>' + (data.instagram ? '<br><span style="color:#15803d;">&#10003; Instagram: ' + data.instagram + '</span>' : '<br><span style="color:#b45309;">Sin Instagram profesional ligado a la página</span>');
         } else {
             result.innerHTML = '<span style="color:#dc2626;font-weight:700;">&#10007; Error:</span> <span style="color:#374151;">' + data.error + '</span>';
         }

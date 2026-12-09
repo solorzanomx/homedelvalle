@@ -5,14 +5,14 @@
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 html, body {
-    width: 1200px; height: 628px;
+    width: {{ $W ?? 1200 }}px; height: {{ $H ?? 628 }}px;
     overflow: hidden;
     font-family: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
     background: #0C1A2E;
     color: #fff;
 }
 .canvas {
-    width: 1200px; height: 628px;
+    width: {{ $W ?? 1200 }}px; height: {{ $H ?? 628 }}px;
     position: relative;
     overflow: hidden;
     display: flex;
@@ -101,6 +101,13 @@ html, body {
     z-index: 3;
     opacity: 0.5;
 }
+@if($vertical ?? false)
+/* Vertical 4:5 (2026-12-08): la foto arriba y el texto abajo a todo lo ancho */
+.bg-overlay {
+    background: linear-gradient(to top, rgba(10,18,32,0.97) 0%, rgba(10,18,32,0.90) 38%, rgba(10,18,32,0.35) 62%, transparent 85%);
+}
+.content { top: auto; bottom: 0; width: 100%; height: 52%; justify-content: flex-end; padding: 64px 72px 88px; }
+@endif
 </style>
 </head>
 <body>

@@ -5,14 +5,14 @@
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 html, body {
-    width: 1200px; height: 628px;
+    width: {{ $W ?? 1200 }}px; height: {{ $H ?? 628 }}px;
     overflow: hidden;
     font-family: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
     background: #ffffff;
     color: #1e293b;
 }
 .canvas {
-    width: 1200px; height: 628px;
+    width: {{ $W ?? 1200 }}px; height: {{ $H ?? 628 }}px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     position: relative;

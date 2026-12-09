@@ -16,34 +16,38 @@ class GenerateFacebookPostAction
             throw new \RuntimeException('ANTHROPIC_API_KEY no configurada en .env');
         }
 
+        $permitidos = implode(', ', FacebookPost::HASHTAGS);
+
         $systemPrompt = <<<SYSTEM
-Eres un experto en marketing inmobiliario digital para México, especialista en contenido para Facebook de Home del Valle, inmobiliaria premium en Benito Juárez, CDMX.
+Escribes las publicaciones de Facebook e Instagram de Home del Valle, inmobiliaria boutique en Benito Juárez, CDMX
+(Del Valle, Narvarte, Nápoles, Portales, Xoco…). Le hablas al DUEÑO de un inmueble (casa, departamento o predio) o a
+quien heredó uno.
+Reglas de la marca (obligatorias):
+- Siempre de "tú". Tono seguro y cercano, nada de exageraciones ni "¡increíble oportunidad!".
+- Se dice "opinión de valor" (gratuita); nunca "valuación gratuita" ni "avalúo gratis".
+- Cero cifras, porcentajes, plusvalías o precios inventados. Si el artículo trae un dato, puedes citarlo tal cual; si no, no pongas números.
+- Nunca menciones portales inmobiliarios por nombre.
+- Si hablas de comisión, es 5%. Tiempo de venta: 45 a 60 días.
+- Impuestos (ISR, ISAI) sin montos: "lo calcula tu notario".
 Responde EXCLUSIVAMENTE con un objeto JSON válido. Sin markdown, sin bloques de código, sin texto adicional.
 SYSTEM;
 
         $userPrompt = <<<USER
-Basándote en este contenido, genera copy para una imagen de post de Facebook:
+Con este contenido, escribe una publicación para redes:
 
 ---
 {$rawContent}
 ---
 
-Genera el siguiente JSON:
+Devuelve este JSON:
 {
-  "headline": "Título llamativo (máximo 8 palabras, directo, en español)",
-  "subheadline": "Complementa el headline (máximo 12 palabras)",
-  "body_text": "1-2 oraciones de apoyo para la imagen (máximo 30 palabras)",
-  "caption": "Texto completo del post de Facebook (máximo 280 caracteres, tono conversacional, termina con CTA implícito, sin hashtags aquí)",
-  "hashtags": ["InmueblesDF", "BienesRaicesMexico", "HomedelValle", "CDMX", "BieneRaices"],
-  "bg_prompt": "Descripción en inglés para generar la imagen de fondo con IA (escena fotorrealista que complementa el tema, sin texto, sin personas salvo que sea esencial, iluminación natural, interior/exterior inmobiliario CDMX)"
+  "headline": "Título para la IMAGEN: máximo 8 palabras, una pregunta o promesa concreta del lector",
+  "subheadline": "Complemento para la imagen, máximo 12 palabras",
+  "body_text": "1 oración de apoyo para la imagen, máximo 22 palabras",
+  "caption": "Texto del post: 2 a 4 líneas cortas. La primera engancha con la situación del lector en tú; luego una idea útil del contenido; termina invitando a leer el artículo completo o a pedir su opinión de valor. Máximo 300 caracteres. SIN liga (se agrega sola) y SIN hashtags.",
+  "hashtags": ["de 4 a 6, elegidos SOLO de esta lista: {$permitidos}"],
+  "bg_prompt": "Escena en inglés para una foto de fondo fotorrealista en CDMX relacionada al tema, sin texto, sin rostros, luz natural"
 }
-
-Reglas:
-- headline y subheadline van dentro de la IMAGEN (breves, impacto visual)
-- caption es el texto del POST de Facebook (no aparece en la imagen)
-- hashtags: array de 5-8 strings sin el símbolo #
-- bg_prompt: en inglés, descriptivo, orientado a fotografía inmobiliaria premium CDMX
-- Todo lo demás en español, tono premium pero accesible
 USER;
 
         // Antes: llamada directa a claude-opus-4-6 ($5/$25) leyendo content.0.text — con un modelo que
@@ -71,7 +75,11 @@ USER;
             'subheadline' => $data['subheadline'] ?? null,
             'body_text'   => $data['body_text'] ?? null,
             'caption'     => $data['caption'] ?? null,
-            'hashtags'    => $data['hashtags'] ?? [],
+            // Solo de la lista permitida (antes salían "InmueblesDF", "BieneRaices"…)
+            'hashtags'    => array_values(array_slice(array_intersect(
+                array_map(fn ($h) => ltrim(trim((string) $h), '#'), (array) ($data['hashtags'] ?? [])),
+                FacebookPost::HASHTAGS
+            ), 0, 6)) ?: ['HomeDelValle', 'BenitoJuarez', 'BienesRaicesCDMX'],
         ]);
 
         Log::info('GenerateFacebookPostAction: generated', ['post_id' => $post->id]);

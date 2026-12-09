@@ -2,10 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\FacebookPost\PublishToFacebookAction;
 use App\Models\CarouselPost;
 use App\Models\CarouselPublication;
-use App\Models\FacebookPost;
 use App\Models\SocialStory;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -29,61 +27,11 @@ class PublishScheduledContent extends Command
 
     private function publishFacebookPosts(): void
     {
-        $posts = FacebookPost::where('status', 'scheduled')
-            ->whereNotNull('scheduled_at')
-            ->where('scheduled_at', '<=', now())
-            ->get();
-
-        if ($posts->isEmpty()) {
-            return;
-        }
-
-        $this->info("Facebook Posts a publicar: {$posts->count()}");
-
-        foreach ($posts as $post) {
-            try {
-                // Try full API publish if configured and image is ready
-                $settings = \App\Models\SiteSetting::first();
-
-                if (
-                    $settings?->fb_api_enabled
-                    && $settings?->fb_page_id
-                    && $settings?->fb_page_access_token
-                    && $post->render_status === 'done'
-                ) {
-                    $action = new PublishToFacebookAction();
-                    $result = $action->execute($post);
-
-                    $post->update([
-                        'status'          => 'published',
-                        'published_at'    => now(),
-                        'fb_page_post_id' => $result['fb_page_post_id'],
-                        'fb_post_url'     => $result['fb_post_url'],
-                    ]);
-
-                    $this->info("  ✓ FB Post #{$post->id} publicado en Facebook (API). URL: {$result['fb_post_url']}");
-                    Log::info('PublishScheduledContent: FacebookPost publicado vía API', ['post_id' => $post->id]);
-                } else {
-                    // No API or no image — just mark as published
-                    $post->update([
-                        'status'       => 'published',
-                        'published_at' => now(),
-                    ]);
-
-                    $reason = !($settings?->fb_api_enabled) ? 'API no habilitada' : 'imagen no renderizada';
-                    $this->info("  ✓ FB Post #{$post->id} marcado como publicado ({$reason}).");
-                    Log::info('PublishScheduledContent: FacebookPost marcado como publicado (sin API)', [
-                        'post_id' => $post->id,
-                        'reason'  => $reason,
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                $this->error("  ✗ FB Post #{$post->id} falló: {$e->getMessage()}");
-                Log::error('PublishScheduledContent: error publicando FacebookPost', [
-                    'post_id' => $post->id,
-                    'error'   => $e->getMessage(),
-                ]);
-            }
+        // Redes v2 (2026-12-08): antes, sin API o sin imagen, el post se marcaba "publicado" sin publicar nada, y un
+        // error se reintentaba cada minuto para siempre. Ahora: Falló con motivo, máx. 3 intentos y aviso.
+        $n = app(\App\Support\RedesPublicador::class)->publicarProgramados();
+        if ($n) {
+            $this->info("Posts de redes procesados: {$n}");
         }
     }
 

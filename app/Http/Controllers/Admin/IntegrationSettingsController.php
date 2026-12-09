@@ -34,6 +34,12 @@ class IntegrationSettingsController extends Controller
         $validated['fb_pixel_enabled'] = $request->boolean('fb_pixel_enabled');
         $validated['webhook_enabled']  = $request->boolean('webhook_enabled');
         $validated['fb_api_enabled']   = $request->boolean('fb_api_enabled');
+        // El token y el secreto ya no se imprimen en la página (2026-12-08): vacío = conservar el guardado
+        foreach (['fb_page_access_token', 'fb_app_secret'] as $secreto) {
+            if (blank($validated[$secreto] ?? null)) {
+                unset($validated[$secreto]);
+            }
+        }
 
         $settings = SiteSetting::first();
 
@@ -50,8 +56,9 @@ class IntegrationSettingsController extends Controller
 
     public function testFacebookConnection(Request $request)
     {
-        $token  = $request->input('token') ?? SiteSetting::first()?->fb_page_access_token;
-        $pageId = $request->input('page_id') ?? SiteSetting::first()?->fb_page_id;
+        // El campo viene vacío cuando ya hay uno guardado (ya no se imprime en la página): usa el guardado
+        $token  = $request->filled('token') ? $request->input('token') : SiteSetting::first()?->fb_page_access_token;
+        $pageId = $request->filled('page_id') ? $request->input('page_id') : SiteSetting::first()?->fb_page_id;
 
         if (! $token) {
             return response()->json(['success' => false, 'error' => 'No hay Access Token configurado.']);
@@ -72,8 +79,11 @@ class IntegrationSettingsController extends Controller
             }
 
             $page = $res->json();
+            // También: ¿hay Instagram profesional ligado? (para publicar en las dos redes)
+            $ig = \App\Support\RedesPublicador::cuentaInstagram(null, true);
             return response()->json([
                 'success'  => true,
+                'instagram' => $ig ? '@' . ($ig['username'] ?? $ig['id']) : null,
                 'name'     => $page['name'] ?? 'Página desconocida',
                 'id'       => $page['id'] ?? $pageId,
                 'category' => $page['category'] ?? null,

@@ -47,17 +47,14 @@ class PublishToFacebookAction
             throw new \RuntimeException('No se encontró el archivo de imagen renderizada en storage.');
         }
 
-        // ── Construir caption ─────────────────────────────────────────
-        $caption  = trim($post->caption ?? '');
-        $hashtags = $post->hashtagsString();
-        if ($hashtags) {
-            $caption = $caption !== '' ? $caption . "\n\n" . $hashtags : $hashtags;
-        }
+        // Caption + liga al artículo con UTM + hashtags (2026-12-08: antes el post no llevaba liga)
+        $caption = $post->captionPara('facebook');
+        $graph = \App\Support\RedesPublicador::graph();
 
         // ── Paso 1: subir foto sin publicar ───────────────────────────
         $uploadResponse = Http::timeout(60)
             ->attach('source', file_get_contents($absolutePath), 'hdv-fb-' . $post->id . '.png')
-            ->post("https://graph.facebook.com/v21.0/{$pageId}/photos", [
+            ->post("{$graph}/{$pageId}/photos", [
                 'published'    => 'false',
                 'access_token' => $token,
             ]);
@@ -80,7 +77,7 @@ class PublishToFacebookAction
 
         // ── Paso 2: crear el post en el feed con la foto adjunta ──────
         $feedResponse = Http::timeout(30)
-            ->post("https://graph.facebook.com/v21.0/{$pageId}/feed", [
+            ->post("{$graph}/{$pageId}/feed", [
                 'message'        => $caption,
                 'attached_media' => json_encode([['media_fbid' => $photoId]]),
                 'access_token'   => $token,

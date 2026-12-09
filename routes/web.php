@@ -1014,6 +1014,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/{post}/render',           [\App\Http\Controllers\Admin\FacebookPostController::class, 'renderImage'])->name('render');
         Route::get('/{post}/download',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'download'])->name('download');
         Route::post('/{post}/publish',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'publishToFacebook'])->name('publish');
+        Route::post('/{post}/programar',        [\App\Http\Controllers\Admin\FacebookPostController::class, 'programar'])->name('programar');
+        Route::post('/{post}/desprogramar',     [\App\Http\Controllers\Admin\FacebookPostController::class, 'desprogramar'])->name('desprogramar');
+        Route::post('/{post}/foto-articulo',    [\App\Http\Controllers\Admin\FacebookPostController::class, 'fotoArticulo'])->name('foto-articulo');
     });
 
     // ===== CARRUSELES IG =====
