@@ -59,6 +59,12 @@ return [
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
     ],
 
+    // Search Console (2026-12-09, docs/funcionalidades/blog-aprendizaje.md): cuenta de servicio con acceso de LECTURA.
+    'google_search_console' => [
+        'credentials' => env('GSC_CREDENTIALS_PATH'),
+        'site' => env('GSC_SITE', 'sc-domain:homedelvalle.mx'),
+    ],
+
     'anthropic' => [
         'api_key' => env('ANTHROPIC_API_KEY'),
     ],

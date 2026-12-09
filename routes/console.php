@@ -34,6 +34,12 @@ Schedule::command('blog:publish-scheduled')->everyMinute()->withoutOverlapping()
 // Una generación por corrida (post completo + 4 imágenes ≈ 2-4 min);
 // cada hora mantiene el colchón sin corridas largas.
 // Cada 15 min (antes cada hora): un bloque de 10 borradores tarda ~2.5 h en vez de 10 h. Uno por corrida.
+// ── Blog que aprende (2026-12-09, docs/funcionalidades/blog-aprendizaje.md) ──
+Schedule::command('blog:lecciones')->everyThirtyMinutes()->withoutOverlapping(20)
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:lecciones scheduled run failed'));
+Schedule::command('blog:search-console')->dailyAt('06:30')->withoutOverlapping(30)
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:search-console scheduled run failed'));
+
 Schedule::command('blog:campaign-produce')->everyFifteenMinutes()->withoutOverlapping(30)
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:campaign-produce scheduled run failed'));
 

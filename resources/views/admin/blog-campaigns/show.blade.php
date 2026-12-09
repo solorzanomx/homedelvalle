@@ -100,6 +100,20 @@
                     · imágenes {{ min(4, $nImg) }}/4
                     · @if($post->revisado_at)<span style="color:#059669;font-weight:700">✓ revisado</span>@else<span style="color:#b45309;font-weight:700">falta revisión</span>@endif
                 </p>
+                {{-- Revisor automático (2026-12-09): lo que arregló solo y lo que necesita ojo humano --}}
+                @php $ra = $post->revision_auto ?? null; @endphp
+                @if($ra && (count($ra['avisos'] ?? []) || count($ra['arreglos'] ?? [])))
+                    <details style="margin-top:.35rem;font-size:0.78rem" @if(count($ra['avisos'] ?? []) && ! $post->revisado_at) open @endif>
+                        <summary style="cursor:pointer">
+                            @if(count($ra['avisos'] ?? []))<span style="color:#b45309;font-weight:700">⚠ {{ count($ra['avisos']) }} por revisar</span>@else<span style="color:#059669">sin avisos</span>@endif
+                            @if(count($ra['arreglos'] ?? [])) · <span style="color:var(--text-muted)">✓ {{ count($ra['arreglos']) }} arreglos automáticos</span>@endif
+                        </summary>
+                        <ul style="margin:.3rem 0 0 1.1rem;padding:0">
+                            @foreach($ra['avisos'] ?? [] as $a)<li style="color:#92400e">{{ $a }}</li>@endforeach
+                            @foreach($ra['arreglos'] ?? [] as $a)<li style="color:var(--text-muted)">✓ {{ $a }}</li>@endforeach
+                        </ul>
+                    </details>
+                @endif
                 <form method="POST" action="{{ route('admin.blog-campaigns.fecha', [$campaign, $post]) }}" style="display:flex;gap:.4rem;align-items:center;margin-top:.4rem;font-size:0.8rem">@csrf
                     <span>📅 Sale:</span>
                     @if($post->publicar_el)<strong>{{ $post->publicar_el->locale('es')->isoFormat('ddd D MMM, HH:mm') }}</strong>@else<span style="color:var(--text-muted)">la siguiente libre al aprobar</span>@endif
@@ -204,13 +218,49 @@
     </div>
 </div>
 
+{{-- ═══ QUÉ ESTÁ FUNCIONANDO (2026-12-09) ═══ --}}
+<div class="card">
+    <div class="card-header"><h3>📊 Qué está funcionando</h3></div>
+    <div class="card-body">
+        <p style="font-size:0.78rem;color:var(--text-muted);margin:0 0 .6rem">
+            Puntos por mes de cada artículo: lead que avanzó ×50 · lead ×20 · contestó ×10 · clic de WhatsApp ×5 · clic de Google ×1 · 100 impresiones ×1 · 100 vistas ×1.
+            «Generar más temas» recibe esto: ~70 % en lo que funciona, 20 % variaciones, 10 % exploración (cuando haya {{ \App\Support\BlogDesempeno::MINIMO_POSTS }}+ artículos con 3 semanas publicados).
+            @unless($hayBuscador)<br><strong style="color:#b45309">Search Console aún no está conectado:</strong> por ahora solo cuenta leads, WhatsApp y vistas.@endunless
+        </p>
+        @if($porTipo->isNotEmpty())
+        <table style="width:100%;font-size:0.8rem;border-collapse:collapse">
+            <tr style="text-align:left;color:var(--text-muted)"><th>Tipo</th><th>Artículos</th><th>Leads</th><th>Avanzaron</th><th>Clics Google</th><th>Pts/mes prom.</th></tr>
+            @foreach($porTipo as $t)
+                <tr style="border-top:1px solid var(--border)"><td style="padding:.3rem 0">{{ $t['nombre'] }}</td><td>{{ $t['posts'] }}</td><td>{{ $t['leads'] }}</td><td>{{ $t['avanzaron'] }}</td><td>{{ $hayBuscador ? $t['clics'] : '—' }}</td><td><strong>{{ $t['puntaje'] }}</strong></td></tr>
+            @endforeach
+        </table>
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:.8rem;font-size:0.78rem">
+            <div style="flex:1;min-width:260px"><strong>🏆 Los que más dan</strong>
+                <ol style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($desempeno->take(8) as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }} — {{ $r['leads'] }} leads · {{ $r['puntaje'] }} pts</li>@endforeach</ol>
+            </div>
+            @php $flojos = $desempeno->filter(fn ($r) => $r['dias'] >= 30 && $r['leads'] === 0)->sortBy('puntaje')->take(6); @endphp
+            @if($flojos->isNotEmpty())
+            <div style="flex:1;min-width:260px"><strong>💤 30+ días sin leads</strong>
+                <ul style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($flojos as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }}@if($r['impresiones']) — {{ number_format($r['impresiones']) }} impresiones, {{ $r['clics'] }} clics@endif</li>@endforeach</ul>
+            </div>
+            @endif
+            @if($huecos->isNotEmpty())
+            <div style="flex:1;min-width:260px"><strong>🔎 Te buscan y no tienes artículo</strong>
+                <ul style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($huecos as $h)<li>«{{ $h->consulta }}» — {{ number_format($h->impresiones) }} impresiones</li>@endforeach</ul>
+            </div>
+            @endif
+        </div>
+        @endif
+    </div>
+</div>
+
 {{-- ═══ MEMORIA EDITORIAL ═══ --}}
 @if($campaign->lecciones)
 <div class="card">
     <div class="card-header"><h3>🧠 Memoria editorial</h3></div>
     <div class="card-body">
         <p style="font-size:0.82rem;color:var(--text-muted);white-space:pre-line;margin:0">{{ $campaign->lecciones }}</p>
-        <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.75rem">Estas lecciones (motivos de descarte) se inyectan en cada generación futura — el generador aprende de tus decisiones.</p>
+        <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.75rem">Estas lecciones se inyectan en cada generación futura. Salen de los motivos de descarte y, desde 2026-12-09, también de comparar cada borrador de la IA con su versión revisada (se agregan solas al marcarlo «✓ revisado»).</p>
     </div>
 </div>
 @endif

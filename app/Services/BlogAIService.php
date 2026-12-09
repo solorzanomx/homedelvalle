@@ -52,7 +52,7 @@ class BlogAIService
 
     private const REGLAS_EDITORIALES = <<<'CANON'
 REGLAS EDITORIALES INQUEBRANTABLES:
-- Di siempre "opinión de valor gratuita" — JAMÁS "valuación gratuita" (la valuación formal la hace un valuador certificado externo y tiene costo).
+- Di siempre "opinión de valor gratuita" — JAMÁS "valuación gratuita" (la valuación formal la hace un perito valuador y tiene costo). Di "perito valuador", nunca "valuador certificado".
 - CERO cifras de precios inventadas: nunca escribas montos de precio por m², valores de propiedades, porcentajes de plusvalía ni proyecciones ("podría valer X en 2027") — aunque vengan en el contexto de mercado (2026-12-06: un borrador publicó "8.7%" y "de 5 a 5.4 millones" sacados de una búsqueda web). Refiere siempre al "Observatorio de precios" de Home del Valle (/precios) como la fuente viva de cifras actualizadas.
 - Tiempo de venta: "45 a 60 días" cuando aplique mencionarlo.
 - El contrato se llama "Acuerdo de Representación" y se presenta como garantía de compromiso mutuo — jamás como imposición.
@@ -68,10 +68,23 @@ REGLAS EDITORIALES INQUEBRANTABLES:
   precios), cita la ley o el trámite exacto cuando exista. Cada subtítulo promete algo útil.
 - Artículos para el dueño de un DEPARTAMENTO que quiere saber cuánto vale: justo después de tu introducción (antes del
   primer subtítulo) el sitio muestra solo el precio por m² real del Observatorio de su zona ("el recuadro de precios",
-  que queda DEBAJO de tu intro) y a media lectura la calculadora ("la calculadora de más abajo"). No repitas cifras;
-  apóyate en ellos ("con el precio del recuadro…"). Nada de enlaces para
-  compradores (propiedades disponibles) en estos artículos.
+  que queda DEBAJO de tu intro: "en el recuadro de abajo") y a ~30 % del artículo la calculadora. Desde la intro es "la
+  calculadora de más abajo"; en el cierre y las secciones finales ya quedó ARRIBA ("ponle números con la calculadora de
+  más arriba"). No repitas cifras; apóyate en ellos. En artículos de RENTA el recuadro muestra la renta por m². Nada de
+  enlaces para compradores (propiedades disponibles) en estos artículos.
 - Máx. ~1,500 palabras: sin secciones de relleno ni "Conclusión" que repita lo dicho; cierra con la acción.
+- CIERRE: el formulario del artículo está al final de la página. Cierra con "déjanos tus datos aquí abajo" (y la
+  herramienta que aplique: calculadora o Analiza tu predio). NO mandes a /contacto.
+- LEYES Y TRÁMITES: nunca afirmes iniciativas, reformas, decretos o fechas de entrada en vigor que no puedas citar con
+  certeza ("en 2026 se discutió una iniciativa…" está prohibido). Di la regla general y "confírmalo con tu notario o
+  abogado". Nada de cifras de impuestos (ISR, ISAI): las calcula el notario.
+- Sin relleno de palabras clave: la frase clave exacta va en el título, la intro y como mucho un subtítulo. Nunca
+  "aumento de renta 2027 CDMX" metido a la fuerza en una oración.
+- "Portales" es una colonia de Benito Juárez: para sitios de anuncios di "anuncios", nunca nombres de portales.
+- El "Acuerdo de Representación" es solo el contrato para vender o rentar con nosotros; no lo uses para otros
+  servicios (administración, avalúos).
+- El título para Google (meta_title) va SIN "| Home del Valle" (el sitio lo agrega) y en máx. 60 caracteres; la
+  descripción en 120–155.
 CANON;
 
     public function __construct(private readonly AIManager $ai) {}
@@ -127,6 +140,7 @@ CANON;
         $marketBlock = $marketData ? "Datos actuales del mercado (Perplexity):\n{$marketData}" : 'Usa tu conocimiento del mercado de Benito Juárez, CDMX.';
         $objetivoBlock = !empty($opciones['objetivo']) ? "\nOBJETIVO DE LA CAMPAÑA: {$opciones['objetivo']}" : '';
         $leccionesBlock = !empty($opciones['lecciones']) ? "\nLECCIONES EDITORIALES (de campañas previas — respétalas):\n{$opciones['lecciones']}" : '';
+        $leccionesBlock .= !empty($opciones['desempeno']) ? "\n\n{$opciones['desempeno']}" : '';
         $freeTextBlock = $freeText ? "\nEl editor pide ideas sobre: \"{$freeText}\"." : '';
         $brand = self::BRAND_CONTEXT;
         $reglas = self::REGLAS_EDITORIALES;

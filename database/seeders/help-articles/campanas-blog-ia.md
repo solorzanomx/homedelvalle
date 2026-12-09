@@ -50,3 +50,23 @@ Los artículos para el dueño que quiere rentar (en cuánto rentar, póliza, con
 
 ## Fechas ya puestas: solo apruebas
 Cada borrador revisado muestra **📅 Sale: (fecha)**: es la fecha que le propusimos al revisarlo, alternando temas. Si quieres otra, cámbiala ahí y pulsa Guardar; vacía = la siguiente libre. **✓ Aprobar los N revisados** programa todos de una vez, cada uno en su fecha.
+
+## El blog aprende solo (desde diciembre 2026)
+**Revisor automático.** Cada borrador nuevo pasa por un revisor en cuanto la IA lo termina.
+- **Corrige solo lo mecánico:**
+  - el título de Google sin «| Home del Valle»;
+  - la categoría según el tema (renta, departamento, herencias), que decide el formulario y el tipo de lead;
+  - «perito valuador» en lugar de «valuador certificado»;
+  - dónde quedan el recuadro de precios y la calculadora.
+- **Marca «⚠ por revisar»** lo que necesita tu criterio: cifras o porcentajes sin fuente, leyes o iniciativas con fecha, ligas a artículos que no existen, temas parecidos a uno publicado, cierres que mandan a «contacto» y títulos muy largos.
+
+En la campaña, cada borrador muestra esa lista. Empieza tu revisión por ahí.
+
+**Aprende de tus correcciones.** Cuando marcas un borrador **✓ revisado**, el sistema compara lo que escribió la IA con cómo lo dejaste y saca hasta 3 reglas generales, por ejemplo «no afirmar iniciativas de ley con fecha». Se suman a la **🧠 Memoria editorial** y la IA las sigue en los siguientes artículos. Entre más revisas, menos tendrás que corregir.
+
+**Aprende qué funciona.** La tarjeta **📊 Qué está funcionando** da puntos a cada artículo según:
+- los leads que trajo, y si avanzaron a cliente;
+- los clics de WhatsApp;
+- Google (clics e impresiones, cuando Search Console esté conectado).
+
+Agrupa por tipo: casas y predios, vender departamento, renta, herencias y colonias. Al pulsar **Generar más temas**, la IA recibe ese ranking y reparte: la mayoría en lo que funciona, algunos con otro ángulo de los ganadores y unos pocos para explorar. Empieza a opinar cuando hay al menos 5 artículos con 3 semanas publicados.

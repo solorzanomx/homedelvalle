@@ -37,6 +37,8 @@ class BlogCampaignProducer
             'objetivo'  => $campaign->objetivo,
             'mezcla'    => $campaign->mezcla ?: null,
             'lecciones' => $campaign->lecciones ?: null,
+            // Qué está funcionando (leads, WhatsApp, Google): 70 % en lo que funciona, 20 % variaciones, 10 % exploración
+            'desempeno' => $this->desempeno(),
         ]);
 
         if (empty($topics)) {
@@ -58,6 +60,18 @@ class BlogCampaignProducer
         $campaign->update(['topics' => $existentes->concat($nuevos)->values()->all()]);
 
         return count($topics);
+    }
+
+    /** Lo que está funcionando, para el mapa de temas. Si algo falla, el mapa se genera igual (sin aprendizaje). */
+    private function desempeno(): ?string
+    {
+        try {
+            return \App\Support\BlogDesempeno::resumenParaPrompt() ?: null;
+        } catch (\Throwable $e) {
+            Log::warning('BlogCampaignProducer: no se pudo calcular el desempeño', ['error' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     /**
@@ -135,6 +149,13 @@ class BlogCampaignProducer
             Log::error('BlogCampaignProducer: generación falló', ['post_id' => $post->id, 'error' => $e->getMessage()]);
 
             return null;
+        }
+
+        // Revisor automático (2026-12-09): arreglos mecánicos y lista «⚠ Revisa»; guarda el texto de la IA para aprender
+        try {
+            \App\Support\BlogRevisorAutomatico::revisar($post->fresh());
+        } catch (\Throwable $e) {
+            Log::warning('BlogCampaignProducer: revisor automático falló', ['post_id' => $post->id, 'error' => $e->getMessage()]);
         }
 
         // Imágenes automáticas (GPT Image). Si fallan, el borrador conserva sus {{IMGn}} y el aviso lo dice con el

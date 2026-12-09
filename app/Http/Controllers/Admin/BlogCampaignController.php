@@ -58,10 +58,17 @@ class BlogCampaignController extends Controller
             ->groupBy('landing_post_id')
             ->pluck('total', 'landing_post_id');
 
+        // Qué está funcionando (2026-12-09): lo mismo que recibe la IA al generar el mapa de temas
+        $desempeno = \App\Support\BlogDesempeno::porPost();
+
         return view('admin.blog-campaigns.show', [
             'campaign'     => $blogCampaign,
             'posts'        => $posts,
             'leadsPorPost' => $leadsPorPost,
+            'desempeno'    => $desempeno,
+            'porTipo'      => \App\Support\BlogDesempeno::porTipo($desempeno),
+            'huecos'       => \App\Support\BlogDesempeno::huecos(10),
+            'hayBuscador'  => \App\Support\BlogDesempeno::hayBuscador(),
         ]);
     }
 

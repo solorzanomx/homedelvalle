@@ -18,6 +18,8 @@ class Post extends Model
             'published_at'       => 'datetime',
             'revisado_at'        => 'datetime',
             'publicar_el'        => 'datetime',
+            'revision_auto'      => 'array',
+            'lecciones_at'       => 'datetime',
             'views_count'        => 'integer',
             'ctas'               => 'array',
             'featured_image_data'=> 'array',
@@ -84,6 +86,7 @@ class Post extends Model
 
     public function author() { return $this->belongsTo(User::class, 'user_id'); }
     public function category() { return $this->belongsTo(PostCategory::class, 'category_id'); }
+    public function campaign() { return $this->belongsTo(BlogCampaign::class, 'blog_campaign_id'); }
     public function tags() { return $this->belongsToMany(Tag::class); }
 
     public function scopePublished($q) { return $q->where('status', 'published')->where('published_at', '<=', now()); }
