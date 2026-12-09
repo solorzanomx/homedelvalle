@@ -18,7 +18,8 @@ class CartaProspeccionService
     public const MAX_POR_LOTE = 100;
 
     /** HTML de las cartas (separado del PDF para poder probarlo sin Chrome). */
-    public function html(Collection $prospectos, ?User $firmante = null): string
+    /** $n = número de carta de la secuencia (1–4, PredioProspecto::CARTAS): cambia el ángulo, no los datos. */
+    public function html(Collection $prospectos, ?User $firmante = null, int $n = 1): string
     {
         $cartas = $prospectos->map(fn (PredioProspecto $p) => ['p' => $p, 'qr' => $this->qr($p->urlCarta())])->all();
 
@@ -26,14 +27,15 @@ class CartaProspeccionService
             'cartas' => $cartas,
             'fecha' => now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY'),
             'contacto' => $this->contacto($firmante),
+            'numeroCarta' => min(max($n, 1), 4),
         ])->render();
     }
 
-    public function pdf(Collection $prospectos, ?User $firmante = null): string
+    public function pdf(Collection $prospectos, ?User $firmante = null, int $n = 1): string
     {
         $tmp = storage_path('app/tmp-' . uniqid('cartas_') . '.pdf');
 
-        Browsershot::html($this->html($prospectos, $firmante))
+        Browsershot::html($this->html($prospectos, $firmante, $n))
             ->setChromePath(config('browsershot.chrome_path'))
             ->setNodeBinary(config('browsershot.node_path'))
             ->setNpmBinary(config('browsershot.npm_path'))

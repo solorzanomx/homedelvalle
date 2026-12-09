@@ -11,16 +11,65 @@ class PredioProspecto extends Model
         'nuevo' => 'Nuevo',
         'en_campana' => 'En campaña (carta/volante)',
         'contactado' => 'Contactado',
-        'interesado' => 'Interesado',
-        'captado' => 'Captado',
+        'interesado' => 'Interesado (respondió)',
+        'visita' => 'Visita de diagnóstico',
+        'entrega' => 'Entrega de su análisis',
+        'captado' => 'Captado (firmó)',
         'descartado' => 'Descartado',
     ];
 
-    protected $fillable = ['estado', 'notas', 'estado_at'];
+    protected $fillable = ['estado', 'notas', 'estado_at', 'cartas_enviadas', 'ultima_carta_at', 'respondio_at', 'respondio_tras_carta'];
+
+    /**
+     * Secuencia de cartas (manual «Captar exclusivas por carta», 2026-12-09). Cada una con su ángulo;
+     * la N sale solo a quien recibió la N-1 hace al menos ESPERA_DIAS[N] días y no ha respondido.
+     */
+    public const CARTAS = [
+        1 => 'Carta 1 · Su casa podría valer más como terreno',
+        2 => 'Carta 2 · Quedarse en su colonia (permuta)',
+        3 => 'Carta 3 · Si es de la familia o está en sucesión',
+        4 => 'Carta 4 · Despedida (última)',
+    ];
+
+    public const ESPERA_DIAS = [2 => 21, 3 => 21, 4 => 28];
+
+    /** Estados que ya pasaron por la respuesta: una respuesta nueva nunca los regresa a "Interesado". */
+    public const AVANZADOS = ['visita', 'entrega', 'captado'];
+
+    /** Predios listos para la carta $n (sin respuesta, la anterior hace suficiente tiempo). */
+    public function scopeListosParaCarta($q, int $n)
+    {
+        if ($n <= 1) {
+            return $q->where('estado', 'nuevo')->where('cartas_enviadas', 0);
+        }
+
+        return $q->where('estado', 'en_campana')->where('cartas_enviadas', $n - 1)->whereNull('respondio_at')
+            ->where('ultima_carta_at', '<=', now()->subDays(self::ESPERA_DIAS[$n] ?? 21));
+    }
+
+    /** La carta que le toca (la siguiente de la secuencia), o null si ya recibió las 4 o ya respondió. */
+    public function siguienteCarta(): ?int
+    {
+        if ($this->respondio_at || in_array($this->estado, ['descartado', 'interesado', ...self::AVANZADOS], true)) {
+            return null;
+        }
+
+        return $this->cartas_enviadas < 4 ? $this->cartas_enviadas + 1 : null;
+    }
+
+    /** Registra que salió la carta $n (lote o individual). */
+    public function marcarCarta(int $n): void
+    {
+        $this->update([
+            'cartas_enviadas' => max($n, (int) $this->cartas_enviadas), 'ultima_carta_at' => now(),
+            'estado' => $this->estado === 'nuevo' ? 'en_campana' : $this->estado,
+            'estado_at' => $this->estado === 'nuevo' ? now() : $this->estado_at,
+        ]);
+    }
 
     protected function casts(): array
     {
-        return ['estado_at' => 'datetime', 'terreno' => 'float', 'existente' => 'float', 'multiplo' => 'float', 'cobertura' => 'float', 'cruce_dudoso' => 'boolean'];
+        return ['ultima_carta_at' => 'datetime', 'respondio_at' => 'datetime', 'estado_at' => 'datetime', 'terreno' => 'float', 'existente' => 'float', 'multiplo' => 'float', 'cobertura' => 'float', 'cruce_dudoso' => 'boolean'];
     }
 
     /** Código de la carta (va en el QR): id + firma corta, para que no se puedan recorrer los ids. */
@@ -68,9 +117,14 @@ class PredioProspecto extends Model
     /** Respondió la carta: pasa a Interesado y deja la nota (misma regla que el QR). */
     public function respondio(string $como): void
     {
+        $avanzado = in_array($this->estado, self::AVANZADOS, true);
         $this->update([
-            'estado' => in_array($this->estado, ['captado'], true) ? $this->estado : 'interesado', 'estado_at' => now(),
-            'notas' => trim(($this->notas ? $this->notas . "\n" : '') . now()->format('d/m/Y') . ': respondió la carta (' . $como . ').'),
+            'estado' => $avanzado ? $this->estado : 'interesado',
+            'estado_at' => $avanzado ? $this->estado_at : now(),
+            'respondio_at' => $this->respondio_at ?? now(),
+            'respondio_tras_carta' => $this->respondio_tras_carta ?? ($this->cartas_enviadas ?: null),
+            'notas' => trim(($this->notas ? $this->notas . "\n" : '') . now()->format('d/m/Y') . ': respondió la carta'
+                . ($this->cartas_enviadas ? ' ' . $this->cartas_enviadas : '') . ' (' . $como . ').'),
         ]);
     }
 

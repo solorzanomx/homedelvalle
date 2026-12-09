@@ -137,6 +137,16 @@ class HelpCenterController extends Controller
     }
 
     /** Manual de Operación: el centro de ayuda completo como PDF descargable. */
+    /** Un artículo en PDF (2026-12-09): para imprimir y capacitar al equipo (ej. «Captar exclusivas por carta»). */
+    public function articlePdf(HelpArticle $article, ManualOperacionGeneratorService $generator)
+    {
+        abort_unless($article->is_published, 404);
+        set_time_limit(180);
+        $path = $generator->generatePdf($article);
+
+        return response()->download($path, 'HDV-' . $article->slug . '.pdf', ['Content-Type' => 'application/pdf'])->deleteFileAfterSend();
+    }
+
     public function manualPdf(ManualOperacionGeneratorService $generator)
     {
         set_time_limit(180);

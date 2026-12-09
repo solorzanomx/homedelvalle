@@ -71,6 +71,71 @@
         Alcaldía Benito Juárez, Ciudad de México
     </div>
 
+    {{-- Secuencia de 4 cartas (manual «Captar exclusivas por carta», 2026-12-09): mismo predio y referencia, distinto ángulo.
+         1 = valor como terreno · 2 = quedarse en la colonia (permuta) · 3 = familia / sucesión · 4 = despedida. --}}
+    @switch($numeroCarta ?? 1)
+    @case(2)
+    <h1>¿Y si se quedara en su colonia, en un departamento nuevo?</h1>
+    <div class="sub">Su {{ $loQueTiene }} en {{ $calle }} {{ $p->numero }} permitiría hasta {{ $p->viviendas }} departamentos</div>
+    <p>Estimado propietario:</p>
+    <p>Hace unas semanas le escribimos sobre su {{ $loQueTiene }}. Hoy le escribimos por algo que nos dicen muchos propietarios: «no me quiero ir de la colonia». Estos son los datos públicos de su predio:</p>
+    <table class="datos">
+        <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
+        <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
+        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
+        @if($p->existente)
+        <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
+        @endif
+        @if($p->multiplo && $p->multiplo >= 1.3)
+        <tr><td>Se podría construir</td><td>unas {{ $p->multiplo }} veces lo que hay hoy</td></tr>
+        @endif
+    </table>
+    <p>Hay una forma de vender sin irse: la <strong>permuta</strong>. Usted aporta su terreno y la constructora le paga con uno o más departamentos nuevos en el edificio que se construya ahí mismo y, según el caso, con una parte en efectivo. Cuántos le tocarían depende del valor de su terreno y del proyecto.</p>
+    <p>Se lo revisamos sin costo ni compromiso: confirmamos lo que permite su predio, cuánto vale como terreno y cuánto le tocaría de contado o en departamentos. Usted decide si le interesa. Somos Home del Valle, con oficina en Heriberto Frías 903-A, en la colonia Del Valle.</p>
+    <p class="conf"><strong>Todo es confidencial:</strong> no publicamos su {{ $loQueTiene }} ni la ofrecemos a nadie sin su autorización por escrito.</p>
+    @break
+    @case(3)
+    <h1>Si la {{ $loQueTiene }} en {{ $calle }} {{ $p->numero }} es de la familia o está en sucesión</h1>
+    <div class="sub">Lo primero es saber cuánto vale y qué papeles faltan</div>
+    <p>Estimado propietario:</p>
+    <p>Muchas casas como la suya son hoy de varios hermanos o siguen a nombre de un familiar que ya falleció. Antes de decidir nada, a la familia le sirve tener claro cuánto vale la propiedad como terreno, qué trámites faltan (sucesión, escrituras) y qué opciones hay para que nadie salga perdiendo. Estos son los datos públicos de su predio:</p>
+    <table class="datos">
+        <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
+        <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
+        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
+        @if($p->existente)
+        <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
+        @endif
+        @if($p->multiplo && $p->multiplo >= 1.3)
+        <tr><td>Se podría construir</td><td>unas {{ $p->multiplo }} veces lo que hay hoy</td></tr>
+        @endif
+    </table>
+    <p>Le ayudamos sin costo ni compromiso: revisamos su predio, le decimos qué documentos pediría el notario y qué opciones tiene la familia, de contado o a cambio de departamentos en el nuevo edificio. Somos Home del Valle, con oficina en Heriberto Frías 903-A, en la colonia Del Valle.</p>
+    <p class="conf"><strong>Todo es confidencial:</strong> no publicamos su {{ $loQueTiene }} ni la ofrecemos a nadie sin su autorización por escrito.</p>
+    @break
+    @case(4)
+    <h1>Esta es nuestra última carta sobre su {{ $loQueTiene }} en {{ $calle }} {{ $p->numero }}</h1>
+    <div class="sub">Su predio permitiría hasta {{ $p->viviendas }} departamentos</div>
+    <p>Estimado propietario:</p>
+    <p>Le escribimos en las últimas semanas porque su predio es de los que buscan las constructoras en {{ $col }}. No queremos insistir: después de esta carta no volveremos a escribirle.</p>
+    <table class="datos">
+        <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
+        <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
+        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
+        @if($p->existente)
+        <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
+        @endif
+        @if($p->multiplo && $p->multiplo >= 1.3)
+        <tr><td>Se podría construir</td><td>unas {{ $p->multiplo }} veces lo que hay hoy</td></tr>
+        @endif
+    </table>
+    <p>Si algún día quiere saber cuánto vale su {{ $loQueTiene }} como terreno, para vender, para heredar o solo para conocer su patrimonio, su referencia sigue activa. Una llamada basta, y la revisión sigue siendo sin costo ni compromiso.</p>
+    <p class="conf"><strong>Todo es confidencial:</strong> no publicamos su {{ $loQueTiene }} ni la ofrecemos a nadie sin su autorización por escrito.</p>
+    @break
+    @default
     {{-- Título: el valor de SU casa (lo que le importa), y luego el dato que lo explica (2026-12-09) --}}
     <h1>Su {{ $loQueTiene }} en {{ $calle }} {{ $p->numero }} podría valer más como terreno</h1>
     <div class="sub">La zonificación de su predio permitiría hasta {{ $p->viviendas }} departamentos</div>
@@ -94,6 +159,8 @@
     <p>Hay constructoras buscando predios como el suyo en {{ $col }}. Para ellas, el valor de su propiedad está en el terreno y en lo que permite construir, más que en la construcción actual. Por eso puede valer más como terreno que como {{ $loQueTiene === 'casa' ? 'casa' : 'lote' }}.</p>
     <p>No le pedimos que decida nada. Le ofrecemos, sin costo ni compromiso, una revisión de su predio: confirmamos lo que permite (frente, forma del terreno y restricciones), le decimos cuánto vale como terreno y qué opciones tiene, de contado o a cambio de departamentos en el nuevo edificio. Si no piensa vender, le sirve para conocer el valor real de su patrimonio. Y si la propiedad es de varios familiares o está en sucesión, también le orientamos.</p>
     <p class="conf"><strong>Todo es confidencial:</strong> no publicamos su {{ $loQueTiene }} ni la ofrecemos a nadie sin su autorización por escrito.</p>
+
+    @endswitch
 
     <div class="cta">
         <img src="{{ $c['qr'] }}" alt="Código QR">

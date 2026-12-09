@@ -409,6 +409,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('prospeccion-predios/exportar', [\App\Http\Controllers\ProspeccionPredioController::class, 'export'])->name('prospeccion-predios.export');
     Route::post('prospeccion-predios/cartas', [\App\Http\Controllers\ProspeccionPredioController::class, 'cartas'])->name('prospeccion-predios.cartas');
     Route::get('prospeccion-predios/{prospecto}/carta', [\App\Http\Controllers\ProspeccionPredioController::class, 'carta'])->name('prospeccion-predios.carta');
+    Route::post('prospeccion-predios/{prospecto}/carta-entregada', [\App\Http\Controllers\ProspeccionPredioController::class, 'marcarCarta'])->name('prospeccion-predios.carta-entregada');
     Route::patch('prospeccion-predios/{prospecto}', [\App\Http\Controllers\ProspeccionPredioController::class, 'update'])->name('prospeccion-predios.update');
     Route::post('operations/{operation}/provider-charges', [\App\Http\Controllers\ProviderChargeController::class, 'storeForOperation'])->name('operations.provider-charges.store');
     Route::post('rentals/{rental}/provider-charges', [\App\Http\Controllers\ProviderChargeController::class, 'storeForRental'])->name('rentals.provider-charges.store');
@@ -595,6 +596,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('/help/tips/{context}', [HelpCenterController::class, 'tips'])->name('help.tips');
     Route::post('/help/onboarding/complete-step', [HelpCenterController::class, 'completeStep'])->name('help.onboarding.complete');
     Route::get('/help/manual-pdf', [HelpCenterController::class, 'manualPdf'])->name('help.manual-pdf');
+    Route::get('/help/article/{article:slug}/pdf', [HelpCenterController::class, 'articlePdf'])->name('help.article.pdf');
     Route::get('/api/users/search', [NotificationController::class, 'searchUsers'])->name('api.users.search');
     Route::get('/api/clients/search', [ClientController::class, 'search'])->name('api.clients.search');
 });

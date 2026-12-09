@@ -44,6 +44,7 @@ class ProspeccionPrediosTest extends TestCase
         });
         (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
         (require database_path('migrations/2026_11_28_160000_add_cruce_to_predio_prospectos.php'))->up();
+        (require database_path('migrations/2026_12_09_110000_add_secuencia_cartas_to_predio_prospectos.php'))->up();
         Schema::create('site_settings', function (Blueprint $t) {
             $t->id(); $t->string('whatsapp_number')->nullable(); $t->string('contact_phone')->nullable();
             $t->string('logo_path')->nullable(); $t->string('logo_path_dark')->nullable(); $t->timestamps();
@@ -135,6 +136,43 @@ class ProspeccionPrediosTest extends TestCase
         $p->update(['estado' => 'captado']);
         $p->respondio('WhatsApp otra vez');
         $this->assertSame('captado', $p->fresh()->estado);   // nunca lo regresa
+    }
+
+    /** 2026-12-09: secuencia de 4 cartas — la N solo a quien recibió la N-1 hace 3+ semanas y no respondió. */
+    public function test_secuencia_de_cartas(): void
+    {
+        $this->zona('CALLE FICTICIA', '100', 'DEL VALLE CENTRO');
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Calle Ficticia 100', 'colonia' => 'DEL VALLE CENTRO', 'sup_construccion' => 200, 'anio_construccion' => 1962]);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $p = PredioProspecto::sole();
+
+        $this->assertSame(1, $p->siguienteCarta());
+        $this->assertSame(1, PredioProspecto::listosParaCarta(1)->count());
+        $p->marcarCarta(1);
+        $p->refresh();
+        $this->assertSame('en_campana', $p->estado);
+        $this->assertSame(0, PredioProspecto::listosParaCarta(1)->count());   // nunca la misma dos veces
+        $this->assertSame(0, PredioProspecto::listosParaCarta(2)->count());   // todavía no pasan 3 semanas
+
+        $this->travel(22)->days();
+        $this->assertSame(1, PredioProspecto::listosParaCarta(2)->count());
+        $this->assertSame(2, $p->siguienteCarta());
+        $p->marcarCarta(2);
+        $p->respondio('QR, lead #9');
+        $p->refresh();
+        $this->assertSame(2, $p->respondio_tras_carta);                       // el embudo sabe qué carta funcionó
+        $this->assertNull($p->siguienteCarta());                               // ya respondió: no más cartas
+        $this->travel(30)->days();
+        $this->assertSame(0, PredioProspecto::listosParaCarta(3)->count());
+
+        // Las 4 cartas caben su ángulo; mismo predio y misma referencia
+        $svc = app(\App\Services\CartaProspeccionService::class);
+        $this->assertStringContainsString('departamento nuevo', $svc->html(collect([$p]), null, 2));
+        $this->assertStringContainsString('está en sucesión', $svc->html(collect([$p]), null, 3));
+        $this->assertStringContainsString('última carta', $svc->html(collect([$p]), null, 4));
+        foreach ([2, 3, 4] as $n) {
+            $this->assertStringContainsString(strtoupper($p->codigo()), $svc->html(collect([$p]), null, $n));
+        }
     }
 
     public function test_carta_trae_los_numeros_sin_pesos_y_el_qr_con_codigo_firmado(): void

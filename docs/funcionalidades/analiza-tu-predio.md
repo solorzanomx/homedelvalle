@@ -56,3 +56,13 @@ dirección real de la base local (no enviar el formulario: manda correo real con
 - Lista de prospección (SEDUVI + catastro: H4+, terreno grande, poca construcción, casa antigua) — punto 4
   de la revisión del 2026-11-28, siguiente en la fila.
 - Medir en GA4: `predio_lookup` → `generate_lead` (form_type `analiza_predio`).
+
+## Quien llega por la carta (QR) — 2026-12-09
+Con `?c=` válido, `PredioAnalyzer::$deCarta = true` y la página cambia (manual «Captar exclusivas por carta»):
+- **Hero:** «Gracias por escanear nuestra carta», «Su casa en {calle} {número}», de «usted».
+- **Sus números completos, sin candado:** ya los tiene en papel. Bloquearlos se sentía como trampa. La tabla usa `usted => true`.
+- **Algo nuevo:** cómo compra una constructora (de contado / permuta).
+- **Lo único reservado:** «¿Cuánto vale su casa como terreno?», que se entrega en persona.
+- **Formulario corto:** nombre y WhatsApp. «¿Qué le interesa?» es opcional (`INTERESES`: herencia → relación heredero; vender o permuta → intención pronto) y el correo también. El lead entra **caliente**, con `payload.le_interesa` y la referencia en `origen`. Sin correo no se manda el resumen.
+- **Al terminar:** «Hoy le escribimos por WhatsApp para acordar la visita», con un botón de WhatsApp (mensaje con la referencia) y otro de llamar.
+- Quien llega sin carta ve la herramienta de siempre, con candado.

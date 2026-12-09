@@ -72,6 +72,7 @@ class AnalizaTuPredioTest extends TestCase
         \DB::table('site_settings')->insert(['whatsapp_number' => '55 1234 5678']);
         (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
         (require database_path('migrations/2026_11_28_160000_add_cruce_to_predio_prospectos.php'))->up();
+        (require database_path('migrations/2026_12_09_110000_add_secuencia_cartas_to_predio_prospectos.php'))->up();
 
         $this->app->instance(SpamProtectionService::class, new class extends SpamProtectionService {
             public function __construct() {}
@@ -229,6 +230,26 @@ class AnalizaTuPredioTest extends TestCase
         $this->assertStringContainsString('Carta de prospección', FormSubmission::sole()->payload['origen']);
         $this->assertSame('interesado', $p->fresh()->estado);
         $this->assertStringContainsString('respondió la carta', $p->fresh()->notas);
+
+        // 2026-12-09: quien llega por la carta ve sus números sin candado, de «usted», y solo deja nombre + WhatsApp
+        $p->update(['estado' => 'en_campana']);
+        FormSubmission::query()->delete();
+        Livewire::withQueryParams(['c' => strtoupper($p->codigo())])->test(PredioAnalyzer::class)
+            ->assertSet('deCarta', true)
+            ->assertSee('Los datos de su predio')
+            ->assertSee('¿Cuánto vale su casa como terreno?')
+            ->assertSee('hasta 7 viviendas')          // ya lo tiene en papel: sin candado
+            ->assertDontSee('Ver mi análisis completo')
+            ->set('nombre', 'Persona Prueba')->set('whatsapp', '5512345678')->set('interes', 'permuta')->set('aviso', true)
+            ->call('desbloquear')
+            ->assertHasNoErrors()
+            ->assertSet('paso', 'resultado')
+            ->assertSee('para acordar el día de la visita');
+        $lead = FormSubmission::sole();
+        $this->assertNull($lead->email);
+        $this->assertSame('hot', $lead->lead_temperature);
+        $this->assertSame('Cambiarla por departamentos (permuta)', $lead->payload['le_interesa']);
+        $this->assertStringContainsString('ref. ' . strtoupper($p->codigo()), $lead->payload['origen']);
 
         // Código alterado: no precarga nada
         Livewire::withQueryParams(['c' => 'abc-123456'])->test(PredioAnalyzer::class)->assertSet('paso', 'buscar');

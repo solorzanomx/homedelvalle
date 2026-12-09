@@ -101,13 +101,40 @@ td.num { text-align:right; white-space:nowrap; }
             <input type="hidden" name="{{ $k }}" value="{{ $v }}">
         @endforeach
         <strong style="font-size:.85rem">📄 Cartas "Al propietario"</strong>
+        <select name="carta" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.82rem">
+            @foreach(\App\Models\PredioProspecto::CARTAS as $k => $v)
+                <option value="{{ $k }}">{{ $v }}@if($k > 1) ({{ $embudo['listas'][$k] ?? 0 }} listos)@endif</option>
+            @endforeach
+        </select>
         <select name="cuantas" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.82rem">
             <option value="25">25 mejores</option><option value="50" selected>50 mejores</option><option value="100">100 mejores</option>
         </select>
         <label style="font-size:.8rem;display:flex;gap:.3rem;align-items:center"><input type="checkbox" name="marcar" value="1" checked> marcarlas "En campaña"</label>
         <button class="btn btn-primary" type="submit">Generar PDF</button>
     </form>
-    <span class="ayuda" style="margin:0">Del filtro actual, mejor puntaje primero. Sin filtro de estado solo toma los "Nuevo" (no reenvía). Excluye condominios y predios de menos de 2 deptos. Tarda ~1 min por cada 50.</span>
+    <span class="ayuda" style="margin:0">Del filtro actual, mejor puntaje primero. <strong>Carta 1</strong>: solo los "Nuevo" (no reenvía). <strong>Cartas 2–4</strong>: solo a quien recibió la anterior hace 3+ semanas (la 4, 4 semanas) y no ha respondido. Excluye condominios y predios de menos de 2 deptos. Tarda ~1 min por cada 50. Método completo: <a href="{{ route('help.article', 'captar-exclusivas-por-carta') }}">Captar exclusivas por carta</a>.</span>
+</div>
+
+{{-- Embudo de cartas (2026-12-09): dónde se cae la captación y qué carta funciona --}}
+@php $e = $embudo; $pct = fn ($a, $b) => $b ? round($a * 100 / $b) . '%' : '—'; @endphp
+<div class="card" style="padding:.9rem 1.1rem">
+    <strong style="font-size:.85rem">📈 Embudo de cartas</strong>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;font-size:.8rem">
+        @foreach([['Recibieron carta', $e['con_carta'], null], ['Respondieron', $e['respondieron'], $e['con_carta']], ['Visita', $e['visita'], $e['respondieron']], ['Entrega', $e['entrega'], $e['visita']], ['Firmaron', $e['captado'], $e['entrega']]] as [$lbl, $v, $base])
+            <span class="chip">{{ $lbl }}: <strong>{{ number_format($v) }}</strong>@if($base !== null) <span style="color:var(--text-muted)">({{ $pct($v, $base) }})</span>@endif</span>
+            @if(! $loop->last)<span style="align-self:center;color:var(--text-muted)">→</span>@endif
+        @endforeach
+    </div>
+    @if($e['con_carta'])
+    <div style="margin-top:.45rem;font-size:.75rem;color:var(--text-muted)">
+        Respondieron tras…
+        @foreach([1, 2, 3, 4] as $i)
+            @if(($e['enviadas_por_carta'][$i] ?? 0) > 0)
+                carta {{ $i }}: <strong>{{ $e['por_carta'][$i] ?? 0 }}</strong> de {{ $e['enviadas_por_carta'][$i] }}@if(! $loop->last) · @endif
+            @endif
+        @endforeach
+    </div>
+    @endif
 </div>
 
 @if($cercanos === null)

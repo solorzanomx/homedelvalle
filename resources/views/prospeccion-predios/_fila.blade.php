@@ -23,7 +23,10 @@
         @if($p->mapa_url)<a href="{{ $p->mapa_url }}" target="_blank" rel="noopener">Mapa</a>@endif
         @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
         @if($p->cuenta_catastral)<a href="{{ route('prospeccion-predios.index', ['cuenta' => substr($p->cuenta_catastral, 0, 7)]) }}" title="Todos los lotes de la misma manzana (cuenta {{ str_replace('_', '-', substr($p->cuenta_catastral, 0, 7)) }})">Manzana</a>@endif
-        @if($p->apareceEnCarta())<a href="{{ route('prospeccion-predios.carta', $p) }}" target="_blank">Carta</a>@endif
+        @if($p->apareceEnCarta())
+            @php $sig = $p->siguienteCarta(); @endphp
+            <a href="{{ route('prospeccion-predios.carta', $sig ? [$p, 'n' => $sig] : $p) }}" target="_blank" title="{{ $sig ? \App\Models\PredioProspecto::CARTAS[$sig] : 'Reimprimir la última' }}">Carta{{ $sig ? ' ' . $sig : '' }}</a>
+        @endif
     </td>
     <td>
         <form class="estado-form" method="POST" action="{{ route('prospeccion-predios.update', $p) }}" style="display:flex;flex-direction:column;gap:.3rem;min-width:170px">
@@ -34,5 +37,17 @@
             <input type="text" name="notas" value="{{ $p->notas }}" placeholder="Notas (ej. se conoce como el 1008)" onchange="this.form.submit()"
                    style="border:1px solid var(--border);border-radius:6px;padding:.25rem .4rem;font-size:.72rem">
         </form>
+        @if($p->cartas_enviadas || $p->respondio_at)
+            <div style="font-size:.7rem;color:var(--text-muted);margin-top:.25rem">
+                ✉ {{ $p->cartas_enviadas }} carta{{ $p->cartas_enviadas == 1 ? '' : 's' }}@if($p->ultima_carta_at) · última {{ $p->ultima_carta_at->format('d/m') }}@endif
+                @if($p->respondio_at) · <strong style="color:#047857">respondió {{ $p->respondio_at->format('d/m') }}</strong>@endif
+            </div>
+        @endif
+        @if($p->apareceEnCarta() && ($sig = $p->siguienteCarta()))
+            <form method="POST" action="{{ route('prospeccion-predios.carta-entregada', $p) }}" style="margin-top:.2rem">@csrf
+                <input type="hidden" name="n" value="{{ $sig }}">
+                <button type="submit" style="background:none;border:0;padding:0;color:#1d4ed8;font-size:.7rem;cursor:pointer;text-decoration:underline">Marcar carta {{ $sig }} entregada</button>
+            </form>
+        @endif
     </td>
 </tr>

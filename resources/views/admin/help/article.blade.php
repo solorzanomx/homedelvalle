@@ -52,6 +52,7 @@
                 <span>{{ $article->category->icon }} {{ $article->category->name }}</span>
                 <span>{{ $article->view_count }} vistas</span>
                 <span>Actualizado {{ $article->updated_at->diffForHumans() }}</span>
+                <a href="{{ route('help.article.pdf', $article) }}" style="font-weight:600;">⬇ Descargar en PDF</a>
             </div>
         </div>
         <div class="art-body">{!! Str::markdown($article->content) !!}</div>

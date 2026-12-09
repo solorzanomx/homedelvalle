@@ -60,6 +60,70 @@
 
     {{-- ── 2. Adelanto gratis + datos ── --}}
     @if($paso === 'adelanto')
+    @if($deCarta && $a)
+        {{-- Llegó por la carta (2026-12-09, manual «Captar exclusivas por carta»): de «usted», sus números SIN candado
+             (ya los tiene en papel), algo nuevo (cómo compran las constructoras) y lo único reservado: el valor como
+             terreno, que se entrega en persona. Pide solo nombre y WhatsApp. --}}
+        <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Los datos de su predio · Ref. {{ $refCarta }}</p>
+        <h2 class="mt-1 text-xl font-extrabold text-gray-900">{{ $a['direccion'] }}</h2>
+        <p class="text-sm text-gray-500">{{ $a['colonia'] }}@if($a['cp']) · C.P. {{ $a['cp'] }}@endif</p>
+        @include('public.partials.analisis-predio-tabla', ['a' => $a, 'usted' => true])
+
+        <div class="mt-5">
+            <p class="text-sm font-bold text-gray-900">Cómo le compran una constructora</p>
+            <p class="mt-1 text-sm text-gray-600">Paga por lo que se puede construir en su terreno. Hay dos formas:</p>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="rounded-xl bg-gray-50 px-4 py-3">
+                    <p class="text-sm font-semibold text-gray-900">De contado</p>
+                    <p class="mt-1 text-xs text-gray-600">Le pagan el terreno al firmar la escritura ante notario.</p>
+                </div>
+                <div class="rounded-xl bg-gray-50 px-4 py-3">
+                    <p class="text-sm font-semibold text-gray-900">Permuta</p>
+                    <p class="mt-1 text-xs text-gray-600">Le pagan con departamentos nuevos en el mismo lugar y, según el caso, una parte en efectivo. Se queda en su colonia.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-dashed border-brand-300 bg-brand-50/50 px-4 py-3">
+            <p class="text-sm font-bold text-gray-900">🔒 ¿Cuánto vale su casa como terreno?</p>
+            <p class="mt-1 text-xs text-gray-600">Depende del frente, la forma del terreno y las restricciones de su predio, que no aparecen en los datos públicos. Se lo entregamos en persona, impreso y justificado, después de una visita de unos 30 minutos. Sin costo ni compromiso, y todo es confidencial.</p>
+        </div>
+
+        <form wire:submit="desbloquear" data-form-name="analiza_predio_carta" class="mt-6 space-y-3 border-t border-gray-100 pt-5">
+            <p class="text-base font-bold text-gray-900">Pida su revisión sin costo</p>
+            <div class="absolute -left-[9999px]" aria-hidden="true"><input type="text" wire:model="website_url" tabindex="-1" autocomplete="off"></div>
+            <div>
+                <input type="text" wire:model="nombre" placeholder="Su nombre" class="{{ $input }}" autocomplete="name" required>
+                @error('nombre') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <input type="tel" wire:model="whatsapp" placeholder="Su WhatsApp (10 dígitos)" class="{{ $input }}" autocomplete="tel" inputmode="tel" required>
+                @error('whatsapp') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <select wire:model="interes" class="{{ $input }}">
+                    <option value="">¿Qué le interesa? (opcional)</option>
+                    @foreach(\App\Livewire\Forms\PredioAnalyzer::INTERESES as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach
+                </select>
+            </div>
+            <div>
+                <input type="email" wire:model="email" placeholder="Correo (opcional)" class="{{ $input }}" autocomplete="email">
+                @error('email') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <label class="flex items-start gap-2 text-xs text-gray-500">
+                <input type="checkbox" wire:model="aviso" class="mt-0.5 rounded border-gray-300">
+                <span>Acepto el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></span>
+            </label>
+            @error('aviso') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+            <button type="submit" wire:loading.attr="disabled" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-brand-700 transition-colors disabled:opacity-60">
+                <span wire:loading.remove wire:target="desbloquear">Quiero mi revisión sin costo</span>
+                <span wire:loading wire:target="desbloquear">Un momento…</span>
+            </button>
+            @if($telCarta)
+                <p class="text-center text-sm text-gray-600">¿Prefiere llamar? <a href="tel:+52{{ $telCarta }}" class="font-bold text-brand-700">{{ substr($telCarta, 0, 2) }} {{ substr($telCarta, 2, 4) }} {{ substr($telCarta, 6) }}</a></p>
+            @endif
+        </form>
+    @else
         @if($noEncontrado)
             <h2 class="text-xl font-extrabold text-gray-900">No encontramos esa dirección en la base de SEDUVI</h2>
             <p class="mt-1 text-sm text-gray-600">Pasa con números con letra, predios subdivididos o calles con otro nombre oficial. Déjanos tus datos y lo revisamos a mano con la cuenta catastral (sin costo).</p>
@@ -145,9 +209,25 @@
             @endunless
         </form>
     @endif
+    @endif
 
     {{-- ── 3. Resultado ── --}}
-    @if($paso === 'resultado')
+    @if($paso === 'resultado' && $deCarta)
+        {{-- Respondió la carta: el siguiente paso es la visita, no el análisis (ya lo vio) --}}
+        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Recibimos su solicitud @if($folio)· {{ $folio }}@endif</p>
+        <h2 class="mt-1 text-xl font-extrabold text-gray-900">Gracias{{ $nombre ? ', ' . \Illuminate\Support\Str::of($nombre)->explode(' ')->first() : '' }}</h2>
+        <p class="mt-2 text-sm text-gray-600">Hoy mismo le escribimos por WhatsApp para acordar el día de la visita (unos 30 minutos). En ella revisamos el frente y las colindancias, y después le entregamos, impreso, cuánto vale su casa como terreno y qué opciones tiene.</p>
+        @if($waUrl)
+            <a href="{{ $waUrl }}" target="_blank" rel="noopener" data-track-location="analiza_predio_carta_resultado"
+               class="mt-5 flex items-center justify-center gap-2 w-full rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-emerald-700 transition-colors">
+                Escribirnos ahora por WhatsApp
+            </a>
+        @endif
+        @if($telCarta)
+            <a href="tel:+52{{ $telCarta }}" class="mt-3 flex items-center justify-center w-full rounded-xl border border-gray-200 px-6 py-3 text-sm font-bold text-gray-800 hover:bg-gray-50">Llamar al {{ substr($telCarta, 0, 2) }} {{ substr($telCarta, 2, 4) }} {{ substr($telCarta, 6) }}</a>
+        @endif
+        <p class="mt-4 text-xs text-gray-500 text-center">Todo es confidencial: no publicamos su casa ni la ofrecemos sin su autorización por escrito.</p>
+    @elseif($paso === 'resultado')
         @if($a)
             <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Análisis de tu predio @if($folio)· {{ $folio }}@endif</p>
             <h2 class="mt-1 text-xl font-extrabold text-gray-900">{{ $a['direccion'] }}</h2>

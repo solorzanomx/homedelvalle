@@ -50,7 +50,19 @@ class ProspeccionPredioController extends Controller
         $actualizado = PredioProspecto::max('updated_at');
         $colonias = PredioProspecto::query()->whereNotNull('colonia')->distinct()->orderBy('colonia')->pluck('colonia');
 
-        return view('prospeccion-predios.index', compact('prospectos', 'porEstado', 'total', 'actualizado', 'colonias', 'cercanos', 'ubicacionError', 'vecinos'));
+        // Embudo de cartas (manual «Captar exclusivas por carta»): de cuántas cartas salió cada exclusiva
+        $embudo = [
+            'con_carta' => PredioProspecto::where('cartas_enviadas', '>', 0)->count(),
+            'respondieron' => PredioProspecto::whereNotNull('respondio_at')->count(),
+            'visita' => PredioProspecto::whereIn('estado', ['visita', 'entrega', 'captado'])->count(),
+            'entrega' => PredioProspecto::whereIn('estado', ['entrega', 'captado'])->count(),
+            'captado' => PredioProspecto::where('estado', 'captado')->count(),
+            'por_carta' => PredioProspecto::whereNotNull('respondio_tras_carta')->selectRaw('respondio_tras_carta as n, COUNT(*) as c')->groupBy('respondio_tras_carta')->pluck('c', 'n'),
+            'enviadas_por_carta' => collect([1, 2, 3, 4])->mapWithKeys(fn ($i) => [$i => PredioProspecto::where('cartas_enviadas', '>=', $i)->count()]),
+            'listas' => collect([2, 3, 4])->mapWithKeys(fn ($i) => [$i => PredioProspecto::listosParaCarta($i)->count()]),
+        ];
+
+        return view('prospeccion-predios.index', compact('prospectos', 'porEstado', 'total', 'actualizado', 'colonias', 'cercanos', 'ubicacionError', 'vecinos', 'embudo'));
     }
 
     public function update(Request $request, PredioProspecto $prospecto)
@@ -64,12 +76,14 @@ class ProspeccionPredioController extends Controller
         return back()->with('success', 'Predio actualizado.');
     }
 
-    /** Carta de un predio (PDF). */
-    public function carta(PredioProspecto $prospecto, CartaProspeccionService $svc)
+    /** Carta de un predio (PDF). ?n = número de carta de la secuencia (por default, la que le toca). */
+    public function carta(Request $request, PredioProspecto $prospecto, CartaProspeccionService $svc)
     {
         abort_unless($prospecto->apareceEnCarta(), 422, 'Este predio no tiene potencial para carta (condominio, sin datos o menos de 2 departamentos).');
+        $n = (int) $request->input('n', $prospecto->siguienteCarta() ?? max(1, (int) $prospecto->cartas_enviadas));
+        $n = min(max($n, 1), 4);
 
-        return response($svc->pdf(collect([$prospecto]), Auth::user()), 200, [
+        return response($svc->pdf(collect([$prospecto]), Auth::user(), $n), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="Carta-' . Str::slug($prospecto->calle . ' ' . $prospecto->numero) . '.pdf"',
         ]);
@@ -81,9 +95,12 @@ class ProspeccionPredioController extends Controller
      */
     public function cartas(Request $request, CartaProspeccionService $svc)
     {
-        $q = $this->filtrar($request);
-        if (! $request->filled('estado')) {
-            $q->where('estado', 'nuevo');
+        // Secuencia (2026-12-09): la carta N sale a quien recibió la N-1 hace 3+ semanas y no respondió.
+        $n = min(max((int) $request->input('carta', 1), 1), 4);
+        $req = $request->duplicate($request->except('estado'));
+        $q = $this->filtrar($n === 1 && $request->filled('estado') ? $request : $req);
+        if ($n > 1 || ! $request->filled('estado')) {
+            $q->listosParaCarta($n);
         }
         $prospectos = $q->whereIn('nivel', ['alto', 'medio'])->where('viviendas', '>=', 2)
             ->orderByDesc('puntaje')->orderByDesc('viviendas')
@@ -91,20 +108,29 @@ class ProspeccionPredioController extends Controller
             ->get();
 
         if ($prospectos->isEmpty()) {
-            return back()->with('error', 'No hay predios para carta con estos filtros.');
+            return back()->with('error', $n === 1 ? 'No hay predios para carta con estos filtros.'
+                : "Nadie está listo para la carta {$n} todavía: sale " . PredioProspecto::ESPERA_DIAS[$n] . " días después de la carta " . ($n - 1) . ' y solo a quien no ha respondido.');
         }
 
-        $pdf = $svc->pdf($prospectos, Auth::user());
+        $pdf = $svc->pdf($prospectos, Auth::user(), $n);
 
         if ($request->boolean('marcar')) {
-            PredioProspecto::whereIn('id', $prospectos->pluck('id'))->where('estado', 'nuevo')
-                ->update(['estado' => 'en_campana', 'estado_at' => now()]);
+            $prospectos->each->marcarCarta($n);
         }
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="Cartas-prospeccion-' . now()->format('Y-m-d') . '-' . $prospectos->count() . '.pdf"',
+            'Content-Disposition' => 'attachment; filename="Carta' . $n . '-prospeccion-' . now()->format('Y-m-d') . '-' . $prospectos->count() . '.pdf"',
         ]);
+    }
+
+    /** Carta individual entregada (la que se imprimió suelta desde la fila). */
+    public function marcarCarta(Request $request, PredioProspecto $prospecto)
+    {
+        $n = min(max((int) $request->input('n', 1), 1), 4);
+        $prospecto->marcarCarta($n);
+
+        return back()->with('success', "Carta {$n} marcada como entregada.");
     }
 
     /** CSV para cartas / volanteo (dirección completa: es para ir al domicilio, nunca se publica). */

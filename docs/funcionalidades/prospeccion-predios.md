@@ -85,3 +85,18 @@ Caso: «Les escribo por el predio MSC-59740A». Antes la referencia no llevaba a
   - En todos los casos el predio pasa a **Interesado** con `PredioProspecto::respondio()`, la misma regla que el QR. Nunca regresa a un predio **Captado**.
 - **Prospección → filtro «Referencia de la carta»** (`?ref=`): muestra solo ese predio.
 - Test: `ProspeccionPrediosTest::test_referencia_de_la_carta_en_un_mensaje`.
+
+## Método «Captar exclusivas por carta» (2026-12-09)
+El manual está en el Centro de Ayuda, `captar-exclusivas-por-carta` (categoría Predios, con **⬇ Descargar en PDF**). Lo que el sistema hace para que el método se cumpla:
+- **Secuencia de 4 cartas** (`PredioProspecto::CARTAS`): 1 valor como terreno, 2 permuta («quedarse en su colonia»), 3 familia o sucesión, 4 despedida. Todas llevan la misma referencia y el mismo QR.
+  - La carta N sale solo a quien recibió la N-1 hace `ESPERA_DIAS[N]` días (21/21/28) y **no ha respondido** (`scopeListosParaCarta`). Nunca se repite una carta.
+  - El lote elige la carta con el selector, que muestra cuántos están listos. «Marcar carta N entregada» en la fila registra las cartas sueltas.
+  - Columnas: `cartas_enviadas`, `ultima_carta_at`, `respondio_at`, `respondio_tras_carta`.
+- **Estados nuevos:** `visita` y `entrega`, entre Interesado y Captado. `respondio()` nunca regresa a Interesado un predio que ya está en visita, entrega o captado (`AVANZADOS`).
+- **📈 Embudo de cartas** en la lista: recibieron → respondieron → visita → entrega → firmaron, con porcentajes y tras qué carta respondieron.
+- **QR = página para quien recibió la carta** (`PredioAnalyzer::$deCarta`, ver analiza-tu-predio.md).
+- **INVARIANTES:**
+  - El valor como terreno **nunca** se da por internet (ni en la carta, ni en el QR, ni en el correo). Se entrega en persona.
+  - Las cartas 2 a 4 caben en 1 hoja con calles largas (verificado con `/Count`).
+  - Ninguna carta afirma demanda inventada.
+- Tests: `ProspeccionPrediosTest::test_secuencia_de_cartas` y `AnalizaTuPredioTest::test_qr_de_la_carta_…`.

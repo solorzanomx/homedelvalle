@@ -86,12 +86,18 @@ h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
 {{-- Portada --}}
 <div class="cover">
     <div class="tag">Home del Valle · Documento interno</div>
+    @isset($solo)
+    <h1>{{ $solo->title }}</h1>
+    <p>Manual de Operación · {{ $solo->category?->name }}</p>
+    @else
     <h1>Manual de Operación</h1>
     <p>Cómo funciona el negocio y cómo se opera a través del sistema — captación, venta, rentas, leads y portal del cliente.</p>
+    @endisset
     <div class="fecha">Generado el {{ now()->translatedFormat('d \d\e F \d\e Y') }} · Contenido vivo: la versión de referencia es el Centro de Ayuda del CRM.</div>
 </div>
 
 {{-- Índice --}}
+@unless(isset($solo))
 <div class="toc">
     <h2>Contenido</h2>
     @foreach($categories as $i => $cat)
@@ -101,13 +107,16 @@ h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
         @endforeach
     @endforeach
 </div>
+@endunless
 
 {{-- Contenido --}}
 @foreach($categories as $i => $cat)
+    @unless(isset($solo))
     <div class="cat-divider">
         <div class="num">Sección {{ $i + 1 }}</div>
         <h2>{{ $cat->icon }} {{ $cat->name }}</h2>
     </div>
+    @endunless
 
     @foreach($cat->articles as $article)
         <div class="article">

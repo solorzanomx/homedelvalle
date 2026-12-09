@@ -44,7 +44,24 @@ class PredioAnalyzer extends Component
         'solo_saber' => 'Por ahora solo quiero saber',
     ];
 
-    public string $paso = 'buscar';   // buscar | elegir | adelanto | resultado
+    /** Quien llega por la carta (QR): qué le interesa. Opcional (manual «Captar exclusivas por carta»). */
+    public const INTERESES = [
+        'valor' => 'Saber cuánto vale',
+        'vender' => 'Estoy pensando en vender',
+        'permuta' => 'Cambiarla por departamentos (permuta)',
+        'herencia' => 'Es una herencia o está en sucesión',
+    ];
+
+    public string $paso = 'buscar';
+
+    /** Llegó por el QR de la carta (2026-12-09): página de «usted», sus números sin candado, el valor se entrega en persona. */
+    #[\Livewire\Attributes\Locked]
+    public bool $deCarta = false;
+
+    #[\Livewire\Attributes\Locked]
+    public string $refCarta = '';
+
+    public string $interes = '';   // buscar | elegir | adelanto | resultado
 
     public string $calle = '';
     public string $numero = '';
@@ -84,6 +101,8 @@ class PredioAnalyzer extends Component
             return;
         }
         $this->prospectoId = $p->id;
+        $this->deCarta = true;
+        $this->refCarta = strtoupper($p->codigo());
         $this->calle = (string) $p->calle;
         $this->numero = (string) $p->numero;
         $this->coloniaBusqueda = (string) $p->colonia;
@@ -150,9 +169,15 @@ class PredioAnalyzer extends Component
 
     public function desbloquear(SpamProtectionService $spam, AutomationEngine $engine, EmailService $mailer): void
     {
+        if ($this->deCarta) {
+            // De la carta: solo nombre y WhatsApp; lo que le interesa (opcional) define relación e intención
+            $this->relacion = $this->interes === 'herencia' ? 'heredero' : 'dueno';
+            $this->intencion = in_array($this->interes, ['vender', 'permuta'], true) ? 'pronto' : 'despues';
+        }
         $data = $this->validate([
             'nombre' => 'required|string|max:120',
-            'email' => 'required|email|max:160',
+            'email' => ($this->deCarta ? 'nullable' : 'required') . '|email|max:160',
+            'interes' => 'nullable|in:' . implode(',', array_keys(self::INTERESES)),
             'whatsapp' => ['required', 'regex:/^(\+?52)?\s?[0-9 ]{10,14}$/'],
             'relacion' => 'required|in:' . implode(',', array_keys(self::RELACIONES)),
             'intencion' => 'required|in:' . implode(',', array_keys(self::INTENCIONES)),
@@ -170,7 +195,7 @@ class PredioAnalyzer extends Component
             return;
         }
 
-        if (! Cache::lock('form_submit_analiza_predio_' . md5($data['email']), 30)->get()) {
+        if (! Cache::lock('form_submit_analiza_predio_' . md5($data['email'] ?: $data['whatsapp']), 30)->get()) {
             $this->isProcessing = false;
             return;
         }
@@ -183,18 +208,20 @@ class PredioAnalyzer extends Component
                 'relacion' => self::RELACIONES[$data['relacion']],
                 'intencion' => self::INTENCIONES[$data['intencion']],
             ]
-            + ($this->prospectoId ? ['origen' => 'Carta de prospección (predio #' . $this->prospectoId . ')'] : []);
+            + ($this->prospectoId ? ['origen' => 'Carta de prospección (predio #' . $this->prospectoId . ($this->refCarta ? ', ref. ' . $this->refCarta : '') . ')'] : [])
+            + ($this->interes ? ['le_interesa' => self::INTERESES[$this->interes]] : []);
 
         $submission = FormSubmission::create([
             'form_type' => ($a['es_condominio'] ?? false) ? 'vendedor' : 'vendedor_predio',
             'source_page' => '/analiza-tu-predio',
             'full_name' => $data['nombre'],
-            'email' => $data['email'],
+            'email' => $data['email'] ?: null,
             'phone' => preg_replace('/\s+/', '', $data['whatsapp']),
             'payload' => $payload,
             'lead_tag' => 'LEAD_ANALIZA_PREDIO',
             'client_type' => 'owner',
-            'lead_temperature' => self::temperatura($data['relacion'], $data['intencion'], $a['nivel'] ?? 'sin_datos'),
+            // Respondió una carta y pidió su revisión: caliente siempre (es la persona que buscábamos)
+            'lead_temperature' => $this->deCarta ? 'hot' : self::temperatura($data['relacion'], $data['intencion'], $a['nivel'] ?? 'sin_datos'),
             'property_type' => ($a && ! $a['existente']) ? 'terreno' : 'casa',
             'utm_source' => request()->query('utm_source'),
             'utm_medium' => request()->query('utm_medium'),
@@ -216,7 +243,7 @@ class PredioAnalyzer extends Component
 
         $privacyDoc = LegalDocument::where('type', 'aviso_privacidad')->where('status', 'published')->first();
         if ($privacyDoc && $privacyDoc->current_version_id) {
-            LegalAcceptance::record($privacyDoc->id, $privacyDoc->current_version_id, $data['email'], request(), 'analiza_predio', ['name' => $data['nombre']]);
+            LegalAcceptance::record($privacyDoc->id, $privacyDoc->current_version_id, $data['email'] ?: ('whatsapp:' . preg_replace('/\D/', '', $data['whatsapp'])), request(), 'analiza_predio', ['name' => $data['nombre']]);
         }
 
         // El dueño respondió la carta: el predio pasa a "Interesado" en la lista de prospección.
@@ -226,10 +253,17 @@ class PredioAnalyzer extends Component
 
         $this->folio = 'HDV-' . strtoupper(substr(md5($submission->id . 'analiza_predio'), 0, 4)) . '-' . $submission->id;
         $reporteUrl = URL::signedRoute('landing.analiza-predio.reporte', ['submission' => $submission->id]);
-        $this->waUrl = self::whatsappUrl($this->folio, $a);
+        $this->waUrl = self::whatsappUrl($this->folio, $a, $this->refCarta ?: null);
 
         // El reporte va al correo: el lead que deja un correo falso igual ve el análisis en pantalla,
         // pero el que deja uno real recibe la liga y entra al seguimiento por correo.
+        if (! $data['email']) {
+            $this->paso = 'resultado';
+            $this->isProcessing = false;
+            $this->dispatch('lead-conversion', formType: 'analiza_predio');
+
+            return;
+        }
         try {
             $html = view('emails.analisis-predio', [
                 'nombre' => $data['nombre'], 'a' => $a, 'folio' => $this->folio,
@@ -261,7 +295,7 @@ class PredioAnalyzer extends Component
         return 'warm';
     }
 
-    public static function whatsappUrl(string $folio, ?array $a): ?string
+    public static function whatsappUrl(string $folio, ?array $a, ?string $refCarta = null): ?string
     {
         $s = SiteSetting::select('whatsapp_number', 'contact_phone')->first();
         $digits = preg_replace('/[^0-9]/', '', (string) ($s?->whatsapp_number ?: $s?->contact_phone));
@@ -269,14 +303,22 @@ class PredioAnalyzer extends Component
             return null;
         }
         $digits = strlen($digits) === 10 ? '52' . $digits : $digits;
-        $msg = 'Hola, acabo de analizar mi predio' . (! empty($a['colonia']) ? ' en ' . $a['colonia'] : '')
-            . ' y quiero saber cuánto vale como terreno. Folio ' . $folio;
+        $msg = $refCarta
+            ? 'Hola, recibí su carta sobre mi casa en ' . ($a['direccion'] ?? 'Benito Juárez') . ' (ref. ' . $refCarta . ') y quiero agendar la revisión.'
+            : 'Hola, acabo de analizar mi predio' . (! empty($a['colonia']) ? ' en ' . $a['colonia'] : '')
+                . ' y quiero saber cuánto vale como terreno. Folio ' . $folio;
 
         return 'https://wa.me/' . $digits . '?text=' . rawurlencode($msg);
     }
 
     public function render()
     {
-        return view('livewire.forms.predio-analyzer');
+        $tel = null;
+        if ($this->deCarta) {
+            $s = SiteSetting::select('whatsapp_number', 'contact_phone')->first();
+            $tel = substr(preg_replace('/\D/', '', (string) ($s?->contact_phone ?: $s?->whatsapp_number)), -10) ?: null;
+        }
+
+        return view('livewire.forms.predio-analyzer', ['telCarta' => $tel]);
     }
 }

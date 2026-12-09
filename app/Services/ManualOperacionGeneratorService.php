@@ -17,8 +17,17 @@ use Spatie\Browsershot\Browsershot;
  */
 class ManualOperacionGeneratorService
 {
-    public function renderHtml(): string
+    /** $solo: un artículo suelto (botón «Descargar en PDF» del artículo, para capacitación). */
+    public function renderHtml(?\App\Models\HelpArticle $solo = null): string
     {
+        if ($solo) {
+            $solo->loadMissing('category');
+            $cat = $solo->category ?? new HelpCategory(['name' => 'Manual']);
+            $cat->setRelation('articles', collect([$solo]));
+
+            return view('pdf.manual-operacion', ['categories' => collect([$cat]), 'solo' => $solo])->render();
+        }
+
         $categories = HelpCategory::with(['articles' => fn ($q) => $q->where('is_published', true)->orderBy('sort_order')])
             ->orderBy('sort_order')
             ->get()
@@ -29,11 +38,11 @@ class ManualOperacionGeneratorService
     }
 
     /** Genera el PDF y devuelve la ruta absoluta del archivo temporal. */
-    public function generatePdf(): string
+    public function generatePdf(?\App\Models\HelpArticle $solo = null): string
     {
         set_time_limit(180);
 
-        $html = $this->renderHtml();
+        $html = $this->renderHtml($solo);
 
         $dir  = storage_path('app/manual-operacion');
         File::ensureDirectoryExists($dir);
