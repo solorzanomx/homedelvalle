@@ -397,6 +397,18 @@ class LeadResumen
             return implode(', ', array_filter(array_map(fn ($x) => is_scalar($x) ? self::valor($x) : null, $v)));
         }
         $v = trim((string) $v);
+        // Cantidades con comas (2026-12-09, Alejandro: «con tantos ceros juntos no los veo a la primera»):
+        // dinero con $ (valor, estimado, presupuesto, precio, renta…) y otros números grandes solo con comas.
+        // Nunca teléfonos, códigos postales, cuentas catastrales, folios ni años.
+        if ($k !== null && preg_match('/^-?\d+(\.\d+)?$/', $v) && ! preg_match('/tel|phone|whats|celular|cp|codigo|postal|cuenta|catastr|folio|anio|año|year|_id$|^id$|ref|lead|post|edad|num_|numero|herederos|recamaras|banos|niveles|cajones/i', $k)) {
+            $dec = str_contains($v, '.') && (float) $v != floor((float) $v) ? 2 : 0;
+            if (preg_match('/valor|estimado|presupuesto|precio|renta|monto|costo|budget|ingreso|oferta|apartado|deposito|pago|ahorro|credito|enganche|min$|max$/i', $k)) {
+                return '$' . number_format((float) $v, $dec);
+            }
+            if (abs((float) $v) >= 1000) {
+                return number_format((float) $v, $dec);
+            }
+        }
         if ($k === 'relacion' && isset(PredioAnalyzer::RELACIONES[$v])) {
             return PredioAnalyzer::RELACIONES[$v];
         }

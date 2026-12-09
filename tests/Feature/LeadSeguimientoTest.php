@@ -133,6 +133,15 @@ class LeadSeguimientoTest extends TestCase
         $this->assertFalse($pedido->has('Propiedad local id'));
         $this->assertArrayHasKey('propiedad_local_id', LeadResumen::tecnico($l));
 
+        // 2026-12-09: cantidades con comas (dinero con $), nunca teléfonos, CP ni conteos
+        $n = new \App\Models\FormSubmission(['payload' => ['valor_inmueble' => '2000000', 'estimado_min' => 135000, 'num_herederos' => 3, 'cp' => '03100', 'superficie' => '12500']]);
+        $p = collect(LeadResumen::pedido($n))->pluck(1, 0);
+        $this->assertSame('$2,000,000', $p['Valor inmueble']);
+        $this->assertSame('$135,000', $p['Estimado min']);
+        $this->assertSame('3', $p['Num herederos']);
+        $this->assertSame('03100', $p['C.P.']);
+        $this->assertSame('12,500', $p['Superficie']);
+
         $this->assertSame('5512345678', LeadResumen::tel10('+52 1 55 1234 5678'));
         $this->assertNull(LeadResumen::correoReal('alguien@example.com'));
     }
