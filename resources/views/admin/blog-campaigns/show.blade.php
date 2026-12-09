@@ -241,7 +241,7 @@
             @php $flojos = $desempeno->filter(fn ($r) => $r['dias'] >= 30 && $r['leads'] === 0)->sortBy('puntaje')->take(6); @endphp
             @if($flojos->isNotEmpty())
             <div style="flex:1;min-width:260px"><strong>💤 30+ días sin leads</strong>
-                <ul style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($flojos as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }}@if($r['impresiones']) — {{ number_format($r['impresiones']) }} impresiones, {{ $r['clics'] }} clics@endif</li>@endforeach</ul>
+                <ul style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($flojos as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }}@if($r['impresiones']) — {{ number_format($r['impresiones']) }} impresiones, {{ $r['clics'] }} clics @endif</li>@endforeach</ul>
             </div>
             @endif
             @if($huecos->isNotEmpty())
