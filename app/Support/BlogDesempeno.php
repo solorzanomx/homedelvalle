@@ -108,10 +108,12 @@ class BlogDesempeno
             return collect();
         }
 
-        return DB::table('blog_search_queries')->where('impresiones', '>=', 20)
-            ->where(fn ($q) => $q->whereNull('post_id')->orWhere('posicion', '>', 12))
-            ->selectRaw('consulta, SUM(impresiones) as impresiones, SUM(clics) as clics, MIN(posicion) as posicion')
-            ->groupBy('consulta')->orderByDesc('impresiones')->limit($n)->get();
+        // Por búsqueda (sumando todas las páginas): 15+ impresiones y ningún artículo nuestro arriba de la posición 10
+        return DB::table('blog_search_queries')
+            ->selectRaw('consulta, SUM(impresiones) as impresiones, SUM(clics) as clics, MIN(posicion) as posicion, MAX(post_id) as post_id')
+            ->groupBy('consulta')
+            ->havingRaw('SUM(impresiones) >= 15 AND (MAX(post_id) IS NULL OR MIN(posicion) > 10)')
+            ->orderByDesc('impresiones')->limit($n)->get();
     }
 
     /** Lo que se le pasa a la IA al generar el mapa de temas. Vacío si todavía no hay datos suficientes. */
