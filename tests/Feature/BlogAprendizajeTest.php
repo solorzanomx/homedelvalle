@@ -38,6 +38,17 @@ class BlogAprendizajeTest extends TestCase
             $t->json('revision_auto')->nullable();
             $t->longText('body_ia')->nullable();
             $t->timestamp('lecciones_at')->nullable();
+            $t->json('propuesta_titulos')->nullable();
+            $t->json('titulo_anterior')->nullable();
+            $t->timestamp('titulo_aplicado_at')->nullable();
+        });
+        Schema::create('post_search_stats', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('post_id'); $t->date('fecha'); $t->unsignedInteger('clics')->default(0);
+            $t->unsignedInteger('impresiones')->default(0); $t->decimal('posicion', 6, 2)->nullable(); $t->timestamps();
+        });
+        Schema::create('blog_search_queries', function (Blueprint $t) {
+            $t->id(); $t->string('consulta'); $t->string('pagina'); $t->unsignedBigInteger('post_id')->nullable();
+            $t->unsignedInteger('clics')->default(0); $t->unsignedInteger('impresiones')->default(0); $t->decimal('posicion', 6, 2)->nullable(); $t->timestamps();
         });
         Schema::create('blog_campaigns', function (Blueprint $t) {
             $t->id(); $t->string('name')->nullable(); $t->text('lecciones')->nullable(); $t->json('topics')->nullable(); $t->timestamps();
@@ -133,5 +144,41 @@ class BlogAprendizajeTest extends TestCase
         $this->assertStringContainsString('cuanto vale mi departamento narvarte', mb_strtolower(str_replace('-', ' ', $con->slug)));
         $this->assertStringContainsString('1 leads', $resumen);
         $this->assertNotNull($sin);
+    }
+
+    /** 2026-12-09: tráfico sin leads y títulos para Google (solo meta, nunca slug; se mide el CTR antes/después). */
+    public function test_trafico_sin_leads_y_titulos_para_google(): void
+    {
+        $post = $this->makePost(['slug' => 'usufructo-vitalicio-que-pasa', 'published_at' => now()->subDays(80), 'meta_title' => 'Usufructo vitalicio']);
+        \Illuminate\Support\Facades\DB::table('post_search_stats')->insert(['post_id' => $post->id, 'fecha' => now()->subDays(20)->toDateString(), 'clics' => 30, 'impresiones' => 5000, 'posicion' => 7]);
+        \Illuminate\Support\Facades\DB::table('blog_search_queries')->insert(['consulta' => 'que pasa con el usufructo al morir', 'pagina' => '/blog/usufructo-vitalicio-que-pasa', 'post_id' => $post->id, 'clics' => 10, 'impresiones' => 2000, 'posicion' => 6]);
+
+        $fila = BlogDesempeno::porPost()->first();
+        $this->assertSame(0.6, $fila['ctr']);
+        $this->assertSame(0.0, $fila['conversion']);                       // 30 clics, 0 leads
+        $this->assertTrue(BlogDesempeno::paraMejorarTitulo()->contains(fn ($r) => $r['post']->id === $post->id));
+        $this->assertTrue(BlogDesempeno::sinLeads()->isEmpty());            // menos de 40 clics: todavía no alarma
+
+        $this->app->instance(AIManager::class, new class extends AIManager {
+            public function __construct() {}
+
+            public function agent(string $agentKey, string $prompt, ?string $system = null, array $override = []): string
+            {
+                \PHPUnit\Framework\Assert::assertStringContainsString('que pasa con el usufructo al morir', $prompt);   // lee las búsquedas reales
+
+                return '{"opciones": [{"meta_title": "¿Qué pasa con el usufructo al morir? | Home del Valle", "meta_description": "Lo que pasa con la casa cuando muere quien tenía el usufructo, paso a paso.", "por_que": "usa la búsqueda"}]}';
+            }
+        });
+        app(\App\Support\BlogTitulosGoogle::class)->proponer($fila);
+        $post->refresh();
+        $this->assertSame('¿Qué pasa con el usufructo al morir?', $post->propuesta_titulos['opciones'][0]['meta_title']);   // sin la marca
+
+        \App\Support\BlogTitulosGoogle::aplicar($post, 0);
+        $post->refresh();
+        $this->assertSame('¿Qué pasa con el usufructo al morir?', $post->meta_title);
+        $this->assertSame('usufructo-vitalicio-que-pasa', $post->slug);   // nunca el slug
+        $this->assertSame('Usufructo vitalicio', $post->titulo_anterior['meta_title']);
+        $this->assertSame(0.6, (float) $post->titulo_anterior['ctr']);
+        $this->assertFalse(BlogDesempeno::paraMejorarTitulo()->contains(fn ($r) => $r['post']->id === $post->id));   // 45 días sin volver a proponer
     }
 }

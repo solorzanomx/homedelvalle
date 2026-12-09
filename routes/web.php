@@ -880,6 +880,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
             Route::post('/{blogCampaign}/ajustes',          [\App\Http\Controllers\Admin\BlogCampaignController::class, 'ajustes'])->name('ajustes');
             Route::post('/{blogCampaign}/fecha/{post}',     [\App\Http\Controllers\Admin\BlogCampaignController::class, 'fecha'])->name('fecha');
             Route::post('/{blogCampaign}/aprobar-revisados', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'aprobarRevisados'])->name('aprobar-revisados');
+            // ✏️ Títulos para Google (2026-12-09): usar una propuesta o descartarla (solo meta, nunca slug)
+            Route::post('/{blogCampaign}/titulo/{post}', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'usarTitulo'])->name('titulo');
             Route::post('/{blogCampaign}/revisado/{post}',  [\App\Http\Controllers\Admin\BlogCampaignController::class, 'marcarRevisado'])->name('revisado');
         });
         Route::get('content-calendar', [ContentCalendarController::class, 'index'])->name('content-calendar');

@@ -234,9 +234,15 @@
                 <tr style="border-top:1px solid var(--border)"><td style="padding:.3rem 0">{{ $t['nombre'] }}</td><td>{{ $t['posts'] }}</td><td>{{ $t['leads'] }}</td><td>{{ $t['avanzaron'] }}</td><td>{{ $hayBuscador ? $t['clics'] : '—' }}</td><td><strong>{{ $t['puntaje'] }}</strong></td></tr>
             @endforeach
         </table>
+        @if($sinLeads->isNotEmpty())
+        <div style="margin-top:.8rem;padding:.6rem .8rem;border-radius:8px;background:#fef2f2;font-size:0.78rem">
+            <strong style="color:#b91c1c">🚨 Tráfico sin leads (90 días)</strong> — Google sí los manda, pero nadie deja sus datos. Revisa que la intro prometa la herramienta (calculadora / Analiza tu predio) y que el formulario responda lo que buscaron.
+            <ul style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($sinLeads->take(8) as $r)<li><a href="{{ url('/blog/' . $r['post']->slug) }}" target="_blank">{{ \Illuminate\Support\Str::limit($r['post']->title, 75) }}</a> — {{ number_format($r['clics']) }} clics, 0 leads @if($r['ctr'] !== null) · CTR {{ $r['ctr'] }} % @endif</li>@endforeach</ul>
+        </div>
+        @endif
         <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:.8rem;font-size:0.78rem">
             <div style="flex:1;min-width:260px"><strong>🏆 Los que más dan</strong>
-                <ol style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($desempeno->take(8) as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }} — {{ $r['leads'] }} leads · {{ $r['puntaje'] }} pts</li>@endforeach</ol>
+                <ol style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($desempeno->take(8) as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }} — {{ $r['leads'] }} leads · {{ $r['puntaje'] }} pts @if($r['conversion'] !== null) · <strong>{{ $r['conversion'] }}</strong> leads por 100 clics @endif</li>@endforeach</ol>
             </div>
             @php $flojos = $desempeno->filter(fn ($r) => $r['dias'] >= 30 && $r['leads'] === 0)->sortBy('puntaje')->take(6); @endphp
             @if($flojos->isNotEmpty())
@@ -253,6 +259,46 @@
         @endif
     </div>
 </div>
+
+{{-- ═══ TÍTULOS PARA GOOGLE (2026-12-09) ═══ --}}
+@if($titulos->isNotEmpty())
+<div class="card">
+    <div class="card-header"><h3>✏️ Títulos para Google</h3></div>
+    <div class="card-body" style="font-size:0.8rem">
+        <p style="color:var(--text-muted);margin:0 0 .6rem">Artículos que Google muestra mucho y casi nadie abre. La IA leyó las búsquedas reales y propone 2 títulos. Solo cambia lo que se ve en Google (nunca la dirección del artículo). Cada lunes salen nuevos.</p>
+        @foreach($titulos as $t)
+            <div style="border-top:1px solid var(--border);padding:.7rem 0">
+                <strong>{{ $t->title }}</strong>
+                @if(! empty($t->propuesta_titulos['opciones']))
+                    <div style="color:var(--text-muted);margin:.2rem 0 .4rem">Hoy: «{{ $t->meta_title ?: $t->title }}» · {{ number_format($t->propuesta_titulos['impresiones'] ?? 0) }} impresiones en 90 días · CTR {{ $t->propuesta_titulos['ctr'] ?? '—' }} % · posición {{ $t->propuesta_titulos['posicion'] ?? '—' }}</div>
+                    @foreach($t->propuesta_titulos['opciones'] as $i => $o)
+                        <form method="POST" action="{{ route('admin.blog-campaigns.titulo', [$campaign, $t]) }}" style="display:flex;gap:.6rem;align-items:flex-start;margin:.3rem 0;padding:.5rem .6rem;border:1px solid var(--border);border-radius:8px">@csrf
+                            <input type="hidden" name="opcion" value="{{ $i }}">
+                            <div style="flex:1">
+                                <div style="color:#1a0dab;font-size:.9rem">{{ $o['meta_title'] }} <span style="color:var(--text-muted);font-size:.7rem">({{ mb_strlen($o['meta_title']) }})</span></div>
+                                <div style="color:#4d5156">{{ $o['meta_description'] }} <span style="font-size:.7rem">({{ mb_strlen($o['meta_description']) }})</span></div>
+                                @if($o['por_que'])<div style="color:var(--text-muted);font-size:.72rem;margin-top:.15rem">💡 {{ $o['por_que'] }}</div>@endif
+                            </div>
+                            <button class="btn btn-primary" style="padding:.3rem .7rem;font-size:.75rem;white-space:nowrap">Usar esta</button>
+                        </form>
+                    @endforeach
+                    <form method="POST" action="{{ route('admin.blog-campaigns.titulo', [$campaign, $t]) }}">@csrf<input type="hidden" name="opcion" value="descartar"><button class="btn btn-outline" style="padding:.2rem .6rem;font-size:.72rem">Ninguna, dejar el actual</button></form>
+                @elseif($t->titulo_anterior)
+                    @php
+                        $antes = $t->titulo_anterior['ctr'] ?? null;
+                        $despues = \App\Support\BlogDesempeno::ctr($t->id, $t->titulo_aplicado_at->copy()->addDays(3));
+                    @endphp
+                    <div style="color:var(--text-muted);margin-top:.2rem">
+                        Cambiado el {{ $t->titulo_aplicado_at->format('d/m') }}: «{{ $t->titulo_anterior['meta_title'] ?? '—' }}» → «{{ $t->meta_title }}».
+                        CTR antes: <strong>{{ $antes ?? '—' }} %</strong> ·
+                        después: @if($despues && $despues['impresiones'] >= 200)<strong style="color:{{ $antes !== null && $despues['ctr'] > $antes ? '#059669' : '#b45309' }}">{{ $despues['ctr'] }} %</strong> ({{ number_format($despues['impresiones']) }} impresiones)@else<span>midiendo… (necesita ~2 semanas)</span>@endif
+                    </div>
+                @endif
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
 
 {{-- ═══ MEMORIA EDITORIAL ═══ --}}
 @if($campaign->lecciones)

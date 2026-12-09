@@ -70,3 +70,7 @@ En la campaña, cada borrador muestra esa lista. Empieza tu revisión por ahí.
 - Google (clics e impresiones, cuando Search Console esté conectado).
 
 Agrupa por tipo: casas y predios, vender departamento, renta, herencias y colonias. Al pulsar **Generar más temas**, la IA recibe ese ranking y reparte: la mayoría en lo que funciona, algunos con otro ángulo de los ganadores y unos pocos para explorar. Empieza a opinar cuando hay al menos 5 artículos con 3 semanas publicados.
+
+**🚨 Tráfico sin leads.** Lista los artículos que Google sí manda (40+ clics en 3 meses) y de los que nadie deja sus datos. Casi siempre es la promesa: la intro no menciona la herramienta (calculadora o Analiza tu predio) o el formulario no responde lo que buscaron. Para comparar, en «Los que más dan» cada artículo muestra sus **leads por cada 100 clics**.
+
+**✏️ Títulos para Google.** Cada lunes, a los artículos que Google muestra mucho pero casi nadie abre, la IA les propone 2 títulos y descripciones. Los escribe con las palabras exactas que la gente buscó. Pulsa **Usar esta** o **Ninguna**. Solo cambia lo que se ve en Google, nunca la dirección del artículo. Después, la misma tarjeta te dice si subieron los clics: CTR antes y después.

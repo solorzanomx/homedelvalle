@@ -37,6 +37,8 @@ Schedule::command('blog:publish-scheduled')->everyMinute()->withoutOverlapping()
 // ── Blog que aprende (2026-12-09, docs/funcionalidades/blog-aprendizaje.md) ──
 Schedule::command('blog:lecciones')->everyThirtyMinutes()->withoutOverlapping(20)
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:lecciones scheduled run failed'));
+Schedule::command('blog:proponer-titulos')->weeklyOn(1, '07:00')->withoutOverlapping(30)
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:proponer-titulos scheduled run failed'));
 Schedule::command('blog:search-console')->dailyAt('06:30')->withoutOverlapping(30)
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:search-console scheduled run failed'));
 

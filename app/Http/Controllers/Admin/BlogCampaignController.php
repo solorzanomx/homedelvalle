@@ -69,6 +69,9 @@ class BlogCampaignController extends Controller
             'porTipo'      => \App\Support\BlogDesempeno::porTipo($desempeno),
             'huecos'       => \App\Support\BlogDesempeno::huecos(10),
             'hayBuscador'  => \App\Support\BlogDesempeno::hayBuscador(),
+            'sinLeads'     => \App\Support\BlogDesempeno::sinLeads($desempeno),
+            'titulos'      => \App\Models\Post::where('status', 'published')->where(fn ($q) => $q->whereNotNull('propuesta_titulos')->orWhereNotNull('titulo_anterior'))
+                ->orderByDesc('titulo_aplicado_at')->get(),
         ]);
     }
 
@@ -125,6 +128,22 @@ class BlogCampaignController extends Controller
         $post->update(['revisado_at' => $post->revisado_at ? null : now()]);
 
         return back()->with('success', $post->revisado_at ? "«{$post->title}» marcado como revisado." : "«{$post->title}» vuelve a pendiente de revisión.");
+    }
+
+    /** ✏️ Usa una de las 2 propuestas de título para Google (opcion=0|1) o la descarta (opcion=descartar). */
+    public function usarTitulo(Request $request, BlogCampaign $blogCampaign, Post $post)
+    {
+        abort_unless($post->status === 'published', 404);
+        if ($request->input('opcion') === 'descartar') {
+            $post->forceFill(['propuesta_titulos' => null, 'titulo_aplicado_at' => now()])->save();   // no la vuelve a proponer en 45 días
+
+            return back()->with('success', "Propuesta descartada para «{$post->title}».");
+        }
+        if (! \App\Support\BlogTitulosGoogle::aplicar($post, (int) $request->input('opcion'))) {
+            return back()->with('error', 'Esa propuesta ya no existe.');
+        }
+
+        return back()->with('success', "Nuevo título en Google para «{$post->title}». En 2–4 semanas verás aquí si subieron los clics.");
     }
 
     /** Descarta un tema del mapa (el motivo alimenta la bitácora editorial). */

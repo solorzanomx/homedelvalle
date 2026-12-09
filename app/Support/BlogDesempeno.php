@@ -62,13 +62,13 @@ class BlogDesempeno
         }
         $ids = $posts->pluck('id');
         $leads = FormSubmission::whereIn('landing_post_id', $ids)->whereNull('duplicate_of_id')
-            ->selectRaw('landing_post_id as id, COUNT(*) as n, SUM(CASE WHEN responded_at IS NOT NULL THEN 1 ELSE 0 END) as contestaron, SUM(CASE WHEN client_id IS NOT NULL OR status = ? THEN 1 ELSE 0 END) as avanzaron', ['won'])
+            ->selectRaw('landing_post_id as id, COUNT(*) as n, SUM(CASE WHEN responded_at IS NOT NULL THEN 1 ELSE 0 END) as contestaron, SUM(CASE WHEN client_id IS NOT NULL OR status = ? THEN 1 ELSE 0 END) as avanzaron, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as n90', ['won', now()->subDays(90)])
             ->groupBy('landing_post_id')->get()->keyBy('id');
         $wa = Schema::hasTable('blog_wa_clics')
             ? BlogWaClic::whereIn('post_id', $ids)->selectRaw('post_id as id, COUNT(*) as n')->groupBy('post_id')->pluck('n', 'id') : collect();
         $gsc = self::hayBuscador()
             ? DB::table('post_search_stats')->whereIn('post_id', $ids)->where('fecha', '>=', now()->subDays(90)->toDateString())
-                ->selectRaw('post_id as id, SUM(clics) as clics, SUM(impresiones) as impresiones, AVG(posicion) as posicion')->groupBy('post_id')->get()->keyBy('id')
+                ->selectRaw('post_id as id, SUM(clics) as clics, SUM(impresiones) as impresiones, SUM(posicion * impresiones) / NULLIF(SUM(impresiones), 0) as posicion')->groupBy('post_id')->get()->keyBy('id')
             : collect();
 
         return $posts->map(function (Post $p) use ($leads, $wa, $gsc) {
@@ -81,12 +81,47 @@ class BlogDesempeno
                 'wa' => (int) ($wa[$p->id] ?? 0), 'vistas' => (int) $p->views_count,
                 'clics' => (int) ($g->clics ?? 0), 'impresiones' => (int) ($g->impresiones ?? 0), 'posicion' => $g?->posicion ? round((float) $g->posicion, 1) : null,
             ];
+            // Leads por cada 100 clics de Google (misma ventana de 90 días); null con pocos clics para no exagerar
+            $r['leads90'] = (int) ($l->n90 ?? 0);
+            $r['conversion'] = $r['clics'] >= 20 ? round($r['leads90'] * 100 / $r['clics'], 1) : null;
+            $r['ctr'] = $r['impresiones'] ? round($r['clics'] * 100 / $r['impresiones'], 1) : null;
             $bruto = $r['avanzaron'] * 50 + $r['leads'] * 20 + $r['contestaron'] * 10 + $r['wa'] * 5
                 + $r['clics'] + $r['impresiones'] / 100 + $r['vistas'] / 100;   // un lead vale más que 400 vistas (hay bots)
             $r['puntaje'] = round($bruto / min($dias, 90) * 30, 1);   // puntos por mes (con tope de 90 días para comparar)
 
             return $r;
         })->sortByDesc('puntaje')->values();
+    }
+
+    /** 🚨 Artículos con tráfico de Google y cero leads en 90 días: el problema es el CTA o la promesa, no el SEO. */
+    public static function sinLeads(?Collection $filas = null): Collection
+    {
+        return ($filas ?? self::porPost())->filter(fn ($r) => $r['clics'] >= 40 && $r['leads90'] === 0)->sortByDesc('clics')->values();
+    }
+
+    /**
+     * ✏️ Google los muestra mucho y casi nadie entra: candidatos a título/descripción nuevos (nunca slug).
+     * 800+ impresiones en 90 días, posición ≤ 12, CTR < 2.5 %, y sin un cambio de título en los últimos 45 días.
+     */
+    public static function paraMejorarTitulo(?Collection $filas = null): Collection
+    {
+        return ($filas ?? self::porPost())->filter(fn ($r) => $r['impresiones'] >= 800 && ($r['posicion'] ?? 99) <= 12
+            && ($r['ctr'] ?? 100) < 2.5
+            && (! $r['post']->titulo_aplicado_at || $r['post']->titulo_aplicado_at->lt(now()->subDays(45))))
+            ->sortByDesc('impresiones')->values();
+    }
+
+    /** CTR de un artículo entre dos fechas (para medir antes / después de cambiar el título). */
+    public static function ctr(int $postId, \DateTimeInterface $desde, ?\DateTimeInterface $hasta = null): ?array
+    {
+        if (! self::hayBuscador()) {
+            return null;
+        }
+        $g = DB::table('post_search_stats')->where('post_id', $postId)->where('fecha', '>=', $desde->format('Y-m-d'))
+            ->when($hasta, fn ($q) => $q->where('fecha', '<', $hasta->format('Y-m-d')))
+            ->selectRaw('SUM(clics) as clics, SUM(impresiones) as impresiones')->first();
+
+        return $g && $g->impresiones ? ['ctr' => round($g->clics * 100 / $g->impresiones, 1), 'clics' => (int) $g->clics, 'impresiones' => (int) $g->impresiones] : null;
     }
 
     /** Totales por tipo, de mejor a peor. */

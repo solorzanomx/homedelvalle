@@ -55,6 +55,16 @@ Las mismas reglas están en `BlogAIService::REGLAS_EDITORIALES`, para que no se 
 
 Configuración en `.env` (**nunca en el repo**): `GSC_CREDENTIALS_PATH` (el JSON de una cuenta de servicio, fuera de `public/`) y `GSC_SITE` (`sc-domain:homedelvalle.mx`, o `https://homedelvalle.mx/` si la propiedad es de prefijo de URL). Esa cuenta de servicio se agrega en Search Console como usuario **Restringido** (solo lectura). Sin configurar, el comando no hace nada.
 
+## 4. Tráfico sin leads y títulos para Google (2026-12-09)
+Venían del análisis de Search Console: «propiedad sin testamento» tenía 239 clics y 0 leads; usufructo, «hermano no quiere vender» y otros tenían 3–6 mil impresiones con CTR menor a 1 %.
+- **Leads por cada 100 clics** (`conversion`, misma ventana de 90 días; null con menos de 20 clics) y CTR por artículo en `BlogDesempeno::porPost`.
+- **🚨 Tráfico sin leads** (`sinLeads`): 40+ clics en 90 días y 0 leads. El problema es la promesa de la intro o el CTA, no el SEO. Caso real corregido: «sin testamento» no mencionaba la calculadora, mientras que el de sucesión (5 leads por cada 100 clics) la anuncia en su segundo párrafo.
+- **✏️ Títulos para Google** (`BlogTitulosGoogle`, `blog:proponer-titulos` los lunes a las 07:00):
+  - **Quiénes:** artículos con 800+ impresiones, posición ≤ 12, CTR < 2.5 % y sin cambio en 45 días.
+  - **Qué hace:** el agente `blog.titulos` lee las búsquedas reales del artículo (`blog_search_queries`) y propone 2 pares de título y descripción.
+  - **Usar esta:** cambia **solo** meta_title y meta_description. Guarda los anteriores y el CTR de antes en `titulo_anterior`, y la tarjeta muestra el CTR después (desde 3 días tras el cambio, con 200+ impresiones).
+  - **«Ninguna»:** descarta y no vuelve a proponer en 45 días.
+
 ## INVARIANTES
 - El revisor nunca cambia slug, status ni published_at, y solo hace reemplazos exactos y seguros. Lo dudoso va a avisos.
 - `body_ia` se escribe una sola vez (el primer texto de la IA).
@@ -62,10 +72,10 @@ Configuración en `.env` (**nunca en el repo**): `GSC_CREDENTIALS_PATH` (el JSON
 - Nada se calcula en un request web con IA: las lecciones se sacan por cron.
 - El desempeño no opina con menos de 5 artículos maduros.
 - Las credenciales de Google no van en el repo.
+- Los títulos para Google nunca cambian el slug ni el H1, conservan el año del título actual y siempre guardan lo anterior para comparar.
 
 ## Pruebas
 `tests/Feature/BlogAprendizajeTest.php` cubre el revisor (arreglos y avisos), las lecciones (diff y sin repetir) y el puntaje con el umbral del prompt.
 
 ## Pendiente
-- Proponer arreglos a posts publicados (muchas impresiones y CTR bajo → título nuevo; tráfico sin leads → revisar el CTA).
 - Reporte mensual «Qué aprendió el blog».
