@@ -21,3 +21,13 @@ En **Marketing → Posts Facebook** armas el post de un artículo del blog y lo 
 
 ## Instagram
 La cuenta de Instagram debe ser **profesional** (empresa o creador) y estar **ligada a la página de Facebook**. Además, tu app de Meta necesita el permiso de publicar en Instagram (`instagram_content_publish`). En Integraciones, **Probar conexión** te dice si encontró la cuenta.
+
+## Se preparan solos desde el blog
+Cada artículo que apruebas en el blog tiene su post de redes listo (foto, texto e imagen) en **Por aprobar**, sugerido para el día siguiente a la 1 o a las 7 de la tarde. Revísalo y pulsa **✓ Aprobar**; si no te gusta, edítalo o bórralo.
+
+## Desde la ficha de una propiedad
+En la ficha del inmueble, **📱 Publicar en redes** arma el post con sus fotos: la primera de fondo y las demás en carrusel. El título lleva tipo, colonia, recámaras, m² y precio. Si está reservada, vendida o rentada, la imagen lleva el letrero. La dirección exacta nunca se publica.
+
+## Carrusel y resultados
+- **🖼 Hacer carrusel** agrega las fotos del artículo o de la galería después de tu imagen. En Facebook salen juntas y en Instagram como carrusel.
+- Cada mañana se traen los resultados de lo publicado: alcance, interacciones y **leads** que llegaron por la liga del post. Los ves en la lista y en cada post.

@@ -27,15 +27,16 @@ class FacebookPostController extends Controller
     {
         $query = FacebookPost::with('user')->latest();
 
-        if ($request->filled('status') && in_array($request->status, ['draft', 'review', 'scheduled', 'published', 'failed'])) {
+        if ($request->filled('status') && in_array($request->status, ['draft', 'review', 'scheduled', 'published', 'failed'], true)) {
             $query->where('status', $request->status);
         }
 
         $posts = $query->paginate(20)->withQueryString();
 
         $tokenError = SiteSetting::first()?->fb_token_error;   // revisión diaria (social:revisar-token)
+        $porAprobar = FacebookPost::where('status', 'review')->count();
 
-        return view('admin.facebook-posts.index', compact('posts', 'tokenError'));
+        return view('admin.facebook-posts.index', compact('posts', 'tokenError', 'porAprobar'));
     }
 
     public function create()
@@ -85,17 +86,21 @@ class FacebookPostController extends Controller
             && $settings?->fb_page_access_token);
 
         $instagram = $fbApiConfigured ? \App\Support\RedesPublicador::cuentaInstagram($settings) : null;
-        $fotoArticulo = $post->source_type === 'blog_post' && $post->source_id
-            ? Post::whereKey($post->source_id)->value('featured_image') : null;
+        $fotoArticulo = match ($post->source_type) {
+            'blog_post' => $post->source_id ? Post::whereKey($post->source_id)->value('featured_image') : null,
+            'property' => $post->propiedad()?->photos()->first()?->url(),
+            default => null,
+        };
+        $candidatasCarrusel = count(\App\Support\RedesFotos::candidatas($post));
 
-        return view('admin.facebook-posts.show', compact('post', 'blogPosts', 'imageUrl', 'fbApiConfigured', 'instagram', 'fotoArticulo'));
+        return view('admin.facebook-posts.show', compact('post', 'blogPosts', 'imageUrl', 'fbApiConfigured', 'instagram', 'fotoArticulo', 'candidatasCarrusel'));
     }
 
     public function update(Request $request, FacebookPost $post)
     {
         $request->validate([
             'title'       => 'sometimes|string|max:200',
-            'source_type' => 'sometimes|in:blog_post,perplexity,manual',
+            'source_type' => 'sometimes|in:blog_post,perplexity,manual,property',
             'source_id'   => 'nullable|exists:posts,id',
             'template'    => 'sometimes|in:fb-dark,fb-light,fb-foto,fb-gradient,fb-split-dark',
             'formato'     => 'sometimes|in:' . implode(',', array_keys(FacebookPost::FORMATOS)),
@@ -154,8 +159,11 @@ class FacebookPostController extends Controller
         $content = $request->input('content');
         if ($post->source_type === 'blog_post' && ($blog = Post::find($post->source_id))) {
             $post->update(['title' => $blog->title]);
-            $texto = trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['</p>', '</h2>', '</li>'], ["\n", "\n", "\n"], (string) $blog->body))));
-            $content = "Título: {$blog->title}\nResumen: {$blog->excerpt}\n\nArtículo:\n" . mb_substr($texto, 0, 7000);
+            $content = \App\Support\RedesFotos::textoArticulo($blog);
+        }
+
+        if ($post->source_type === 'property' && ($prop = $post->propiedad())) {
+            $content = \App\Support\RedesFotos::textoPropiedad($prop)['contenido'];
         }
 
         try {
@@ -344,28 +352,62 @@ class FacebookPostController extends Controller
         return back()->with('success', 'Regresó a borrador.');
     }
 
-    /** POST /{post}/foto-articulo — usa la portada del artículo como fondo (cada post del blog ya trae sus fotos). */
+    /** POST /{post}/foto-articulo — portada del artículo o primera foto de la propiedad como fondo. */
     public function fotoArticulo(FacebookPost $post)
     {
-        $blog = $post->source_type === 'blog_post' ? Post::find($post->source_id) : null;
-        $src = $blog?->featured_image;
-        if (! $src) {
-            return response()->json(['success' => false, 'error' => 'El artículo no tiene foto de portada.'], 422);
+        if (! \App\Support\RedesFotos::fondoDeOrigen($post)) {
+            return response()->json(['success' => false, 'error' => 'No encontramos una foto en el artículo o en la propiedad.'], 422);
         }
-        $rel = ltrim(preg_replace('#^.*?/storage/#', '', $src), '/');
-        $disk = Storage::disk('public');
-        $bytes = $disk->exists($rel) ? $disk->get($rel) : Http::timeout(30)->get($src)->body();
-        if (! $bytes) {
-            return response()->json(['success' => false, 'error' => 'No se pudo leer la foto del artículo.'], 422);
+        $post->refresh();
+
+        return response()->json(['success' => true, 'url' => Storage::disk('public')->url($post->background_image_path) . '?t=' . time()]);
+    }
+
+    /** POST /{post}/carrusel — agrega las fotos del artículo o de la galería como carrusel (hasta 10 con la portada). */
+    public function carrusel(FacebookPost $post)
+    {
+        $n = \App\Support\RedesFotos::llenarCarrusel($post);
+
+        return back()->with($n ? 'success' : 'error', $n ? "Carrusel listo: portada + {$n} foto(s)." : 'No encontramos fotos para el carrusel.');
+    }
+
+    /** POST /{post}/carrusel/quitar — vuelve a una sola imagen. */
+    public function quitarCarrusel(FacebookPost $post)
+    {
+        foreach ((array) $post->extra_images as $rel) {
+            Storage::disk('public')->delete([$rel, preg_replace('/\.\w+$/', '.jpg', $rel)]);
         }
+        $post->update(['extra_images' => null]);
 
-        $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
-        $path = "facebook/{$post->id}/background.png";
-        $disk->makeDirectory("facebook/{$post->id}");
-        $disk->put($path, (string) $manager->read($bytes)->cover($post->dims()['w'], $post->dims()['h'])->toPng());
-        $post->update(['background_image_path' => $path, 'render_status' => 'pending']);
+        return back()->with('success', 'Se quitó el carrusel: se publica solo la imagen.');
+    }
 
-        return response()->json(['success' => true, 'url' => $disk->url($path) . '?t=' . time()]);
+    /** POST /desde-propiedad/{property} — «Publicar en redes» desde la ficha del inmueble. */
+    public function desdePropiedad(\App\Models\Property $property)
+    {
+        $t = \App\Support\RedesFotos::textoPropiedad($property);
+        $post = FacebookPost::create([
+            'user_id' => Auth::id(), 'title' => $property->title, 'source_type' => 'property', 'source_id' => $property->id,
+            'template' => 'fb-foto', 'formato' => '4x5', 'headline' => $t['headline'], 'subheadline' => $t['subheadline'],
+            'canales' => \App\Support\RedesPublicador::cuentaInstagram() ? ['facebook', 'instagram'] : ['facebook'],
+        ]);
+        \App\Support\RedesFotos::fondoDeOrigen($post);
+        \App\Support\RedesFotos::llenarCarrusel($post);
+
+        return redirect()->route('admin.facebook.show', $post)->with('success', 'Post del inmueble creado con sus fotos. Genera el texto con Claude y la imagen.');
+    }
+
+    /** POST /{post}/aprobar — los que preparó el sistema (Por aprobar) se programan en su fecha sugerida. */
+    public function aprobar(FacebookPost $post)
+    {
+        abort_unless($post->status === 'review', 404);
+        $fecha = $post->scheduled_at && $post->scheduled_at->isFuture() ? $post->scheduled_at : \App\Support\RedesPublicador::siguienteHorario();
+        if ($motivo = \App\Support\RedesPublicador::impedimento($post)) {
+            return back()->with('error', 'No se puede programar: ' . $motivo);
+        }
+        $post->update(['status' => 'scheduled', 'scheduled_at' => $fecha, 'publish_error' => null, 'publish_attempts' => 0]);
+
+        return back()->with('success', '«' . $post->title . '» programado para el ' . $fecha->locale('es')->isoFormat('ddd D MMM, HH:mm') . '.');
     }
 
     private function guardarCanales(Request $request, FacebookPost $post): void

@@ -51,35 +51,37 @@ class PublishToFacebookAction
         $caption = $post->captionPara('facebook');
         $graph = \App\Support\RedesPublicador::graph();
 
-        // ── Paso 1: subir foto sin publicar ───────────────────────────
-        $uploadResponse = Http::timeout(60)
-            ->attach('source', file_get_contents($absolutePath), 'hdv-fb-' . $post->id . '.png')
-            ->post("{$graph}/{$pageId}/photos", [
-                'published'    => 'false',
-                'access_token' => $token,
-            ]);
+        // ── Paso 1: subir sin publicar la portada y, si es carrusel, las fotos extra (2026-12-08) ──
+        $photoIds = [];
+        foreach ($post->imagenes() as $n => $rel) {
+            $abs = Storage::disk('public')->path($rel);
+            if (! file_exists($abs)) {
+                continue;
+            }
+            $uploadResponse = Http::timeout(60)
+                ->attach('source', file_get_contents($abs), 'hdv-fb-' . $post->id . '-' . $n . '.' . pathinfo($abs, PATHINFO_EXTENSION))
+                ->post("{$graph}/{$pageId}/photos", [
+                    'published'    => 'false',
+                    'access_token' => $token,
+                ]);
 
-        if (! $uploadResponse->successful()) {
-            $err = $uploadResponse->json('error.message') ?? $uploadResponse->body();
-            Log::error('PublishToFacebookAction: error subiendo foto', [
-                'post_id' => $post->id,
-                'status'  => $uploadResponse->status(),
-                'error'   => $err,
-            ]);
-            throw new \RuntimeException("Error al subir imagen a Facebook: {$err}");
+            if (! $uploadResponse->successful()) {
+                $err = $uploadResponse->json('error.message') ?? $uploadResponse->body();
+                Log::error('PublishToFacebookAction: error subiendo foto', ['post_id' => $post->id, 'status' => $uploadResponse->status(), 'error' => $err]);
+                throw new \RuntimeException("Error al subir imagen a Facebook: {$err}");
+            }
+            if (! $uploadResponse->json('id')) {
+                throw new \RuntimeException('Facebook no devolvió el ID de la foto subida.');
+            }
+            $photoIds[] = $uploadResponse->json('id');
         }
-
-        $photoId = $uploadResponse->json('id');
-
-        if (! $photoId) {
-            throw new \RuntimeException('Facebook no devolvió el ID de la foto subida.');
-        }
+        $photoId = $photoIds[0] ?? null;
 
         // ── Paso 2: crear el post en el feed con la foto adjunta ──────
         $feedResponse = Http::timeout(30)
             ->post("{$graph}/{$pageId}/feed", [
                 'message'        => $caption,
-                'attached_media' => json_encode([['media_fbid' => $photoId]]),
+                'attached_media' => json_encode(array_map(fn ($id) => ['media_fbid' => $id], $photoIds)),
                 'access_token'   => $token,
             ]);
 

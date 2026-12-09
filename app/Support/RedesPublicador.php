@@ -25,6 +25,28 @@ class RedesPublicador
         return 'https://graph.facebook.com/' . config('services.meta.graph_version', 'v21.0');
     }
 
+    /** Horarios de redes: 13:00 y 19:00. El primer espacio libre desde $desde (dos por día como máximo). */
+    public const HORARIOS = [[13, 0], [19, 0]];
+
+    public static function siguienteHorario(?\Carbon\Carbon $desde = null): \Carbon\Carbon
+    {
+        $dia = ($desde ?? now())->copy()->startOfDay();
+        for ($i = 0; $i < 90; $i++) {
+            $tomadas = FacebookPost::whereIn('status', ['scheduled', 'review', 'publishing'])
+                ->whereBetween('scheduled_at', [$dia->copy()->startOfDay(), $dia->copy()->endOfDay()])
+                ->pluck('scheduled_at')->map(fn ($f) => \Carbon\Carbon::parse($f)->format('H:i'))->all();
+            foreach (self::HORARIOS as [$h, $m]) {
+                $f = $dia->copy()->setTime($h, $m);
+                if ($f->gt(now()) && ($desde === null || $f->gte($desde->copy()->startOfDay())) && ! in_array($f->format('H:i'), $tomadas, true)) {
+                    return $f;
+                }
+            }
+            $dia->addDay();
+        }
+
+        return $dia->setTime(19, 0);
+    }
+
     /** Motivo por el que no se puede publicar (null = se puede). */
     public static function impedimento(FacebookPost $post, ?SiteSetting $s = null): ?string
     {

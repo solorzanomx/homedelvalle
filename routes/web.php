@@ -1004,6 +1004,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::prefix('facebook-posts')->name('facebook.')->group(function () {
         Route::get('/',                         [\App\Http\Controllers\Admin\FacebookPostController::class, 'index'])->name('index');
         Route::get('/create',                   [\App\Http\Controllers\Admin\FacebookPostController::class, 'create'])->name('create');
+        Route::post('/desde-propiedad/{property}', [\App\Http\Controllers\Admin\FacebookPostController::class, 'desdePropiedad'])->name('desde-propiedad');
         Route::post('/',                        [\App\Http\Controllers\Admin\FacebookPostController::class, 'store'])->name('store');
         Route::get('/{post}',                   [\App\Http\Controllers\Admin\FacebookPostController::class, 'show'])->name('show');
         Route::patch('/{post}',                 [\App\Http\Controllers\Admin\FacebookPostController::class, 'update'])->name('update');
@@ -1017,6 +1018,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/{post}/programar',        [\App\Http\Controllers\Admin\FacebookPostController::class, 'programar'])->name('programar');
         Route::post('/{post}/desprogramar',     [\App\Http\Controllers\Admin\FacebookPostController::class, 'desprogramar'])->name('desprogramar');
         Route::post('/{post}/foto-articulo',    [\App\Http\Controllers\Admin\FacebookPostController::class, 'fotoArticulo'])->name('foto-articulo');
+        Route::post('/{post}/carrusel',         [\App\Http\Controllers\Admin\FacebookPostController::class, 'carrusel'])->name('carrusel');
+        Route::post('/{post}/carrusel/quitar',  [\App\Http\Controllers\Admin\FacebookPostController::class, 'quitarCarrusel'])->name('carrusel.quitar');
+        Route::post('/{post}/aprobar',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'aprobar'])->name('aprobar');
     });
 
     // ===== CARRUSELES IG =====

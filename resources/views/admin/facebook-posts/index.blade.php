@@ -59,6 +59,7 @@ tbody tr:last-child td { border-bottom:none; }
 @endphp
 <div class="filter-tabs">
     <a href="{{ route('admin.facebook.index') }}" class="filter-tab {{ $filter === 'all' ? 'active' : '' }}">Todos ({{ $allCount }})</a>
+    <a href="{{ route('admin.facebook.index', ['status' => 'review']) }}" class="filter-tab {{ $filter === 'review' ? 'active' : '' }}">Por aprobar{{ $porAprobar ? ' (' . $porAprobar . ')' : '' }}</a>
     <a href="{{ route('admin.facebook.index', ['status' => 'draft']) }}" class="filter-tab {{ $filter === 'draft' ? 'active' : '' }}">Borradores</a>
     <a href="{{ route('admin.facebook.index', ['status' => 'scheduled']) }}" class="filter-tab {{ $filter === 'scheduled' ? 'active' : '' }}">Programados</a>
     <a href="{{ route('admin.facebook.index', ['status' => 'published']) }}" class="filter-tab {{ $filter === 'published' ? 'active' : '' }}">Publicados</a>
@@ -71,8 +72,8 @@ tbody tr:last-child td { border-bottom:none; }
             <tr>
                 <th style="width:85px;">Preview</th>
                 <th>Título</th>
-                <th>Template</th>
                 <th>Imagen</th>
+                <th>Resultados</th>
                 <th>Estado</th>
                 <th>Creado</th>
                 <th>Acciones</th>
@@ -95,25 +96,33 @@ tbody tr:last-child td { border-bottom:none; }
                     @endif
                 </td>
                 <td>
-                    <span class="tpl-chip">
-                        @php $tplLabel = \App\Models\FacebookPost::TEMPLATES[$p->template] ?? $p->template; @endphp
-                        {{ explode(' —', $tplLabel)[0] }}
-                    </span>
-                </td>
-                <td>
                     <span class="badge badge-{{ $p->render_status }}">
                         @php $rl = ['pending'=>'Pendiente','rendering'=>'Generando…','done'=>'Lista','failed'=>'Error']; @endphp
                         {{ $rl[$p->render_status] ?? $p->render_status }}
                     </span>
+                    @if($p->extra_images)<div style="font-size:.72rem;color:var(--text-muted);margin-top:.2rem;">carrusel · {{ count($p->extra_images) + 1 }}</div>@endif
+                </td>
+                <td style="font-size:.76rem;white-space:nowrap;">
+                    @if($r = $p->resumenMetricas())
+                        👁 {{ $r['alcance'] !== null ? number_format($r['alcance']) : '—' }} · ❤️ {{ number_format($r['interacciones']) }}<br>
+                        🎯 {{ $r['leads'] }} lead{{ $r['leads'] === 1 ? '' : 's' }}
+                    @elseif($p->status === 'published')
+                        <span style="color:var(--text-muted);">mañana</span>
+                    @else
+                        <span style="color:var(--text-muted);">—</span>
+                    @endif
                 </td>
                 <td>
                     <span class="badge badge-{{ $p->status }}" title="{{ $p->status === 'failed' ? $p->publish_error : '' }}">{{ $p->status_label }}</span>
-                    @if($p->status === 'scheduled' && $p->scheduled_at)<div style="font-size:.72rem;color:var(--text-muted);margin-top:.2rem;">{{ $p->scheduled_at->format('d/m H:i') }}</div>@endif
+                    @if(in_array($p->status, ['scheduled', 'review'], true) && $p->scheduled_at)<div style="font-size:.72rem;color:var(--text-muted);margin-top:.2rem;">{{ $p->status === 'review' ? 'sugerido ' : '' }}{{ $p->scheduled_at->format('d/m H:i') }}</div>@endif
                 </td>
                 <td style="color:var(--text-muted);font-size:.8rem;white-space:nowrap;">{{ $p->created_at->format('d M Y') }}</td>
                 <td>
                     <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
-                        <a href="{{ route('admin.facebook.show', $p) }}" class="btn btn-outline btn-sm">Editar</a>
+                        @if($p->status === 'review')
+                        <form method="POST" action="{{ route('admin.facebook.aprobar', $p) }}">@csrf <button class="btn btn-primary btn-sm">✓ Aprobar</button></form>
+                        @endif
+                        <a href="{{ route('admin.facebook.show', $p) }}" class="btn btn-outline btn-sm">{{ $p->status === 'review' ? 'Revisar' : 'Editar' }}</a>
                         @if($p->render_status === 'done')
                         <a href="{{ route('admin.facebook.download', $p) }}" class="btn btn-outline btn-sm" title="Descargar PNG">&#8659;</a>
                         @endif
@@ -128,7 +137,7 @@ tbody tr:last-child td { border-bottom:none; }
             <tr>
                 <td colspan="7" style="text-align:center;padding:3rem;color:var(--text-muted);font-size:.85rem;">
                     <div style="font-size:2.5rem;margin-bottom:.75rem;">&#128241;</div>
-                    Aún no hay posts de Facebook.<br>
+                    Aún no hay posts de redes.<br>
                     <a href="{{ route('admin.facebook.create') }}" style="color:var(--primary);font-weight:600;">Crear el primero →</a>
                 </td>
             </tr>

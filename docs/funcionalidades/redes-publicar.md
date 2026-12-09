@@ -40,8 +40,22 @@ Test: `tests/Feature/RedesPublicarTest.php`.
 - La app de Meta necesita `instagram_content_publish` (además de `pages_manage_posts`, `pages_read_engagement` e `instagram_basic`).
 - En Integraciones, «Probar conexión» dice si encontró la cuenta.
 
-## Pendiente (fases 3 y 4)
-- Crear el post solo al aprobar un artículo (día +1).
-- «Publicar en redes» desde la ficha de la propiedad (galería + textos de la Estrategia, Reservado/Vendido).
-- Carrusel con las 4 fotos del artículo.
-- Métricas (alcance, clics) 48 h después.
+## Fases 3 y 4 (2026-12-08)
+- **Del blog a las redes** (`social:preparar-desde-blog`, cada 30 min, 2 por corrida, `services.meta.auto_desde_blog`):
+  - Cada artículo programado o publicado (de hace 2 días a 10 días adelante) sin post de redes recibe uno listo: foto del artículo, texto de Claude e imagen generada.
+  - Queda en **Por aprobar** (`status = review`), sugerido el día siguiente al artículo (`siguienteHorario`: 13:00 o 19:00, nunca dos posts en el mismo horario).
+  - «✓ Aprobar» (`aprobar`) lo programa en su fecha. Si algo falla, queda en borrador con `publish_error` y no se reintenta solo.
+- **Desde la ficha de la propiedad:** botón «📱 Publicar en redes» (`desdePropiedad`, `source_type = property`). Toma de fondo la primera foto y arma un carrusel con la galería.
+  - El título sale de `RedesFotos::textoPropiedad`: «Departamento en venta en Del Valle» y «2 rec. · 110 m² · $4,450,000».
+  - Claude escribe para quien busca, con los datos reales y la estrategia, y nunca pone la dirección.
+  - La liga va a la ficha pública con UTM.
+  - Reservado, vendido o rentado llevan **letrero** (`#d97706` / `#dc2626`, se inyecta en `RenderFacebookPostAction`).
+- **Carrusel** (`extra_images`, hasta 10 con la portada; `RedesFotos::llenarCarrusel` con las fotos del cuerpo del artículo o de la galería):
+  - Facebook: todas las fotos van en un solo post (`attached_media` con varias).
+  - Instagram: un contenedor por foto (`is_carousel_item`) y luego `media_type = CAROUSEL`.
+- **Métricas** (`social:metricas`, diario a las 08:15, lo publicado en los últimos 30 días; `metricas` y `metricas_at`):
+  - Facebook: reacciones, comentarios y compartidos; alcance y clics si hay permiso `read_insights`.
+  - Instagram: me gusta, comentarios, alcance, guardados y compartidos.
+  - **Leads**: `form_submissions.utm_campaign = redes-{id}`.
+  - Se muestran en la lista (columna Resultados) y en el post publicado. Lo que Meta no entregue se omite.
+- Tests: `RedesPublicarTest` (carrusel, horarios, preparar desde blog, métricas).

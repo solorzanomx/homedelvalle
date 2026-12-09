@@ -107,7 +107,13 @@
                 <span class="card-title"><span style="background:#e0e7ff;color:#4338ca;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;">1</span> Fuente de contenido</span>
             </div>
             <div class="card-body">
-                <div style="display:flex;gap:.5rem;margin-bottom:1rem;border-bottom:1px solid var(--border);padding-bottom:.75rem;">
+                @if($post->source_type === 'property' && ($prop = $post->propiedad()))
+                <div style="background:#eff6ff;border-radius:8px;padding:.6rem .8rem;margin-bottom:.8rem;font-size:.85rem;">
+                    🏠 Post del inmueble <a href="{{ route('properties.show', $prop) }}" target="_blank"><strong>{{ $prop->title }}</strong></a> · {{ \App\Models\Property::STATUSES[$prop->status] ?? $prop->status }}.
+                    Claude usa sus datos y su estrategia; si está reservado o vendido, la imagen lleva el letrero.
+                </div>
+                @endif
+                <div style="display:flex;gap:.5rem;margin-bottom:1rem;border-bottom:1px solid var(--border);padding-bottom:.75rem;{{ $post->source_type === 'property' ? 'display:none;' : '' }}">
                     <button type="button" class="btn btn-sm {{ $post->source_type === 'blog_post' ? 'btn-primary' : 'btn-outline' }}" onclick="switchSource('blog_post')">Blog post</button>
                     <button type="button" class="btn btn-sm {{ $post->source_type === 'perplexity' ? 'btn-primary' : 'btn-outline' }}" onclick="switchSource('perplexity')">Texto pegado</button>
                     <button type="button" class="btn btn-sm {{ $post->source_type === 'manual' ? 'btn-primary' : 'btn-outline' }}" onclick="switchSource('manual')">Manual</button>
@@ -257,7 +263,7 @@
                 <textarea id="bgPrompt" class="form-textarea" rows="3" placeholder="Ej: Departamento moderno en Polanco, sala de estar con vista a la ciudad, luz natural…"></textarea>
                 <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap;">
                     @if($fotoArticulo)
-                    <button type="button" class="btn btn-success btn-sm" onclick="usarFotoArticulo()" id="fotoArtBtn">📷 Usar foto del artículo</button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="usarFotoArticulo()" id="fotoArtBtn">📷 Usar foto {{ $post->source_type === 'property' ? 'del inmueble' : 'del artículo' }}</button>
                     @endif
                     <button type="button" class="btn btn-primary btn-sm" onclick="generateBackground()" id="bgGenBtn">
                         <span id="bgGenLabel">&#9889; Generar con IA</span>
@@ -313,6 +319,27 @@
             </div>
         </div>
 
+        {{-- CARRUSEL (fase 3) --}}
+        @if($candidatasCarrusel || $post->extra_images)
+        <div class="card">
+            <div class="card-header"><span class="card-title">Carrusel</span><span style="font-size:.73rem;color:var(--text-muted);">opcional · hasta 10 fotos</span></div>
+            <div class="card-body">
+                @if($post->extra_images)
+                    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem;margin-bottom:.6rem;">
+                        @foreach($post->extra_images as $ex)
+                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ex) }}" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:5px;" alt="">
+                        @endforeach
+                    </div>
+                    <div class="form-hint" style="margin-bottom:.5rem;">Se publica la imagen generada y después estas {{ count($post->extra_images) }} foto(s), en Facebook (álbum) y en Instagram (carrusel).</div>
+                    <form method="POST" action="{{ route('admin.facebook.carrusel.quitar', $post) }}">@csrf <button class="btn btn-outline btn-sm">Quitar carrusel</button></form>
+                @else
+                    <div class="form-hint" style="margin-bottom:.5rem;">Agrega las {{ min($candidatasCarrusel, 9) }} foto(s) {{ $post->source_type === 'property' ? 'de la galería del inmueble' : 'del artículo' }} después de tu imagen: los carruseles suelen tener más alcance.</div>
+                    <form method="POST" action="{{ route('admin.facebook.carrusel', $post) }}">@csrf <button class="btn btn-outline btn-sm">🖼 Hacer carrusel con esas fotos</button></form>
+                @endif
+            </div>
+        </div>
+        @endif
+
         {{-- PUBLICAR (2026-12-08: Facebook + Instagram, programar, estado real) --}}
         @php $estado = $post->status; @endphp
         <div class="card" style="border-color:{{ $estado === 'published' ? '#86efac' : ($estado === 'failed' ? '#fca5a5' : '#bfdbfe') }};">
@@ -327,6 +354,9 @@
                         <a href="{{ route('admin.integrations.index') }}#fb-api" class="btn btn-outline btn-sm">Ir a Integraciones →</a>
                     </div>
                 @else
+                    @if($estado === 'draft' && $post->publish_error)
+                        <div class="error-box" style="display:block;margin-bottom:.8rem;">{{ $post->publish_error }}</div>
+                    @endif
                     @if($estado === 'failed')
                         <div class="error-box" style="display:block;margin-bottom:.8rem;">❌ No se publicó: {{ $post->publish_error }}</div>
                     @endif
@@ -335,6 +365,19 @@
                             <div style="font-size:.85rem;font-weight:600;color:#15803d;">✓ Publicado {{ $post->published_at?->format('d/m/Y H:i') }}</div>
                             @if($post->fb_post_url)<a href="{{ $post->fb_post_url }}" target="_blank" rel="noopener" style="font-size:.82rem;font-weight:600;">Ver en Facebook →</a>@endif
                             @if($post->ig_permalink)<a href="{{ $post->ig_permalink }}" target="_blank" rel="noopener" style="font-size:.82rem;font-weight:600;margin-left:.75rem;">Ver en Instagram →</a>@endif
+                            @if($r = $post->resumenMetricas())
+                            <div style="font-size:.8rem;color:#374151;margin-top:.5rem;">
+                                👁 Alcance {{ $r['alcance'] !== null ? number_format($r['alcance']) : '—' }} · ❤️ Interacciones {{ number_format($r['interacciones']) }}
+                                @if($r['clics'] !== null) · 🔗 Clics {{ number_format($r['clics']) }}@endif · 🎯 Leads {{ $r['leads'] }}
+                                <span style="color:var(--text-muted);"> (al {{ $post->metricas_at?->format('d/m H:i') }})</span>
+                            </div>
+                            @endif
+                        </div>
+                    @endif
+                    @if($estado === 'review')
+                        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.6rem .8rem;font-size:.84rem;margin-bottom:.8rem;">
+                            ✨ Lo preparó el sistema a partir del artículo. Sugerido: <strong>{{ $post->scheduled_at?->locale('es')->isoFormat('ddd D MMM, HH:mm') }}</strong>. Revísalo y apruébalo.
+                            <form method="POST" action="{{ route('admin.facebook.aprobar', $post) }}" style="display:inline;">@csrf <button class="btn btn-primary btn-sm" style="margin-left:.4rem;">✓ Aprobar y programar</button></form>
                         </div>
                     @endif
                     @if($estado === 'scheduled')

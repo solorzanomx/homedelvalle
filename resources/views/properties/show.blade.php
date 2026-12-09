@@ -372,6 +372,12 @@
         <button type="button" onclick="document.getElementById('fichaModal').style.display='flex'" class="btn btn-outline">&#9993; Enviar ficha</button>
         {{-- Leads y clientes que cuadran (docs/funcionalidades/enviar-a-interesados.md) --}}
         <a href="{{ route('properties.interesados', $property) }}" class="btn btn-outline" style="color:#0f766e;border-color:#0f766e;">&#128227; Enviar a interesados</a>
+        {{-- Publicar en redes (docs/funcionalidades/redes-publicar.md): post con sus fotos; si está reservada/vendida lleva letrero --}}
+        @if(Route::has('admin.facebook.desde-propiedad') && $property->photos->isNotEmpty())
+        <form method="POST" action="{{ route('admin.facebook.desde-propiedad', $property) }}" style="display:contents;">@csrf
+            <button type="submit" class="btn btn-outline" style="color:#1877F2;border-color:#1877F2;" title="Crea el post para Facebook e Instagram con la galería del inmueble">&#128241; Publicar en redes</button>
+        </form>
+        @endif
         {{-- Toggle Destacada --}}
         <form method="POST" action="{{ route('properties.toggle-featured', $property) }}" style="display:contents;">
             @csrf @method('PATCH')

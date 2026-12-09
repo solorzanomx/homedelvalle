@@ -35,6 +35,10 @@ class FacebookPost extends Model
         'publish_attempts',
         'ig_media_id',
         'ig_permalink',
+        // fases 3 y 4
+        'extra_images',
+        'metricas',
+        'metricas_at',
     ];
 
     protected $casts = [
@@ -43,7 +47,13 @@ class FacebookPost extends Model
         'scheduled_at'       => 'datetime',
         'bg_overlay_opacity' => 'float',
         'canales'            => 'array',
+        'extra_images'       => 'array',
+        'metricas'           => 'array',
+        'metricas_at'        => 'datetime',
     ];
+
+    /** Máximo de imágenes de un carrusel (Facebook e Instagram aceptan 10). */
+    public const MAX_FOTOS = 10;
 
     /** Formatos de la imagen. 4:5 vertical es el que mejor se ve en el celular (Facebook e Instagram). */
     public const FORMATOS = [
@@ -85,7 +95,7 @@ class FacebookPost extends Model
     {
         return match ($this->status) {
             'draft'      => 'Borrador',
-            'review'     => 'En revisión',
+            'review'     => 'Por aprobar',
             'scheduled'  => 'Programado',
             'publishing' => 'Publicando…',
             'published'  => 'Publicado',
@@ -132,17 +142,56 @@ class FacebookPost extends Model
      */
     public function enlace(string $canal = 'facebook'): ?string
     {
-        if ($this->source_type !== 'blog_post' || ! $this->source_id) {
-            return null;
-        }
-        $slug = Post::whereKey($this->source_id)->value('slug');
-        if (! $slug) {
+        $base = match ($this->source_type) {
+            'blog_post' => ($slug = $this->source_id ? Post::whereKey($this->source_id)->value('slug') : null)
+                ? rtrim(config('app.url'), '/') . '/blog/' . $slug : null,
+            'property' => ($p = $this->propiedad()) ? \App\Support\PortalComprador::urlPublica($p) : null,
+            default => null,
+        };
+        if (! $base) {
             return null;
         }
 
-        return rtrim(config('app.url'), '/') . '/blog/' . $slug . '?' . http_build_query([
+        return $base . (str_contains($base, '?') ? '&' : '?') . http_build_query([
             'utm_source' => $canal, 'utm_medium' => 'social', 'utm_campaign' => 'redes-' . $this->id,
         ]);
+    }
+
+    /** La propiedad de origen (posts hechos desde la ficha de un inmueble). */
+    public function propiedad(): ?Property
+    {
+        return $this->source_type === 'property' && $this->source_id ? Property::find($this->source_id) : null;
+    }
+
+    /** Imágenes del post en orden: la portada generada y, si es carrusel, las fotos extra. */
+    public function imagenes(): array
+    {
+        return array_slice(array_values(array_filter(array_merge([$this->rendered_image_path], (array) ($this->extra_images ?? [])))), 0, self::MAX_FOTOS);
+    }
+
+    /** Resumen de métricas para la lista: alcance, interacciones, clics y leads (social:metricas). */
+    public function resumenMetricas(): ?array
+    {
+        $m = $this->metricas;
+        if (! $m) {
+            return null;
+        }
+        $fb = $m['fb'] ?? [];
+        $ig = $m['ig'] ?? [];
+
+        return [
+            'alcance' => ($fb['alcance'] ?? 0) + ($ig['alcance'] ?? 0) ?: null,
+            'interacciones' => ($fb['reacciones'] ?? 0) + ($fb['comentarios'] ?? 0) + ($fb['compartidos'] ?? 0)
+                + ($ig['me_gusta'] ?? 0) + ($ig['comentarios'] ?? 0) + ($ig['guardados'] ?? 0) + ($ig['compartidos'] ?? 0),
+            'clics' => $fb['clics'] ?? null,
+            'leads' => $m['leads'] ?? 0,
+        ];
+    }
+
+    /** Leads que llegaron por la liga de este post (UTM redes-{id}, guardada por HasAttribution). */
+    public function leads(): int
+    {
+        return FormSubmission::where('utm_campaign', 'redes-' . $this->id)->count();
     }
 
     /** Texto final por canal: caption + liga (Facebook) o invitación al perfil (Instagram, donde la liga no se toca) + hashtags. */
@@ -151,8 +200,8 @@ class FacebookPost extends Model
         $partes = [trim((string) $this->caption)];
         if ($url = $this->enlace($canal)) {
             $partes[] = $canal === 'instagram'
-                ? 'Lee el artículo completo en homedelvalle.mx (liga en nuestro perfil).'
-                : '👉 Lee el artículo completo: ' . $url;
+                ? ($this->source_type === 'property' ? 'Más fotos y detalles en homedelvalle.mx (liga en nuestro perfil).' : 'Lee el artículo completo en homedelvalle.mx (liga en nuestro perfil).')
+                : ($this->source_type === 'property' ? '👉 Fotos y detalles: ' : '👉 Lee el artículo completo: ') . $url;
         }
         if ($h = $this->hashtagsString()) {
             $partes[] = $h;

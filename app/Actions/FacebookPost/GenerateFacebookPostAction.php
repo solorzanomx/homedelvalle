@@ -18,10 +18,14 @@ class GenerateFacebookPostAction
 
         $permitidos = implode(', ', FacebookPost::HASHTAGS);
 
+        // Post de un inmueble (desde su ficha): le habla a quien busca, con los datos reales del inmueble (2026-12-08)
+        $publico = $post->source_type === 'property'
+            ? 'Este post presenta un INMUEBLE REAL: le hablas a quien busca comprar o rentar en Benito Juárez. Usa solo los datos que te doy (el precio tal cual, sin inventar nada más) y nunca pongas la dirección exacta.'
+            : 'Le hablas al DUEÑO de un inmueble (casa, departamento o predio) o a quien heredó uno.';
+
         $systemPrompt = <<<SYSTEM
 Escribes las publicaciones de Facebook e Instagram de Home del Valle, inmobiliaria boutique en Benito Juárez, CDMX
-(Del Valle, Narvarte, Nápoles, Portales, Xoco…). Le hablas al DUEÑO de un inmueble (casa, departamento o predio) o a
-quien heredó uno.
+(Del Valle, Narvarte, Nápoles, Portales, Xoco…). {$publico}
 Reglas de la marca (obligatorias):
 - Siempre de "tú". Tono seguro y cercano, nada de exageraciones ni "¡increíble oportunidad!".
 - Se dice "opinión de valor" (gratuita); nunca "valuación gratuita" ni "avalúo gratis".
