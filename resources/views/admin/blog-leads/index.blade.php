@@ -99,9 +99,9 @@
                     @forelse($redirectHits as $r)
                     <tr>
                         <td style="font-size:.76rem;">{{ $r->from_path }}</td>
-                        <td style="font-size:.76rem;">{{ $r->to_path }}</td>
+                        <td style="font-size:.76rem;">{{ (int) $r->status === 410 ? '410 · ya no existe' : $r->to_path }}</td>
                         <td>{{ $r->hits }}</td>
-                        <td>{{ $r->active ? '' : '<span class="badge badge-yellow">inactivo</span>' }}</td>
+                        <td>@unless($r->active)<span class="badge badge-yellow">inactivo</span>@endunless</td>
                     </tr>
                     @empty
                     <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Sin redirects todavía.</td></tr>

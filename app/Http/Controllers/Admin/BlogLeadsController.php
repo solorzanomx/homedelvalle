@@ -81,7 +81,8 @@ class BlogLeadsController extends Controller
             ->groupBy('post_id')->map(fn ($g) => ['post' => $g->first()->post, 'clics' => $g->count(), 'leads' => $g->whereNotNull('form_submission_id')->count()])
             ->filter(fn ($r) => $r['post'])->sortByDesc('clics')->values(), collect(), false);
 
-        $redirectHits = BlogRedirect::orderByDesc('hits')->take(20)->get();
+        // Sin las filas que apuntan a sí mismas (basura del seed de la Fase 1, desactivada en c3d39e82): no son redirects
+        $redirectHits = BlogRedirect::whereColumn('from_path', '!=', 'to_path')->orderByDesc('hits')->take(20)->get();
         $notFoundHits = BlogNotFoundHit::orderByDesc('hits')->take(20)->get();
 
         return view('admin.blog-leads.index', compact(
