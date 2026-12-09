@@ -31,3 +31,11 @@ En la ficha del inmueble, **📱 Publicar en redes** arma el post con sus fotos:
 ## Carrusel y resultados
 - **🖼 Hacer carrusel** agrega las fotos del artículo o de la galería después de tu imagen. En Facebook salen juntas y en Instagram como carrusel.
 - Cada mañana se traen los resultados de lo publicado: alcance, interacciones y **leads** que llegaron por la liga del post. Los ves en la lista y en cada post.
+
+## Piloto automático
+En **Posts Facebook**, la tarjeta **🤖 Piloto automático** lo prende o lo pausa y define cuántos posts al día (1, 2 o 3).
+- Cada mañana decide qué publicar mañana: un artículo del blog, una propiedad disponible, una reservada o vendida, o repetir lo que mejor funcionó. Hace el texto y la imagen y lo programa.
+- Te llega un aviso al celular con lo que sale. **Si no quitas ninguno, se publica.** Para quitar uno, ábrelo y pulsa **Quitar**.
+- Aprende de los resultados: los leads pesan más que todo. Le da más espacio a lo que funciona y de vez en cuando prueba algo distinto para no estancarse.
+- Los lunes te manda el resumen de la semana.
+- Si una propiedad se vende antes de su post, ese post no sale.

@@ -52,6 +52,54 @@ tbody tr:last-child td { border-bottom:none; }
 <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#b91c1c;">⚠️ La conexión con Facebook dejó de funcionar: {{ $tokenError }} — <a href="{{ route('admin.integrations.index') }}#fb-api">renueva el token en Integraciones</a>.</div>
 @endif
 
+{{-- PILOTO AUTOMÁTICO (docs/funcionalidades/redes-piloto.md) --}}
+<div style="background:{{ $piloto['activo'] ? '#f0fdf4' : '#f8fafc' }};border:1.5px solid {{ $piloto['activo'] ? '#86efac' : 'var(--border)' }};border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <div>
+            <div style="font-weight:700;font-size:1rem;">🤖 Piloto automático {{ $piloto['activo'] ? '· prendido' : '· apagado' }}</div>
+            <div style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem;max-width:640px;">
+                Cada mañana decide qué publicar (artículos, propiedades, reservadas/vendidas, lo que mejor funcionó), lo arma y lo programa para el día siguiente. Te avisa al celular: si no quitas ninguno, se publica. Aprende de los resultados.
+            </div>
+        </div>
+        <form method="POST" action="{{ route('admin.facebook.piloto') }}" style="display:flex;gap:.5rem;align-items:center;">@csrf
+            <select name="por_dia" class="form-select" style="width:auto;font-size:.82rem;">
+                @foreach([1 => '1 al día (7 pm)', 2 => '2 al día (1 y 7 pm)', 3 => '3 al día (9, 1 y 7)'] as $n => $l)
+                <option value="{{ $n }}" @selected($piloto['por_dia'] === $n)>{{ $l }}</option>
+                @endforeach
+            </select>
+            <input type="hidden" name="activo" value="{{ $piloto['activo'] ? 0 : 1 }}">
+            @if($piloto['activo'])
+                <button class="btn btn-outline btn-sm" onclick="this.form.activo.value=1">Guardar</button>
+                <button class="btn btn-danger btn-sm" onclick="this.form.activo.value=0">⏸ Pausar</button>
+            @else
+                <button class="btn btn-primary btn-sm">▶ Prender</button>
+            @endif
+        </form>
+    </div>
+    @if($piloto['activo'])
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.9rem;margin-top:.9rem;font-size:.8rem;">
+        <div>
+            <div style="font-weight:600;margin-bottom:.3rem;">Próximos</div>
+            @forelse($piloto['proximos'] as $pp)
+                <div><a href="{{ route('admin.facebook.show', $pp) }}">{{ $pp->scheduled_at->locale('es')->isoFormat('ddd D, HH:mm') }} · {{ \Illuminate\Support\Str::limit($pp->title, 42) }}</a></div>
+            @empty
+                <div style="color:var(--text-muted);">Se arman cada día a las 10:00.</div>
+            @endforelse
+            <form method="POST" action="{{ route('admin.facebook.piloto.planear') }}" style="margin-top:.4rem;">@csrf <button class="btn btn-outline btn-sm">Armar los de mañana ahora</button></form>
+        </div>
+        <div>
+            <div style="font-weight:600;margin-bottom:.3rem;">Lo que ha aprendido ({{ $piloto['aprendizaje']['n'] }} posts con resultados)</div>
+            @forelse($piloto['aprendizaje']['pilar'] as $k => $v)
+                <div>{{ \App\Support\RedesPiloto::PILARES[$k] ?? ($k === '—' ? 'Hechos a mano' : $k) }}: <strong>{{ $v['prom'] }}</strong> pts <span style="color:var(--text-muted);">({{ $v['n'] }})</span></div>
+            @empty
+                <div style="color:var(--text-muted);">Aún sin datos: primero prueba de todo. Necesita unas semanas de resultados.</div>
+            @endforelse
+            @if($piloto['aprendizaje']['n'])<div style="color:var(--text-muted);margin-top:.25rem;">Puntaje = leads ×50 + clics ×2 + interacciones + alcance ×0.02</div>@endif
+        </div>
+    </div>
+    @endif
+</div>
+
 {{-- Filter tabs --}}
 @php
     $filter  = request('status', 'all');

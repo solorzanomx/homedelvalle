@@ -68,6 +68,9 @@ Schedule::command('google:check-signatures')
 Schedule::command('social:revisar-token')->dailyAt('07:30')->withoutOverlapping();
 Schedule::command('social:preparar-desde-blog')->everyThirtyMinutes()->withoutOverlapping();
 Schedule::command('social:metricas')->dailyAt('08:15')->withoutOverlapping();
+// Piloto automático de redes (docs/funcionalidades/redes-piloto.md): planea mañana a las 10:00 (después de las métricas)
+Schedule::command('social:piloto')->dailyAt('10:00')->withoutOverlapping();
+Schedule::command('social:piloto --reporte')->weeklyOn(1, '09:00');
 Schedule::command('social:publish-scheduled')->everyMinute()->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('social:publish-scheduled scheduled run failed'));
 // 2026-12-06: la sala de documentos de una oferta vence mañana → aviso al asesor (docs/funcionalidades/sala-documentos-oferta.md)

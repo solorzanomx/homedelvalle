@@ -35,8 +35,14 @@ class FacebookPostController extends Controller
 
         $tokenError = SiteSetting::first()?->fb_token_error;   // revisión diaria (social:revisar-token)
         $porAprobar = FacebookPost::where('status', 'review')->count();
+        $piloto = [
+            'activo' => (bool) SiteSetting::first()?->redes_piloto,
+            'por_dia' => (int) (SiteSetting::first()?->redes_piloto_por_dia ?: 2),
+            'aprendizaje' => \App\Support\RedesPiloto::aprendizaje(),
+            'proximos' => FacebookPost::where('piloto', true)->where('status', 'scheduled')->orderBy('scheduled_at')->take(4)->get(),
+        ];
 
-        return view('admin.facebook-posts.index', compact('posts', 'tokenError', 'porAprobar'));
+        return view('admin.facebook-posts.index', compact('posts', 'tokenError', 'porAprobar', 'piloto'));
     }
 
     public function create()
@@ -395,6 +401,30 @@ class FacebookPostController extends Controller
         \App\Support\RedesFotos::llenarCarrusel($post);
 
         return redirect()->route('admin.facebook.show', $post)->with('success', 'Post del inmueble creado con sus fotos. Genera el texto con Claude y la imagen.');
+    }
+
+    /** POST /piloto — prender/apagar el piloto automático y cuántos posts al día. */
+    public function piloto(Request $request)
+    {
+        $d = $request->validate(['activo' => 'required|boolean', 'por_dia' => 'required|integer|in:1,2,3']);
+        $s = SiteSetting::first();
+        $s->update(['redes_piloto' => (bool) $d['activo'], 'redes_piloto_por_dia' => (int) $d['por_dia']]);
+        cache()->forget('site_settings');
+
+        return back()->with('success', $d['activo']
+            ? "Piloto automático prendido: {$d['por_dia']} post(s) al día. Cada mañana arma los de mañana y te avisa; si no quitas ninguno, se publican."
+            : 'Piloto automático apagado. Lo que ya estaba programado sigue programado (quítalo si no lo quieres).');
+    }
+
+    /** POST /piloto/planear — arma ya los de mañana (no esperar a las 10:00). */
+    public function pilotoPlanear()
+    {
+        @set_time_limit(180);
+        $hechos = app(\App\Support\RedesPiloto::class)->planear();
+
+        return back()->with($hechos->isNotEmpty() ? 'success' : 'error', $hechos->isNotEmpty()
+            ? 'Listos para mañana: ' . $hechos->map(fn ($p) => $p->scheduled_at->format('H:i') . ' ' . $p->title)->implode(' · ')
+            : 'No se armó nada: los horarios de mañana ya están ocupados o no hay temas nuevos.');
     }
 
     /** POST /{post}/aprobar — los que preparó el sistema (Por aprobar) se programan en su fecha sugerida. */

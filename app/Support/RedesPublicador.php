@@ -152,6 +152,14 @@ class RedesPublicador
         $n = 0;
         $posts = FacebookPost::where('status', 'scheduled')->whereNotNull('scheduled_at')->where('scheduled_at', '<=', now())->get();
         foreach ($posts as $post) {
+            // Una propiedad que dejó de estar disponible no se anuncia como disponible (piloto / posts de inmueble)
+            $prop = $post->propiedad();
+            $anunciaDisponible = in_array($post->pilar, ['propiedad', 'reciclaje'], true);
+            if ($prop && (($anunciaDisponible && $prop->status !== 'available') || $prop->status === 'archived')) {
+                $post->update(['status' => 'draft', 'publish_error' => 'No se publicó: la propiedad cambió a «'
+                    . (\App\Models\Property::STATUSES[$prop->status] ?? $prop->status) . '».']);
+                continue;
+            }
             $r = $this->publicar($post);
             $n++;
             if ($r['ok']) {

@@ -57,6 +57,26 @@ class RedesPublicarTest extends TestCase
         Schema::create('form_submissions', function (Blueprint $t) {
             $t->id(); $t->string('form_type')->nullable(); $t->string('utm_campaign')->nullable(); $t->json('payload')->nullable(); $t->timestamps();
         });
+        foreach (['properties', 'property_photos', 'property_listing_strategies'] as $t) {
+            Schema::dropIfExists($t);
+        }
+        Schema::create('properties', function (Blueprint $t) {
+            $t->id(); $t->string('title'); $t->decimal('price', 14, 2)->nullable(); $t->string('colony')->nullable(); $t->string('status')->default('available');
+            $t->string('property_type')->nullable(); $t->string('operation_type')->nullable(); $t->integer('bedrooms')->nullable(); $t->decimal('area', 10, 2)->nullable();
+            $t->decimal('construction_area', 10, 2)->nullable(); $t->integer('parking')->nullable(); $t->text('description')->nullable(); $t->boolean('is_featured')->default(false); $t->timestamps();
+        });
+        Schema::create('property_photos', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('property_id'); $t->string('path'); $t->integer('sort_order')->default(0); $t->boolean('is_primary')->default(false); $t->timestamps();
+        });
+        Schema::create('property_listing_strategies', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('property_id'); $t->json('result')->nullable(); $t->timestamps();
+        });
+        Schema::table('facebook_posts', function (Blueprint $t) {
+            $t->string('pilar', 20)->nullable(); $t->boolean('piloto')->default(false); $t->unsignedBigInteger('reciclado_de')->nullable();
+        });
+        Schema::table('site_settings', function (Blueprint $t) {
+            $t->boolean('redes_piloto')->default(false); $t->unsignedTinyInteger('redes_piloto_por_dia')->default(2);
+        });
         Storage::fake('public');
         config(['app.url' => 'https://homedelvalle.mx']);
     }
@@ -230,6 +250,86 @@ class RedesPublicarTest extends TestCase
         $this->assertSame(1, $r['leads']);
         $this->assertSame(30 + 4 + 2 + 50 + 6 + 500 + 500, $r['interacciones']);   // guardados y compartidos de IG vienen del mismo fake
         $this->assertSame(800 + 500, $r['alcance']);
+    }
+
+    private function propiedad(string $status = 'available'): \App\Models\Property
+    {
+        $id = \Illuminate\Support\Facades\DB::table('properties')->insertGetId(['title' => 'Depa Letrán Valle', 'price' => 4450000, 'colony' => 'Letrán Valle',
+            'status' => $status, 'property_type' => 'Apartment', 'operation_type' => 'sale', 'bedrooms' => 2, 'construction_area' => 110,
+            'created_at' => now(), 'updated_at' => now()]);
+        $img = imagecreatetruecolor(30, 30);
+        ob_start(); imagejpeg($img); $jpg = ob_get_clean();
+        foreach ([1, 2] as $n) {
+            Storage::disk('public')->put("properties/{$id}/f{$n}.jpg", $jpg);
+            \Illuminate\Support\Facades\DB::table('property_photos')->insert(['property_id' => $id, 'path' => "properties/{$id}/f{$n}.jpg", 'sort_order' => $n, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        return \App\Models\Property::find($id);
+    }
+
+    private function sinIA(): void
+    {
+        $this->app->instance(\App\Actions\FacebookPost\GenerateFacebookPostAction::class, $this->createMock(\App\Actions\FacebookPost\GenerateFacebookPostAction::class));
+        $render = new class extends \App\Actions\FacebookPost\RenderFacebookPostAction {
+            public function execute(FacebookPost $post): void
+            {
+                Storage::disk('public')->put("facebook/{$post->id}/image.png", 'x');
+                $post->update(['rendered_image_path' => "facebook/{$post->id}/image.png", 'render_status' => 'done']);
+            }
+        };
+        $this->app->instance(\App\Actions\FacebookPost\RenderFacebookPostAction::class, $render);
+    }
+
+    public function test_elegir_explota_lo_mejor_explora_a_veces_y_prueba_lo_nuevo(): void
+    {
+        $stats = ['blog' => ['prom' => 10, 'n' => 5], 'propiedad' => ['prom' => 30, 'n' => 5], 'prueba_social' => ['prom' => 5, 'n' => 5], 'reciclaje' => ['prom' => 1, 'n' => 5]];
+        $opciones = array_keys(\App\Support\RedesPiloto::PILARES);
+        $this->assertSame('propiedad', \App\Support\RedesPiloto::elegir($opciones, $stats, fn () => 0.9));
+        $this->assertContains(\App\Support\RedesPiloto::elegir($opciones, $stats, fn () => 0.05), $opciones);
+        unset($stats['reciclaje']);
+        $this->assertSame('reciclaje', \App\Support\RedesPiloto::elegir($opciones, $stats, fn () => 0.9));   // nunca probado
+    }
+
+    public function test_el_piloto_arma_y_programa_manana_y_avisa(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-08 10:00');
+        $this->sinIA();
+        $this->conectado();
+        \App\Models\User::create(['name' => 'Admin', 'role' => 'admin']);
+        SiteSetting::first()->update(['redes_piloto' => true, 'redes_piloto_por_dia' => 2]);
+        Post::create(['title' => 'ISAI al heredar', 'slug' => 'isai', 'body' => '<p>x</p>', 'status' => 'published', 'published_at' => '2026-12-07 08:00']);
+        $this->propiedad();
+
+        $hechos = app(\App\Support\RedesPiloto::class)->planear();
+
+        $this->assertCount(2, $hechos);
+        $this->assertEqualsCanonicalizing(['13:00', '19:00'], $hechos->map(fn ($p) => $p->scheduled_at->format('H:i'))->all());
+        $this->assertCount(2, $hechos->pluck('pilar')->unique());                  // no repite pilar el mismo día
+        $this->assertTrue($hechos->every(fn ($p) => $p->status === 'scheduled' && $p->piloto));
+        $prop = $hechos->firstWhere('source_type', 'property');
+        $this->assertSame('Departamento en venta en Letrán Valle', $prop->headline);
+        $this->assertCount(1, $prop->extra_images);                                // la galería sin la portada
+        $this->assertSame(1, \App\Models\Notification::where('type', 'redes')->count());
+        // Mañana ya está lleno: no duplica
+        $this->assertCount(0, app(\App\Support\RedesPiloto::class)->planear());
+    }
+
+    public function test_si_la_propiedad_se_vende_su_post_de_disponible_no_sale(): void
+    {
+        $this->conectado();
+        $prop = $this->propiedad('sold');
+        $p = $this->crearPost(['source_type' => 'property', 'source_id' => $prop->id, 'pilar' => 'propiedad', 'status' => 'scheduled', 'scheduled_at' => now()->subMinute()]);
+        Http::fake();
+
+        app(RedesPublicador::class)->publicarProgramados();
+
+        $this->assertSame('draft', $p->fresh()->status);
+        $this->assertStringContainsString('Vendida', $p->fresh()->publish_error);
+        Http::assertNothingSent();
+        // Prueba social de una vendida: no dice "en venta" ni muestra precio
+        $t = \App\Support\RedesFotos::textoPropiedad($prop);
+        $this->assertSame('Departamento vendido en Letrán Valle', $t['headline']);
+        $this->assertStringNotContainsString('$', $t['subheadline']);
     }
 
     public function test_el_token_se_guarda_cifrado_y_no_sale_en_toArray(): void

@@ -70,6 +70,7 @@
         <h2 style="margin:0;">{{ $post->title }}</h2>
         <p style="font-size:.83rem;color:var(--text-muted);margin-top:.2rem;">
             Post para redes · {{ $post->dims()['w'] }}×{{ $post->dims()['h'] }}px · {{ $post->status_label }}
+            @if($post->piloto) · <span style="color:#15803d;font-weight:600;">🤖 Piloto · {{ \App\Support\RedesPiloto::PILARES[$post->pilar] ?? $post->pilar }}</span>@endif
             @if($post->status === 'published' && $post->published_at)
             · <span style="color:#15803d;font-weight:600;">Publicado {{ $post->published_at->format('d M Y H:i') }}</span>
             @endif

@@ -22,6 +22,7 @@ class AvisosPush
         'visitas' => 'Una visita confirmó o pidió cambiar de fecha',
         'opiniones' => 'Llegó la opinión de una visita',
         'ofertas' => 'Un comprador hizo su oferta en el Portal',
+        'redes' => 'Piloto de redes: lo que sale mañana y el reporte semanal',
     ];
 
     public static function configurado(): bool

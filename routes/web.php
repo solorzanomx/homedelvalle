@@ -1005,6 +1005,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::get('/',                         [\App\Http\Controllers\Admin\FacebookPostController::class, 'index'])->name('index');
         Route::get('/create',                   [\App\Http\Controllers\Admin\FacebookPostController::class, 'create'])->name('create');
         Route::post('/desde-propiedad/{property}', [\App\Http\Controllers\Admin\FacebookPostController::class, 'desdePropiedad'])->name('desde-propiedad');
+        Route::post('/piloto',                  [\App\Http\Controllers\Admin\FacebookPostController::class, 'piloto'])->name('piloto');
+        Route::post('/piloto/planear',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'pilotoPlanear'])->name('piloto.planear');
         Route::post('/',                        [\App\Http\Controllers\Admin\FacebookPostController::class, 'store'])->name('store');
         Route::get('/{post}',                   [\App\Http\Controllers\Admin\FacebookPostController::class, 'show'])->name('show');
         Route::patch('/{post}',                 [\App\Http\Controllers\Admin\FacebookPostController::class, 'update'])->name('update');

@@ -26,7 +26,8 @@ class PrepararRedesDesdeBlog extends Command
 
     public function handle(GenerateFacebookPostAction $copy, RenderFacebookPostAction $render): int
     {
-        if (! config('services.meta.auto_desde_blog', true)) {
+        // Con el piloto prendido, él decide qué artículo sale y cuándo (no se llena "Por aprobar" en paralelo)
+        if (! config('services.meta.auto_desde_blog', true) || \App\Support\RedesPiloto::activo()) {
             return self::SUCCESS;
         }
         $hechos = FacebookPost::where('source_type', 'blog_post')->whereNotNull('source_id')->pluck('source_id');

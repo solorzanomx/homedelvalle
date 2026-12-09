@@ -104,12 +104,14 @@ class RedesFotos
     public static function textoPropiedad(Property $p): array
     {
         $tipo = Property::PROPERTY_TYPES[$p->property_type] ?? 'Inmueble';
-        $op = $p->operation_type === 'sale' ? 'en venta' : 'en renta';
+        // Prueba social: un inmueble cerrado no dice "en venta" (el letrero de la imagen dice RESERVADO/VENDIDO/RENTADO)
+        $cerrado = ['reserved' => 'reservado', 'sold' => 'vendido', 'rented' => 'rentado'][$p->status] ?? null;
+        $op = $cerrado ?? ($p->operation_type === 'sale' ? 'en venta' : 'en renta');
         $partes = array_filter([
             $p->bedrooms ? $p->bedrooms . ' rec.' : null,
             ($m2 = $p->construction_area ?: $p->area) ? number_format((float) $m2) . ' m²' : null,
             $p->parking ? $p->parking . ' cajón' . ($p->parking > 1 ? 'es' : '') : null,
-            $p->price ? '$' . number_format((float) $p->price) . ($p->operation_type === 'sale' ? '' : ' al mes') : null,
+            $p->price && ! $cerrado ? '$' . number_format((float) $p->price) . ($p->operation_type === 'sale' ? '' : ' al mes') : null,
         ]);
         $estrategia = $p->listingStrategies()->whereNotNull('result')->first()?->result ?? [];
 
@@ -120,7 +122,9 @@ class RedesFotos
                 . "\nDescripción: " . mb_substr(strip_tags((string) $p->description), 0, 2500)
                 . (! empty($estrategia['descripcion_corta']) ? "\nResumen de la estrategia: {$estrategia['descripcion_corta']}" : '')
                 . (! empty($estrategia['puntos_clave']) ? "\nPuntos clave: " . implode('; ', (array) $estrategia['puntos_clave']) : '')
-                . "\nPúblico: quien busca comprar o rentar en Benito Juárez. El texto invita a ver fotos y detalles o a agendar visita.",
+                . ($cerrado
+                    ? "\nEstado: {$cerrado}. Es un post de PRUEBA SOCIAL: celebra el cierre sin presumir cifras y le habla al dueño que está pensando vender o rentar el suyo en la zona: invítalo a pedir su opinión de valor gratuita."
+                    : "\nPúblico: quien busca comprar o rentar en Benito Juárez. El texto invita a ver fotos y detalles o a agendar visita."),
         ];
     }
 }

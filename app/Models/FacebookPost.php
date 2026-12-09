@@ -39,6 +39,10 @@ class FacebookPost extends Model
         'extra_images',
         'metricas',
         'metricas_at',
+        // piloto automático
+        'pilar',
+        'piloto',
+        'reciclado_de',
     ];
 
     protected $casts = [
@@ -50,6 +54,7 @@ class FacebookPost extends Model
         'extra_images'       => 'array',
         'metricas'           => 'array',
         'metricas_at'        => 'datetime',
+        'piloto'             => 'boolean',
     ];
 
     /** Máximo de imágenes de un carrusel (Facebook e Instagram aceptan 10). */

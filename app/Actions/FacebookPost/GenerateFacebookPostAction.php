@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Log;
 
 class GenerateFacebookPostAction
 {
-    public function execute(FacebookPost $post, string $rawContent): ?string
+    /** @param string $ejemplos textos de los posts que mejor han funcionado (piloto: aprende el estilo, 2026-12-08) */
+    public function execute(FacebookPost $post, string $rawContent, string $ejemplos = ''): ?string
     {
         $apiKey = config('services.anthropic.api_key');
 
@@ -19,9 +20,12 @@ class GenerateFacebookPostAction
         $permitidos = implode(', ', FacebookPost::HASHTAGS);
 
         // Post de un inmueble (desde su ficha): le habla a quien busca, con los datos reales del inmueble (2026-12-08)
-        $publico = $post->source_type === 'property'
+        $cerrado = in_array($post->propiedad()?->status, ['reserved', 'sold', 'rented'], true);
+        $publico = $post->source_type === 'property' && $cerrado
+            ? 'Este post es PRUEBA SOCIAL de un inmueble que ya se reservó, vendió o rentó: le hablas al DUEÑO de la zona que piensa vender o rentar. Usa solo los datos que te doy, sin precio ni dirección.'
+            : ($post->source_type === 'property'
             ? 'Este post presenta un INMUEBLE REAL: le hablas a quien busca comprar o rentar en Benito Juárez. Usa solo los datos que te doy (el precio tal cual, sin inventar nada más) y nunca pongas la dirección exacta.'
-            : 'Le hablas al DUEÑO de un inmueble (casa, departamento o predio) o a quien heredó uno.';
+            : 'Le hablas al DUEÑO de un inmueble (casa, departamento o predio) o a quien heredó uno.');
 
         $systemPrompt = <<<SYSTEM
 Escribes las publicaciones de Facebook e Instagram de Home del Valle, inmobiliaria boutique en Benito Juárez, CDMX
@@ -36,8 +40,12 @@ Reglas de la marca (obligatorias):
 Responde EXCLUSIVAMENTE con un objeto JSON válido. Sin markdown, sin bloques de código, sin texto adicional.
 SYSTEM;
 
+        $aprendido = $ejemplos !== ''
+            ? "\n\nTEXTOS QUE MEJOR HAN FUNCIONADO EN NUESTRAS REDES (más leads y clics). Imita su estilo y su manera de enganchar, sin copiarlos:\n{$ejemplos}\n"
+            : '';
+
         $userPrompt = <<<USER
-Con este contenido, escribe una publicación para redes:
+Con este contenido, escribe una publicación para redes:{$aprendido}
 
 ---
 {$rawContent}
