@@ -113,6 +113,9 @@ class BlogCtaClustersTest extends TestCase
         $this->assertSame(BlogCluster::RENTA_PROPIETARIO, BlogCluster::forPost($poliza));
         $this->assertSame(BlogCluster::PROCESO_VENTA, BlogCluster::forPost($venderORentar));
         $this->assertSame(BlogCluster::PROCESO_VENTA, BlogCluster::forPost($comprarParaRentar));
+        // 2026-12-09: "rentas" y "rentarse" también son de renta (antes caían en venta)
+        $this->assertSame(BlogCluster::RENTA_PROPIETARIO, BlogCluster::forPost($this->makePost(['slug' => 'administracion-de-rentas-cdmx-cuanto-cuesta', 'category_id' => $cat->id])));
+        $this->assertSame(BlogCluster::RENTA_PROPIETARIO, BlogCluster::forPost($this->makePost(['slug' => 'cuanto-tarda-en-rentarse-un-departamento-benito-juarez', 'category_id' => $cat->id])));
 
         Livewire::test(\App\Livewire\Blog\CtaCapture::class, ['postId' => $renta->id, 'location' => 'final'])
             ->set('whatsapp', '5511113333')

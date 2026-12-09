@@ -45,7 +45,8 @@ class BlogCluster
      * Artículos para el dueño que quiere RENTAR (2026-12-08): cierran con el formulario de renta y el lead entra como
      * propietario_renta (antes llegaba como "vendedor"). "Vender o rentar" sigue en proceso de venta.
      */
-    private const RENTA_SLUG_PATTERN = '/(^|-)(renta|rentar|rento|rentarlo|arrendamiento|inquilino|inquilinos|poliza|fiador)(-|$)/i';
+    // 2026-12-09: + rentas / rentarse ("administracion-de-rentas", "cuanto-tarda-en-rentarse-…" caían en el cluster de venta)
+    private const RENTA_SLUG_PATTERN = '/(^|-)(renta|rentas|rentar|rentarse|rento|rentarlo|arrendamiento|inquilino|inquilinos|poliza|fiador)(-|$)/i';
 
     /** Posts de herencias donde el slug ya delata que el lector decidió vender (Fase 3.6 del prompt). */
     private const DECIDED_SLUG_PATTERN = '/^vender-|isr-venta|hermano-no-quiere-vender/i';

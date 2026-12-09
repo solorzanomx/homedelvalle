@@ -132,3 +132,7 @@ Antes, el dueño que quería rentar y dejaba sus datos en un post de renta llega
 - `CtaCapture` guarda `client_type = owner` también para `propietario_renta`. `LeadSituacion` le dice a la IA que quiere rentar, no vender. `LeadNutricion` («renta») manda primero posts de este cluster.
 - Los posts de departamento en renta conservan la calculadora de valor a media lectura (su paso de «intención» ya separa rentar de vender) y cierran con este formulario.
 - **INVARIANTE**: un post de renta nunca crea un lead «vendedor» desde el formulario final. Test: `BlogCtaClustersTest::test_posts_de_renta_crean_lead_de_propietario_renta`.
+
+
+## 2026-12-09: «rentas» y «rentarse»
+`RENTA_SLUG_PATTERN` ahora incluye `rentas` y `rentarse`, y `PrecioDepaBlog::hablaDeRenta` incluye `rentas`, `rentarse` y `rentarlo`. Antes, «administracion-de-rentas-…» y «cuanto-tarda-en-rentarse-…» caían en el cluster de venta: el lead llegaba como vendedor y el recuadro no mostraba la renta por m². Test: `BlogCtaClustersTest::test_posts_de_renta_crean_lead_de_propietario_renta`.

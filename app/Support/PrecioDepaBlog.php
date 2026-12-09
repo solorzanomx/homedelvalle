@@ -44,7 +44,7 @@ class PrecioDepaBlog
     /** ¿El artículo habla de rentar? Entonces el recuadro agrega la renta por m² al lado del precio de venta. */
     public static function hablaDeRenta(Post $post): bool
     {
-        return (bool) preg_match('/(^|-)rent(a|ar|o)(-|$)/', $post->slug ?? '');
+        return (bool) preg_match('/(^|-)rent(a|as|ar|arse|arlo|o)(-|$)/', $post->slug ?? '');
     }
 
     /**
