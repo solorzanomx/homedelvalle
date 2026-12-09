@@ -48,7 +48,10 @@ Cambia el **Estado** o las **Notas** de cada predio y se guardan solos:
 - **Por lote:** arriba de la lista, en **📄 Cartas "Al propietario"**, elige 25, 50 o 100 y da **Generar PDF**. Toma los mejores del filtro que tengas (una hoja por predio, lista para imprimir). Si no filtras por estado, solo incluye los **Nuevo** para no mandar dos veces; con la casilla marcada, quedan como **En campaña**.
 - La carta dice cuántos departamentos permite el predio, la zonificación, los m² y cuánto más se podría construir. **Nunca pesos**. Va firmada por quien la genera (tu nombre y teléfono del CRM).
 - Trae un **código QR**: al escanearlo, el dueño ve "Analiza tu predio" con su predio ya buscado. Si deja sus datos, te llega el lead con "origen: Carta de prospección" y el predio pasa solo a **Interesado** en esta lista.
-- También pueden escribirte por WhatsApp con la **referencia** de la carta (ej. EJJ-497316): con ella lo encuentras en la lista.
+- **Si te escriben por WhatsApp con la referencia** de la carta (ej. «les escribo por el predio MSC-59740A»):
+  - **En el celular** (recomendado): **📥 Me escribieron por WhatsApp** → pega su mensaje y su número → **Guardar**. El CRM reconoce la carta, crea el lead de predio con los datos de esa casa (zonificación, m², departamentos) y la marca como **Interesado**. Si esa persona ya era lead o cliente, le agrega el mensaje en lugar de duplicarla.
+  - **En la computadora:** escribe la referencia en el campo **Referencia de la carta** de esta lista para ver de qué casa es.
+  - Da igual si la escriben en mayúsculas o minúsculas. Una referencia inventada o mal copiada no encuentra nada (no se pueden adivinar).
 - No salen cartas de condominios ni de predios con menos de 2 departamentos.
 
 ## Ojo

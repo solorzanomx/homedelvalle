@@ -74,3 +74,14 @@ Revisión de Alejandro: «¿sirve o no sirve para mandarla a las casas?». Sí s
 - Entregada en mano en un sobre blanco con «Información sobre su casa en {calle} {número}».
 - Segunda carta a las 2 o 3 semanas a quien no respondió.
 - Medir por referencia a las 4 semanas.
+
+## Respuesta por WhatsApp con la referencia (2026-12-09)
+Caso: «Les escribo por el predio MSC-59740A». Antes la referencia no llevaba a ningún lado: no había dónde buscarla y `desdeCodigo` solo aceptaba minúsculas, aunque la carta la imprime en mayúsculas.
+- `PredioProspecto::desdeCodigo` ignora mayúsculas y minúsculas. `enTexto($mensaje)` saca la referencia de un texto libre y solo acepta una con la firma válida.
+- **App → 📥 Me escribieron por WhatsApp** (`MovilController::respondioCarta`):
+  - Si el mensaje trae una referencia de carta, se revisa **antes** que las referencias del blog: un código «L12-…» se confundiría con la referencia de lead `L12`.
+  - Si ya hay un lead abierto o un cliente con ese teléfono, le agrega una nota y lo sube a caliente.
+  - Si no, crea un lead `LEAD_ANALIZA_PREDIO` / `vendedor_predio`, caliente. Su payload es `AnalisisPredio::payload($p->analisis())` (las mismas llaves que el QR), con `origen`, `mensaje` y `alta_desde=whatsapp_app`.
+  - En todos los casos el predio pasa a **Interesado** con `PredioProspecto::respondio()`, la misma regla que el QR. Nunca regresa a un predio **Captado**.
+- **Prospección → filtro «Referencia de la carta»** (`?ref=`): muestra solo ese predio.
+- Test: `ProspeccionPrediosTest::test_referencia_de_la_carta_en_un_mensaje`.

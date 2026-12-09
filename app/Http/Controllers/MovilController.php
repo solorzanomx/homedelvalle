@@ -226,6 +226,12 @@ class MovilController extends Controller
         $r = \App\Support\WhatsAppEntrante::leer($d['mensaje']);
         $tel = LeadResumen::tel10((string) ($d['phone'] ?? ''));
 
+        // 0) Respondió una carta "Al propietario" (2026-12-09): "Les escribo por el predio MSC-59740A".
+        //    Va primero: un código como "L12-…" no debe confundirse con la referencia de lead del blog.
+        if ($prospecto = \App\Models\PredioProspecto::enTexto($d['mensaje'])) {
+            return $this->respondioCarta($prospecto, $d, $tel, $u);
+        }
+
         // 1) Ya dejó sus datos (calculadora o formulario): "(ref: p32 · L456)"
         if ($r['lead_id'] && ($lead = FormSubmission::find($r['lead_id']))) {
             $lead = $lead->duplicateOf ?? $lead;
@@ -259,6 +265,55 @@ class MovilController extends Controller
         }
 
         return redirect()->route('movil.lead', $lead)->with('ok', 'Lead creado ✓' . ($r['post'] ? ' Viene del artículo «' . Str::limit($r['post']->title, 60) . '».' : ''));
+    }
+
+    /**
+     * Respondió la carta por WhatsApp: el predio pasa a Interesado y queda un lead de predio con los datos de la carta
+     * (mismo tipo que si hubiera usado el QR: LEAD_ANALIZA_PREDIO), o se une al lead/cliente que ya teníamos.
+     */
+    private function respondioCarta(\App\Models\PredioProspecto $p, array $d, ?string $tel, $u)
+    {
+        if (! $tel) {
+            return back()->withInput()->with('error', 'Es la carta de ' . $p->analisis()['direccion'] . '. Escribe su WhatsApp (10 dígitos) para guardarlo.');
+        }
+        $dir = $p->analisis()['direccion'];
+        $texto = Str::limit(trim($d['mensaje']), 300);
+        $tmp = new FormSubmission(['phone' => $tel, 'email' => null]);
+        if ($principal = \App\Support\LeadDuplicado::principalDe($tmp)) {
+            LeadSeguimiento::nota($principal, '🔥 Respondió la carta de ' . $dir . ' por WhatsApp: «' . $texto . '»', $u);
+            FormSubmission::withoutEvents(fn () => $principal->update(['lead_temperature' => 'hot']));
+            $p->respondio('WhatsApp, lead #' . $principal->id);
+
+            return redirect()->route('movil.lead', $principal)->with('ok', 'Ya estaba en el CRM ✓ Es la carta de ' . $dir . '.');
+        }
+        if ($c = Client::where('phone', 'like', '%' . $tel)->orWhere('whatsapp', 'like', '%' . $tel)->first()) {
+            Interaction::create(['client_id' => $c->id, 'user_id' => $u->id, 'type' => 'note', 'description' => 'Respondió la carta de ' . $dir . ' por WhatsApp: «' . $texto . '»']);
+            $p->respondio('WhatsApp, cliente #' . $c->id);
+
+            return redirect()->route('movil.cliente', $c)->with('ok', 'Ya es cliente ✓ Es la carta de ' . $dir . '.');
+        }
+        $a = $p->analisis();
+        $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
+            'form_type' => $p->nivel === 'condominio' ? 'vendedor' : 'vendedor_predio',
+            'lead_tag' => 'LEAD_ANALIZA_PREDIO',
+            'source_page' => '/analiza-tu-predio',
+            'full_name' => trim((string) ($d['nombre'] ?? '')) ?: 'Dueño de ' . $dir,
+            'phone' => $tel,
+            'status' => 'new',
+            'lead_temperature' => 'hot',
+            'client_type' => 'owner',
+            'property_type' => $p->existente ? 'casa' : 'terreno',
+            'assigned_to' => $u->id,
+            'payload' => \App\Support\AnalisisPredio::payload($a) + array_filter([
+                'origen' => 'Carta de prospección (predio #' . $p->id . ', ref. ' . strtoupper($p->codigo()) . ')',
+                'mensaje' => Str::limit(trim($d['mensaje']), 1000, ''),
+                'intento' => 'Respondió la carta «Al propietario» por WhatsApp',
+                'alta_desde' => 'whatsapp_app',
+            ]),
+        ]));
+        $p->respondio('WhatsApp, lead #' . $lead->id);
+
+        return redirect()->route('movil.lead', $lead)->with('ok', 'Lead creado ✓ Respondió la carta de ' . $dir . ' (' . ($a['viviendas'] ? 'hasta ' . $a['viviendas'] . ' deptos' : 'predio') . ').');
     }
 
     /** "Ya me escribió por WhatsApp": guardar su número (leads de portales que solo dejaron correo). */

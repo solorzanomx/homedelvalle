@@ -31,12 +31,47 @@ class PredioProspecto extends Model
 
     public static function desdeCodigo(?string $codigo): ?self
     {
+        // La carta lo imprime en mayúsculas ("MSC-59740A") y la gente lo escribe como sea: da igual
+        $codigo = strtolower(trim((string) $codigo));
         if (! $codigo || ! preg_match('/^([0-9a-z]+)-([0-9a-f]{6})$/', $codigo, $m)) {
             return null;
         }
         $p = self::find((int) base_convert($m[1], 36, 10));
 
         return ($p && hash_equals($p->codigo(), $codigo)) ? $p : null;
+    }
+
+    /** La referencia de una carta dentro de un mensaje ("Les escribo por el predio MSC-59740A"). Solo una válida (firmada). */
+    public static function enTexto(?string $texto): ?self
+    {
+        preg_match_all('/\b([0-9a-z]{1,8})\s*-\s*([0-9a-f]{6})\b/i', (string) $texto, $m, PREG_SET_ORDER);
+        foreach ($m as $x) {
+            if ($p = self::desdeCodigo($x[1] . '-' . $x[2])) {
+                return $p;
+            }
+        }
+
+        return null;
+    }
+
+    /** Datos del predio con las mismas llaves que el payload de "Analiza tu predio" (AnalisisPredio::payload). */
+    public function analisis(): array
+    {
+        return [
+            'direccion' => trim(mb_convert_case(mb_strtolower((string) $this->calle), MB_CASE_TITLE) . ' ' . $this->numero),
+            'colonia' => $this->colonia ? mb_convert_case(mb_strtolower($this->colonia), MB_CASE_TITLE) : null,
+            'clave' => $this->clave, 'nivel' => $this->nivel ?? 'sin_datos', 'terreno' => $this->terreno,
+            'viviendas' => $this->viviendas, 'construible' => $this->construible, 'existente' => $this->existente,
+        ];
+    }
+
+    /** Respondió la carta: pasa a Interesado y deja la nota (misma regla que el QR). */
+    public function respondio(string $como): void
+    {
+        $this->update([
+            'estado' => in_array($this->estado, ['captado'], true) ? $this->estado : 'interesado', 'estado_at' => now(),
+            'notas' => trim(($this->notas ? $this->notas . "\n" : '') . now()->format('d/m/Y') . ': respondió la carta (' . $como . ').'),
+        ]);
     }
 
     /** Liga del QR de la carta: abre "Analiza tu predio" con este predio ya buscado. */

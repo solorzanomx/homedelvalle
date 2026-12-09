@@ -4,7 +4,7 @@
 @section('contenido')
     {{-- 📥 Llegó por WhatsApp (2026-12-05, docs/funcionalidades/blog-whatsapp-rastro.md) --}}
     <div class="caja" style="font-size:15px;color:#475569;">
-        Alguien te escribió por WhatsApp (por ejemplo, desde el blog). En WhatsApp, <strong>mantén presionado su mensaje → Copiar</strong> y pégalo aquí. Si trae una referencia "(ref: …)", te digo de qué artículo viene o si ya estaba en el CRM.
+        Alguien te escribió por WhatsApp (por ejemplo, desde el blog). En WhatsApp, <strong>mantén presionado su mensaje → Copiar</strong> y pégalo aquí. Si trae una referencia "(ref: …)", te digo de qué artículo viene o si ya estaba en el CRM. Si menciona la referencia de una <strong>carta</strong> (ej. MSC-59740A), te digo de qué casa es y la marco como Interesado.
     </div>
     <form method="POST" action="{{ route('movil.whatsapp.guardar') }}">@csrf
         <div class="titulo">1. Su mensaje</div>

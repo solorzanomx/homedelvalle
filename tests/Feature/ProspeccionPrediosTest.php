@@ -109,6 +109,34 @@ class ProspeccionPrediosTest extends TestCase
         }
     }
 
+    /** 2026-12-09: «me escribo por el predio MSC-59740A» → se encuentra el predio (WhatsApp de la app y buscador). */
+    public function test_referencia_de_la_carta_en_un_mensaje(): void
+    {
+        $this->zona('CALLE FICTICIA', '100', 'DEL VALLE CENTRO');
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Calle Ficticia 100', 'colonia' => 'DEL VALLE CENTRO', 'sup_construccion' => 200, 'anio_construccion' => 1962]);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $p = PredioProspecto::sole();
+        $ref = strtoupper($p->codigo());   // así viene impreso en la carta
+
+        $this->assertSame($p->id, PredioProspecto::desdeCodigo($ref)?->id);
+        $this->assertSame($p->id, PredioProspecto::enTexto("Buenas tardes, les escribo por el predio {$ref}, ¿qué me ofrecen?")?->id);
+        $this->assertSame($p->id, PredioProspecto::enTexto('Ref. ' . strtolower($ref) . '.')?->id);
+        $this->assertNull(PredioProspecto::enTexto('Hola, vi su carta, ref ABC-123456'));   // firma inválida: no se adivina
+        $this->assertNull(PredioProspecto::enTexto('(ref: p32-K7Q)'));                     // la del blog no es de carta
+
+        $a = $p->analisis();
+        $this->assertSame('Calle Ficticia 100', $a['direccion']);
+        $this->assertSame(7, (int) $a['viviendas']);
+        $this->assertArrayHasKey('zonificacion', \App\Support\AnalisisPredio::payload($a));
+
+        $p->respondio('WhatsApp, lead #5');
+        $this->assertSame('interesado', $p->fresh()->estado);
+        $this->assertStringContainsString('respondió la carta (WhatsApp, lead #5)', $p->fresh()->notas);
+        $p->update(['estado' => 'captado']);
+        $p->respondio('WhatsApp otra vez');
+        $this->assertSame('captado', $p->fresh()->estado);   // nunca lo regresa
+    }
+
     public function test_carta_trae_los_numeros_sin_pesos_y_el_qr_con_codigo_firmado(): void
     {
         $this->zona('CALLE FICTICIA', '100', 'DEL VALLE CENTRO');

@@ -130,6 +130,10 @@ class ProspeccionPredioController extends Controller
     private function filtrar(Request $r): Builder
     {
         $q = PredioProspecto::query();
+        // Referencia de la carta ("MSC-59740A"): ese predio y nada más (2026-12-09)
+        if ($r->filled('ref')) {
+            return $q->whereKey(PredioProspecto::enTexto((string) $r->ref)?->id ?? 0);
+        }
         $buscaDireccion = $r->filled('calle') || $r->filled('numero') || $r->filled('cuenta');
 
         // Cuenta catastral (boleta predial): 8 dígitos = el predio; 6 dígitos = TODA la manzana (región-manzana).

@@ -221,11 +221,7 @@ class PredioAnalyzer extends Component
 
         // El dueño respondió la carta: el predio pasa a "Interesado" en la lista de prospección.
         if ($this->prospectoId) {
-            $prospecto = \App\Models\PredioProspecto::find($this->prospectoId);
-            $prospecto?->update([
-                'estado' => 'interesado', 'estado_at' => now(),
-                'notas' => trim(($prospecto->notas ? $prospecto->notas . "\n" : '') . now()->format('d/m/Y') . ': respondió la carta (lead #' . $submission->id . ', ' . self::RELACIONES[$data['relacion']] . ').'),
-            ]);
+            \App\Models\PredioProspecto::find($this->prospectoId)?->respondio('lead #' . $submission->id . ', ' . self::RELACIONES[$data['relacion']]);
         }
 
         $this->folio = 'HDV-' . strtoupper(substr(md5($submission->id . 'analiza_predio'), 0, 4)) . '-' . $submission->id;
