@@ -16,8 +16,12 @@ Pedido de Alejandro: «cada vez que genere campaña, que la IA aprenda qué func
 - «valuador certificado (externo)» → «perito valuador», «valuación gratuita» → «opinión de valor gratuita», «portales inmobiliarios» → «anuncios inmobiliarios».
 - En la intro (antes del primer h2), «recuadro de arriba» → «recuadro de abajo». En la mitad final, «calculadora de más abajo» → «de más arriba».
 
+- **Herencias:** activa la calculadora de sucesión (`show_succession_calculator`). Bloque 146–152: los tres de herencias salieron sin ella.
+- **Títulos de Google cortados:** también quita «| Home del V...», cualquier cola «| … ...» y «| Guía».
+
 **Avisos «⚠ Revisa»** (necesitan criterio humano, no se tocan):
-- porcentajes, montos y «millones» (se permite el 5 % de la comisión);
+- porcentajes, montos y «millones» (se permite el 5 % de la comisión; «20 % de área libre» y «H3/20/M» son de la norma, no cuentan);
+- una intro de herencias que no anuncia la calculadora, y una intro de departamento que no menciona el recuadro;
 - leyes, reformas, iniciativas o decretos con año;
 - años viejos;
 - la frase clave repetida 4 veces o más;

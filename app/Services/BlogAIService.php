@@ -73,6 +73,10 @@ REGLAS EDITORIALES INQUEBRANTABLES:
   más arriba"). No repitas cifras; apóyate en ellos. En artículos de RENTA el recuadro muestra la renta por m². Nada de
   enlaces para compradores (propiedades disponibles) en estos artículos.
 - Máx. ~1,500 palabras: sin secciones de relleno ni "Conclusión" que repita lo dicho; cierra con la acción.
+- Artículos de HERENCIAS: el sitio muestra la calculadora de sucesión a ~30 % del artículo. Anúnciala en el 2.º
+  párrafo de la intro ("Usa la calculadora más abajo: con el valor del inmueble y el número de herederos te da el
+  desglose completo"). Es lo que hace que el artículo que más leads trae convierta; sin esa frase, otro con mucho
+  tráfico no dio un solo lead.
 - CIERRE: el formulario del artículo está al final de la página. Cierra con "déjanos tus datos aquí abajo" (y la
   herramienta que aplique: calculadora o Analiza tu predio). NO mandes a /contacto.
 - LEYES Y TRÁMITES: nunca afirmes iniciativas, reformas, decretos o fechas de entrada en vigor que no puedas citar con

@@ -46,7 +46,8 @@ class BlogRevisorAutomatico
 
         // ── Título y descripción para Google ──
         $mt = (string) $post->meta_title;
-        $limpio = trim(preg_replace('/\s*[|·\-–]\s*Home del Valle.*$/iu', '', $mt));
+        // «| Home del Valle», «| Home del V...» (cortado) o cualquier cola «| Benito Juá...» que la IA dejó truncada
+        $limpio = trim(preg_replace(['/\s*[|·–\-]\s*Home(?:\s+del\b.*)?$/iu', '/\s*\|\s*[^|]*(?:\.\.\.|…)$/u', '/\s*\|\s*Guía$/iu'], '', $mt));
         if ($limpio !== $mt && $limpio !== '') {
             $cambios['meta_title'] = $limpio;
             $arreglos[] = 'Quité «| Home del Valle» del título de Google (el sitio lo agrega solo).';
@@ -70,6 +71,13 @@ class BlogRevisorAutomatico
             $debe = 'renta-e-inquilinos';
         } elseif (preg_match('/departamento|(^|-)depa(-|$)/i', $slug)) {
             $debe = 'vender-tu-propiedad';
+        }
+        // Herencias: la calculadora de sucesión es lo que convierte (el post de sucesión: ~5 leads por cada 100 clics).
+        // 2026-12-09: los borradores de herencias salían sin ella y sin mencionarla en la intro.
+        $esHerencia = $debe === 'herencias-y-sucesiones' || $catSlug === 'herencias-y-sucesiones';
+        if ($esHerencia && \Illuminate\Support\Facades\Schema::hasColumn('posts', 'show_succession_calculator') && ! $post->show_succession_calculator) {
+            $cambios['show_succession_calculator'] = true;
+            $arreglos[] = 'Activé la calculadora de sucesión (es lo que más leads trae en herencias).';
         }
         if ($debe && $catSlug !== $debe && ($cat = PostCategory::where('slug', $debe)->first())) {
             $cambios['category_id'] = $cat->id;
@@ -104,6 +112,13 @@ class BlogRevisorAutomatico
         array_push($avisos, ...self::ligasRotas($nuevo));
         if ($p = self::parecidoAPublicado($post)) {
             $avisos[] = $p;
+        }
+        $intro = mb_strtolower(self::texto(substr($nuevo, 0, (int) (stripos($nuevo, '<h2') ?: strlen($nuevo)))));
+        if ($esHerencia && ! str_contains($intro, 'calculadora')) {
+            $avisos[] = 'La intro no anuncia la calculadora de sucesión. Agrega en el 2.º párrafo: «Usa la calculadora más abajo: con el valor del inmueble y el número de herederos te da el desglose completo». Sin eso, un post de herencias puede tener tráfico y cero leads (pasó con «sin testamento»).';
+        }
+        if (BlogCluster::llevaCalculadora($post) && ! str_contains($intro, 'recuadro')) {
+            $avisos[] = 'Es de departamento y la intro no menciona el recuadro de precios de abajo («En el recuadro de abajo está el precio por m² de tu zona…»).';
         }
         if (self::cierreAContacto($nuevo)) {
             $avisos[] = 'El cierre manda a /contacto. Mejor: «déjanos tus datos aquí abajo» (el formulario está al final del post).';
@@ -172,6 +187,11 @@ class BlogRevisorAutomatico
         foreach ($m[0] as [$hit, $pos]) {
             if (preg_match('/^5\s?%$/', trim($hit))) {
                 continue;   // la comisión de 5 %
+            }
+            // Datos de zonificación («20 % de área libre», «H3/20/M»): son de la norma, no inventados
+            $despues = mb_strtolower(substr($texto, $pos + strlen($hit), 25));
+            if (str_contains($despues, 'área libre') || str_contains($despues, 'de area libre') || ($pos > 0 && $texto[$pos - 1] === '/')) {
+                continue;
             }
             $out[] = 'Cifra sin fuente: ' . self::frase($texto, $pos, strlen($hit)) . ' — quítala o remite al Observatorio / calculadora / notario.';
             if (count($out) >= 4) {

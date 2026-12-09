@@ -41,6 +41,7 @@ class BlogAprendizajeTest extends TestCase
             $t->json('propuesta_titulos')->nullable();
             $t->json('titulo_anterior')->nullable();
             $t->timestamp('titulo_aplicado_at')->nullable();
+            $t->boolean('show_succession_calculator')->default(false);
         });
         Schema::create('post_search_stats', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('post_id'); $t->date('fecha'); $t->unsignedInteger('clics')->default(0);
@@ -180,5 +181,23 @@ class BlogAprendizajeTest extends TestCase
         $this->assertSame('Usufructo vitalicio', $post->titulo_anterior['meta_title']);
         $this->assertSame(0.6, (float) $post->titulo_anterior['ctr']);
         $this->assertFalse(BlogDesempeno::paraMejorarTitulo()->contains(fn ($r) => $r['post']->id === $post->id));   // 45 días sin volver a proponer
+    }
+
+    /** 2026-12-09 (bloque 146–152): títulos cortados, área libre no es cifra inventada, herencias con calculadora. */
+    public function test_revisor_bloque_146(): void
+    {
+        PostCategory::forceCreate(['slug' => 'herencias-y-sucesiones', 'name' => 'Herencias']);
+        $zona = $this->makePost(['slug' => 'uso-de-suelo-h3-x', 'status' => 'draft', 'published_at' => null,
+            'meta_title' => 'Uso de suelo HM en Benito Juárez: qué significa | Home del V...',
+            'body' => '<p>H3/20/M es habitacional, tres niveles, 20 % de área libre.</p><h2>A</h2><p>x</p>']);
+        $r = BlogRevisorAutomatico::revisar($zona);
+        $this->assertSame('Uso de suelo HM en Benito Juárez: qué significa', $zona->fresh()->meta_title);
+        $this->assertStringNotContainsString('Cifra sin fuente', implode(' ', $r['avisos']));
+
+        $her = $this->makePost(['slug' => 'predial-casa-heredada-x', 'status' => 'draft', 'published_at' => null,
+            'body' => '<p>Heredaste una casa.</p><h2>A</h2><p>x</p>']);
+        $r = BlogRevisorAutomatico::revisar($her);
+        $this->assertTrue((bool) $her->fresh()->show_succession_calculator);
+        $this->assertStringContainsString('no anuncia la calculadora', implode(' ', $r['avisos']));
     }
 }
