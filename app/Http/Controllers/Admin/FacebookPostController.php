@@ -420,7 +420,13 @@ class FacebookPostController extends Controller
     public function pilotoPlanear()
     {
         @set_time_limit(180);
-        $hechos = app(\App\Support\RedesPiloto::class)->planear();
+        try {
+            $hechos = app(\App\Support\RedesPiloto::class)->planear();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'El piloto no pudo armar los de mañana: ' . mb_substr($e->getMessage(), 0, 300));
+        }
 
         return back()->with($hechos->isNotEmpty() ? 'success' : 'error', $hechos->isNotEmpty()
             ? 'Listos para mañana: ' . $hechos->map(fn ($p) => $p->scheduled_at->format('H:i') . ' ' . $p->title)->implode(' · ')

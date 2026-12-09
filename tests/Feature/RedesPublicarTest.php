@@ -332,6 +332,14 @@ class RedesPublicarTest extends TestCase
         $this->assertStringNotContainsString('$', $t['subheadline']);
     }
 
+    /** 2026-12-08: en MySQL source_type era ENUM sin 'property' → «Armar los de mañana» y «Publicar en redes» daban 500. */
+    public function test_source_type_acepta_property_en_mysql(): void
+    {
+        $m = file_get_contents(database_path('migrations/2026_12_08_180000_facebook_posts_source_type_string.php'));
+        $this->assertStringContainsString("string('source_type', 20)", $m);
+        $this->assertStringContainsString('->change()', $m);
+    }
+
     public function test_el_token_se_guarda_cifrado_y_no_sale_en_toArray(): void
     {
         $this->conectado();

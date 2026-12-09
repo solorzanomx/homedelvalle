@@ -44,6 +44,9 @@ tbody tr:last-child td { border-bottom:none; }
     <a href="{{ route('admin.facebook.create') }}" class="btn btn-primary">+ Nuevo post</a>
 </div>
 
+@if(session('error'))
+<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#b91c1c;">{{ session('error') }}</div>
+@endif
 @if(session('success'))
 <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#15803d;">{{ session('success') }}</div>
 @endif
