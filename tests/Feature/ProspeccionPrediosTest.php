@@ -123,9 +123,15 @@ class ProspeccionPrediosTest extends TestCase
         $this->assertStringContainsString('c=' . $p->codigo(), $p->urlCarta());
 
         $html = app(\App\Services\CartaProspeccionService::class)->html(collect([$p]));
-        $this->assertStringContainsString('Su predio podría permitir hasta 7 departamentos', $html);
+        // 2026-12-09: «su casa» (no «su predio»), confidencial, familias/sucesión, teléfono visible y aviso de privacidad
+        $this->assertStringContainsString('Su casa en Calle Ficticia 100 podría valer más como terreno', $html);
+        $this->assertStringContainsString('permitiría hasta 7 departamentos', $html);
         $this->assertStringContainsString('estimado preliminar', $html);
-        $this->assertStringContainsString('Al propietario del inmueble', $html);
+        $this->assertStringContainsString('Al propietario o a la familia propietaria', $html);
+        $this->assertStringContainsString('Todo es confidencial', $html);
+        $this->assertStringContainsString('está en sucesión', $html);
+        $this->assertStringContainsString('aviso-de-privacidad', $html);
+        $this->assertStringNotContainsString('no paga por la casa', $html);
         $this->assertStringContainsString('data:image/png;base64,', $html);   // QR
         $this->assertStringNotContainsString('$', strip_tags(preg_replace('#<style.*?</style>#s', '', $html)));
 

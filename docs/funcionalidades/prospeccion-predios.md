@@ -58,3 +58,19 @@ y abrir `/prospeccion-predios`.
 ## Pendiente
 - Al captar, ligar el prospecto con la Property creada.
 - Recalcular automáticamente si se reimporta SEDUVI/catastro.
+
+## Carta v2 (2026-12-09)
+Revisión de Alejandro: «¿sirve o no sirve para mandarla a las casas?». Sí sirve; se mejoró:
+- **Título sobre el valor de su casa:** «Su casa en {calle} {número} podría valer más como terreno». Abajo va el dato: «permitiría hasta N departamentos». Si no hay construcción registrada dice «terreno». Antes era «Su predio podría permitir…»: el dueño piensa en su casa, no en un predio.
+- Se quitó «una constructora no paga por la casa», que puede ofender a quien vivió ahí 40 años. Ahora dice «el valor está en el terreno, más que en la construcción actual».
+- **Destinatario:** «Al propietario o a la familia propietaria». Se agrega «si es de varios familiares o está en sucesión, también le orientamos» (el lead de herencias es el que más convierte).
+- **Confianza:** oficina en Heriberto Frías 903-A, «aquí en la colonia Del Valle», y el recuadro **«Todo es confidencial»** (no publicamos ni ofrecemos sin autorización por escrito).
+- **Contacto para quien no usa QR:** «Llámenos o escríbanos por WhatsApp: 55 1345 0978» en grande. El teléfono se escribe igual en toda la carta.
+- Aviso de privacidad en el pie. Se sigue tratando de «usted», a propósito: es carta en frío a dueños que pueden ser mayores.
+- **Cabe en 1 hoja** también con calles largas: se probó «Doctor José María Vértiz 1234», con el título en 2 líneas (verificado con `/Count` = 1). Si se agrega texto, vuelve a probar con una calle larga.
+- Test: `ProspeccionPrediosTest::test_carta_trae_los_numeros_sin_pesos_y_el_qr_con_codigo_firmado`.
+
+**Cómo enviarla** (recomendación):
+- Entregada en mano en un sobre blanco con «Información sobre su casa en {calle} {número}».
+- Segunda carta a las 2 o 3 semanas a quien no respondió.
+- Medir por referencia a las 4 semanas.
