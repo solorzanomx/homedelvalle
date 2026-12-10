@@ -110,10 +110,7 @@
                 <input type="email" wire:model="email" placeholder="Correo (opcional)" class="{{ $input }}" autocomplete="email">
                 @error('email') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
-            <label class="flex items-start gap-2 text-xs text-gray-500">
-                <input type="checkbox" wire:model="aviso" class="mt-0.5 rounded border-gray-300">
-                <span>Acepto el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></span>
-            </label>
+            <p class="text-xs text-gray-500 leading-relaxed">Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></p>
             @error('aviso') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
             <button type="submit" wire:loading.attr="disabled" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-brand-700 transition-colors disabled:opacity-60">
                 <span wire:loading.remove wire:target="desbloquear">Quiero mi revisión sin costo</span>
@@ -195,10 +192,7 @@
                     @error('intencion') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
             </div>
-            <label class="flex items-start gap-2 text-xs text-gray-500">
-                <input type="checkbox" wire:model="aviso" class="mt-0.5 rounded border-gray-300">
-                <span>Acepto el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></span>
-            </label>
+            <p class="text-xs text-gray-500 leading-relaxed">Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></p>
             @error('aviso') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
             <button type="submit" wire:loading.attr="disabled" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-brand-700 transition-colors disabled:opacity-60">
                 <span wire:loading.remove wire:target="desbloquear">{{ $noEncontrado ? 'Quiero que lo revisen' : 'Ver mi análisis completo' }}</span>

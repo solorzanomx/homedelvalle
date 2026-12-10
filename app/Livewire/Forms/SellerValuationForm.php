@@ -28,7 +28,8 @@ class SellerValuationForm extends Component
     public string $motivo = '';
     public string $estado_doc = '';
     public string $timing = '';
-    public bool $aviso = false;
+    // Consentimiento tácito: la leyenda «Al enviar aceptas el aviso de privacidad» va junto al botón (2026-12-09, sin casilla)
+    public bool $aviso = true;
 
     public bool $submitted = false;
     public bool $isProcessing = false;

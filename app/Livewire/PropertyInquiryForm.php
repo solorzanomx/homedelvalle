@@ -18,7 +18,7 @@ class PropertyInquiryForm extends Component
     public $email = '';
     public $phone = '';
     public $message = '';
-    public $accept_privacy = false;
+    public $accept_privacy = true;   // leyenda junto al botón, sin casilla (2026-12-09)
     public $recaptcha_token = null;
 
     public $submitted = false;

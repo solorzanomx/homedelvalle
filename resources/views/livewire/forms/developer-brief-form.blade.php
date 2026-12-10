@@ -195,12 +195,7 @@
 
             {{-- Aviso de privacidad --}}
             <div>
-                <label class="flex items-start gap-3 cursor-pointer">
-                    <input type="checkbox" wire:model="aviso" class="rounded mt-1 flex-shrink-0">
-                    <span class="text-xs text-gray-600">
-                        He leído y acepto el <a href="/legal/aviso-de-privacidad" class="underline text-brand-500 hover:text-brand-600">Aviso de Privacidad</a>.
-                     <x-public.aviso-corto /></span>
-                </label>
+                <p class="text-xs text-gray-500 leading-relaxed">Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></p>
                 @error('aviso') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 

@@ -15,7 +15,8 @@ class ContactSegmentedForm extends Component
     public string $whatsapp = '';
     public string $colonia = '';
     public string $mensaje = '';
-    public bool $aviso = false;
+    // Consentimiento tácito: la leyenda «Al enviar aceptas el aviso de privacidad» va junto al botón (2026-12-09, sin casilla)
+    public bool $aviso = true;
 
     public bool $submitted = false;
     public bool $isProcessing = false;

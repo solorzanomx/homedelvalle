@@ -39,3 +39,15 @@ Home del Valle no es sociedad: la responsable legal es **Ana Laura Monsivais Flo
 ## Pendiente (fuera del código)
 Certificación Sedeco, alta SAT y antilavado, IMPI, Profeco del Acuerdo de Representación y número de certificación en
 los documentos. Revisión de un abogado sobre estas versiones.
+
+## Leyenda corta y sin casilla (2026-12-09)
+Pedido de Alejandro: «que esas leyendas sean más breves y, de preferencia, sin nombres».
+- **`<x-public.aviso-corto />` ocupa una línea:** «Responsable: Home del Valle (Ana Laura Monsivais F.). Usamos tus datos para atender tu solicitud y, si no te opones, enviarte opciones; para negarte, escríbenos.» Lleva las tres cosas del aviso simplificado: quién es el responsable, para qué se usan los datos y cómo negarse a la finalidad secundaria. La liga al aviso completo va en la frase de cada formulario.
+- **El nombre de la responsable no se puede quitar todavía.** Home del Valle es un nombre comercial y la responsable legal es la persona física. **Cuando exista la sociedad** (S.A.S., pendiente), se cambia SOLO este componente y se actualiza en los 15 formularios.
+- **Sin casilla:** todos los formularios públicos usan consentimiento tácito, igual que ya hacía el blog. Junto al botón va «Al enviar aceptas el aviso de privacidad», con liga.
+  - Livewire: `$aviso = true` por default (sigue validado `accepted` y `reset()` lo regresa a true).
+  - `PropertyInquiryForm::$accept_privacy = true`.
+  - Formularios HTML (contact-form, landing): `<input type="hidden" name="accept_privacy" value="1">`. Se sigue registrando en `LegalAcceptance`.
+- Ya no dice «política de privacidad»: siempre «aviso de privacidad».
+- Test: `ProteccionLegalTest` (ningún formulario con casilla de privacidad ni con «política de privacidad»).
+- **Pendiente de confirmar con el abogado:** que el consentimiento tácito basta para los datos que piden (nombre, contacto, colonia, datos del inmueble; ninguno sensible).

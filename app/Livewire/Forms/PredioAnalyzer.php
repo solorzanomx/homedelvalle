@@ -79,7 +79,8 @@ class PredioAnalyzer extends Component
     public string $whatsapp = '';
     public string $relacion = '';
     public string $intencion = '';
-    public bool $aviso = false;
+    // Consentimiento tácito: la leyenda «Al enviar aceptas el aviso de privacidad» va junto al botón (2026-12-09, sin casilla)
+    public bool $aviso = true;
 
     public string $folio = '';
     public ?string $waUrl = null;

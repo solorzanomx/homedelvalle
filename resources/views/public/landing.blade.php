@@ -167,12 +167,7 @@
                         try { $privacyDoc = \App\Models\LegalDocument::where('type', 'aviso_privacidad')->where('status', 'published')->first(); } catch (\Exception $e) { $privacyDoc = null; }
                     @endphp
                     @if($privacyDoc)
-                    <div class="flex items-start gap-2">
-                        <input type="checkbox" name="accept_privacy" id="accept_privacy_landing" required class="mt-1 rounded border-gray-600 bg-gray-700">
-                        <label for="accept_privacy_landing" class="text-xs text-gray-400 leading-snug">
-                            Acepto el <a href="{{ route('legal.public', $privacyDoc->slug) }}" target="_blank" class="text-indigo-400 underline hover:text-indigo-300">Aviso de Privacidad</a>
-                         <x-public.aviso-corto /></label>
-                    </div>
+                    <input type="hidden" name="accept_privacy" value="1"><p class="text-xs text-gray-500 leading-snug">Al enviar aceptas el <a href="{{ route('legal.public', $privacyDoc->slug) }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></p>
                     @endif
 
                     <button type="submit"

@@ -166,12 +166,7 @@
 
             {{-- Aviso --}}
             <div>
-                <label class="flex items-start gap-3 cursor-pointer">
-                    <input type="checkbox" wire:model.live="aviso" class="mt-0.5 rounded text-brand-500">
-                    <span class="text-xs text-gray-500 leading-relaxed">
-                        Acepto el <a href="/legal/aviso-de-privacidad" target="_blank" class="text-brand-500 underline">Aviso de Privacidad</a> y autorizo el uso de mis datos para recibir información sobre inmuebles en renta.
-                     <x-public.aviso-corto /></span>
-                </label>
+                <p class="text-xs text-gray-500 leading-relaxed">Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></p>
                 @error('aviso') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 

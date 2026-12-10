@@ -26,6 +26,13 @@ class ProteccionLegalTest extends TestCase
         $c = file_get_contents(resource_path('views/components/public/aviso-corto.blade.php'));
         $this->assertStringContainsString('Responsable:', $c);
         $this->assertStringContainsString('para negarte', $c);
+        // 2026-12-09: sin casilla (consentimiento tácito con leyenda junto al botón) y sin «política de privacidad»
+        foreach (array_merge(glob(resource_path('views/livewire/forms/*.blade.php')), glob(resource_path('views/livewire/blog/*.blade.php')),
+            [resource_path('views/livewire/property-inquiry-form.blade.php'), resource_path('views/components/public/contact-form.blade.php'), resource_path('views/public/landing.blade.php')]) as $f) {
+            $s = file_get_contents($f);
+            $this->assertDoesNotMatchRegularExpression('/type="checkbox"[^>]*(wire:model(\.live)?="(aviso|accept_privacy)"|name="accept_privacy")/', $s, basename($f));
+            $this->assertStringNotContainsStringIgnoringCase('política de privacidad', $s, basename($f));
+        }
     }
 
     public function test_acuerdo_de_confidencialidad_solo_a_propietarios(): void

@@ -95,18 +95,7 @@
                 </div>
 
                 {{-- Privacy Checkbox --}}
-                <div class="flex items-start gap-3 pt-2">
-                    <input
-                        type="checkbox"
-                        wire:model="accept_privacy"
-                        id="accept_privacy"
-                        class="mt-1 rounded border-gray-300 text-brand-600 focus:ring-brand-500 focus:ring-offset-0 transition-colors duration-200"
-                        required
-                    />
-                    <label for="accept_privacy" class="text-xs text-gray-500 flex-1 leading-relaxed">
-                        Acepto la <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="text-brand-600 hover:text-brand-700 font-medium">política de privacidad</a> y autorizo el contacto vía WhatsApp, teléfono o email.
-                     <x-public.aviso-corto /></label>
-                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></p>
                 @error('accept_privacy')
                     <p class="text-xs text-red-600">{{ $message }}</p>
                 @enderror
