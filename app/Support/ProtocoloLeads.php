@@ -1,0 +1,256 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\FormSubmission;
+
+/**
+ * Procedimiento por tipo de lead (2026-12-09, docs/funcionalidades/procedimientos-leads.md).
+ *
+ * UNA sola fuente para dos cosas que deben decir lo mismo:
+ *  1. el Manual de procedimientos (Ayuda → «Cómo atender cada tipo de lead»; el .md se GENERA de aquí con
+ *     `php artisan leads:manual-procedimientos` y un test verifica que esté al día), y
+ *  2. la respuesta sugerida con IA (LeadSituacion::texto agrega textoParaIA()), que propone SIEMPRE el siguiente
+ *     paso del procedimiento.
+ * Reglas comunes: primer contacto el mismo día; nunca precios ni valores por WhatsApp; el valor de un predio se
+ * entrega en persona; comisión 5 %; «opinión de valor», nunca «valuación gratuita».
+ */
+class ProtocoloLeads
+{
+    /** Quién contesta según el reparto (RepartoLeads). */
+    public const QUIEN = [
+        'sitio' => 'Coordinadora de atención (leads del sitio)',
+        'ventas' => 'Ventas y rentas (leads de portales)',
+        'broker' => 'El broker directamente',
+    ];
+
+    /**
+     * @var array<string, array{nombre: string, llega: string, quien: string, busca: string, objetivo: string,
+     *   mensaje: string, despues: string[], nunca: string[], broker: string[]}>
+     */
+    public const CASOS = [
+        'predio_vende' => [
+            'nombre' => 'Vende a desarrolladora',
+            'llega' => 'Formulario de homedelvalle.mx/vende-a-desarrolladora: escribió calle y número, vio cuántos departamentos permite su predio y dejó nombre y WhatsApp.',
+            'quien' => 'sitio',
+            'busca' => 'Saber cuánto vale su casa como terreno. Ya cree que puede valer más; te buscó a ti.',
+            'objetivo' => 'Agendar la VISITA DE DIAGNÓSTICO (unos 30 minutos) para entregarle después, por escrito, cuánto vale como terreno. Proponer dos horarios.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Ya vi el análisis de tu predio en {calle}: tiene potencial para las constructoras con las que trabajamos. Para entregarte cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?',
+            'despues' => [
+                'Visita: escucha, revisa frente y papeles, llévate boleta predial y copia de escritura, cierra con fecha de entrega.',
+                'Entrega en persona: ficha con SEDUVI, valor como casa vs. como terreno, 3 rutas, neto en mano. Cierre con el Acuerdo de Representación.',
+                'Si eligió «saber cuánto vale»: la misma visita, sin presión («así sabes con qué cuentas»).',
+            ],
+            'nunca' => ['Dar precio, valor o rango por WhatsApp o teléfono.', 'Nombrar a las constructoras de la cartera.'],
+            'broker' => ['Agendó la visita.', 'Ya tiene una oferta de una constructora.', 'Es herencia con varios herederos.'],
+        ],
+        'predio_analiza' => [
+            'nombre' => 'Analiza tu predio',
+            'llega' => 'Herramienta homedelvalle.mx/analiza-tu-predio (desde el blog o el sitio): vio la zonificación de su predio y, al dejar sus datos, el análisis completo. Dijo su relación con el predio y si piensa vender.',
+            'quien' => 'sitio',
+            'busca' => 'Entender el potencial de su predio. Puede estar explorando, heredando o pensando en vender.',
+            'objetivo' => 'Si piensa vender pronto: agendar la VISITA DE DIAGNÓSTICO con dos horarios. Si solo quiere saber: ofrecerle la revisión sin costo cuando quiera, sin presión. Si es heredero: primero orientar la sucesión.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Vi que analizaste tu predio en nuestra herramienta: {una lectura breve de lo que significa, sin pesos}. {Si piensa vender: «Para decirte cuánto vale como terreno necesito verlo unos 30 minutos, ¿te queda {horario 1} o {horario 2}?»; si no: una pregunta sobre qué le gustaría saber.}',
+            'despues' => ['Igual que «Vende a desarrolladora»: visita, entrega en persona y Acuerdo.', 'Si no está listo: nutrición (un artículo útil al mes) y la fecha que él diga.'],
+            'nunca' => ['Dar precio o valor.', 'Presionar con una cita si dijo que solo quiere saber.'],
+            'broker' => ['Agendó la visita.', 'Predio grande o de alto potencial aunque no quiera visita.'],
+        ],
+        'predio_carta' => [
+            'nombre' => 'Respondió la carta «Al propietario»',
+            'llega' => 'Escaneó el QR de la carta (página de «usted» con sus números) o escribió por WhatsApp con la referencia (ej. MSC-59740A).',
+            'quien' => 'sitio',
+            'busca' => 'Entender lo que le dijimos de su casa. Nosotros lo buscamos: hay que generar confianza.',
+            'objetivo' => 'Agendar la VISITA DE DIAGNÓSTICO con dos horarios, hablándole de «usted» y agradeciendo que respondió.',
+            'mensaje' => 'Buenas tardes, {nombre}, soy {asesor} de Home del Valle; gracias por responder a nuestra carta sobre su casa en {calle}. Para decirle cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Le acomoda {horario 1} o {horario 2}?',
+            'despues' => ['Mismo método del manual «Captar exclusivas por carta»: visita, entrega y Acuerdo.', 'El predio pasa solo a Interesado; muévelo a Visita y a Entrega en Prospección.'],
+            'nunca' => ['Tutearlo si no lo hace él.', 'Dar precio o valor.', 'Insistir si pide no recibir más cartas: márcalo Descartado.'],
+            'broker' => ['Agendó la visita.', 'Pide hablar con «el encargado».'],
+        ],
+        'sucesion' => [
+            'nombre' => 'Herencia (calculadora de sucesión y artículos de herencias)',
+            'llega' => 'Usó la calculadora de costo de sucesión o dejó sus datos en un artículo de herencias. Ya vio cuánto le costaría la sucesión.',
+            'quien' => 'sitio',
+            'busca' => 'Resolver la herencia: qué camino le toca, cuánto tarda, qué papeles necesita. Todavía NO está decidiendo vender.',
+            'objetivo' => 'Ofrecer una LLAMADA BREVE (sin costo) para explicarle su camino, según si hay testamento, cuántos herederos y si hay escrituras.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Vi que usaste nuestra calculadora de sucesión: {una frase sobre el camino que le toca según su caso}. ¿Ya iniciaron algún trámite?',
+            'despues' => [
+                'Llamada: orientación y la guía «Herencia sin testamento» (PDF).',
+                'Cuando confíe y salga el tema de la casa: «¿Qué piensan hacer con ella?». Ahí, Analiza tu predio o la visita.',
+                'Los que deciden tienen que estar todos en cualquier cita.',
+            ],
+            'nunca' => ['Ofrecer opinión de valor ni hablar de vender en el primer mensaje.', 'Repetir la cifra de la calculadora.', 'Dar cifras de ISR o ISAI: las calcula el notario.'],
+            'broker' => ['Los herederos ya hablan de vender.', 'Hay conflicto entre herederos.'],
+        ],
+        'calculadora_valor' => [
+            'nombre' => '¿Cuánto vale tu inmueble? (calculadora)',
+            'llega' => 'Usó homedelvalle.mx/cuanto-vale-mi-inmueble: vio el precio por m² de su colonia y, al dejar sus datos, un rango de ±10 %.',
+            'quien' => 'sitio',
+            'busca' => 'Saber el valor real de su departamento o casa para decidir.',
+            'objetivo' => 'Ofrecer la OPINIÓN DE VALOR completa (comparables, precios de salida y neto en mano), sin costo, con una visita o llamada breve. Si solo quiere saber: avisos mensuales del precio de su colonia. Si piensa rentar: la renta estimada.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Vi que calculaste el valor de tu inmueble en nuestra página. El rango que viste se afina con 3 datos que no ve la calculadora (piso, estado y vista). ¿Te preparo tu opinión de valor completa, sin costo?',
+            'despues' => ['Opinión de Valor en el CRM y entrega (PDF y explicación).', 'Si decide vender: Acuerdo de Representación y publicación.'],
+            'nunca' => ['Repetir el rango como novedad ni dar el valor exacto por WhatsApp.', 'Presionar si dijo que solo quiere saber.'],
+            'broker' => ['Quiere vender en los próximos meses.'],
+        ],
+        'vendedor' => [
+            'nombre' => 'Quiere vender (venta tradicional)',
+            'llega' => 'Formularios de venta del sitio (Vende tu propiedad, valuación rápida del blog, artículos del proceso de venta).',
+            'quien' => 'sitio',
+            'busca' => 'Saber cuánto vale su inmueble y cómo venderlo bien.',
+            'objetivo' => 'Ofrecer la OPINIÓN DE VALOR gratuita y agendar la visita al inmueble (dos horarios).',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Recibí tu solicitud para vender tu {tipo} en {colonia}. Para darte tu opinión de valor necesito verlo unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?',
+            'despues' => ['Visita, Opinión de Valor, precio de salida y Acuerdo de Representación.', 'Si es casa con terreno grande: revisar si vale más como predio (Analiza tu predio).'],
+            'nunca' => ['Dar un precio sin la opinión de valor.', 'Prometer un precio para conseguir la exclusiva.'],
+            'broker' => ['Agendó la visita.', 'Casa vieja con terreno grande (posible predio).'],
+        ],
+        'propietario_renta' => [
+            'nombre' => 'Quiere rentar su inmueble',
+            'llega' => 'Formularios y artículos de renta del sitio (rentar mi inmueble).',
+            'quien' => 'sitio',
+            'busca' => 'Rentar su inmueble bien: en cuánto, a quién y con qué garantía.',
+            'objetivo' => 'Dar valor primero y ofrecer la PROPUESTA DE SERVICIOS de renta. La dirección exacta y los datos para darlo de alta se piden cuando conteste.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle; trabajamos rentas en {colonia}. Te ayudamos a rentarlo bien: precio correcto, inquilino revisado y contrato con garantía. ¿Te mando nuestra propuesta de servicios?',
+            'despues' => ['Propuesta de servicios, datos del inmueble, visita y fotos.', 'Pasa a ventas y rentas para publicar y atender inquilinos.'],
+            'nunca' => ['Hablar de vender: quiere rentar.', 'Pedir datos en el primer mensaje.'],
+            'broker' => ['Contesta con interés: pasarlo a ventas y rentas.'],
+        ],
+        'comprador' => [
+            'nombre' => 'Busca comprar',
+            'llega' => 'Formulario de búsqueda para comprar (dejó qué busca, zona y presupuesto) o «Te aviso de opciones parecidas».',
+            'quien' => 'sitio',
+            'busca' => 'Encontrar el inmueble correcto sin perder tiempo.',
+            'objetivo' => 'Prometer 3 a 5 OPCIONES CURADAS en máximo 72 horas y confirmar lo que falte (forma de pago o tiempos, si no lo dijo).',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones curadas en máximo 72 horas. ¿Lo compras con crédito o de contado?',
+            'despues' => ['Opciones que le cuadran (ficha del cliente), visitas y oferta desde el Portal.', 'Pasa a ventas y rentas.'],
+            'nunca' => ['Mandar listas largas sin filtrar.', 'Volver a preguntar lo que ya puso en el formulario.'],
+            'broker' => ['Quiere ofertar.'],
+        ],
+        'arrendatario' => [
+            'nombre' => 'Busca rentar',
+            'llega' => 'Formulario de búsqueda para rentar (zona, presupuesto, recámaras).',
+            'quien' => 'sitio',
+            'busca' => 'Encontrar dónde vivir a tiempo.',
+            'objetivo' => 'Prometer 3 a 5 OPCIONES CURADAS en máximo 72 horas y confirmar fecha de mudanza o garantía (póliza o aval).',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones en máximo 72 horas. ¿Para cuándo te quieres mudar?',
+            'despues' => ['Opciones, visitas y apartado: trato de renta.', 'Pasa a ventas y rentas.'],
+            'nunca' => ['Prometer un inmueble sin confirmar que sigue disponible.'],
+            'broker' => ['Quiere apartar.'],
+        ],
+        'portal' => [
+            'nombre' => 'Pregunta por un inmueble publicado (portales)',
+            'llega' => 'Inmuebles24 y otros portales (por correo) o EasyBroker: preguntó por un departamento o casa que publicamos, en venta o renta.',
+            'quien' => 'ventas',
+            'busca' => 'Saber si sigue disponible y verlo.',
+            'objetivo' => 'CONCRETAR LA VISITA: el gancho del inmueble (si lo tiene) y dos horarios libres. Si ya no está disponible, ofrecer opciones parecidas.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle; gracias por tu interés en {inmueble}. {Gancho del inmueble}. ¿Te queda verlo {horario 1} o {horario 2}?',
+            'despues' => ['Visita y opinión del visitante: la app le pide su opinión solo.', 'Oferta (venta) o apartado (renta).'],
+            'nunca' => ['Decir que está debajo del mercado si el Observatorio no lo respalda.', 'Ofrecerlo si ya no está disponible.'],
+            'broker' => ['Quiere ofertar o apartar.'],
+        ],
+        'b2b' => [
+            'nombre' => 'Constructora o inversionista',
+            'llega' => 'Formulario para desarrolladores: dejó qué tipo de predio busca.',
+            'quien' => 'broker',
+            'busca' => 'Predios que encajen con su proyecto.',
+            'objetivo' => 'Entender su PERFIL DE BÚSQUEDA (zona, m², zonificación, tipo de proyecto, presupuesto) en una llamada y sumarlo a la cartera de Constructoras.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos de SEDUVI y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?',
+            'despues' => ['Alta en Constructoras con su perfil.', 'Fichas técnicas de predios que encajen: nunca el análisis interno ni el número exterior.'],
+            'nunca' => ['Dar la dirección exacta de un predio sin Acuerdo con el dueño.'],
+            'broker' => ['Siempre: lo atiende el broker.'],
+        ],
+        'broker' => [
+            'nombre' => 'Otro asesor inmobiliario',
+            'llega' => 'Asesor de otra inmobiliaria (detectado por el CRM o lo dijo él).',
+            'quien' => 'broker',
+            'busca' => 'Compartir un inmueble o un cliente.',
+            'objetivo' => 'Cortesía breve y pasarlo al broker.',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Con gusto: te comunico con nuestro broker para ver condiciones. ¿Me compartes de qué inmueble o cliente se trata?',
+            'despues' => ['El broker define si se comparte la operación.'],
+            'nunca' => ['Compartir datos de nuestros clientes o propietarios.'],
+            'broker' => ['Siempre.'],
+        ],
+        'contacto' => [
+            'nombre' => 'Consulta general',
+            'llega' => 'Contacto del sitio, WhatsApp desde el blog o mensajes que no encajan en otro caso.',
+            'quien' => 'sitio',
+            'busca' => 'Resolver una duda inmobiliaria.',
+            'objetivo' => 'Entender qué necesita y llevarlo al caso correcto (vender, predio, herencia, rentar, buscar).',
+            'mensaje' => 'Hola {nombre}, soy {asesor} de Home del Valle. Recibí tu mensaje. {Respuesta breve a su duda}. ¿Es para vender, comprar o rentar?',
+            'despues' => ['En cuanto se sepa qué quiere, se sigue el procedimiento de ese caso.'],
+            'nunca' => ['Dejarlo sin respuesta por no saber qué es.'],
+            'broker' => ['Pregunta algo que no está en los manuales.'],
+        ],
+    ];
+
+    /** Reglas que aplican a todos los casos (van al inicio del manual). */
+    public const REGLAS = [
+        'Primer contacto el MISMO DÍA (los de mayor intención, en menos de 1 hora). Primero llamada; si no contesta, WhatsApp.',
+        'Corto: 3 o 4 líneas por mensaje y UNA sola pregunta. Preséntate y di de dónde viene el mensaje.',
+        'Nunca precios, valores ni rangos por WhatsApp o teléfono. El valor de un predio se entrega en persona, impreso y justificado.',
+        'Siempre «opinión de valor», nunca «valuación gratuita». Comisión de venta: 5 %, solo si se vende.',
+        'Para proponer una cita, siempre DOS horarios («¿te queda … o …?»), nunca «¿cuándo puedes?».',
+        'No preguntes lo que ya dijo en el formulario. Léelo antes de escribir.',
+        'Si no contesta: cadencia de la app (día 0, 3, 7 y 14), con algo nuevo en cada mensaje. A los 14 días, nutrición o cierre con motivo.',
+        'Todo queda en el CRM: estado, nota y siguiente paso con fecha, o motivo de cierre.',
+    ];
+
+    public static function caso(FormSubmission $l): string
+    {
+        $p = $l->payload ?? [];
+        $origen = (string) ($p['origen'] ?? '');
+
+        return match (true) {
+            $l->lead_tag === 'LEAD_BROKER' => 'broker',
+            RepartoLeads::esDePortal($l) => 'portal',
+            $l->lead_tag === 'LEAD_ANALIZA_PREDIO' && str_contains($origen, 'Carta') => 'predio_carta',
+            ($l->lead_tag === 'LEAD_ANALIZA_PREDIO' && ($origen === 'Vende a desarrolladora' || $l->source_page === '/vende-a-desarrolladora'))
+                || $l->lead_tag === 'LEAD_PREDIO' => 'predio_vende',
+            $l->lead_tag === 'LEAD_ANALIZA_PREDIO' => 'predio_analiza',
+            $origen === 'calculadora_valor' => 'calculadora_valor',
+            LeadSituacion::tema($l) === 'sucesion' => 'sucesion',
+            $l->form_type === 'vendedor_predio' => 'predio_vende',
+            in_array($l->form_type, ['vendedor', 'propietario_renta', 'comprador', 'arrendatario', 'b2b'], true) => $l->form_type,
+            default => 'contacto',
+        };
+    }
+
+    /** Bloque para el prompt de la respuesta sugerida: el procedimiento del equipo manda. */
+    public static function textoParaIA(FormSubmission $l): string
+    {
+        $c = self::CASOS[self::caso($l)];
+
+        return "PROCEDIMIENTO DEL EQUIPO PARA ESTE CASO («{$c['nombre']}») — manda sobre cualquier otra indicación:\n"
+            . "- Objetivo de este contacto: {$c['objetivo']}\n"
+            . "- Guía del primer mensaje (adáptala a su caso; no la copies, y respeta el límite de longitud): {$c['mensaje']}\n"
+            . '- Nunca: ' . implode(' ', $c['nunca']);
+    }
+
+    /** Manual de procedimientos en markdown (lo escribe `leads:manual-procedimientos`). */
+    public static function manualMarkdown(): string
+    {
+        $md = "# Cómo atender cada tipo de lead: el manual de procedimientos\n\n"
+            . "Qué hacer con cada lead según de dónde llegó: quién lo atiende, qué busca la persona, cuál es el objetivo del primer contacto, qué escribir y qué sigue. Es la misma guía que sigue la **respuesta sugerida con IA** del CRM y de la app, así que lo que propone la IA y lo que dice este manual siempre cuadran. Descárgalo con **⬇ Descargar en PDF**.\n\n"
+            . "> Los mensajes son guías: adáptalos a cada persona. Las {llaves} se llenan con sus datos. Los horarios los propone la app.\n\n"
+            . "## Reglas para todos los casos\n";
+        foreach (self::REGLAS as $r) {
+            $md .= "- {$r}\n";
+        }
+        $md .= "\n## Quién atiende qué\n| Caso | Lo atiende |\n|---|---|\n";
+        foreach (self::CASOS as $c) {
+            $md .= "| {$c['nombre']} | " . self::QUIEN[$c['quien']] . " |\n";
+        }
+        $md .= "\nEl reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del sitio ni de portales (constructoras, otros asesores) lo atiende el broker.\n";
+        foreach (self::CASOS as $c) {
+            $md .= "\n---\n\n## {$c['nombre']}\n"
+                . "**Cómo llega:** {$c['llega']}\n\n"
+                . "**Qué busca la persona:** {$c['busca']}\n\n"
+                . "**Objetivo del primer contacto:** {$c['objetivo']}\n\n"
+                . "**Primer mensaje (guía):**\n> {$c['mensaje']}\n\n"
+                . "**Qué sigue:**\n" . implode('', array_map(fn ($x) => "- {$x}\n", $c['despues']))
+                . "\n**Nunca:**\n" . implode('', array_map(fn ($x) => "- {$x}\n", $c['nunca']))
+                . "\n**Pásalo al broker cuando:**\n" . implode('', array_map(fn ($x) => "- {$x}\n", $c['broker']));
+        }
+
+        return $md . "\n---\n\nManuales relacionados: **Atender los leads de «Vende a desarrolladora»**, **Captar exclusivas por carta** y **Coordinadora de atención a propietarios**.\n";
+    }
+}

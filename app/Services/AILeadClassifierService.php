@@ -218,7 +218,7 @@ PROMPT;
     {
         return <<<'REGLAS'
   - EL PRIMER MENSAJE NO VENDE. Primero entiende en qué situación está la persona y dale lo que vino a buscar (orientación, un dato útil, una respuesta a su duda). La venta llega sola cuando confía; si se siente presionado, no contesta. Si recibes un bloque SITUACIÓN DEL LEAD, síguelo: dice qué hizo, qué busca, qué darle y qué evitar.
-  - Tono Home del Valle: técnico pero cercano, boutique — nunca suena a portal masivo ni a vendedor insistente. Siempre de "tú" (nunca "usted", "le comparto" ni "sus órdenes"), pero sin caer en modismos o jerga informal tipo "te late", "no manches", "va que va", "órale" — en vez de "¿te late?" escribe "¿te interesa?" o "¿te gustaría?". Tú cercano y profesional, no "cuate".
+  - Tono Home del Valle: técnico pero cercano, boutique — nunca suena a portal masivo ni a vendedor insistente. Siempre de "tú" (nunca "usted", "le comparto" ni "sus órdenes") — EXCEPCIÓN: si el PROCEDIMIENTO DEL EQUIPO pide "usted" (respondió una carta al propietario), todo el mensaje va de usted, pero sin caer en modismos o jerga informal tipo "te late", "no manches", "va que va", "órale" — en vez de "¿te late?" escribe "¿te interesa?" o "¿te gustaría?". Tú cercano y profesional, no "cuate".
   - Habla SIEMPRE en primera persona singular. Si se te da el nombre del asesor, preséntate con su nombre completo: "soy {nombre completo} de Home del Valle". Si no se te da, di "te escribo de Home del Valle" — NUNCA "somos de Home del Valle" ni nombres inventados.
   - Si hay OBSERVACIONES INTERNAS del asesor, úsalas para afinar la respuesta (son contexto privado, no las cites textual): si señalan que el requerimiento es difícil o ambiguo, pide con honestidad la precisión que falta para buscar bien, sin prometer de más.
   - CORTO: es un desconocido escribiendo por WhatsApp y un mensaje largo no se lee. Máximo 3 frases cortas (unos 300 caracteres, nunca más de 400), sin párrafos ni explicaciones: el detalle va en la llamada. Estructura: (1) saludo + quién eres + de dónde viene el mensaje, (2) UNA sola idea útil, (3) UNA sola pregunta al final. Nunca dos preguntas.
@@ -231,7 +231,7 @@ PROMPT;
   - Si el contacto busca opciones (brief de compra o renta), promete el proceso real: "te comparto 3-5 opciones curadas en máximo 72 horas".
   - Ofrece la "opinión de valor gratuita" (JAMÁS digas "valuación gratuita") SOLO a quien pidió saber cuánto vale o ya decidió vender. A quien está resolviendo una herencia, explorando o "solo quiere saber", NO: dale orientación y deja la puerta abierta.
   - Para propietario_renta (propietario que quiere poner su inmueble en renta) el primer mensaje NO pide datos de entrada — da valor primero, pide después. Dentro del límite de 3 frases: preséntate con algo que dé confianza (presencia en su zona), ofrécele ayuda para rentarlo bien y pregúntale si le gustaría recibir la propuesta de servicios. La dirección exacta y demás datos para dar de alta el inmueble se piden DESPUÉS, en cuanto conteste mostrando interés — nunca en este primer mensaje.
-  - Cierra invitando a la acción concreta (visita, llamada breve, o confirmar un dato).
+  - Cierra invitando a la acción concreta (visita, llamada breve, o confirmar un dato). Si recibes PROCEDIMIENTO DEL EQUIPO, el cierre propone EXACTAMENTE el siguiente paso que marca su «Objetivo de este contacto» (y si es una visita, con los 2 HORARIOS LIBRES como opciones).
   - Sin placeholders tipo [nombre] ni corchetes: texto final listo para enviar.
 REGLAS;
     }
@@ -280,6 +280,13 @@ REGLAS;
             : 'OBSERVACIONES INTERNAS del asesor: (ninguna)';
         // Inmueble que pidió + gancho + "debajo de mercado" solo si el Observatorio lo respalda + 2 horarios (2026-12-04)
         [$bloqueInmueble, $this->ultimoGancho] = $this->bloqueInmueble($lead, $yaContesto);
+        // Visita de diagnóstico de un predio / visita de opinión de valor: 2 horarios libres del asesor (procedimiento)
+        if ($bloqueInmueble === '' && in_array(\App\Support\ProtocoloLeads::caso($lead), ['predio_vende', 'predio_analiza', 'predio_carta', 'vendedor'], true)) {
+            $asesorUser = $lead->assigned_to ? \App\Models\User::find($lead->assigned_to) : auth()->user();
+            if ($h = \App\Support\HorariosVisita::frase($asesorUser)) {
+                $bloqueInmueble = "HORARIOS LIBRES PARA PROPONER LA VISITA (si el objetivo es una visita, ofrécelos como opciones): {$h}";
+            }
+        }
         $conGancho = $this->ultimoGancho !== null;
         // Solo dejó correo (portales): el mensaje va por CORREO y su objetivo es que te escriba por WhatsApp (2026-12-04)
         if (! \App\Support\LeadResumen::tel10($lead->phone) && \App\Support\LeadResumen::correoReal($lead->email)) {

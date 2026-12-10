@@ -58,7 +58,8 @@ class LeadSituacion
     {
         $n = trim((string) $lead->full_name);
 
-        return $n === '' || in_array($n, self::NOMBRES_GENERICOS, true) ? null : $n;
+        // «Dueño de Pestalozzi 1021»: el nombre que pone la app al pegar el WhatsApp de una carta sin nombre (2026-12-09)
+        return $n === '' || in_array($n, self::NOMBRES_GENERICOS, true) || preg_match('/^(Dueño|Dueña|Propietari[oa]) de /iu', $n) ? null : $n;
     }
 
     /**
@@ -85,7 +86,8 @@ class LeadSituacion
         $s['gancho'] = match (true) {
             $origen === 'blog_calculadora_sucesion' => 'Vi que usaste nuestra calculadora de costo de sucesión',
             $origen === 'calculadora_valor' => 'Vi que calculaste el valor de tu inmueble en nuestra página',
-            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' && $esCarta => 'Vi que escaneaste el código de la carta que te dejamos y analizaste tu predio',
+            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' && $esCarta => 'Gracias por responder a la carta que le dejamos sobre su casa',
+            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' && ($origen === 'Vende a desarrolladora' || $lead->source_page === '/vende-a-desarrolladora') => 'Ya vi el análisis de tu predio que revisaste en nuestra página',
             $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' => 'Vi que analizaste tu predio en nuestra herramienta «Analiza tu predio»',
             in_array($lead->form_type, ['easybroker', 'inmuebles24'], true) => 'Vi tu interés en el inmueble que publicamos',
             (bool) $post => 'Vi que nos dejaste tus datos en nuestro artículo',
@@ -188,6 +190,9 @@ class LeadSituacion
         foreach ($s['evitar'] as $x) {
             $l[] = 'Evita: ' . $x;
         }
+        // Manual de procedimientos (2026-12-09): el siguiente paso que marca el equipo para este caso
+        $l[] = '';
+        $l[] = ProtocoloLeads::textoParaIA($lead);
 
         return implode("\n", $l);
     }
@@ -297,11 +302,13 @@ class LeadSituacion
                 $pronto => 'Saber si a una constructora le interesaría su predio y cómo sería el proceso.',
                 default => 'Entender el potencial de su predio y sus opciones.',
             },
+            // 2026-12-09 (procedimiento): el siguiente paso de un predio es la VISITA de diagnóstico; el valor se entrega en persona
             'dar' => match (true) {
-                $pronto => 'Una lectura breve de lo que su análisis significa (con los datos que ya vio, sin pesos) y ofrecerle platicar 15 minutos para explicarle cómo se vende un predio a una constructora.',
-                default => 'Una lectura breve de lo que su análisis significa (sin pesos) y ofrecerle resolver dudas cuando quiera, sin presión.',
+                $pronto || $carta => 'Una lectura breve de lo que su análisis significa (sin pesos) y proponer la visita de diagnóstico de unos 30 minutos para entregarle después, por escrito, cuánto vale como terreno (con los 2 horarios).',
+                $heredero => 'Orientación sobre la herencia (primero ordenar la sucesión) y ofrecerle ayuda cuando quiera saber qué hacer con el predio.',
+                default => 'Una lectura breve de lo que su análisis significa (sin pesos) y ofrecerle la revisión de su predio sin costo cuando quiera, sin presión.',
             },
-            'evitar' => $pronto ? [] : ['Hablar de vender o de una cita de valuación: dijo que por ahora no.'],
+            'evitar' => $pronto || $carta ? [] : ['Presionar con una cita: dijo que por ahora solo quiere saber.'],
             'pregunta' => $heredero ? 'si la sucesión ya está resuelta o en trámite' : ($pronto ? 'qué le haría decidir (precio, tiempos, quedarse con un depto)' : 'qué le gustaría saber de su predio'),
         ];
     }
