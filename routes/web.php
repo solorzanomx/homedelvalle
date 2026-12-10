@@ -1040,6 +1040,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/{post}/aprobar',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'aprobar'])->name('aprobar');
         Route::get('/{post}/laminas',           [\App\Http\Controllers\Admin\FacebookPostController::class, 'laminas'])->name('laminas');
         Route::post('/{post}/laminas',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'guardarLaminas'])->name('laminas.guardar');
+        Route::post('/{post}/imagen-tema',      [\App\Http\Controllers\Admin\FacebookPostController::class, 'imagenTema'])->name('imagen-tema');
         Route::post('/{post}/rehacer',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'rehacer'])->name('rehacer');
         Route::post('/{post}/quitar-del-plan',  [\App\Http\Controllers\Admin\FacebookPostController::class, 'quitarDelPlan'])->name('quitar-plan');
     });

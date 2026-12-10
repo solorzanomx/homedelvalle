@@ -86,6 +86,19 @@ body{width:1080px;height:1350px;overflow:hidden;font-family:Inter,-apple-system,
     @if($logoBlanco)<img class="logo" src="{{ $logoBlanco }}" style="bottom:66px;left:90px;height:52px">@endif
 </div>
 
+@elseif($tipo === 'fecha' && $foto)
+{{-- Fecha con la foto del tema (RedesImagen): foto a sangre, degradado azul de la marca abajo, texto en blanco --}}
+<div class="full" style="{{ $bg }}">
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,26,46,.25) 0%,rgba(12,26,46,0) 28%,rgba(12,26,46,.25) 55%,rgba(12,26,46,.93) 100%)"></div>
+    <div class="lbl" style="position:absolute;top:70px;left:80px;color:#fff">{{ $s['etiqueta'] ?? '' }}</div>
+    <div style="position:absolute;left:80px;right:80px;bottom:150px;color:#fff">
+        <div class="h" style="font-size:{{ mb_strlen(($s['titulo'] ?? '') . ($s['resalte'] ?? '')) > 55 ? 78 : 92 }}px;line-height:1.02">{{ $s['titulo'] ?? '' }}</div>
+        @if(!empty($s['resalte']))<div class="h acento" style="font-size:{{ mb_strlen(($s['titulo'] ?? '') . $s['resalte']) > 55 ? 78 : 92 }}px;line-height:1.02;margin-top:8px">{{ $s['resalte'] }}</div>@endif
+        @if(!empty($s['texto']))<div style="font-size:32px;line-height:1.45;margin-top:34px;color:#DBEAFE;max-width:880px">{{ $s['texto'] }}</div>@endif
+    </div>
+    @if($logoBlanco)<img class="logo" src="{{ $logoBlanco }}" style="bottom:60px;right:80px">@endif
+</div>
+
 @elseif($tipo === 'fecha')
 @php $solemne = ($s['tono'] ?? '') === 'solemne'; @endphp
 <div style="width:1080px;height:1350px;padding:130px 90px;position:relative;display:flex;flex-direction:column;justify-content:center;{{ $solemne ? 'background:#fff' : 'background:linear-gradient(160deg,#F0F7FF 0%,#DBEAFE 100%)' }}">

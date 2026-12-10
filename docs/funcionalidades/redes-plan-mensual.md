@@ -30,6 +30,10 @@ anual (15 abr), Día del Niño, Día de las Madres, Día del Padre (3.er domingo
 septiembre, Día del Arquitecto (1 oct), Día de Muertos (2 nov), Posadas (16 dic), Nochebuena y Fin de año. Tono `celebra` (cálido, sin
 vender), `util` (recordatorio + cierre suave) o `solemne` (19 sep: respeto, nada comercial). Sin liga. Fuera a
 propósito: fechas religiosas y las que cambian sin regla (Jornada Notarial, Buen Fin): se agregan a mano.
+**Imagen de acuerdo al tema** (`RedesImagen`): Claude escribe la escena (`prompt_imagen`, en inglés, sin rostros ni
+texto) y se genera en vertical con el modelo de imágenes del blog (OpenAI) o, si falla, Gemini; la lámina de fecha sale
+con la foto a sangre y degradado azul. Si los dos fallan, queda tipográfica con `imagen_error` y en la pantalla de
+láminas: corregir la escena + ✨ Generar, Copiar prompt, Subir imagen, Quitar imagen (`imagen-tema`).
 Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; dato → mito → carrusel; mito ↔ carrusel.
 `ed-cerrado` (vendido/rentado de los últimos 60 días): foto con píldora del estado + cierre al dueño de la zona.
 
@@ -45,6 +49,7 @@ Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; da
 5. El día 22 (`recordarSiguienteMes`) avisa (campanita + push) si el mes siguiente no tiene plan.
 
 ## Mapa de archivos
+- `app/Support/RedesImagen.php` — foto de fondo del tema (OpenAI → Gemini; prefijo «NO HUMAN FACES»).
 - `app/Support/FechasRedes.php` — calendario de fechas importantes (fijas, Día del Padre, Semana Santa con Pascua calculada sin la extensión calendar).
 - `app/Support/RedesEditorial.php` — plan, candidatos, Claude, armado de láminas, render, aprobar, recordatorio.
 - `resources/views/facebook/templates/editorial.blade.php` — tipos de lámina: portada, punto, foto_texto, cierre, mito, dato, foto, estado.

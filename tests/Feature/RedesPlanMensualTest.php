@@ -135,6 +135,24 @@ class RedesPlanMensualTest extends TestCase
         $this->assertFalse($creados->contains(fn ($p) => $p->scheduled_at->toDateString() === '2026-12-31'));
     }
 
+    public function test_imagen_del_tema_si_falla_el_generador_queda_tipografica_con_el_motivo(): void
+    {
+        config(['services.openai.api_key' => 'x', 'services.google_ai.api_key' => 'y']);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['error' => ['message' => 'sin saldo']], 429)]);
+        // Post de fecha armado antes de esta función (sin prompt): usa la idea de la fecha
+        $p = FacebookPost::create(['title' => 'Posadas', 'source_type' => 'fecha', 'scheduled_at' => '2026-12-16 19:00:00',
+            'slides' => [['tipo' => 'fecha', 'titulo' => 'Posadas', 'foto' => null]]]);
+
+        $motivo = \App\Support\RedesImagen::generar($p);
+
+        $this->assertStringContainsString('sin saldo', $motivo);
+        $s = $p->fresh()->slides[0];
+        $this->assertNull($s['foto']);
+        $this->assertStringContainsString('Posadas', $s['prompt_imagen']);
+        $this->assertStringContainsString('sin saldo', $s['imagen_error']);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => str_contains($r['prompt'] ?? json_encode($r->data()), 'NO HUMAN FACES'));
+    }
+
     public function test_calendario_de_fechas_importantes(): void
     {
         $f = fn (string $d) => \App\Support\FechasRedes::claveDe(Carbon::parse($d));

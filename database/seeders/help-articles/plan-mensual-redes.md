@@ -27,7 +27,14 @@ En **Marketing → Posts Facebook → 📅 Plan del mes** armas los posts de Ins
 - **Enero a abril:** Año Nuevo, Reyes, el recordatorio del predial (el lunes después de Reyes), San Valentín, el Natalicio de Benito Juárez («nuestra alcaldía lleva su nombre»), el lunes de Semana Santa (cuidados si sales de vacaciones), la declaración anual (15 de abril) y el Día del Niño.
 - **Mayo a diciembre:** Día de las Madres, Día del Padre, la noche del 15 de septiembre, el 19 de septiembre, el Día del Arquitecto (1 de octubre), Día de Muertos, Posadas (16 de diciembre), Nochebuena y Fin de año.
 
-Las felicitaciones son cálidas y no venden. Los recordatorios útiles terminan con un «escríbenos» suave. **El 19 de septiembre va con respeto, sin nada comercial.** Si el mes ya estaba armado, pulsa **Llenar los días libres**: la fecha reemplaza el post automático de ese día (nunca uno tuyo ni uno ya publicado) y queda por aprobar. Las fechas que cambian cada año (Jornada Notarial, Buen Fin) agrégalas tú, con un post a mano.
+Las felicitaciones son cálidas y no venden. Los recordatorios útiles terminan con un «escríbenos» suave. **El 19 de septiembre va con respeto, sin nada comercial.** **Imagen de acuerdo al tema:** cada post de fecha lleva una foto hecha para la ocasión (por ejemplo, una piñata en el patio de un edificio de Del Valle para las Posadas), sin rostros ni texto. Si quieres otra, abre el día y, en **🖼 Imagen de acuerdo al tema**, puedes:
+- corregir la descripción de la escena y pulsar **✨ Generar imagen**;
+- usar **Copiar prompt**, crearla en ChatGPT o Gemini y **subirla**;
+- pulsar **Quitar imagen** para dejar la lámina solo con texto.
+
+Si el generador no tiene saldo, la lámina sale solo con texto y te dice por qué.
+
+Si el mes ya estaba armado, pulsa **Llenar los días libres**: la fecha reemplaza el post automático de ese día (nunca uno tuyo ni uno ya publicado) y queda por aprobar. Las fechas que cambian cada año (Jornada Notarial, Buen Fin) agrégalas tú, con un post a mano.
 
 Si no hay material para un tipo, por ejemplo no hay propiedades nuevas con al menos 4 fotos, se usa el siguiente. No se repite un artículo en el mes, ni uno que haya salido en los últimos 4 meses.
 

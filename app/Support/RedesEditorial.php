@@ -233,6 +233,10 @@ class RedesEditorial
             'hashtags' => $hashtags, 'headline' => mb_substr(trim(($slides[0]['titulo'] ?? $slides[0]['mito'] ?? $slides[0]['zona'] ?? $post->title) . ' ' . ($slides[0]['resalte'] ?? '')), 0, 250),
             'publish_error' => null, 'publish_attempts' => 0,
         ]);
+        // Fecha importante: la foto de fondo se genera de acuerdo al tema (RedesImagen); si no se puede, sale tipográfica
+        if ($post->template === 'ed-fecha') {
+            RedesImagen::generar($post->fresh());
+        }
         $this->render($post->fresh());
 
         return $post->fresh();
@@ -307,7 +311,7 @@ class RedesEditorial
             'ed-mito' => '"mito": {"mito": "la creencia equivocada, en primera persona, entre 6 y 12 palabras, sin comillas", "realidad": "la realidad en 1-2 frases, máx. 32 palabras; marca con **dobles asteriscos** la frase clave (máx. 4 palabras)"}',
             'ed-propiedad' => '"propiedad": {"titulo": "máx. 5 palabras, lo que hace especial al inmueble (ej. «Luz todo el día en Narvarte»)", "cierre_titulo": "pregunta corta que haga imaginarse ahí", "cierre_texto": "1 frase: cómo agendar visita (mándanos mensaje)"}',
             'ed-cerrado' => '"cerrado": {"titulo": "máx. 7 palabras, celebra sin presumir (ej. «Otro hogar que encontró dueño en Narvarte»)", "texto": "1 frase, máx. 20 palabras, sobre cómo trabajamos (preparar el inmueble, precio con datos de la zona); NO afirmes detalles de este caso que no vengan en el contenido", "cierre_titulo": "pregunta al dueño de la zona, máx. 7 palabras", "cierre_resalte": "máx. 4 palabras, ej. «Pide tu opinión de valor»", "cierre_texto": "1 frase: es gratuita y sin compromiso"}',
-            'ed-fecha' => '"fecha": {"titulo": "frase 1, máx. 6 palabras (sin «¡Feliz…!» genérico; algo con imagen concreta de casa o colonia)", "resalte": "frase 2, máx. 6 palabras", "texto": "1-2 frases, máx. 28 palabras"}'
+            'ed-fecha' => '"fecha": {"titulo": "frase 1, máx. 6 palabras (sin «¡Feliz…!» genérico; algo con imagen concreta de casa o colonia)", "resalte": "frase 2, máx. 6 palabras", "texto": "1-2 frases, máx. 28 palabras"}, "prompt_imagen": "la foto de fondo, en inglés, 1-2 frases: una escena concreta y bonita del tema en una casa, patio, edificio o calle de Benito Juárez (ej. posadas: piñata colgada en un patio de edificio art déco al anochecer, luces cálidas, ponche en una mesa); sin rostros, sin texto, sin marcas"'
                 . ($fechaTono === 'util' ? ', "cierre": {"titulo": "pregunta corta", "resalte": "máx. 4 palabras", "texto": "1 frase: escríbenos, te orientamos sin costo"}' : ''),
             'ed-dato' => '"dato": {"texto": "1 frase, máx. 25 palabras, qué significa para quien tiene un departamento ahí, SIN NÚMEROS", "cierre_titulo": "¿Y el tuyo?", "cierre_resalte": "máx. 5 palabras, ej. «Calcula cuánto vale»", "cierre_texto": "1 frase: en homedelvalle.mx, en un minuto"}',
             default => '',
@@ -400,7 +404,8 @@ USR;
                 $fe = $j['fecha'] ?? [];
                 $f = $extra['fecha'];
                 $s[] = ['tipo' => 'fecha', 'etiqueta' => $f['fecha'], 'tono' => $f['tono'], 'titulo' => $txt($fe['titulo'] ?? $f['nombre'], 80),
-                    'resalte' => $txt($fe['resalte'] ?? '', 70), 'texto' => $txt($fe['texto'] ?? '', 220)];
+                    'resalte' => $txt($fe['resalte'] ?? '', 70), 'texto' => $txt($fe['texto'] ?? '', 220),
+                    'prompt_imagen' => $txt($j['prompt_imagen'] ?? '', 600), 'foto' => null];
                 if ($f['tono'] === 'util' && ! empty($j['cierre'])) {
                     $s[] = ['tipo' => 'cierre', 'titulo' => $txt($j['cierre']['titulo'] ?? '', 60), 'resalte' => $txt($j['cierre']['resalte'] ?? '', 40), 'texto' => $txt($j['cierre']['texto'] ?? '', 160)];
                 }

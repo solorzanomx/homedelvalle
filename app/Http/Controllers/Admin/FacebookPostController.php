@@ -533,6 +533,42 @@ class FacebookPostController extends Controller
         return back()->with('success', 'Guardado y diseños actualizados.');
     }
 
+    /**
+     * POST /{post}/imagen-tema — foto de fondo de acuerdo al tema (fechas importantes; RedesImagen).
+     * accion = generar (con el prompt corregido) | subir (archivo propio) | quitar. Siempre vuelve a generar el diseño.
+     */
+    public function imagenTema(Request $request, FacebookPost $post)
+    {
+        abort_unless($post->esEditorial() && $post->status !== 'published', 404);
+        $d = $request->validate(['accion' => 'required|in:generar,subir,quitar', 'prompt' => 'nullable|string|max:1000', 'imagen' => 'nullable|image|max:15360']);
+        @set_time_limit(300);
+        $slides = (array) $post->slides;
+        $msg = 'Imagen actualizada.';
+        if ($d['accion'] === 'generar') {
+            if ($motivo = \App\Support\RedesImagen::generar($post, $d['prompt'] ?? null)) {
+                return back()->with('error', 'No se pudo generar la imagen (' . mb_substr($motivo, 0, 220) . '). Usa «Copiar prompt», créala en ChatGPT o Gemini y súbela aquí.');
+            }
+            $msg = 'Imagen generada de acuerdo al tema.';
+        } elseif ($d['accion'] === 'subir') {
+            abort_unless($request->hasFile('imagen'), 422);
+            $slides[0]['foto'] = \App\Support\RedesFotos::guardar($post, $request->file('imagen')->getContent(), 'tema-' . substr(md5(microtime()), 0, 6));
+            unset($slides[0]['imagen_error']);
+            $post->update(['slides' => $slides]);
+            $msg = 'Tu imagen quedó de fondo.';
+        } else {
+            $slides[0]['foto'] = null;
+            $post->update(['slides' => $slides]);
+            $msg = 'Sin imagen: la lámina queda tipográfica.';
+        }
+        try {
+            app(\App\Support\RedesEditorial::class)->render($post->fresh());
+        } catch (\Throwable $e) {
+            return back()->with('error', 'La imagen se guardó pero no se pudo generar el diseño: ' . mb_substr($e->getMessage(), 0, 200));
+        }
+
+        return back()->with('success', $msg);
+    }
+
     /** POST /{post}/rehacer — Claude vuelve a escribir ese día (otro enfoque); queda por aprobar. */
     public function rehacer(FacebookPost $post)
     {
