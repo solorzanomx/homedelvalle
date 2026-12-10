@@ -83,9 +83,14 @@ class RedesPlanMensualTest extends TestCase
         $this->assertCount(30, $creados);   // 31 días menos el ocupado
         $this->assertFalse($creados->contains(fn ($p) => $p->scheduled_at->toDateString() === '2027-01-05'));
         $this->assertTrue($creados->every(fn ($p) => $p->status === 'review' && $p->plan_mes === '2027-01' && $p->slides === null));
-        // Sin propiedades ni dato de precios: todo sale de artículos (carrusel o mito) y ninguno se repite en el mes
-        $this->assertTrue($creados->every(fn ($p) => $p->source_type === 'blog_post' && in_array($p->template, ['ed-carrusel', 'ed-mito'], true)));
-        $this->assertSame($creados->count(), $creados->pluck('source_id')->unique()->count());
+        // Fechas importantes de enero: Año Nuevo (1), Reyes (6) y predial (lunes 11) salen como post de la fecha
+        $fechas = $creados->where('template', 'ed-fecha');
+        $this->assertSame(['2027-01-01', '2027-01-06', '2027-01-11'], $fechas->map(fn ($p) => $p->scheduled_at->toDateString())->values()->all());
+        $this->assertTrue($fechas->every(fn ($p) => $p->source_type === 'fecha'));
+        // El resto, sin propiedades ni dato de precios: artículos (carrusel o mito) y ninguno se repite en el mes
+        $blog = $creados->where('template', '!=', 'ed-fecha');
+        $this->assertTrue($blog->every(fn ($p) => $p->source_type === 'blog_post' && in_array($p->template, ['ed-carrusel', 'ed-mito'], true)));
+        $this->assertSame($blog->count(), $blog->pluck('source_id')->unique()->count());
         // Volver a planear no duplica días
         $this->assertCount(0, app(RedesEditorial::class)->planearMes('2027-01'));
     }
@@ -115,6 +120,22 @@ class RedesPlanMensualTest extends TestCase
         DB::table('properties')->insert(['id' => 5, 'title' => 'Depa', 'status' => 'rented']);
         $c = FacebookPost::create(['title' => 'Rentado', 'source_type' => 'property', 'source_id' => 5, 'slides' => [['tipo' => 'estado']]]);
         $this->assertStringContainsString('/cuanto-vale-mi-inmueble?utm_source=facebook', $c->comentarioFacebook());
+    }
+
+    public function test_calendario_de_fechas_importantes(): void
+    {
+        $f = fn (string $d) => \App\Support\FechasRedes::claveDe(Carbon::parse($d));
+        $this->assertSame('madres', $f('2027-05-10'));
+        $this->assertSame('padre', $f('2027-06-20'));          // tercer domingo de junio
+        $this->assertSame('semana_santa', $f('2027-03-22'));   // lunes de Semana Santa (Pascua: 28 de marzo)
+        $this->assertSame('sismo', $f('2027-09-19'));
+        $this->assertSame('solemne', \App\Support\FechasRedes::FECHAS['sismo']['tono']);
+        $this->assertNull($f('2027-12-12'));                   // fechas religiosas, fuera a propósito
+        $this->assertSame('2028-04-16', \App\Support\FechasRedes::pascua(2028)->toDateString());
+        // Un post de fecha no lleva liga: ni en el comentario de Facebook ni en Instagram
+        $p = FacebookPost::create(['title' => 'Reyes', 'source_type' => 'fecha', 'caption' => 'Feliz día', 'slides' => [['tipo' => 'fecha']]]);
+        $this->assertNull($p->comentarioFacebook());
+        $this->assertStringNotContainsString('liga', $p->captionPara('instagram'));
     }
 
     public function test_el_dato_de_precios_solo_sale_de_anuncios_reales_publicados(): void

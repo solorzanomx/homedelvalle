@@ -23,6 +23,13 @@ Ahora:
 | Mié 19:00 | `ed-mito`: mito / realidad (una lámina) | artículo del blog |
 | Vie 19:00 | `ed-dato`: precio por m² de departamento de una zona + cierre «¿y el tuyo?» | `MarketZoneSnapshot::oficialesDeZona`, solo `source = portales` publicado |
 | Dom 11:00 | «libre»: el que mejor rinde entre carrusel / mito / cerrado (`RedesPiloto::elegir`, explora 20%) | — |
+**Fechas importantes** (`FechasRedes`, agregado el mismo 2026-12-10 a pedido de Alejandro): si el día cae en una, sale
+`ed-fecha` (source_type `fecha`) en lugar del de la semana. Año Nuevo, Reyes, predial (lunes después de Reyes), San
+Valentín, Natalicio de Benito Juárez (21 mar, «nuestra alcaldía lleva su nombre»), lunes de Semana Santa, declaración
+anual (15 abr), Día del Niño, Día de las Madres, Día del Padre (3.er domingo de junio), Independencia (15 sep), 19 de
+septiembre, Día del Arquitecto (1 oct), Día de Muertos (2 nov), Nochebuena y Fin de año. Tono `celebra` (cálido, sin
+vender), `util` (recordatorio + cierre suave) o `solemne` (19 sep: respeto, nada comercial). Sin liga. Fuera a
+propósito: fechas religiosas y las que cambian sin regla (Jornada Notarial, Buen Fin): se agregan a mano.
 Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; dato → mito → carrusel; mito ↔ carrusel.
 `ed-cerrado` (vendido/rentado de los últimos 60 días): foto con píldora del estado + cierre al dueño de la zona.
 
@@ -38,6 +45,7 @@ Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; da
 5. El día 22 (`recordarSiguienteMes`) avisa (campanita + push) si el mes siguiente no tiene plan.
 
 ## Mapa de archivos
+- `app/Support/FechasRedes.php` — calendario de fechas importantes (fijas, Día del Padre, Semana Santa con Pascua calculada sin la extensión calendar).
 - `app/Support/RedesEditorial.php` — plan, candidatos, Claude, armado de láminas, render, aprobar, recordatorio.
 - `resources/views/facebook/templates/editorial.blade.php` — tipos de lámina: portada, punto, foto_texto, cierre, mito, dato, foto, estado.
 - `app/Console/Commands/PrepararPlanRedes.php` — `social:preparar-plan [--planear=YYYY-MM] [--n=4]`.
@@ -50,6 +58,7 @@ Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; da
 - Manual: `database/seeders/help-articles/plan-mensual-redes.md`. Test: `tests/Feature/RedesPlanMensualTest.php`.
 
 ## INVARIANTES
+- **Fechas: nunca vender en `celebra`/`solemne`**; el 19 de septiembre sin CTA comercial; sin cifras del predial ni de impuestos.
 - **Nada del plan se publica sin aprobar**: nace `review`; solo `aprobarMes` / `aprobar` lo pasan a `scheduled`.
 - **Un post por día**: no pisa días con un post (que no sea `failed`/`draft`); re-planear no duplica.
 - **Las cifras las pone PHP**, nunca la IA: el dato de precios sale de `datoZona` (solo anuncios reales publicados,

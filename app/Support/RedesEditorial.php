@@ -38,10 +38,11 @@ class RedesEditorial
         'ed-propiedad' => 'Propiedad en fotos',
         'ed-cerrado' => 'Vendido / rentado',
         'ed-dato' => 'Tu colonia en un dato',
+        'ed-fecha' => 'Fecha importante',
     ];
 
     /** Pilar de aprendizaje de cada formato (RedesPiloto::aprendizaje agrupa por pilar y por template). */
-    public const PILAR = ['ed-carrusel' => 'blog', 'ed-mito' => 'blog', 'ed-propiedad' => 'propiedad', 'ed-cerrado' => 'prueba_social', 'ed-dato' => 'dato'];
+    public const PILAR = ['ed-carrusel' => 'blog', 'ed-mito' => 'blog', 'ed-propiedad' => 'propiedad', 'ed-cerrado' => 'prueba_social', 'ed-dato' => 'dato', 'ed-fecha' => 'fecha'];
 
     /** La semana (día ISO → formato, hora). «libre» = el formato que mejor ha funcionado (o explorar). */
     public const SEMANA = [
@@ -77,6 +78,16 @@ class RedesEditorial
         for (; $dia->lte($fin); $dia->addDay()) {
             if (FacebookPost::whereDate('scheduled_at', $dia->toDateString())->whereNotIn('status', ['failed', 'draft'])->exists()) {
                 continue;   // ese día ya tiene post (del piloto, a mano o de un plan anterior)
+            }
+            // Fecha importante (FechasRedes: Día de las Madres, 19 de septiembre, predial…): ese día sale el post de la fecha
+            if ($fecha = FechasRedes::paraDia($dia)) {
+                $creados->push(FacebookPost::create([
+                    'user_id' => $admin, 'title' => $fecha['nombre'], 'source_type' => 'fecha', 'source_id' => null,
+                    'template' => 'ed-fecha', 'formato' => '4x5', 'pilar' => 'fecha', 'piloto' => true,
+                    'plan_mes' => $mes, 'status' => 'review', 'render_status' => 'pending',
+                    'scheduled_at' => $dia->copy()->setTime($fecha['hora'] ?? 10, 0), 'canales' => $canales,
+                ]));
+                continue;
             }
             [$formato, $hora] = self::SEMANA[$dia->isoWeekday()];
             if ($formato === 'libre') {
@@ -244,6 +255,11 @@ class RedesEditorial
         if ($post->source_type === 'blog_post') {
             return [RedesFotos::textoArticulo(Post::findOrFail($post->source_id)), []];
         }
+        if ($post->source_type === 'fecha') {
+            $f = FechasRedes::paraDia($post->scheduled_at) ?? throw new \RuntimeException('Ese día ya no es una fecha del calendario.');
+
+            return ["Fecha: {$f['nombre']} ({$f['fecha']}). Tono: {$f['tono']}. Idea: {$f['idea']}", ['fecha' => $f]];
+        }
         if ($post->source_type === 'market_zone') {
             $z = MarketZone::findOrFail($post->source_id);
             $d = self::datoZona($z) ?? throw new \RuntimeException('La zona ya no tiene dato publicado.');
@@ -262,7 +278,13 @@ class RedesEditorial
     {
         $formato = $post->template;
         $cerrado = in_array($post->propiedad()?->status, ['reserved', 'sold', 'rented'], true);
+        $fechaTono = $formato === 'ed-fecha' ? (FechasRedes::paraDia($post->scheduled_at)['tono'] ?? 'celebra') : null;
         $publico = match (true) {
+            $formato === 'ed-fecha' => 'a la gente de Benito Juárez que nos sigue (vecinos, dueños, familias). Hoy es una fecha especial: ' . match ($fechaTono) {
+                'solemne' => 'tono de respeto y cuidado; PROHIBIDO vender, ofrecer servicios o invitar a contactarnos',
+                'util' => 'un recordatorio práctico y breve; al final puedes invitar con suavidad a escribirnos',
+                default => 'tono cálido y sobrio, como una felicitación de un vecino; PROHIBIDO vender u ofrecer servicios',
+            },
             $formato === 'ed-propiedad' => 'a quien busca comprar o rentar en Benito Juárez',
             $formato === 'ed-cerrado' || $cerrado => 'al DUEÑO de la zona que piensa vender o rentar el suyo',
             default => 'al DUEÑO de un inmueble en Benito Juárez (casa, departamento o predio) o a quien heredó uno',
@@ -274,6 +296,8 @@ class RedesEditorial
             'ed-mito' => '"mito": {"mito": "la creencia equivocada, en primera persona, entre 6 y 12 palabras, sin comillas", "realidad": "la realidad en 1-2 frases, máx. 32 palabras; marca con **dobles asteriscos** la frase clave (máx. 4 palabras)"}',
             'ed-propiedad' => '"propiedad": {"titulo": "máx. 5 palabras, lo que hace especial al inmueble (ej. «Luz todo el día en Narvarte»)", "cierre_titulo": "pregunta corta que haga imaginarse ahí", "cierre_texto": "1 frase: cómo agendar visita (mándanos mensaje)"}',
             'ed-cerrado' => '"cerrado": {"titulo": "máx. 7 palabras, celebra sin presumir (ej. «Otro hogar que encontró dueño en Narvarte»)", "texto": "1 frase, máx. 20 palabras, sobre cómo trabajamos (preparar el inmueble, precio con datos de la zona); NO afirmes detalles de este caso que no vengan en el contenido", "cierre_titulo": "pregunta al dueño de la zona, máx. 7 palabras", "cierre_resalte": "máx. 4 palabras, ej. «Pide tu opinión de valor»", "cierre_texto": "1 frase: es gratuita y sin compromiso"}',
+            'ed-fecha' => '"fecha": {"titulo": "frase 1, máx. 6 palabras (sin «¡Feliz…!» genérico; algo con imagen concreta de casa o colonia)", "resalte": "frase 2, máx. 6 palabras", "texto": "1-2 frases, máx. 28 palabras"}'
+                . ($fechaTono === 'util' ? ', "cierre": {"titulo": "pregunta corta", "resalte": "máx. 4 palabras", "texto": "1 frase: escríbenos, te orientamos sin costo"}' : ''),
             'ed-dato' => '"dato": {"texto": "1 frase, máx. 25 palabras, qué significa para quien tiene un departamento ahí, SIN NÚMEROS", "cierre_titulo": "¿Y el tuyo?", "cierre_resalte": "máx. 5 palabras, ej. «Calcula cuánto vale»", "cierre_texto": "1 frase: en homedelvalle.mx, en un minuto"}',
             default => '',
         };
@@ -359,6 +383,16 @@ USR;
                 $estado = ['reserved' => 'Reservado', 'sold' => 'Vendido', 'rented' => 'Rentado'][$post->propiedad()?->status] ?? 'Cerrado';
                 $s[] = ['tipo' => 'estado', 'estado' => $estado, 'titulo' => $txt($ce['titulo'] ?? '', 80), 'texto' => $txt($ce['texto'] ?? '', 160), 'foto' => $fotos[0] ?? null];
                 $s[] = ['tipo' => 'cierre', 'titulo' => $txt($ce['cierre_titulo'] ?? '¿Tienes uno en la zona?', 70), 'resalte' => $txt($ce['cierre_resalte'] ?? 'Pide tu opinión de valor', 40), 'texto' => $txt($ce['cierre_texto'] ?? 'Es gratuita y sin compromiso.', 160)];
+                break;
+
+            case 'ed-fecha':
+                $fe = $j['fecha'] ?? [];
+                $f = $extra['fecha'];
+                $s[] = ['tipo' => 'fecha', 'etiqueta' => $f['fecha'], 'tono' => $f['tono'], 'titulo' => $txt($fe['titulo'] ?? $f['nombre'], 80),
+                    'resalte' => $txt($fe['resalte'] ?? '', 70), 'texto' => $txt($fe['texto'] ?? '', 220)];
+                if ($f['tono'] === 'util' && ! empty($j['cierre'])) {
+                    $s[] = ['tipo' => 'cierre', 'titulo' => $txt($j['cierre']['titulo'] ?? '', 60), 'resalte' => $txt($j['cierre']['resalte'] ?? '', 40), 'texto' => $txt($j['cierre']['texto'] ?? '', 160)];
+                }
                 break;
 
             case 'ed-dato':

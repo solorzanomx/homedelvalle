@@ -63,7 +63,9 @@
     @for($dia = $primerDia->copy(); $dia->lte($ultimoDia); $dia->addDay())
         @php $delMes = $dia->month === $inicio->month; $suyos = $posts[$dia->toDateString()] ?? collect(); @endphp
         <div style="min-height:150px;background:{{ $delMes ? '#fff' : '#f8fafc' }};border:1px solid var(--border);border-radius:10px;padding:.4rem;opacity:{{ $delMes ? 1 : .5 }};">
-            <div style="font-size:.75rem;font-weight:700;color:{{ $dia->isToday() ? 'var(--primary)' : 'var(--text-muted)' }};margin-bottom:.3rem;">{{ $dia->day }}</div>
+            <div style="font-size:.75rem;font-weight:700;color:{{ $dia->isToday() ? 'var(--primary)' : 'var(--text-muted)' }};margin-bottom:.3rem;">{{ $dia->day }}
+                @if($delMes && ($fe = \App\Support\FechasRedes::paraDia($dia)))<span style="font-weight:600;color:#3B82C4;"> · {{ $fe['nombre'] }}</span>@endif
+            </div>
             @if($delMes)
                 @foreach($suyos as $p)
                     @php $e = $estados[$p->status] ?? [$p->status, '#f1f5f9', '#475569']; $n = count($p->imagenes()); @endphp
@@ -92,6 +94,8 @@
 <div style="margin-top:1.25rem;font-size:.8rem;color:var(--text-muted);line-height:1.6;max-width:820px;">
     <strong>La semana:</strong> lunes y jueves carrusel educativo (de un artículo del blog) · martes y sábado una propiedad disponible en fotos ·
     miércoles mito / realidad · viernes el precio por m² de una zona (del Observatorio) · domingo lo que mejor ha funcionado.
+    <strong>Fechas importantes</strong> (Reyes, predial, Día de las Madres, 19 de septiembre, Día de Muertos, Navidad…): ese día sale un post de la fecha, cálido y sin vender
+    (o un recordatorio útil, como el predial); el 19 de septiembre, con respeto y sin nada comercial.
     Si no hay material para un formato, se usa el siguiente. En Facebook la liga va en el primer comentario (llega a más gente); en Instagram, «liga en el perfil».
 </div>
 @endsection

@@ -23,6 +23,12 @@ En **Marketing → Posts Facebook → 📅 Plan del mes** armas los posts de Ins
 | Viernes | **Tu colonia en un dato**: el precio por m² de una zona del Observatorio, el mismo que se publica en /precios | Dueños de departamento |
 | Domingo | **Lo que mejor ha funcionado** (carrusel, mito o un vendido/rentado) | — |
 
+**Fechas importantes:** si un día cae en una fecha especial, ese día sale un post de la fecha en lugar del de la semana. Las fechas son:
+- **Enero a abril:** Año Nuevo, Reyes, el recordatorio del predial (el lunes después de Reyes), San Valentín, el Natalicio de Benito Juárez («nuestra alcaldía lleva su nombre»), el lunes de Semana Santa (cuidados si sales de vacaciones), la declaración anual (15 de abril) y el Día del Niño.
+- **Mayo a diciembre:** Día de las Madres, Día del Padre, la noche del 15 de septiembre, el 19 de septiembre, el Día del Arquitecto (1 de octubre), Día de Muertos, Nochebuena y Fin de año.
+
+Las felicitaciones son cálidas y no venden. Los recordatorios útiles terminan con un «escríbenos» suave. **El 19 de septiembre va con respeto, sin nada comercial.** Las fechas que cambian cada año (Jornada Notarial, Buen Fin) agrégalas tú, con un post a mano.
+
 Si no hay material para un tipo, por ejemplo no hay propiedades nuevas con al menos 4 fotos, se usa el siguiente. No se repite un artículo en el mes, ni uno que haya salido en los últimos 4 meses.
 
 ## Por qué está hecho así

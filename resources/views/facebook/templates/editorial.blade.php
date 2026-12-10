@@ -86,6 +86,17 @@ body{width:1080px;height:1350px;overflow:hidden;font-family:Inter,-apple-system,
     @if($logoBlanco)<img class="logo" src="{{ $logoBlanco }}" style="bottom:66px;left:90px;height:52px">@endif
 </div>
 
+@elseif($tipo === 'fecha')
+@php $solemne = ($s['tono'] ?? '') === 'solemne'; @endphp
+<div style="width:1080px;height:1350px;padding:130px 90px;position:relative;display:flex;flex-direction:column;justify-content:center;{{ $solemne ? 'background:#fff' : 'background:linear-gradient(160deg,#F0F7FF 0%,#DBEAFE 100%)' }}">
+    <div class="lbl" style="color:{{ $solemne ? '#64748B' : '#3B82C4' }}">{{ $s['etiqueta'] ?? '' }}</div>
+    <div class="raya" style="background:{{ $solemne ? '#94A3B8' : '#1E3A5F' }};margin:40px 0 56px"></div>
+    <div class="h" style="font-size:{{ mb_strlen(($s['titulo'] ?? '') . ($s['resalte'] ?? '')) > 55 ? 84 : 100 }}px;line-height:1.02;color:{{ $solemne ? '#1E3A5F' : '#0C1A2E' }}">{{ $s['titulo'] ?? '' }}</div>
+    @if(!empty($s['resalte']))<div class="h" style="font-size:{{ mb_strlen(($s['titulo'] ?? '') . $s['resalte']) > 55 ? 84 : 100 }}px;line-height:1.02;margin-top:8px;color:{{ $solemne ? '#64748B' : '#3B82C4' }}">{{ $s['resalte'] }}</div>@endif
+    @if(!empty($s['texto']))<div style="font-size:38px;line-height:1.5;margin-top:56px;color:#475569;max-width:880px">{{ $s['texto'] }}</div>@endif
+    @if($logoAzul)<img class="logo" src="{{ $logoAzul }}" style="bottom:70px;left:90px">@endif
+</div>
+
 @elseif($tipo === 'foto')
 <div class="full" style="{{ $bg }}">
     @if(!empty($s['titulo']) || !empty($s['texto']))
