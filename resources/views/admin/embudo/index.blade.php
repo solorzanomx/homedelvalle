@@ -1,0 +1,81 @@
+@extends('layouts.app-sidebar')
+@section('title', 'Embudo por canal')
+
+@section('content')
+@php
+    $pct = fn ($a, $b) => \App\Support\EmbudoCanales::pct($a, $b);
+    $money = fn ($v) => '$' . number_format((float) $v);
+    $maxLeads = max(1, $filas->max('leads') ?? 1);
+@endphp
+<div class="page-header">
+    <div>
+        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Embudo por canal</h1>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">De dónde llegan los leads y cuáles terminan en dinero.</p>
+    </div>
+    <form method="GET" style="display:flex;gap:.5rem;align-items:center">
+        <select name="periodo" onchange="this.form.submit()" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .6rem;font-size:.85rem">
+            @foreach($periodos as $k => $v)<option value="{{ $k }}" @selected($periodo === $k)>{{ $v }}</option>@endforeach
+        </select>
+    </form>
+</div>
+
+{{-- Totales --}}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin-bottom:1rem">
+    @foreach(['leads' => 'Leads', 'contesto' => 'Contestaron', 'visita' => 'Visita u opinión de valor', 'trato' => 'Trato', 'cierre' => 'Cerrados'] as $k => $lbl)
+        <div class="card" style="padding:.8rem 1rem">
+            <div style="font-size:.75rem;color:var(--text-muted)">{{ $lbl }}</div>
+            <div style="font-size:1.5rem;font-weight:800">{{ number_format($total[$k]) }}</div>
+            @if($k !== 'leads')<div style="font-size:.72rem;color:var(--text-muted)">{{ $pct($total[$k], $total['leads']) ?? '—' }} % de los leads</div>@endif
+        </div>
+    @endforeach
+    <div class="card" style="padding:.8rem 1rem;border-left:4px solid #059669">
+        <div style="font-size:.75rem;color:var(--text-muted)">Comisión</div>
+        <div style="font-size:1.5rem;font-weight:800;color:#047857">{{ $money($total['comision']) }}</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">{{ $total['leads'] ? $money($total['comision'] / $total['leads']) : '—' }} por lead</div>
+    </div>
+</div>
+
+<div class="card" style="overflow-x:auto">
+    @if($filas->isEmpty())
+        <div class="empty" style="padding:2rem;text-align:center;color:var(--text-muted)">No hay leads en este periodo.</div>
+    @else
+    <table style="width:100%;font-size:.84rem;border-collapse:collapse">
+        <thead>
+            <tr style="text-align:left;color:var(--text-muted);font-size:.75rem">
+                <th style="padding:.6rem .8rem">Canal</th>
+                <th>Leads</th><th>Contestaron</th><th>Visita u opinión</th><th>Trato</th><th>Cerrados</th>
+                <th style="text-align:right">Comisión</th><th style="text-align:right;padding-right:.8rem">Por lead</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach($filas as $f)
+            <tr style="border-top:1px solid var(--border)">
+                <td style="padding:.6rem .8rem;min-width:200px">
+                    <strong>{{ $f['nombre'] }}</strong>
+                    <div style="height:6px;border-radius:3px;background:#e0e7ff;margin-top:.3rem;width:{{ max(4, round($f['leads'] * 100 / $maxLeads)) }}%"></div>
+                </td>
+                <td><strong>{{ number_format($f['leads']) }}</strong></td>
+                @foreach(['contesto', 'visita', 'trato', 'cierre'] as $k)
+                    <td>{{ number_format($f[$k]) }} <span style="color:var(--text-muted);font-size:.72rem">{{ $pct($f[$k], $f['leads']) !== null ? $pct($f[$k], $f['leads']) . ' %' : '' }}</span></td>
+                @endforeach
+                <td style="text-align:right;font-weight:700;color:{{ $f['comision'] > 0 ? '#047857' : 'var(--text-muted)' }}">{{ $f['comision'] > 0 ? $money($f['comision']) : '—' }}</td>
+                <td style="text-align:right;padding-right:.8rem;color:var(--text-muted)">{{ $f['comision'] > 0 ? $money($f['comision'] / $f['leads']) : '—' }}</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+    @endif
+</div>
+
+<details class="card" style="margin-top:1rem;padding:.8rem 1rem;font-size:.8rem;color:var(--text-muted)">
+    <summary style="cursor:pointer;color:var(--text)"><strong>Cómo se cuenta</strong></summary>
+    <ul style="margin:.5rem 0 0 1.1rem;padding:0;line-height:1.6">
+        <li><strong>Cohorte:</strong> los leads que llegaron en el periodo; lo que pasó después (visita, trato, cierre) se cuenta hasta hoy.</li>
+        <li><strong>Una persona cuenta una vez:</strong> si escribió varias veces, se atribuye al canal de su primer lead.</li>
+        <li><strong>Contestaron:</strong> respondió o ya es cliente. <strong>Visita u opinión de valor:</strong> visita registrada o una opinión de valor de un inmueble suyo.</li>
+        <li><strong>Trato:</strong> dueño con Acuerdo de Representación u operación de venta/renta; comprador o inquilino con oferta o trato.</li>
+        <li><strong>Comisión:</strong> de las operaciones cerradas del <em>dueño</em> del inmueble (va al canal por el que llegó el dueño). El lado comprador cuenta el cierre pero no suma comisión, para no contarla dos veces.</li>
+        <li>Para que el embudo sea real: convierte los leads a cliente y registra visitas, opiniones de valor y tratos desde su ficha.</li>
+    </ul>
+</details>
+@endsection

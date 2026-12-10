@@ -634,6 +634,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
 
     // Leads / Form Submissions
     Route::get('/form-submissions', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'index'])->name('form-submissions.index');
+    // Embudo por canal hasta la comisión (2026-12-09)
+    Route::get('/embudo', [\App\Http\Controllers\Admin\EmbudoController::class, 'index'])->name('embudo');
     Route::get('/form-submissions/create', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'create'])->name('form-submissions.create');
     Route::post('/form-submissions', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'store'])->name('form-submissions.store');
     Route::post('/form-submissions/reparto', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'reparto'])->name('form-submissions.reparto');
