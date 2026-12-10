@@ -46,6 +46,8 @@ class FechasRedes
             'idea' => 'Homenaje a la arquitectura de nuestras colonias: casas funcionalistas y art déco de Del Valle y Narvarte, edificios que cuentan la historia del barrio. Tono de revista de arquitectura, sin vender.'],
         'muertos' => ['nombre' => 'Día de Muertos', 'tono' => 'celebra',
             'idea' => 'La ofrenda en casa: honrar a los nuestros en el lugar donde vivieron. Respetuoso y cálido; NO hables de herencias ni de vender.'],
+        'posadas' => ['nombre' => 'Posadas', 'tono' => 'celebra', 'hora' => 19,
+            'idea' => 'Empiezan las posadas: la piñata en el patio o en la calle cerrada, los vecinos del edificio, el ponche en la cocina. Vida de colonia, cálido, sin vender.'],
         'nochebuena' => ['nombre' => 'Nochebuena', 'tono' => 'celebra', 'hora' => 12,
             'idea' => 'La cena en casa, la mesa larga. Felicitación cálida del equipo, sin vender.'],
         'fin_de_anio' => ['nombre' => 'Fin de año', 'tono' => 'celebra', 'hora' => 12,
@@ -64,7 +66,7 @@ class FechasRedes
     {
         $md = $d->format('m-d');
         $fijas = ['01-01' => 'anio_nuevo', '01-06' => 'reyes', '02-14' => 'san_valentin', '03-21' => 'benito_juarez', '04-15' => 'declaracion',
-            '04-30' => 'nino', '05-10' => 'madres', '09-15' => 'independencia', '09-19' => 'sismo', '10-01' => 'arquitecto', '11-02' => 'muertos',
+            '04-30' => 'nino', '05-10' => 'madres', '09-15' => 'independencia', '09-19' => 'sismo', '10-01' => 'arquitecto', '11-02' => 'muertos', '12-16' => 'posadas',
             '12-24' => 'nochebuena', '12-31' => 'fin_de_anio'];
         if (isset($fijas[$md])) {
             return $fijas[$md];

@@ -122,6 +122,19 @@ class RedesPlanMensualTest extends TestCase
         $this->assertStringContainsString('/cuanto-vale-mi-inmueble?utm_source=facebook', $c->comentarioFacebook());
     }
 
+    public function test_una_fecha_reemplaza_el_post_automatico_de_ese_dia_pero_no_el_hecho_a_mano(): void
+    {
+        $auto = FacebookPost::create(['title' => 'Carrusel', 'template' => 'ed-carrusel', 'plan_mes' => '2026-12', 'status' => 'scheduled', 'scheduled_at' => '2026-12-24 19:00:00']);
+        $mano = FacebookPost::create(['title' => 'Mío', 'status' => 'scheduled', 'scheduled_at' => '2026-12-31 13:00:00']);
+
+        $creados = app(RedesEditorial::class)->planearMes('2026-12');
+
+        $this->assertNull(FacebookPost::find($auto->id));
+        $this->assertSame('ed-fecha', $creados->first(fn ($p) => $p->scheduled_at->toDateString() === '2026-12-24')?->template);
+        $this->assertNotNull(FacebookPost::find($mano->id));
+        $this->assertFalse($creados->contains(fn ($p) => $p->scheduled_at->toDateString() === '2026-12-31'));
+    }
+
     public function test_calendario_de_fechas_importantes(): void
     {
         $f = fn (string $d) => \App\Support\FechasRedes::claveDe(Carbon::parse($d));
@@ -129,6 +142,7 @@ class RedesPlanMensualTest extends TestCase
         $this->assertSame('padre', $f('2027-06-20'));          // tercer domingo de junio
         $this->assertSame('semana_santa', $f('2027-03-22'));   // lunes de Semana Santa (Pascua: 28 de marzo)
         $this->assertSame('sismo', $f('2027-09-19'));
+        $this->assertSame('posadas', $f('2026-12-16'));
         $this->assertSame('solemne', \App\Support\FechasRedes::FECHAS['sismo']['tono']);
         $this->assertNull($f('2027-12-12'));                   // fechas religiosas, fuera a propósito
         $this->assertSame('2028-04-16', \App\Support\FechasRedes::pascua(2028)->toDateString());

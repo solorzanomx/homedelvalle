@@ -25,9 +25,9 @@ En **Marketing → Posts Facebook → 📅 Plan del mes** armas los posts de Ins
 
 **Fechas importantes:** si un día cae en una fecha especial, ese día sale un post de la fecha en lugar del de la semana. Las fechas son:
 - **Enero a abril:** Año Nuevo, Reyes, el recordatorio del predial (el lunes después de Reyes), San Valentín, el Natalicio de Benito Juárez («nuestra alcaldía lleva su nombre»), el lunes de Semana Santa (cuidados si sales de vacaciones), la declaración anual (15 de abril) y el Día del Niño.
-- **Mayo a diciembre:** Día de las Madres, Día del Padre, la noche del 15 de septiembre, el 19 de septiembre, el Día del Arquitecto (1 de octubre), Día de Muertos, Nochebuena y Fin de año.
+- **Mayo a diciembre:** Día de las Madres, Día del Padre, la noche del 15 de septiembre, el 19 de septiembre, el Día del Arquitecto (1 de octubre), Día de Muertos, Posadas (16 de diciembre), Nochebuena y Fin de año.
 
-Las felicitaciones son cálidas y no venden. Los recordatorios útiles terminan con un «escríbenos» suave. **El 19 de septiembre va con respeto, sin nada comercial.** Las fechas que cambian cada año (Jornada Notarial, Buen Fin) agrégalas tú, con un post a mano.
+Las felicitaciones son cálidas y no venden. Los recordatorios útiles terminan con un «escríbenos» suave. **El 19 de septiembre va con respeto, sin nada comercial.** Si el mes ya estaba armado, pulsa **Llenar los días libres**: la fecha reemplaza el post automático de ese día (nunca uno tuyo ni uno ya publicado) y queda por aprobar. Las fechas que cambian cada año (Jornada Notarial, Buen Fin) agrégalas tú, con un post a mano.
 
 Si no hay material para un tipo, por ejemplo no hay propiedades nuevas con al menos 4 fotos, se usa el siguiente. No se repite un artículo en el mes, ni uno que haya salido en los últimos 4 meses.
 

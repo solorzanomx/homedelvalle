@@ -76,11 +76,22 @@ class RedesEditorial
         $canales = RedesPublicador::cuentaInstagram() ? ['facebook', 'instagram'] : ['facebook'];
 
         for (; $dia->lte($fin); $dia->addDay()) {
+            $fecha = FechasRedes::paraDia($dia);
+            if ($fecha) {
+                // Una fecha importante reemplaza el post AUTOMÁTICO de ese día (plan o piloto) que no haya salido;
+                // nunca uno hecho a mano ni uno ya publicado. Así se agregan fechas a un mes ya armado (2026-12-10).
+                FacebookPost::whereDate('scheduled_at', $dia->toDateString())->whereIn('status', ['review', 'scheduled'])
+                    ->where(fn ($q) => $q->whereNotNull('plan_mes')->orWhere('piloto', true))->where('template', '!=', 'ed-fecha')
+                    ->get()->each(function ($p) {
+                        Storage::disk('public')->deleteDirectory("facebook/{$p->id}");
+                        $p->delete();
+                    });
+            }
             if (FacebookPost::whereDate('scheduled_at', $dia->toDateString())->whereNotIn('status', ['failed', 'draft'])->exists()) {
                 continue;   // ese día ya tiene post (del piloto, a mano o de un plan anterior)
             }
             // Fecha importante (FechasRedes: Día de las Madres, 19 de septiembre, predial…): ese día sale el post de la fecha
-            if ($fecha = FechasRedes::paraDia($dia)) {
+            if ($fecha) {
                 $creados->push(FacebookPost::create([
                     'user_id' => $admin, 'title' => $fecha['nombre'], 'source_type' => 'fecha', 'source_id' => null,
                     'template' => 'ed-fecha', 'formato' => '4x5', 'pilar' => 'fecha', 'piloto' => true,

@@ -27,7 +27,7 @@ Ahora:
 `ed-fecha` (source_type `fecha`) en lugar del de la semana. Año Nuevo, Reyes, predial (lunes después de Reyes), San
 Valentín, Natalicio de Benito Juárez (21 mar, «nuestra alcaldía lleva su nombre»), lunes de Semana Santa, declaración
 anual (15 abr), Día del Niño, Día de las Madres, Día del Padre (3.er domingo de junio), Independencia (15 sep), 19 de
-septiembre, Día del Arquitecto (1 oct), Día de Muertos (2 nov), Nochebuena y Fin de año. Tono `celebra` (cálido, sin
+septiembre, Día del Arquitecto (1 oct), Día de Muertos (2 nov), Posadas (16 dic), Nochebuena y Fin de año. Tono `celebra` (cálido, sin
 vender), `util` (recordatorio + cierre suave) o `solemne` (19 sep: respeto, nada comercial). Sin liga. Fuera a
 propósito: fechas religiosas y las que cambian sin regla (Jornada Notarial, Buen Fin): se agregan a mano.
 Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; dato → mito → carrusel; mito ↔ carrusel.
@@ -60,6 +60,7 @@ Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; da
 ## INVARIANTES
 - **Fechas: nunca vender en `celebra`/`solemne`**; el 19 de septiembre sin CTA comercial; sin cifras del predial ni de impuestos.
 - **Nada del plan se publica sin aprobar**: nace `review`; solo `aprobarMes` / `aprobar` lo pasan a `scheduled`.
+- **Una fecha reemplaza el post automático de su día** (plan o piloto, `review`/`scheduled`), nunca uno hecho a mano ni uno publicado: volver a pulsar «Llenar los días libres» agrega las fechas a un mes ya armado.
 - **Un post por día**: no pisa días con un post (que no sea `failed`/`draft`); re-planear no duplica.
 - **Las cifras las pone PHP**, nunca la IA: el dato de precios sale de `datoZona` (solo anuncios reales publicados,
   mismo número que /precios); a la IA se le prohíben números en la lámina del dato y se le quitan si los pone.
