@@ -14,6 +14,13 @@ class LeadEntrante
 {
     public static function llego(FormSubmission $lead): void
     {
+        // Reparto (2026-12-09): sitio → responsable de predios; portales → responsable de ventas y rentas.
+        // Antes de LeadDuplicado: si se une a un lead que ya existía, ese conserva su responsable.
+        try {
+            RepartoLeads::asignar($lead);
+        } catch (\Throwable $e) {
+            Log::warning('RepartoLeads: ' . $e->getMessage());
+        }
         $r = null;
         try {
             $r = LeadDuplicado::procesar($lead);

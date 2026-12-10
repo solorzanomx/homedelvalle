@@ -13,6 +13,33 @@ use Illuminate\Http\Request;
 
 class FormSubmissionController extends Controller
 {
+    /**
+     * Reparto automático (2026-12-09): quién recibe los leads del sitio y quién los de portales (RepartoLeads).
+     * Con «aplicar», también asigna los leads abiertos que hoy no tienen responsable.
+     */
+    public function reparto(Request $request)
+    {
+        abort_unless(in_array($request->user()->role, ['super_admin', 'admin'], true), 403);
+        $ids = \App\Models\User::asignables()->pluck('id')->all();
+        $d = $request->validate([
+            'leads_sitio_user_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in($ids)],
+            'leads_portales_user_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in($ids)],
+        ]);
+        $s = \App\Models\SiteSetting::first();
+        $s?->update($d);
+        cache()->forget('site_settings');
+
+        $n = 0;
+        if ($request->boolean('aplicar')) {
+            FormSubmission::whereNull('assigned_to')->whereNull('duplicate_of_id')->whereNotIn('status', ['lost', 'won'])
+                ->each(function (FormSubmission $l) use (&$n) {
+                    $n += \App\Support\RepartoLeads::asignar($l) ? 1 : 0;
+                });
+        }
+
+        return back()->with('success', 'Reparto guardado.' . ($n ? " Asigné {$n} leads abiertos que no tenían responsable." : ''));
+    }
+
     public function index(Request $request)
     {
         $query = FormSubmission::query()->latest();

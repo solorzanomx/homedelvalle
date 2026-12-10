@@ -52,3 +52,16 @@
 
 ## Pendientes (plan acordado con Alejandro)
 - Secuencia de correos para leads que no contestan (la sugerencia hoy solo apunta al botón de correo de la respuesta IA).
+
+## Reparto automático (2026-12-09)
+Pedido de Alejandro: «yo seré el encargado de conseguir los predios y Ana Laura de las ventas y rentas».
+- **`App\Support\RepartoLeads`**, que corre en `LeadEntrante::llego` antes de `LeadDuplicado`:
+  - **Portales** (`form_type` `inmuebles24`, que incluye los portales que llegan por correo, y `easybroker`) → `site_settings.leads_portales_user_id`.
+  - **Todo lo demás** que llega solo (formularios del sitio, blog, calculadoras, Analiza tu predio, cartas por QR) → `leads_sitio_user_id`.
+- **Se elige** en Leads → **🔀 Reparto automático** (solo admins). La casilla «Asignar también los N leads abiertos sin responsable» reparte los que ya estaban sin dueño.
+- **INVARIANTES:**
+  - Nunca pisa un `assigned_to` que ya traiga el lead: las altas manuales y la app conservan a quien las crea.
+  - Solo asigna a usuarios de `User::asignables()`: activos y del equipo. Si el elegido se da de baja, el lead queda sin asignar.
+  - Si la persona vuelve a escribir, el lead principal conserva su responsable (`LeadDuplicado`).
+- **Al instalar,** la migración busca por nombre «Alejandro» (sitio) y «Ana Laura» (portales) entre el equipo. Si no los encuentra, quedan vacíos para elegirlos en la pantalla.
+- Test: `tests/Feature/RepartoLeadsTest.php`.
