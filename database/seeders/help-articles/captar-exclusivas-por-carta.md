@@ -185,3 +185,16 @@ Cómo leerlo:
 - Presionar o volver a escribir a quien pidió que no.
 - Publicar o mostrar su casa a alguien sin su autorización por escrito.
 - Firmar con un solo heredero cuando deciden varios.
+
+---
+
+## El paquete de entrega (lo que llevas a la visita 2)
+En la ficha de la propiedad está el botón **📑 Paquete de entrega al dueño**. Genera un PDF de 4 hojas, de «usted», para entregarlo **impreso**:
+1. **Resumen:** cuánto vale como casa y cuánto como terreno, y la diferencia.
+2. **Lo que permite su predio:** los datos oficiales de SEDUVI y catastro, explicados.
+3. **Sus tres opciones:** venderla como casa, de contado a una constructora, o permuta (cuántos m² de departamento nuevo equivale su terreno). Incluye lo que le quedaría en mano con el 5 %.
+4. **Cómo trabajaríamos:** los pasos y por qué conviene un solo representante. Así llegas directo al Acuerdo.
+
+**Antes de generarlo** necesitas una **Opinión de Valor finalizada** de la casa (con la zonificación de SEDUVI, que da el valor por terreno) y la **consulta de SEDUVI** en el Perfil técnico. Si falta algo, el botón te dice qué.
+
+Nunca incluye el análisis interno de las constructoras (rentabilidad, oferta máxima): eso es solo para nosotros.
