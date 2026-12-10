@@ -56,7 +56,7 @@
 ## Reparto automático (2026-12-09)
 Pedido de Alejandro: «yo seré el encargado de conseguir los predios y Ana Laura de las ventas y rentas».
 - **`App\Support\RepartoLeads`**, que corre en `LeadEntrante::llego` antes de `LeadDuplicado`:
-  - **Portales** (`form_type` `inmuebles24`, que incluye los portales que llegan por correo, y `easybroker`) → `site_settings.leads_portales_user_id`.
+  - **Preguntas por un inmueble publicado** (`form_type` `inmuebles24`, que incluye los portales que llegan por correo, `easybroker` y, desde 2026-12-09, `interes_inmueble`: la ficha de un inmueble del sitio) → `site_settings.leads_portales_user_id`.
   - **Todo lo demás** que llega solo (formularios del sitio, blog, calculadoras, Analiza tu predio, cartas por QR) → `leads_sitio_user_id`.
 - **Se elige** en Leads → **🔀 Reparto automático** (solo admins). La casilla «Asignar también los N leads abiertos sin responsable» reparte los que ya estaban sin dueño.
 - **INVARIANTES:**

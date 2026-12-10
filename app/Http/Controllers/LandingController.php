@@ -267,6 +267,8 @@ class LandingController extends Controller
             'utm_medium' => $request->input('utm_medium'),
             'utm_campaign' => $request->input('utm_campaign'),
         ]);
+        // 2026-12-09: también entra como lead (antes solo quedaba en «Mensajes de contacto»)
+        \App\Support\LeadDesdeContacto::contacto($validated, '/landing');
 
         // Trigger automation engine — enroll lead
         $engine->processFormSubmitted(array_merge($validated, [

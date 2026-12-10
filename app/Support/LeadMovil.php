@@ -104,7 +104,7 @@ class LeadMovil
         return match (true) {
             $l->form_type === 'comprador' => 'sale',
             $l->form_type === 'arrendatario' => 'rental',
-            in_array($l->form_type, ['easybroker', 'inmuebles24'], true) && $inm => in_array($inm->operation_type, ['rental', 'temporary_rental'], true) ? 'rental' : 'sale',
+            in_array($l->form_type, ['easybroker', 'inmuebles24', 'interes_inmueble'], true) && $inm => in_array($inm->operation_type, ['rental', 'temporary_rental'], true) ? 'rental' : 'sale',
             default => null,
         };
     }

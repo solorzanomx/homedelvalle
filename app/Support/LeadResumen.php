@@ -58,13 +58,13 @@ class LeadResumen
             $s->form_type === 'comprador' => 'Comprar' . ($tipo ? ' ' . mb_strtolower($tipo) : ''),
             $s->form_type === 'arrendatario' => 'Rentar' . ($tipo ? ' ' . mb_strtolower($tipo) : ''),
             $s->form_type === 'b2b' => 'Constructora / inversionista',
-            in_array($s->form_type, ['easybroker', 'inmuebles24'], true) => 'Pregunta por ' . Str::limit(self::valor($p['titulo_aviso'] ?? $p['eb_titulo'] ?? 'un anuncio') ?: 'un anuncio', 45),
+            in_array($s->form_type, ['easybroker', 'inmuebles24', 'interes_inmueble'], true) => 'Pregunta por ' . Str::limit(self::valor($p['titulo_aviso'] ?? $p['eb_titulo'] ?? $p['inmueble'] ?? 'un anuncio') ?: 'un anuncio', 45),
             $s->form_type === 'contacto' && ! empty($p['intento']) => ucfirst(self::valor($p['intento'])),
             default => $s->getFormTypeLabel() ?: 'Sin definir',
         };
 
         // Los de portal ya traen el anuncio; no repetir colonia.
-        return in_array($s->form_type, ['easybroker', 'inmuebles24'], true) ? $base : $base . $en;
+        return in_array($s->form_type, ['easybroker', 'inmuebles24', 'interes_inmueble'], true) ? $base : $base . $en;
     }
 
     public static function colonia(FormSubmission $s): ?string

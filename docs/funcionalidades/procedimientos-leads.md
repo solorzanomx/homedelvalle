@@ -39,7 +39,12 @@ Pedido de Alejandro: «definir cada caso de formularios, cómo se responde y cu�
 - El manual y la IA salen de `ProtocoloLeads`. Nunca escribas el manual a mano.
 - Ningún caso propone dar precio o valor por WhatsApp. Siempre «opinión de valor», nunca «valuación gratuita» (lo cubre el test).
 
-## Pendiente detectado
-Las preguntas desde la ficha de una propiedad **del sitio** (`PropertyInquiryForm`) se guardan como `ContactSubmission` (módulo «mensajes de contacto»), **no como lead**. No se reparten, no salen en la app y no tienen respuesta con IA. Hay que convertirlas en lead del caso «portal» (interés en un inmueble publicado), asignado a ventas.
+## Mensajes del sitio que no llegaban a la bandeja (resuelto el 2026-12-09)
+La pregunta desde la ficha de un inmueble del sitio (`PropertyInquiryForm`) y los formularios de contacto (`/contacto` y `LandingController::submit`) solo se guardaban como `ContactSubmission` («Mensajes de contacto»). Ahora `App\Support\LeadDesdeContacto` **también** crea el lead, y el `ContactSubmission` se sigue guardando:
+- **Ficha de inmueble** → `form_type=interes_inmueble`, `LEAD_INTERES_INMUEBLE`, con `payload.propiedad_local_id`.
+  - Caso **portal**: se reparte a ventas y rentas (`RepartoLeads::PORTALES`).
+  - La respuesta con IA usa los datos del inmueble, su gancho y 2 horarios.
+- **Contacto** → `form_type=contacto`, `LEAD_CONTACTO`, con el mensaje y el resumen de la IA. Caso **contacto**, se reparte al sitio.
+- Si falla la creación del lead, el formulario del cliente no se rompe (queda en el log y en «Mensajes de contacto»).
 
 Tests: `tests/Feature/ProtocoloLeadsTest.php`.

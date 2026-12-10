@@ -164,6 +164,8 @@ class PublicController extends Controller
             'ai_summary'    => $ai['summary'],
             'ai_spam_reason'=> null,
         ]));
+        // 2026-12-09: también entra como lead (antes solo quedaba en «Mensajes de contacto»)
+        \App\Support\LeadDesdeContacto::contacto($validated, '/contacto', $ai['summary'] ?? null);
 
         // Trigger automation engine — enroll lead
         $source = $request->input('form_source', 'contact');

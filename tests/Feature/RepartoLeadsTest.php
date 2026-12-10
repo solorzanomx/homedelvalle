@@ -44,7 +44,7 @@ class RepartoLeadsTest extends TestCase
             RepartoLeads::asignar($l);
             $this->assertSame($predios->id, $l->fresh()->assigned_to, $tipo);
         }
-        foreach (['inmuebles24', 'easybroker'] as $tipo) {
+        foreach (['inmuebles24', 'easybroker', 'interes_inmueble'] as $tipo) {   // + pregunta desde la ficha del sitio
             $l = $nuevo($tipo);
             RepartoLeads::asignar($l);
             $this->assertSame($ventas->id, $l->fresh()->assigned_to, $tipo);

@@ -17,7 +17,8 @@ use App\Models\User;
  */
 class RepartoLeads
 {
-    public const PORTALES = ['inmuebles24', 'easybroker'];
+    /** Preguntas por un inmueble publicado: portales y, desde 2026-12-09, la ficha de un inmueble del sitio. */
+    public const PORTALES = ['inmuebles24', 'easybroker', 'interes_inmueble'];
 
     public static function esDePortal(FormSubmission $l): bool
     {

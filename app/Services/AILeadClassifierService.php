@@ -259,6 +259,8 @@ REGLAS;
             'arrendatario'      => 'persona buscando rentar para vivir (dejó su brief)',
             'propietario_renta' => 'propietario que quiere poner su inmueble en renta',
             'easybroker'        => 'contacto de portal inmobiliario preguntando por una propiedad publicada',
+            'inmuebles24'       => 'contacto de portal inmobiliario preguntando por una propiedad publicada',
+            'interes_inmueble'  => 'persona que preguntó por un inmueble publicado en nuestro sitio',
             'contacto'          => 'consulta general del sitio',
             'b2b'               => 'desarrollador/inversionista con brief de inversión',
         ];

@@ -78,6 +78,10 @@ class PropertyInquiryForm extends Component
                 'utm_campaign' => request()->input('utm_campaign'),
             ]);
 
+            // 2026-12-09: también entra como lead (antes solo quedaba en «Mensajes de contacto»): reparto a ventas,
+            // app del celular y respuesta con IA con el inmueble y su gancho
+            \App\Support\LeadDesdeContacto::interesInmueble($this->name, $this->email, $this->phone, $this->message, $this->propertyId ? (int) $this->propertyId : null, (string) $this->propertyTitle);
+
             // Send confirmation email to user
             Mail::to($this->email)->send(new PropertyInquiryMail(
                 $this->name,

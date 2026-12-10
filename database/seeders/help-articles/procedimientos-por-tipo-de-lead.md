@@ -26,7 +26,7 @@ Qué hacer con cada lead según de dónde llegó: quién lo atiende, qué busca 
 | Quiere rentar su inmueble | Coordinadora de atención (leads del sitio) |
 | Busca comprar | Coordinadora de atención (leads del sitio) |
 | Busca rentar | Coordinadora de atención (leads del sitio) |
-| Pregunta por un inmueble publicado (portales) | Ventas y rentas (leads de portales) |
+| Pregunta por un inmueble publicado (portales o el sitio) | Ventas y rentas (preguntas por un inmueble publicado) |
 | Constructora o inversionista | El broker directamente |
 | Otro asesor inmobiliario | El broker directamente |
 | Consulta general | Coordinadora de atención (leads del sitio) |
@@ -251,8 +251,8 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 ---
 
-## Pregunta por un inmueble publicado (portales)
-**Cómo llega:** Inmuebles24 y otros portales (por correo) o EasyBroker: preguntó por un departamento o casa que publicamos, en venta o renta.
+## Pregunta por un inmueble publicado (portales o el sitio)
+**Cómo llega:** Inmuebles24 y otros portales (por correo), EasyBroker, o el formulario de la ficha de un inmueble en homedelvalle.mx: preguntó por un departamento o casa que publicamos, en venta o renta.
 
 **Qué busca la persona:** Saber si sigue disponible y verlo.
 

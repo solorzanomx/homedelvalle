@@ -29,7 +29,7 @@
                     <option value="">Sin asignar</option>
                     @foreach($equipo as $u)<option value="{{ $u->id }}" @selected($rep?->leads_sitio_user_id == $u->id)>{{ $u->name }}</option>@endforeach
                 </select></label>
-            <label>Leads de portales (departamentos en venta y renta)<br>
+            <label>Preguntas por un inmueble (portales y fichas del sitio)<br>
                 <select name="leads_portales_user_id" style="min-width:200px">
                     <option value="">Sin asignar</option>
                     @foreach($equipo as $u)<option value="{{ $u->id }}" @selected($rep?->leads_portales_user_id == $u->id)>{{ $u->name }}</option>@endforeach

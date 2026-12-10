@@ -22,6 +22,7 @@ class ProtocoloLeadsTest extends TestCase
     {
         $this->assertSame('portal', ProtocoloLeads::caso($this->lead(['form_type' => 'inmuebles24'])));
         $this->assertSame('portal', ProtocoloLeads::caso($this->lead(['form_type' => 'easybroker'])));
+        $this->assertSame('portal', ProtocoloLeads::caso($this->lead(['form_type' => 'interes_inmueble'])));   // ficha del sitio
         $this->assertSame('broker', ProtocoloLeads::caso($this->lead(['form_type' => 'easybroker', 'lead_tag' => 'LEAD_BROKER'])));
         $this->assertSame('predio_vende', ProtocoloLeads::caso($this->lead(['form_type' => 'vendedor_predio', 'lead_tag' => 'LEAD_ANALIZA_PREDIO', 'source_page' => '/vende-a-desarrolladora'])));
         $this->assertSame('predio_carta', ProtocoloLeads::caso($this->lead(['form_type' => 'vendedor_predio', 'lead_tag' => 'LEAD_ANALIZA_PREDIO', 'payload' => ['origen' => 'Carta de prospección (predio #2)']])));

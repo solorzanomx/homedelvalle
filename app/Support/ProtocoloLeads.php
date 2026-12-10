@@ -20,7 +20,7 @@ class ProtocoloLeads
     /** Quién contesta según el reparto (RepartoLeads). */
     public const QUIEN = [
         'sitio' => 'Coordinadora de atención (leads del sitio)',
-        'ventas' => 'Ventas y rentas (leads de portales)',
+        'ventas' => 'Ventas y rentas (preguntas por un inmueble publicado)',
         'broker' => 'El broker directamente',
     ];
 
@@ -137,8 +137,8 @@ class ProtocoloLeads
             'broker' => ['Quiere apartar.'],
         ],
         'portal' => [
-            'nombre' => 'Pregunta por un inmueble publicado (portales)',
-            'llega' => 'Inmuebles24 y otros portales (por correo) o EasyBroker: preguntó por un departamento o casa que publicamos, en venta o renta.',
+            'nombre' => 'Pregunta por un inmueble publicado (portales o el sitio)',
+            'llega' => 'Inmuebles24 y otros portales (por correo), EasyBroker, o el formulario de la ficha de un inmueble en homedelvalle.mx: preguntó por un departamento o casa que publicamos, en venta o renta.',
             'quien' => 'ventas',
             'busca' => 'Saber si sigue disponible y verlo.',
             'objetivo' => 'CONCRETAR LA VISITA: el gancho del inmueble (si lo tiene) y dos horarios libres. Si ya no está disponible, ofrecer opciones parecidas.',

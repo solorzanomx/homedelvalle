@@ -214,6 +214,7 @@ class FormSubmission extends Model implements HasMedia
             'propietario_renta' => 'Propietario (renta)',
             'easybroker' => 'EasyBroker (portales)',
             'inmuebles24' => 'Inmuebles24',
+            'interes_inmueble' => 'Pregunta por un inmueble (sitio)',
             default => ucfirst(str_replace('_', ' ', $this->form_type ?? '')),
         };
     }

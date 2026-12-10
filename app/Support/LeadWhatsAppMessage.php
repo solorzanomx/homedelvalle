@@ -69,7 +69,7 @@ class LeadWhatsAppMessage
         $tipo = match (true) {
             $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' || $lead->form_type === 'vendedor_predio' => 'predio',
             in_array($lead->form_type, ['vendedor', 'propietario_renta'], true) => 'propietario',
-            in_array($lead->form_type, ['comprador', 'arrendatario', 'easybroker', 'inmuebles24'], true) || $aviso => 'busca',
+            in_array($lead->form_type, ['comprador', 'arrendatario', 'easybroker', 'inmuebles24', 'interes_inmueble'], true) || $aviso => 'busca',
             default => 'otro',
         };
         $buscando = $lead->form_type === 'arrendatario' || ($payload['eb_operacion'] ?? null) === 'renta' ? 'rentar' : 'comprar';
