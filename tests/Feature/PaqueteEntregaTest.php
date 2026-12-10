@@ -38,4 +38,12 @@ class PaqueteEntregaTest extends TestCase
             $this->assertStringNotContainsString($interno, strip_tags($html), "El paquete del dueño no debe mostrar «{$interno}».");
         }
     }
+
+    /** Condominio (Sánchez Azcona, 2026-12-09): nunca recomienda vender como terreno; avisa que se necesita a todos. */
+    public function test_condominio_no_recomienda_terreno(): void
+    {
+        $src = file_get_contents(app_path('Support/PaqueteEntrega.php'));
+        $this->assertStringContainsString("\$condominio && \$casa => 'casa'", $src);
+        $this->assertStringContainsString('Requiere el acuerdo de todos los condóminos', file_get_contents(resource_path('views/pdf/paquete-entrega.blade.php')));
+    }
 }

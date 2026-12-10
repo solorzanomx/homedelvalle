@@ -35,7 +35,7 @@ class PaqueteEntrega
             $f[] = 'Que la Opinión de Valor traiga el valor por terreno: casa de 40 años o más (o terreno) con la zonificación de SEDUVI cargada.';
         }
         if (! ($p->developmentProfile?->seduvi_data['encontrado'] ?? false)) {
-            $f[] = 'La consulta de SEDUVI en el Perfil técnico (la zonificación de su predio).';
+            $f[] = 'La consulta de SEDUVI de su predio (tarjeta «SEDUVI y catastro» de la ficha o Perfil técnico; si no sale por dirección, búscalo por cuenta catastral).';
         }
 
         return $f;
@@ -65,7 +65,9 @@ class PaqueteEntrega
         // Permuta: el valor del terreno en m² de departamento nuevo al precio de venta de obra nueva de su zona
         $permutaM2 = ($terreno && ($t['precio_venta_nuevo_m2'] ?? 0) > 0) ? (int) round($terreno['medio'] / $t['precio_venta_nuevo_m2'] / 5) * 5 : null;
 
+        // Condominio: vender como terreno requiere a TODOS los condóminos; nunca se recomienda esa ruta por default
         $mejor = match (true) {
+            $condominio && $casa => 'casa',
             $terreno && $casa => $terreno['medio'] >= $casa['medio'] ? 'terreno' : 'casa',
             (bool) $terreno => 'terreno',
             default => 'casa',

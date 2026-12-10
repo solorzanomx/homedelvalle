@@ -2,7 +2,7 @@
 
 Es el documento que se le **entrega en persona, impreso**, al dueño en la visita 2. Las cartas y «Vende a desarrolladora» prometen «te lo entregamos por escrito»; este es ese documento.
 
-**Dónde:** en la ficha de la propiedad (casa o terreno en venta) está el botón **📑 Paquete de entrega al dueño**, que lleva a `properties/{id}/paquete-entrega.pdf`.
+**Dónde:** en la ficha de la propiedad (casa, **casa en condominio** o terreno en venta; condominio agregado el 2026-12-09 por Sánchez Azcona) está el botón **📑 Paquete de entrega al dueño**, que lleva a `properties/{id}/paquete-entrega.pdf`.
 
 **Qué necesita** (`PaqueteEntrega::faltantes`):
 - una **Opinión de Valor finalizada** (o entregada) con **valor por terreno**: casa de 40 años o más, o terreno, con la zonificación de SEDUVI;
@@ -37,6 +37,7 @@ Si falta algo, el botón regresa con el mensaje de qué falta.
 - Sin cifras de ISR ni ISAI: los calcula el notario.
 - No es un avalúo ni una oferta (lo dice el pie de cada hoja).
 - Siempre de «usted».
+- **Condominio:** nunca recomienda vender como terreno (requiere a todos los condóminos); el valor del terreno es su parte (indiviso) y la ruta 2 lo advierte.
 
 Test: `tests/Feature/PaqueteEntregaTest.php`. Probado con un predio armado (Pestalozzi, 474 m², H 4/20, 1985): 4 hojas, casa $16.3 M frente a terreno $23 M.
 

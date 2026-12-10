@@ -393,7 +393,10 @@
         @if(in_array($property->property_type, ['Land', 'House']) && $property->operation_type === 'sale')
             <a href="{{ route('properties.development-profile.edit', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127959; Perfil técnico</a>
             <a href="{{ route('properties.ficha-tecnica.send-form', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127981; Ficha técnica a constructoras</a>
-            {{-- Para el DUEÑO, se entrega impreso en la visita 2 (docs/funcionalidades/paquete-entrega.md) --}}
+        @endif
+        {{-- Para el DUEÑO, se entrega impreso en la visita 2 (docs/funcionalidades/paquete-entrega.md). También casa en
+             condominio (2026-12-09, Sánchez Azcona): el valor por terreno sale como su parte, con el aviso de condóminos. --}}
+        @if(in_array($property->property_type, ['Land', 'House', 'CondoHouse']) && $property->operation_type === 'sale')
             <a href="{{ route('properties.paquete-entrega.pdf', $property) }}" target="_blank" class="btn btn-outline" style="color:#047857;border-color:#047857;" title="Lo que permite su predio, valor como casa vs. terreno, sus 3 opciones y lo que le quedaría. Requiere Opinión de Valor finalizada y SEDUVI.">&#128209; Paquete de entrega al dueño</a>
         @endif
         @if($property->assignedUser?->phone)

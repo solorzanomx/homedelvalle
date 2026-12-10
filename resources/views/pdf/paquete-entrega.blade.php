@@ -135,7 +135,7 @@
     </div>
     <div class="ruta {{ $mejor === 'terreno' ? 'recomendada' : '' }}">
         <div class="head"><h3>2. Venderla de contado a una constructora @if($mejor === 'terreno')<span class="tag">Más conveniente hoy</span>@endif</h3><span class="monto">{{ $terreno ? $rango($terreno) : 'Por confirmar' }}</span></div>
-        <ul><li>La presentamos de forma confidencial a varias constructoras de nuestra cartera, que compiten por ella con ofertas por escrito.</li><li>Se vende tal como está: sin remodelar ni mostrarla al público.</li><li>La constructora revisa papeles y zonificación antes de firmar; tener la documentación en orden acelera todo.</li></ul>
+        <ul>@if($condominio)<li><strong>Requiere el acuerdo de todos los condóminos</strong>: el monto mostrado es su parte (indiviso). Solo procede si todos quieren vender juntos.</li>@endif<li>La presentamos de forma confidencial a varias constructoras de nuestra cartera, que compiten por ella con ofertas por escrito.</li><li>Se vende tal como está: sin remodelar ni mostrarla al público.</li><li>La constructora revisa papeles y zonificación antes de firmar; tener la documentación en orden acelera todo.</li></ul>
     </div>
     <div class="ruta">
         <div class="head"><h3>3. Permuta: departamentos nuevos en el mismo lugar</h3><span class="monto">{{ $permuta_m2 ? 'unos ' . $n($permuta_m2) . ' m² de depto. nuevo' : 'Se negocia' }}</span></div>
