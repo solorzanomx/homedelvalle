@@ -121,6 +121,41 @@ class AnalizaTuPredioTest extends TestCase
         $this->assertSame('condominio', $cond['nivel']);
     }
 
+    /**
+     * 2026-12-09: /vende-a-desarrolladora usa el mismo motor (modo «vende»): calle y número → ve cuántos departamentos
+     * SIN candado → nombre + WhatsApp (correo e interés opcionales) → análisis completo y «hoy te escribimos». Nunca pesos.
+     */
+    public function test_modo_vende_a_desarrolladora(): void
+    {
+        $this->sembrarPredio();
+
+        $lw = Livewire::test(PredioAnalyzer::class, ['modo' => 'vende'])
+            ->assertSet('vende', true)
+            ->assertSee('Descubre cuánto vale tu predio')
+            ->set('calle', 'Ficticia')->set('numero', '100')
+            ->call('buscar')
+            ->assertSet('paso', 'adelanto')
+            ->assertSee('hasta 7 departamentos')            // se da primero, sin pedir datos
+            ->assertSee('Quiero saber cuánto vale mi predio')
+            ->assertDontSee('Superficie de terreno aprox');
+
+        $lw->set('nombre', 'Persona Prueba')->set('whatsapp', '5512345678')->set('interes', 'oferta')
+            ->call('desbloquear')
+            ->assertHasNoErrors()
+            ->assertSet('paso', 'resultado')
+            ->assertSee('Hoy te escribimos por WhatsApp')
+            ->assertSee('1,056 m²');
+
+        $lead = FormSubmission::sole();
+        $this->assertSame('/vende-a-desarrolladora', $lead->source_page);
+        $this->assertSame('hot', $lead->lead_temperature);        // ya le ofrecieron comprarla
+        $this->assertNull($lead->email);
+        $this->assertSame('Vende a desarrolladora', $lead->payload['origen']);
+        $this->assertSame('Me ofrecieron comprarla', $lead->payload['le_interesa']);
+        $this->assertCount(0, $this->correos);                   // sin correo no se manda resumen
+        $this->assertStringNotContainsString('$', strip_tags($lw->html()));
+    }
+
     public function test_adelanto_gratis_y_datos_desbloquean_el_analisis_y_crean_el_lead(): void
     {
         $this->sembrarPredio();

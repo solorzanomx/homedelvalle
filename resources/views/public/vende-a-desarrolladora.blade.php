@@ -5,12 +5,12 @@
 @section('meta')
     <x-public.seo-meta
         :title="$page?->meta_title ?? 'Vende tu casa o predio a una desarrolladora en Benito Juárez'"
-        :description="$page?->meta_description ?? 'Tu casa en Benito Juárez podría valer más como terreno. Tenemos cartera propia de constructoras buscando predios en Del Valle, Narvarte, Nápoles, Portales y Xoco. Evaluación confidencial y sin compromiso.'"
+        :description="$page?->meta_description ?? 'Tu casa en Benito Juárez podría valer más como terreno. Tenemos cartera propia de constructoras buscando predios en Del Valle, Narvarte, Nápoles, Portales y Xoco. Descubre cuántos departamentos permite tu predio y cuánto vale como terreno.'"
     />
     <x-public.json-ld type="FAQPage" :data="[
         'mainEntity' => [
             ['@type'=>'Question','name'=>'¿Por qué mi casa puede valer más como terreno?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Cuando el uso de suelo de tu colonia permite construir un edificio, una desarrolladora no compra tu casa: compra el potencial de construir varios departamentos sobre tu terreno. Ese potencial puede valer significativamente más que la casa como vivienda usada.']],
-            ['@type'=>'Question','name'=>'¿Tengo que comprometerme a algo para saber cuánto vale?','acceptedAnswer'=>['@type'=>'Answer','text'=>'No. La evaluación es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con la demanda activa de nuestra cartera de constructoras y cuánto podría interesarles pagar antes de que decidas cualquier cosa.']],
+            ['@type'=>'Question','name'=>'¿Tengo que comprometerme a algo para saber cuánto vale?','acceptedAnswer'=>['@type'=>'Answer','text'=>'No. La revisión de tu predio es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con la demanda activa de nuestra cartera de constructoras y cuánto podría interesarles pagar antes de que decidas cualquier cosa.']],
             ['@type'=>'Question','name'=>'¿Qué pasa si mi casa está habitada o rentada?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Es lo más común. Los tiempos de una operación con desarrolladora suelen dar margen para planear la mudanza o el fin del contrato de renta. Lo importante es evaluar primero si hay interés real.']],
             ['@type'=>'Question','name'=>'¿Cómo sé que la oferta de la desarrolladora es justa?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Nosotros representamos al propietario, no a la constructora. Analizamos el potencial constructivo real de tu predio (uso de suelo, niveles permitidos, superficie) y lo comparamos con operaciones reales de la zona para que negocies con datos.']],
         ],
@@ -36,35 +36,28 @@
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
                     Tu casa podría valer más como terreno
                 </h1>
-                <p class="mt-5 text-lg text-brand-200/80 leading-relaxed">
+                {{-- En celular, texto corto para que el formulario quede a la vista (2026-12-09) --}}
+                <p class="mt-4 text-base text-brand-200/80 leading-relaxed sm:hidden">Tenemos constructoras buscando predios en tu colonia ahora mismo. Ve cuántos departamentos permite el tuyo.</p>
+                <p class="hidden sm:block mt-5 text-lg text-brand-200/80 leading-relaxed">
                     Tenemos cartera propia de constructoras buscando predios en Del Valle, Narvarte, Nápoles, Portales y Xoco — ahora mismo. Operamos desde la demanda, no desde la oferta: no salimos a buscar comprador para tu casa, ya sabemos quién la quiere como terreno.
                 </p>
 
-                <a href="{{ route('landing.analiza-predio') }}" data-track-location="vende_desarrolladora_hero" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-white/10 border border-white/20 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors">
-                    Primero ve qué permite construir tu predio: analízalo gratis con tu dirección
-                    <x-icon name="arrow-right" class="w-4 h-4" />
-                </a>
 
-                {{-- Trust signals --}}
-                <div class="mt-10 space-y-3">
+                {{-- Lo que se lleva (2026-12-09): el resultado, no el proceso --}}
+                <div class="hidden sm:block mt-10 space-y-3">
+                    @foreach(['Cuántos departamentos permite construir tu predio', 'Cuánto vale como terreno, por escrito y justificado', 'Opciones de contado o a cambio de departamentos nuevos', 'Confidencial: no publicamos ni ofrecemos tu casa sin tu autorización'] as $t)
                     <div class="flex items-center gap-3">
                         <x-icon name="check" class="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                        <span class="text-sm text-brand-200/80">Evaluación gratuita, confidencial y sin compromiso</span>
+                        <span class="text-sm text-brand-200/80">{{ $t }}</span>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <x-icon name="check" class="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                        <span class="text-sm text-brand-200/80">Te representamos a ti, no a la constructora</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <x-icon name="check" class="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                        <span class="text-sm text-brand-200/80">Análisis de potencial constructivo con datos reales de Benito Juárez</span>
-                    </div>
+                    @endforeach
                 </div>
             </div>
 
             {{-- Right: form --}}
-            <div class="rounded-2xl bg-white p-8 lg:p-10 shadow-premium-xl" x-data x-intersect.once="$el.classList.add('animate-slide-in-right')">
-                <livewire:forms.land-seller-form />
+            {{-- Un solo camino (2026-12-09): calle y número → cuántos departamentos → WhatsApp. Mismo motor que «Analiza tu predio». --}}
+            <div x-data x-intersect.once="$el.classList.add('animate-slide-in-right')">
+                <livewire:forms.predio-analyzer modo="vende" />
             </div>
         </div>
     </div>
@@ -135,16 +128,16 @@
                 <div class="flex items-center justify-center w-12 h-12 rounded-2xl gradient-brand text-white text-lg font-extrabold mb-6 shadow-brand">
                     01
                 </div>
-                <h3 class="text-lg font-bold text-gray-900">Cuéntanos de tu propiedad</h3>
-                <p class="mt-3 text-sm text-gray-500 leading-relaxed">Colonia, superficie aproximada y situación actual. Con eso basta para la primera evaluación — no necesitas planos ni documentos todavía.</p>
+                <h3 class="text-lg font-bold text-gray-900">Escribe la dirección de tu casa</h3>
+                <p class="mt-3 text-sm text-gray-500 leading-relaxed">En segundos ves cuántos departamentos permite construir tu predio, con los datos oficiales de SEDUVI y catastro. No necesitas planos ni documentos.</p>
             </div>
 
             <div class="relative p-8 rounded-2xl bg-white border border-gray-200/80 hover:border-brand-200 hover:shadow-premium-lg transition-all duration-500" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')" style="animation-delay: 100ms">
                 <div class="flex items-center justify-center w-12 h-12 rounded-2xl gradient-brand text-white text-lg font-extrabold mb-6 shadow-brand">
                     02
                 </div>
-                <h3 class="text-lg font-bold text-gray-900">La evaluamos contra la demanda real</h3>
-                <p class="mt-3 text-sm text-gray-500 leading-relaxed">Analizamos el potencial constructivo de tu predio (uso de suelo, niveles, superficie) y lo cruzamos con lo que las constructoras de nuestra cartera están buscando hoy.</p>
+                <h3 class="text-lg font-bold text-gray-900">Te entregamos cuánto vale como terreno</h3>
+                <p class="mt-3 text-sm text-gray-500 leading-relaxed">Te contactamos el mismo día, revisamos tu predio en una visita corta y te entregamos por escrito su valor como terreno y tus opciones: de contado o a cambio de departamentos nuevos.</p>
             </div>
 
             <div class="relative p-8 rounded-2xl bg-white border border-gray-200/80 hover:border-brand-200 hover:shadow-premium-lg transition-all duration-500" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')" style="animation-delay: 200ms">
@@ -169,7 +162,7 @@
                 </div>
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Preguntar no te compromete a nada</h2>
                 <p class="mt-4 text-brand-200/80 leading-relaxed max-w-2xl mx-auto">
-                    Saber cuánto vale tu propiedad para una desarrolladora es información — no una decisión. La evaluación es confidencial: nadie de tu colonia, ni ninguna constructora, se entera de que preguntaste. Tú decides si quieres avanzar, y cuándo.
+                    Saber cuánto vale tu propiedad para una desarrolladora es información — no una decisión. La revisión es confidencial: nadie de tu colonia, ni ninguna constructora, se entera de que preguntaste. Tú decides si quieres avanzar, y cuándo.
                 </p>
             </div>
         </div>
@@ -201,7 +194,7 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">No. La evaluación es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con la demanda activa de nuestra cartera de constructoras y cuánto podría interesarles pagar — antes de que decidas cualquier cosa.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">No. La revisión de tu predio es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con la demanda activa de nuestra cartera de constructoras y cuánto podría interesarles pagar — antes de que decidas cualquier cosa.</p>
             </details>
 
             <details class="group rounded-2xl border border-gray-200/80 p-6 hover:border-brand-200 transition-all duration-300 [&_summary::-webkit-details-marker]:hidden">
@@ -231,13 +224,13 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">También lo hacemos. Si tu propiedad vale más como vivienda que como terreno — o simplemente prefieres ese camino — te acompañamos con el proceso tradicional de venta. Empieza en <a href="{{ route('landing.vende') }}" class="text-brand-500 hover:text-brand-600 font-medium">vende tu propiedad</a>. Parte de la evaluación es justamente decirte cuál de los dos caminos te conviene.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">También lo hacemos. Si tu propiedad vale más como vivienda que como terreno — o simplemente prefieres ese camino — te acompañamos con el proceso tradicional de venta. Empieza en <a href="{{ route('landing.vende') }}" class="text-brand-500 hover:text-brand-600 font-medium">vende tu propiedad</a>. Parte de la revisión es justamente decirte cuál de los dos caminos te conviene.</p>
             </details>
         </div>
 
         <div class="text-center mt-12">
             <a href="#inicio" class="inline-flex items-center gap-2 rounded-xl gradient-brand px-8 py-4 text-sm font-semibold text-white shadow-brand hover:shadow-brand-lg hover:-translate-y-0.5 transition-all duration-300">
-                Evaluar mi propiedad sin compromiso
+                Quiero saber cuánto vale mi predio
                 <x-icon name="arrow-right" class="w-4 h-4" />
             </a>
         </div>

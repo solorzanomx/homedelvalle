@@ -10,6 +10,9 @@
     $input = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 transition-all';
 @endphp
 <div class="rounded-2xl bg-white shadow-xl border border-gray-100 p-6 sm:p-8">
+@if($vende)
+    @include('livewire.forms._predio-vende')
+@else
 
     {{-- ── 1. Buscar ── --}}
     @if($paso === 'buscar')
@@ -250,4 +253,5 @@
         <p class="mt-3 text-xs text-gray-500 text-center">Te enviamos un resumen a tu correo.</p>
         <button type="button" wire:click="otraDireccion" class="mt-4 block mx-auto text-xs text-gray-400 underline">Analizar otro predio</button>
     @endif
+@endif
 </div>

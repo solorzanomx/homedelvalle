@@ -66,3 +66,22 @@ Con `?c=` válido, `PredioAnalyzer::$deCarta = true` y la página cambia (manual
 - **Formulario corto:** nombre y WhatsApp. «¿Qué le interesa?» es opcional (`INTERESES`: herencia → relación heredero; vender o permuta → intención pronto) y el correo también. El lead entra **caliente**, con `payload.le_interesa` y la referencia en `origen`. Sin correo no se manda el resumen.
 - **Al terminar:** «Hoy le escribimos por WhatsApp para acordar la visita», con un botón de WhatsApp (mensaje con la referencia) y otro de llamar.
 - Quien llega sin carta ve la herramienta de siempre, con candado.
+
+## «Vende a desarrolladora» con el mismo motor (2026-12-09)
+`/vende-a-desarrolladora` dejó de usar `LandSellerForm` (8 campos) y ahora usa `<livewire:forms.predio-analyzer modo="vende" />`, con su vista `livewire/forms/_predio-vende.blade.php`. Es un solo camino que primero **da** y luego pide:
+1. **Calle y número.** Ve al instante **«hasta N departamentos»** (sin candado), la zonificación y el terreno. El valor como terreno queda con candado.
+2. **Nombre y WhatsApp.** «¿Qué te gustaría?» (`QUIERE`) y el correo son opcionales. Se quitaron superficie, qué hay en el predio y situación: los datos salen de SEDUVI y catastro, o se preguntan en el contacto.
+3. **Análisis completo** y «Hoy te escribimos por WhatsApp para entregarte cuánto vale tu predio como terreno».
+
+**El lead:**
+- `LEAD_ANALIZA_PREDIO` con `source_page=/vende-a-desarrolladora` y `payload.origen=Vende a desarrolladora`.
+- Entra **caliente** con «vender pronto» o «me ofrecieron comprarla». Herencia queda como relación heredero.
+- Si la dirección no se encuentra, sigue con «Te lo revisamos a mano».
+
+**La página:**
+- Se quitó el botón «Primero ve qué permite construir tu predio», que llevaba a otra página que hacía lo mismo.
+- Las viñetas venden el resultado. «Evaluación» pasó a «revisión».
+- En celular el texto es corto y las viñetas se esconden, para que el formulario quede a la vista.
+
+Protocolo de atención: artículo de Ayuda `atender-leads-vende-a-desarrolladora`. Test: `AnalizaTuPredioTest::test_modo_vende_a_desarrolladora`.
+**INVARIANTE:** nunca pesos ni valor en pantalla. El valor se entrega en persona.

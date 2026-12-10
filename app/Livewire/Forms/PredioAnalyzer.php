@@ -52,7 +52,23 @@ class PredioAnalyzer extends Component
         'herencia' => 'Es una herencia o está en sucesión',
     ];
 
+    /** /vende-a-desarrolladora (2026-12-09): «¿Qué te gustaría?» (opcional, un solo campo en lugar de 3). */
+    public const QUIERE = [
+        'vender' => 'Vender pronto',
+        'saber_valor' => 'Saber cuánto vale',
+        'herencia' => 'Es una herencia o está en sucesión',
+        'oferta' => 'Me ofrecieron comprarla',
+    ];
+
     public string $paso = 'buscar';
+
+    /**
+     * Página «Vende a desarrolladora» (2026-12-09): un solo camino. Paso 1 calle y número → ve al instante cuántos
+     * departamentos permite; paso 2 nombre + WhatsApp → análisis completo y «hoy te escribimos para entregarte cuánto
+     * vale como terreno». El valor NUNCA en pantalla (se entrega en persona, manual de la sección).
+     */
+    #[\Livewire\Attributes\Locked]
+    public bool $vende = false;
 
     /** Llegó por el QR de la carta (2026-12-09): página de «usted», sus números sin candado, el valor se entrega en persona. */
     #[\Livewire\Attributes\Locked]
@@ -95,8 +111,9 @@ class PredioAnalyzer extends Component
     #[\Livewire\Attributes\Locked]
     public ?int $prospectoId = null;
 
-    public function mount(PredioLookupService $lookup): void
+    public function mount(PredioLookupService $lookup, ?string $modo = null): void
     {
+        $this->vende = $modo === 'vende';
         $p = \App\Models\PredioProspecto::desdeCodigo(request()->query('c'));
         if (! $p) {
             return;
@@ -170,15 +187,17 @@ class PredioAnalyzer extends Component
 
     public function desbloquear(SpamProtectionService $spam, AutomationEngine $engine, EmailService $mailer): void
     {
-        if ($this->deCarta) {
-            // De la carta: solo nombre y WhatsApp; lo que le interesa (opcional) define relación e intención
+        $corto = $this->deCarta || $this->vende;   // solo nombre + WhatsApp (correo e interés opcionales)
+        if ($corto) {
+            // Lo que le interesa (opcional) define relación e intención
             $this->relacion = $this->interes === 'herencia' ? 'heredero' : 'dueno';
-            $this->intencion = in_array($this->interes, ['vender', 'permuta'], true) ? 'pronto' : 'despues';
+            $this->intencion = in_array($this->interes, ['vender', 'permuta', 'oferta'], true) ? 'pronto'
+                : ($this->interes === 'saber_valor' ? 'solo_saber' : 'despues');
         }
         $data = $this->validate([
             'nombre' => 'required|string|max:120',
-            'email' => ($this->deCarta ? 'nullable' : 'required') . '|email|max:160',
-            'interes' => 'nullable|in:' . implode(',', array_keys(self::INTERESES)),
+            'email' => ($corto ? 'nullable' : 'required') . '|email|max:160',
+            'interes' => 'nullable|in:' . implode(',', array_keys($this->vende ? self::QUIERE : self::INTERESES)),
             'whatsapp' => ['required', 'regex:/^(\+?52)?\s?[0-9 ]{10,14}$/'],
             'relacion' => 'required|in:' . implode(',', array_keys(self::RELACIONES)),
             'intencion' => 'required|in:' . implode(',', array_keys(self::INTENCIONES)),
@@ -210,11 +229,12 @@ class PredioAnalyzer extends Component
                 'intencion' => self::INTENCIONES[$data['intencion']],
             ]
             + ($this->prospectoId ? ['origen' => 'Carta de prospección (predio #' . $this->prospectoId . ($this->refCarta ? ', ref. ' . $this->refCarta : '') . ')'] : [])
-            + ($this->interes ? ['le_interesa' => self::INTERESES[$this->interes]] : []);
+            + ($this->vende && ! $this->prospectoId ? ['origen' => 'Vende a desarrolladora'] : [])
+            + ($this->interes ? ['le_interesa' => ($this->vende ? self::QUIERE : self::INTERESES)[$this->interes]] : []);
 
         $submission = FormSubmission::create([
             'form_type' => ($a['es_condominio'] ?? false) ? 'vendedor' : 'vendedor_predio',
-            'source_page' => '/analiza-tu-predio',
+            'source_page' => $this->vende ? '/vende-a-desarrolladora' : '/analiza-tu-predio',
             'full_name' => $data['nombre'],
             'email' => $data['email'] ?: null,
             'phone' => preg_replace('/\s+/', '', $data['whatsapp']),
@@ -222,7 +242,9 @@ class PredioAnalyzer extends Component
             'lead_tag' => 'LEAD_ANALIZA_PREDIO',
             'client_type' => 'owner',
             // Respondió una carta y pidió su revisión: caliente siempre (es la persona que buscábamos)
-            'lead_temperature' => $this->deCarta ? 'hot' : self::temperatura($data['relacion'], $data['intencion'], $a['nivel'] ?? 'sin_datos'),
+            // Carta: caliente siempre. Vende a desarrolladora: caliente si quiere vender o ya tiene oferta.
+            'lead_temperature' => $this->deCarta || ($this->vende && in_array($this->interes, ['vender', 'oferta'], true)) ? 'hot'
+                : ($this->vende ? 'warm' : self::temperatura($data['relacion'], $data['intencion'], $a['nivel'] ?? 'sin_datos')),
             'property_type' => ($a && ! $a['existente']) ? 'terreno' : 'casa',
             'utm_source' => request()->query('utm_source'),
             'utm_medium' => request()->query('utm_medium'),
@@ -306,7 +328,7 @@ class PredioAnalyzer extends Component
         $digits = strlen($digits) === 10 ? '52' . $digits : $digits;
         $msg = $refCarta
             ? 'Hola, recibí su carta sobre mi casa en ' . ($a['direccion'] ?? 'Benito Juárez') . ' (ref. ' . $refCarta . ') y quiero agendar la revisión.'
-            : 'Hola, acabo de analizar mi predio' . (! empty($a['colonia']) ? ' en ' . $a['colonia'] : '')
+            : 'Hola, acabo de revisar mi predio' . (! empty($a['colonia']) ? ' en ' . $a['colonia'] : '')
                 . ' y quiero saber cuánto vale como terreno. Folio ' . $folio;
 
         return 'https://wa.me/' . $digits . '?text=' . rawurlencode($msg);
@@ -315,7 +337,7 @@ class PredioAnalyzer extends Component
     public function render()
     {
         $tel = null;
-        if ($this->deCarta) {
+        if ($this->deCarta || $this->vende) {
             $s = SiteSetting::select('whatsapp_number', 'contact_phone')->first();
             $tel = substr(preg_replace('/\D/', '', (string) ($s?->contact_phone ?: $s?->whatsapp_number)), -10) ?: null;
         }
