@@ -78,6 +78,8 @@ Schedule::command('social:preparar-desde-blog')->everyThirtyMinutes()->withoutOv
 Schedule::command('social:metricas')->dailyAt('08:15')->withoutOverlapping();
 // Piloto automático de redes (docs/funcionalidades/redes-piloto.md): planea mañana a las 10:00 (después de las métricas)
 Schedule::command('social:piloto')->dailyAt('10:00')->withoutOverlapping();
+// Plan del mes (2026-12-10): prepara los días pendientes en tandas y el 22 recuerda armar el mes siguiente
+Schedule::command('social:preparar-plan')->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::command('social:piloto --reporte')->weeklyOn(1, '09:00');
 Schedule::command('social:publish-scheduled')->everyMinute()->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('social:publish-scheduled scheduled run failed'));

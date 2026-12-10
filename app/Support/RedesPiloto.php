@@ -169,6 +169,10 @@ class RedesPiloto
     {
         $s = SiteSetting::first();
         $dia = ($dia ?? now()->addDay())->copy()->startOfDay();
+        // Días que ya cubre el plan del mes (RedesEditorial): el piloto no agrega más ese día
+        if (FacebookPost::whereNotNull('plan_mes')->whereDate('scheduled_at', $dia->toDateString())->whereNotIn('status', ['failed', 'draft'])->exists()) {
+            return collect();
+        }
         $horarios = self::HORARIOS[max(1, min(3, (int) ($s?->redes_piloto_por_dia ?: 2)))];
         $apr = self::aprendizaje();
         $hechos = collect();

@@ -43,6 +43,11 @@ class FacebookPost extends Model
         'pilar',
         'piloto',
         'reciclado_de',
+        // v3 editorial + plan mensual (2026-12-10)
+        'slides',
+        'caption_fb',
+        'fb_comment_id',
+        'plan_mes',
     ];
 
     protected $casts = [
@@ -55,6 +60,7 @@ class FacebookPost extends Model
         'metricas'           => 'array',
         'metricas_at'        => 'datetime',
         'piloto'             => 'boolean',
+        'slides'             => 'array',
     ];
 
     /** Máximo de imágenes de un carrusel (Facebook e Instagram aceptan 10). */
@@ -151,6 +157,9 @@ class FacebookPost extends Model
             'blog_post' => ($slug = $this->source_id ? Post::whereKey($this->source_id)->value('slug') : null)
                 ? rtrim(config('app.url'), '/') . '/blog/' . $slug : null,
             'property' => ($p = $this->propiedad()) ? \App\Support\PortalComprador::urlPublica($p) : null,
+            // Tu colonia en un dato (plan editorial): su página de precios
+            'market_zone' => ($slug = $this->source_id ? MarketZone::whereKey($this->source_id)->value('slug') : null)
+                ? rtrim(config('app.url'), '/') . '/precios/' . $slug : null,
             default => null,
         };
         if (! $base) {
@@ -200,12 +209,50 @@ class FacebookPost extends Model
     }
 
     /** Texto final por canal: caption + liga (Facebook) o invitación al perfil (Instagram, donde la liga no se toca) + hashtags. */
+    /** Post del plan editorial (láminas propias): Facebook lleva su texto y la liga va en el primer comentario. */
+    public function esEditorial(): bool
+    {
+        return ! empty($this->slides);
+    }
+
+    /**
+     * Primer comentario de Facebook con la liga (2026-12-10): los posts con liga en el texto son los que menos se
+     * muestran en Facebook; la liga se pone en el comentario para que el post llegue a más gente.
+     */
+    public function comentarioFacebook(): ?string
+    {
+        if (! $this->esEditorial() || ! ($url = $this->enlace('facebook'))) {
+            return null;
+        }
+
+        if ($this->source_type === 'property' && $this->propiedad()?->status !== 'available') {
+            // Vendido / rentado: le habla al dueño de la zona → la calculadora de valor, no la ficha del inmueble cerrado
+            return '👉 ¿Cuánto vale el tuyo? Calcúlalo en un minuto: ' . rtrim(config('app.url'), '/') . '/cuanto-vale-mi-inmueble?'
+                . http_build_query(['utm_source' => 'facebook', 'utm_medium' => 'social', 'utm_campaign' => 'redes-' . $this->id]);
+        }
+
+        return match ($this->source_type) {
+            'property' => '👉 Fotos y detalles: ' . $url,
+            'market_zone' => '👉 Los precios de tu colonia, mes a mes: ' . $url,
+            default => '👉 El artículo completo: ' . $url,
+        };
+    }
+
     public function captionPara(string $canal): string
     {
+        if ($canal === 'facebook' && $this->esEditorial()) {
+            return trim((string) ($this->caption_fb ?: $this->caption));   // sin liga ni hashtags: la liga va en el comentario
+        }
         $partes = [trim((string) $this->caption)];
         if ($url = $this->enlace($canal)) {
             $partes[] = $canal === 'instagram'
-                ? ($this->source_type === 'property' ? 'Más fotos y detalles en homedelvalle.mx (liga en nuestro perfil).' : 'Lee el artículo completo en homedelvalle.mx (liga en nuestro perfil).')
+                ? match ($this->source_type) {
+                    'property' => $this->propiedad()?->status === 'available' || ! $this->esEditorial()
+                        ? 'Más fotos y detalles en homedelvalle.mx (liga en nuestro perfil).'
+                        : '¿Cuánto vale el tuyo? Calcúlalo en homedelvalle.mx (liga en nuestro perfil).',
+                    'market_zone' => 'Los precios de tu colonia en homedelvalle.mx/precios (liga en nuestro perfil).',
+                    default => 'Lee el artículo completo en homedelvalle.mx (liga en nuestro perfil).',
+                }
                 : ($this->source_type === 'property' ? '👉 Fotos y detalles: ' : '👉 Lee el artículo completo: ') . $url;
         }
         if ($h = $this->hashtagsString()) {

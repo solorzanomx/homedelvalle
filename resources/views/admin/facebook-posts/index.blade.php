@@ -41,7 +41,7 @@ tbody tr:last-child td { border-bottom:none; }
         </h2>
         <p style="font-size:.83rem;color:var(--text-muted);margin-top:.2rem;">Del artículo a Facebook e Instagram: imagen vertical con la foto del artículo, texto con la liga y programación</p>
     </div>
-    <a href="{{ route('admin.facebook.create') }}" class="btn btn-primary">+ Nuevo post</a>
+    <div style="display:flex;gap:.5rem;"><a href="{{ route('admin.facebook.plan') }}" class="btn btn-outline">📅 Plan del mes</a><a href="{{ route('admin.facebook.create') }}" class="btn btn-primary">+ Nuevo post</a></div>
 </div>
 
 @if(session('error'))

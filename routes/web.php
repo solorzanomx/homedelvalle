@@ -1019,6 +1019,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/desde-propiedad/{property}', [\App\Http\Controllers\Admin\FacebookPostController::class, 'desdePropiedad'])->name('desde-propiedad');
         Route::post('/piloto',                  [\App\Http\Controllers\Admin\FacebookPostController::class, 'piloto'])->name('piloto');
         Route::post('/piloto/planear',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'pilotoPlanear'])->name('piloto.planear');
+        Route::get('/plan',                     [\App\Http\Controllers\Admin\FacebookPostController::class, 'plan'])->name('plan');
+        Route::post('/plan/planear',            [\App\Http\Controllers\Admin\FacebookPostController::class, 'planearMes'])->name('plan.planear');
+        Route::post('/plan/aprobar',            [\App\Http\Controllers\Admin\FacebookPostController::class, 'aprobarMes'])->name('plan.aprobar');
         Route::post('/',                        [\App\Http\Controllers\Admin\FacebookPostController::class, 'store'])->name('store');
         Route::get('/{post}',                   [\App\Http\Controllers\Admin\FacebookPostController::class, 'show'])->name('show');
         Route::patch('/{post}',                 [\App\Http\Controllers\Admin\FacebookPostController::class, 'update'])->name('update');
@@ -1035,6 +1038,10 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/{post}/carrusel',         [\App\Http\Controllers\Admin\FacebookPostController::class, 'carrusel'])->name('carrusel');
         Route::post('/{post}/carrusel/quitar',  [\App\Http\Controllers\Admin\FacebookPostController::class, 'quitarCarrusel'])->name('carrusel.quitar');
         Route::post('/{post}/aprobar',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'aprobar'])->name('aprobar');
+        Route::get('/{post}/laminas',           [\App\Http\Controllers\Admin\FacebookPostController::class, 'laminas'])->name('laminas');
+        Route::post('/{post}/laminas',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'guardarLaminas'])->name('laminas.guardar');
+        Route::post('/{post}/rehacer',          [\App\Http\Controllers\Admin\FacebookPostController::class, 'rehacer'])->name('rehacer');
+        Route::post('/{post}/quitar-del-plan',  [\App\Http\Controllers\Admin\FacebookPostController::class, 'quitarDelPlan'])->name('quitar-plan');
     });
 
     // ===== CARRUSELES IG =====

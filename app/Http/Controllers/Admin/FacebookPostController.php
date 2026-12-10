@@ -446,6 +446,119 @@ class FacebookPostController extends Controller
         return back()->with('success', '«' . $post->title . '» programado para el ' . $fecha->locale('es')->isoFormat('ddd D MMM, HH:mm') . '.');
     }
 
+    // ── Plan del mes (2026-12-10, docs/funcionalidades/redes-plan-mensual.md) ──────────────
+
+    private function mesValido(?string $mes): string
+    {
+        return $mes && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $mes) ? $mes : now()->format('Y-m');
+    }
+
+    /** GET /plan?mes=YYYY-MM — calendario del mes con la miniatura de cada día. */
+    public function plan(Request $request)
+    {
+        $mes = $this->mesValido($request->query('mes'));
+        $inicio = \Carbon\Carbon::createFromFormat('Y-m-d', $mes . '-01')->startOfDay();
+        $posts = FacebookPost::whereBetween('scheduled_at', [$inicio, $inicio->copy()->endOfMonth()])
+            ->whereNotIn('status', ['draft'])->orderBy('scheduled_at')->get()
+            ->groupBy(fn ($p) => $p->scheduled_at->toDateString());
+        $resumen = \App\Support\RedesEditorial::resumenMes($mes);
+
+        return view('admin.facebook-posts.plan', compact('mes', 'inicio', 'posts', 'resumen'));
+    }
+
+    /** POST /plan/planear — arma los días libres del mes y prepara los 2 primeros (el resto, cada 5 min). */
+    public function planearMes(Request $request)
+    {
+        $mes = $this->mesValido($request->input('mes'));
+        @set_time_limit(300);
+        $ed = app(\App\Support\RedesEditorial::class);
+        $creados = $ed->planearMes($mes);
+        if ($creados->isEmpty()) {
+            return back()->with('error', 'No se armó ningún día: los días que quedan ya tienen post, o no hay artículos, propiedades ni datos de precios nuevos.');
+        }
+        try {
+            $ed->prepararPendientes(2);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('admin.facebook.plan', ['mes' => $mes])->with('success', "Armé {$creados->count()} días. "
+            . 'Los diseños y textos se preparan solos en tandas cada 5 minutos (en ~1 hora está todo); recarga para verlos. Nada se publica hasta que lo apruebes.');
+    }
+
+    /** POST /plan/aprobar — todos los días listos del mes pasan a programados. */
+    public function aprobarMes(Request $request)
+    {
+        $mes = $this->mesValido($request->input('mes'));
+        if ($motivo = \App\Support\RedesPublicador::impedimento(new FacebookPost(['render_status' => 'done', 'rendered_image_path' => 'x', 'canales' => ['facebook']]))) {
+            return back()->with('error', 'No se puede programar: ' . $motivo);
+        }
+        $n = \App\Support\RedesEditorial::aprobarMes($mes);
+
+        return back()->with($n ? 'success' : 'error', $n ? "Listo: {$n} posts programados. Salen solos en su día y hora." : 'No había días listos por aprobar.');
+    }
+
+    /** GET /{post}/laminas — ver y corregir las láminas y los textos de un post del plan. */
+    public function laminas(FacebookPost $post)
+    {
+        return view('admin.facebook-posts.laminas', compact('post'));
+    }
+
+    /** POST /{post}/laminas — guarda los textos corregidos y vuelve a generar las imágenes. */
+    public function guardarLaminas(Request $request, FacebookPost $post)
+    {
+        $d = $request->validate([
+            'slides' => 'array', 'slides.*' => 'array', 'slides.*.*' => 'nullable|string|max:400',
+            'caption' => 'nullable|string|max:2200', 'caption_fb' => 'nullable|string|max:2000',
+        ]);
+        $slides = (array) $post->slides;
+        foreach ($d['slides'] ?? [] as $i => $campos) {
+            if (! isset($slides[$i])) {
+                continue;
+            }
+            foreach ($campos as $k => $v) {
+                if (in_array($k, ['etiqueta', 'titulo', 'resalte', 'resto', 'texto', 'mito', 'realidad'], true)) {
+                    $slides[$i][$k] = trim((string) $v);
+                }
+            }
+        }
+        $post->update(['slides' => $slides, 'caption' => $d['caption'] ?? $post->caption, 'caption_fb' => $d['caption_fb'] ?? $post->caption_fb]);
+        @set_time_limit(180);
+        try {
+            app(\App\Support\RedesEditorial::class)->render($post->fresh());
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Se guardó el texto pero no se pudo generar la imagen: ' . mb_substr($e->getMessage(), 0, 200));
+        }
+
+        return back()->with('success', 'Guardado y diseños actualizados.');
+    }
+
+    /** POST /{post}/rehacer — Claude vuelve a escribir ese día (otro enfoque); queda por aprobar. */
+    public function rehacer(FacebookPost $post)
+    {
+        abort_unless($post->plan_mes && in_array($post->status, ['review', 'scheduled', 'failed'], true), 404);
+        @set_time_limit(240);
+        $post->update(['status' => 'review', 'publish_error' => null, 'publish_attempts' => 0]);
+        try {
+            app(\App\Support\RedesEditorial::class)->preparar($post);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'No se pudo rehacer: ' . mb_substr($e->getMessage(), 0, 200));
+        }
+
+        return back()->with('success', '«' . $post->title . '» rehecho. Revísalo y apruébalo.');
+    }
+
+    /** POST /{post}/quitar-del-plan — lo borra y deja el día libre (vuelve al calendario). */
+    public function quitarDelPlan(FacebookPost $post)
+    {
+        abort_if($post->status === 'published', 404);
+        $mes = $post->scheduled_at?->format('Y-m');
+        Storage::disk('public')->deleteDirectory("facebook/{$post->id}");
+        $post->delete();
+
+        return redirect()->route('admin.facebook.plan', ['mes' => $mes])->with('success', 'Quitado. Ese día queda libre (si vuelves a pulsar «Planear el mes», se llena con otro tema).');
+    }
+
     private function guardarCanales(Request $request, FacebookPost $post): void
     {
         if ($request->has('canales')) {

@@ -107,6 +107,21 @@ class PublishToFacebookAction
             $fbPostUrl = "https://www.facebook.com/{$pageId}/posts/{$localId}";
         }
 
+        // Plan editorial (2026-12-10): la liga va en el primer comentario, no en el texto (Facebook muestra menos los
+        // posts con liga). Si el comentario falla, el post ya salió: solo se registra.
+        if ($fbPostId && ($comentario = $post->comentarioFacebook())) {
+            try {
+                $c = Http::timeout(30)->post("{$graph}/{$fbPostId}/comments", ['message' => $comentario, 'access_token' => $token]);
+                if ($c->successful() && $c->json('id')) {
+                    $post->update(['fb_comment_id' => $c->json('id')]);
+                } else {
+                    Log::warning('PublishToFacebookAction: no se pudo poner la liga en el comentario', ['post_id' => $post->id, 'error' => $c->json('error.message') ?? $c->body()]);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('PublishToFacebookAction: comentario con la liga', ['post_id' => $post->id, 'error' => $e->getMessage()]);
+            }
+        }
+
         Log::info('PublishToFacebookAction: publicado correctamente', [
             'post_id'    => $post->id,
             'fb_post_id' => $fbPostId,
