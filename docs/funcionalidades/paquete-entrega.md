@@ -41,6 +41,14 @@ Si falta algo, el botón regresa con el mensaje de qué falta.
 
 Test: `tests/Feature/PaqueteEntregaTest.php`. Probado con un predio armado (Pestalozzi, 474 m², H 4/20, 1985): 4 hojas, casa $16.3 M frente a terreno $23 M.
 
+## Versión para departamentos (2026-12-09)
+`PaqueteEntrega::tipo()` devuelve `predio` (House, CondoHouse, Land) o `depto` (los demás). La versión depto usa `pdf/paquete-entrega-depto` con `datosDepto()`, que es `OpinionValorReporte::datos()` más los datos del inmueble. Son 3 hojas:
+1. Valor y rango, su precio por m² y dónde queda en su colonia (p25 a p75 de su antigüedad), y los datos del departamento.
+2. Los 3 precios de salida (rápida, mercado recomendado, aspiracional) con el cierre y el plazo; vender o rentar (renta mensual y rendimiento); neto con 5 %.
+3. Cómo trabajaríamos: venta tradicional, sin nombrar portales.
+
+Solo requiere una Opinión de Valor finalizada. El botón aparece en toda propiedad en venta. La hoja 3 no repite «45 a 60 días»: remite a los plazos de la hoja 2, porque la Opinión de Valor dice 60 a 120 días a precio de mercado.
+
 ## Pendiente
 - Guardarlo como Document del cliente al generarlo (hoy se genera al vuelo).
 - Agregarlo a `config/document_registry.php` si se vuelve documento de marca.

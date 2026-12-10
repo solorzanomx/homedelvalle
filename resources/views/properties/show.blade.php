@@ -396,8 +396,9 @@
         @endif
         {{-- Para el DUEÑO, se entrega impreso en la visita 2 (docs/funcionalidades/paquete-entrega.md). También casa en
              condominio (2026-12-09, Sánchez Azcona): el valor por terreno sale como su parte, con el aviso de condóminos. --}}
-        @if(in_array($property->property_type, ['Land', 'House', 'CondoHouse']) && $property->operation_type === 'sale')
-            <a href="{{ route('properties.paquete-entrega.pdf', $property) }}" target="_blank" class="btn btn-outline" style="color:#047857;border-color:#047857;" title="Lo que permite su predio, valor como casa vs. terreno, sus 3 opciones y lo que le quedaría. Requiere Opinión de Valor finalizada y SEDUVI.">&#128209; Paquete de entrega al dueño</a>
+        {{-- Departamentos y demás (2026-12-09): versión depto (valor, posición en su colonia, 3 precios, vender o rentar, neto) --}}
+        @if($property->operation_type === 'sale')
+            <a href="{{ route('properties.paquete-entrega.pdf', $property) }}" target="_blank" class="btn btn-outline" style="color:#047857;border-color:#047857;" title="{{ \App\Support\PaqueteEntrega::tipo($property) === 'predio' ? 'Lo que permite su predio, valor como casa vs. terreno, sus 3 opciones y lo que le quedaría. Requiere Opinión de Valor finalizada y SEDUVI.' : 'Valor, dónde queda en su colonia, 3 precios de salida, vender o rentar y lo que le quedaría. Requiere Opinión de Valor finalizada.' }}">&#128209; Paquete de entrega al dueño</a>
         @endif
         @if($property->assignedUser?->phone)
             <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($property->assignedUser->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Responsable</a>

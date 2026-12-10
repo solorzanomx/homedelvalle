@@ -24,14 +24,27 @@ class PaqueteEntrega
         return $p->valuations()->whereIn('status', ['final', 'delivered'])->latest()->first();
     }
 
+    /**
+     * Versión del paquete: «predio» (casa o terreno: casa vs. terreno, constructora, permuta) o «depto»
+     * (departamento y demás: valor, posición en su colonia, 3 precios de salida, vender o rentar, neto). 2026-12-09.
+     */
+    public static function tipo(Property $p): string
+    {
+        return in_array($p->property_type, ['House', 'CondoHouse', 'Land'], true) ? 'predio' : 'depto';
+    }
+
     /** Qué falta para poder generarlo (vacío = listo). */
     public static function faltantes(Property $p): array
     {
         $v = self::valuacion($p);
         $f = [];
         if (! $v) {
-            $f[] = 'Una Opinión de Valor finalizada de este inmueble.';
-        } elseif (empty(($v->base_meta ?? [])['terreno'])) {
+            return ['Una Opinión de Valor finalizada de este inmueble.'];
+        }
+        if (self::tipo($p) === 'depto') {
+            return (float) $v->total_value_mid > 0 ? [] : ['Que la Opinión de Valor tenga un valor estimado.'];
+        }
+        if (empty(($v->base_meta ?? [])['terreno'])) {
             $f[] = 'Que la Opinión de Valor traiga el valor por terreno: casa de 40 años o más (o terreno) con la zonificación de SEDUVI cargada.';
         }
         if (! ($p->developmentProfile?->seduvi_data['encontrado'] ?? false)) {
@@ -39,6 +52,35 @@ class PaqueteEntrega
         }
 
         return $f;
+    }
+
+    /** Paquete de departamento: todo sale de OpinionValorReporte (lo mismo que el PDF de la Opinión de Valor). */
+    public static function datosDepto(Property $p, ?User $asesor = null): array
+    {
+        $v = self::valuacion($p);
+        $rep = OpinionValorReporte::datos($v);
+        $dueno = $p->owner;
+        $nombre = $dueno ? trim(($dueno->first_name ?? '') . ' ' . ($dueno->last_name_paterno ?? '')) ?: $dueno->name : null;
+        $asesor ??= auth()->user();
+        $r = fn (float $x) => (int) (round($x / 10000) * 10000);
+
+        return $rep + [
+            'p' => $p, 'v' => $v, 'dueno' => $nombre,
+            'direccion' => $p->address ?: $p->title,
+            'colonia' => $p->colony ?: $p->marketColonia?->name,
+            'valor' => ['bajo' => $r((float) $v->total_value_low), 'medio' => $r((float) $v->total_value_mid), 'alto' => $r((float) $v->total_value_high)],
+            'm2' => $v->input_m2_const ?: $v->input_m2_total,
+            'recamaras' => $v->input_bedrooms ?: $p->bedrooms,
+            'banos' => $v->input_bathrooms ?: $p->bathrooms,
+            'cajones' => $v->input_parking ?? $p->parking,
+            'fecha' => now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY'),
+            'folio' => 'PE-' . $p->id . '-' . now()->format('ymd'),
+            'asesor' => [
+                'nombre' => $asesor?->full_name ? \Illuminate\Support\Str::title(\Illuminate\Support\Str::lower($asesor->full_name)) : 'Home del Valle',
+                'tel' => $asesor?->phone,
+                'email' => $asesor?->email ?: 'contacto@homedelvalle.mx',
+            ],
+        ];
     }
 
     public static function datos(Property $p, ?User $asesor = null): array

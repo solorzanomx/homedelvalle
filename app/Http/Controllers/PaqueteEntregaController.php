@@ -16,7 +16,9 @@ class PaqueteEntregaController extends Controller
         if ($falta = PaqueteEntrega::faltantes($property)) {
             return back()->with('error', 'Para generar el paquete de entrega falta: ' . implode(' ', $falta));
         }
-        $html = view('pdf.paquete-entrega', PaqueteEntrega::datos($property, Auth::user()))->render();
+        $html = PaqueteEntrega::tipo($property) === 'depto'
+            ? view('pdf.paquete-entrega-depto', PaqueteEntrega::datosDepto($property, Auth::user()))->render()
+            : view('pdf.paquete-entrega', PaqueteEntrega::datos($property, Auth::user()))->render();
         $tmp = storage_path('app/tmp-' . uniqid('paquete_') . '.pdf');
         Browsershot::html($html)
             ->setChromePath(config('browsershot.chrome_path'))

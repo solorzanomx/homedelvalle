@@ -641,6 +641,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/form-submissions/create', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'create'])->name('form-submissions.create');
     Route::post('/form-submissions', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'store'])->name('form-submissions.store');
     Route::post('/form-submissions/reparto', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'reparto'])->name('form-submissions.reparto');
+    // Ponerse al día con los leads sin atender (2026-12-09)
+    Route::get('/form-submissions/ponerse-al-dia', [\App\Http\Controllers\Admin\RezagoLeadsController::class, 'index'])->name('form-submissions.rezago');
+    Route::post('/form-submissions/ponerse-al-dia/cerrar-fuera', [\App\Http\Controllers\Admin\RezagoLeadsController::class, 'cerrarFuera'])->name('form-submissions.rezago.cerrar-fuera');
     Route::get('/form-submissions/{formSubmission}', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'show'])->name('form-submissions.show');
     Route::patch('/form-submissions/{formSubmission}/status', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateStatus'])->name('form-submissions.status');
     Route::patch('/form-submissions/{formSubmission}/notes', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateNotes'])->name('form-submissions.notes');

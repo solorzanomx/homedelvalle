@@ -95,6 +95,13 @@ class LeadSituacion
         };
         $s['articulo'] = $post?->title;
 
+        // Rezago (2026-12-09): pidió información hace días y nadie lo contactó → reconocer la demora sin excusas largas
+        $dias = $lead->created_at ? (int) $lead->created_at->diffInDays(now()) : 0;
+        if ($dias >= 3 && ! $lead->last_attempt_at && (int) $lead->unanswered_attempts === 0) {
+            $s['situacion'][] = "Pidió información hace {$dias} días y NADIE le había respondido: empieza (después de presentarte) con una disculpa breve por la demora (una frase, sin excusas) y dale lo que pidió. "
+                . ($dias > 30 ? 'Pasó más de un mes: pregúntale si sigue con la idea antes de proponer una cita.' : '');
+        }
+
         // Datos que dejó: poco dato = quiere informarse sin comprometerse
         $sinNombre = self::nombreReal($lead) === null;
         if ($sinNombre && ! $lead->email) {
