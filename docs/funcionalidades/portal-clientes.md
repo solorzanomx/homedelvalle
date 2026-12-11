@@ -80,4 +80,8 @@ Arreglo (`CaminoVendedor`):
 - `enMercado()`: operación de venta activa del inmueble o inmueble reservado/vendido → precio y Acuerdo cuentan como
   hechos («Tu inmueble ya está en el mercado»), precio mostrado = el acordado o el del inmueble.
 
+- Precio: con la venta en marcha y sin `precio_acordado`, se registra el de la operación de venta (`amount`) o el del
+  inmueble y queda confirmado (`etapa3_completed_at`), para que «Precio de venta» de Mi Opinión de Valor lo muestre como
+  acordado. Nunca pisa un precio ya registrado. La fecha de la valuación sale en español (antes «06 de November»).
+
 INVARIANTE: el camino del vendedor se calcula con los datos reales del inmueble y de su venta, no solo con la captación.

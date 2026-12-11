@@ -244,7 +244,7 @@
         <h2 style="font-size:1.35rem;font-weight:700;">Mi Valuación</h2>
         <p style="color:var(--text-muted);font-size:.82rem;margin-top:2px;">
             {{ $valuation->colonia?->name ?? $valuation->input_colonia_raw ?? 'Sin colonia' }}
-            &nbsp;·&nbsp; {{ $valuation->created_at->format('d \d\e F, Y') }}
+            &nbsp;·&nbsp; {{ $valuation->created_at->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}
             &nbsp;·&nbsp; Confianza <strong>{{ $confLabel }}</strong>
         </p>
     </div>

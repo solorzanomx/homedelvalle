@@ -46,14 +46,23 @@ class CaminoVendedor
      */
     public static function sincronizar(Captacion $c): void
     {
-        if ($c->valuation && in_array($c->valuation->status, ['final', 'delivered'], true)) {
-            return;
-        }
         $p = self::inmueble($c);
-        $v = $p?->valuations()->whereIn('status', ['final', 'delivered'])->reorder()->latest('updated_at')->first();
-        if ($v) {
-            $c->forceFill(['etapa3_valuation_id' => $v->id])->save();
-            $c->setRelation('valuation', $v);
+        if (! ($c->valuation && in_array($c->valuation->status, ['final', 'delivered'], true))) {
+            $v = $p?->valuations()->whereIn('status', ['final', 'delivered'])->reorder()->latest('updated_at')->first();
+            if ($v) {
+                $c->forceFill(['etapa3_valuation_id' => $v->id])->save();
+                $c->setRelation('valuation', $v);
+            }
+        }
+        // Mismo incidente: el precio de salida se pactó en la operación, no en la captación → «Precio de venta» del
+        // Portal decía «tu asesor te lo propondrá». Con la venta en marcha, el precio acordado es el de la operación de
+        // venta (o el del inmueble) y queda confirmado. Nunca pisa un precio ya registrado en la captación.
+        if (! $c->precio_acordado && $p && self::enMercado($c)) {
+            $op = \App\Models\Operation::where('property_id', $p->id)->where('type', 'venta')->whereNull('cancelled_at')->latest()->first();
+            $precio = (float) ($op?->amount ?: $p->price);
+            if ($precio > 0) {
+                $c->forceFill(['precio_acordado' => $precio, 'etapa3_completed_at' => $c->etapa3_completed_at ?? ($op?->created_at ?? now())])->save();
+            }
         }
     }
 
