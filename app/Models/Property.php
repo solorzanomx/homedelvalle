@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 #[ObservedBy(PropertyObserver::class)]
 class Property extends Model
 {
-    protected $fillable = ['ganchos', 'title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation', 'linked_property_id', 'archived_reason', 'strategy_notes',
+    protected $fillable = ['formas_pago', 'vendedor_extranjero', 'formas_pago_at', 'formas_pago_por', 'ganchos', 'title', 'description', 'price', 'city', 'colony', 'market_colonia_id', 'address', 'zipcode', 'area', 'construction_area', 'lot_area', 'parking', 'status', 'is_featured', 'bedrooms', 'bathrooms', 'half_bathrooms', 'floors', 'year_built', 'maintenance_fee', 'furnished', 'amenities', 'photo', 'property_type', 'operation_type', 'currency', 'broker_id', 'client_id', 'easybroker_id', 'easybroker_status', 'easybroker_published_at', 'easybroker_public_url', 'inmuebles24_ad_code', 'youtube_url', 'blog_campaign_id', 'folio_real', 'escritura_numero', 'escritura_fecha', 'notario_nombre', 'notario_numero', 'notario_plaza', 'google_maps_url', 'latitude', 'longitude', 'owner_relation', 'linked_property_id', 'archived_reason', 'strategy_notes',
         // 2026-12-03 "capturar una vez" (docs/funcionalidades/propiedades-captura.md): inmueble, renta, legal, responsable
         'interior_number', 'floor_number', 'has_elevator', 'exterior_area', 'condition', 'unit_position', 'views', 'has_storage',
         'legal_status', 'assigned_user_id', 'available_since',
@@ -183,6 +183,9 @@ class Property extends Model
     protected function casts(): array
     {
         return [
+            'formas_pago' => 'array',            // compradores que acepta (RequisitosCompradores, 2026-12-11)
+            'vendedor_extranjero' => 'boolean',
+            'formas_pago_at' => 'datetime',
             'ganchos' => 'array',   // ganchos para concretar la cita (Property::GANCHO_TIPOS, 2026-12-04)
             'price' => 'decimal:2',
             'area' => 'decimal:2',

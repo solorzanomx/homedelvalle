@@ -32,6 +32,7 @@ return [
         'donde_generarlo' => 'Ficha de captación → tarjeta Presentación → Ver PDF',
         'preview_route' => 'admin.documentos.preview.presentacion',
         'changelog' => [
+            ['fecha' => '2026-12-11', 'resumen' => 'Página nueva «¿Qué compradores aceptas?» (solo venta, antes de Comisión): por qué aceptar crédito amplía el abanico de compradores, qué necesita tener listo para contado, crédito bancario, Infonavit, Fovissste y Cofinavit (Infonavit/Fovissste solo pagan a una cuenta bancaria MEXICANA a su nombre), qué hacer si vive fuera de México y casillas «Aceptas compradores con…». Fuente única: RequisitosCompradores.'],
             ['fecha' => '2026-07-02', 'resumen' => 'Acento de marca cambiado de verde a azul — color centralizado en pdf/_brand_data.php, ya no hardcodeado.'],
             ['fecha' => '2026-07-01', 'resumen' => 'Identidad visual unificada (navy #1e1b4b) con Opinión de Valor y Propuesta de Servicios. Header de marca agregado a las 6 páginas interiores (antes en blanco). Saludo directo "Estimado/a {nombre}" agregado al inicio.'],
         ],

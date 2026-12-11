@@ -434,7 +434,9 @@ class PortalOferta
         $inmueble = $op->property?->title ?? 'operación #' . $op->id;
         $titulo = '📜 Oferta de ' . $c->name . ' — $' . number_format((float) $o->precio_ofertado);
         $cuerpo = ($hechoPor ? $hechoPor->name . ' llenó la Carta Oferta de ' . $c->name . ' (falta que ' . $c->name . ' la confirme en su Portal)' : $c->name . ' hizo su Carta Oferta desde el Portal') . ' por ' . $inmueble . ': $' . number_format((float) $o->precio_ofertado)
-            . ' · ' . $o->forma_pago . ' · vigente hasta ' . $o->vigente_hasta->format('d/m/Y') . '. Revísala y preséntala al propietario.';
+            . ' · ' . $o->forma_pago . ' · vigente hasta ' . $o->vigente_hasta->format('d/m/Y') . '. Revísala y preséntala al propietario.'
+            // Crédito que el vendedor no puede recibir (p. ej. Infonavit sin cuenta bancaria mexicana): avisar ANTES de presentarla
+            . collect(RequisitosCompradores::alertasOferta($o, $op->property))->map(fn ($a) => "\n⚠ " . $a)->implode('');
         foreach ($quienes as $u) {
             Notification::create(['user_id' => $u->id, 'type' => 'oferta_portal', 'title' => $titulo, 'body' => $cuerpo,
                 'data' => ['url' => route('operations.show', $op->id), 'operation_id' => $op->id, 'purchase_offer_id' => $o->id]]);

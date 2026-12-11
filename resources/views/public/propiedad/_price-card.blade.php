@@ -18,5 +18,10 @@
             <span class="inline-flex items-center rounded-lg gradient-brand px-3 py-1.5 text-xs font-semibold text-white shadow-brand">{{ $opLabels[$property->operation_type] ?? $property->operation_type }}</span>
             @endif
         </div>
+        {{-- Formas de pago que acepta el dueño (RequisitosCompradores, 2026-12-11): "acepta crédito" atrae más compradores --}}
+        @if($property->operation_type === 'sale' && ($rcAcepta = \App\Support\RequisitosCompradores::aceptadas($property)))
+        <p style="margin-top:.75rem;font-size:.85rem;color:#475569;line-height:1.45;"><strong style="color:#1e3a5f;">Acepta:</strong>
+            {{ collect($rcAcepta)->map(fn ($k) => \App\Support\RequisitosCompradores::FORMAS[$k]['nombre'])->implode(' · ') }}</p>
+        @endif
     </div>
 </div>

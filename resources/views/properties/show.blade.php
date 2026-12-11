@@ -1002,6 +1002,42 @@
             </div>
         </div>
 
+        {{-- Compradores que acepta (2026-12-11, docs/funcionalidades/compradores-que-acepta.md) --}}
+        @if($property->operation_type === 'sale')
+        @php
+            $rcAcepta = \App\Support\RequisitosCompradores::aceptadas($property);
+            $rcChk = \App\Support\RequisitosCompradores::checklist($property);
+        @endphp
+        <div class="side-card" id="compradores">
+            <div class="side-card-header">Compradores que acepta</div>
+            <div class="side-card-body" style="font-size:.82rem;">
+                @if($rcAcepta === null)
+                    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.5rem .6rem;margin-bottom:.5rem;color:#92400e;">Aún no se le ha preguntado al dueño. Pregúntaselo en la presentación: si llega un comprador con crédito y no tiene los papeles, se cae la venta.</div>
+                @endif
+                @if($rcChk['faltan_cuenta_mx'])
+                    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.5rem .6rem;margin-bottom:.5rem;color:#b91c1c;">⚠ Acepta Infonavit/Fovissste y {{ $property->vendedor_extranjero ? 'vive fuera de México' : 'no tenemos su carátula bancaria' }}: necesita una <strong>cuenta bancaria mexicana a su nombre</strong> o no se puede vender así.</div>
+                @endif
+                <form method="POST" action="{{ route('properties.compradores.guardar', $property) }}">
+                    @csrf
+                    @foreach(\App\Support\RequisitosCompradores::FORMAS as $k => $f)
+                        <label style="display:flex;gap:.4rem;align-items:center;margin:.15rem 0;"><input type="checkbox" name="formas[]" value="{{ $k }}" @checked($rcAcepta !== null && in_array($k, $rcAcepta, true))> {{ $f['nombre'] }}</label>
+                    @endforeach
+                    <label style="display:flex;gap:.4rem;align-items:center;margin:.4rem 0 .2rem;">Dueño vive fuera de México:
+                        <select name="extranjero" style="font-size:.8rem;padding:.1rem .3rem;"><option value="" @selected($property->vendedor_extranjero === null)>No sé</option><option value="0" @selected($property->vendedor_extranjero === false)>No</option><option value="1" @selected($property->vendedor_extranjero === true)>Sí</option></select></label>
+                    <button class="btn btn-outline btn-sm" style="margin-top:.3rem;">Guardar</button>
+                    @if($property->formas_pago_at)<span style="color:var(--text-muted);font-size:.72rem;"> · {{ $property->formas_pago_por === 'portal' ? 'lo eligió el dueño en su Portal' : 'capturado' }} {{ $property->formas_pago_at->locale('es')->diffForHumans() }}</span>@endif
+                </form>
+                <div style="margin-top:.6rem;border-top:1px solid var(--border);padding-top:.5rem;">
+                    <div style="font-weight:600;margin-bottom:.2rem;">Lo que necesita tener listo</div>
+                    @foreach(collect($rcChk['comunes'])->merge(collect($rcChk['formas'])->flatMap(fn ($f) => $f['items']))->unique('texto') as $it)
+                        <div style="display:flex;gap:.35rem;"><span>{!! $it['ok'] === null ? '•' : ($it['ok'] ? '<span style="color:#15803d">✓</span>' : '<span style="color:#b45309">○</span>') !!}</span><span>{{ $it['texto'] }}</span></div>
+                    @endforeach
+                </div>
+                <a href="{{ route('properties.compradores.pdf', $property) }}" target="_blank" class="btn btn-outline btn-sm" style="margin-top:.6rem;">&#128209; Hoja para el dueño (PDF)</a>
+            </div>
+        </div>
+        @endif
+
         {{-- SEDUVI y catastro (2026-11-27) — base para valuar y proponer precio. Ver docs/funcionalidades/seduvi-en-propiedad.md --}}
         @php
             $pfS = $property->developmentProfile;

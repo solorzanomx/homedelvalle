@@ -353,6 +353,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('properties/{property}/ficha-tecnica.pdf', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'pdf'])->name('properties.ficha-tecnica.pdf');
     // Paquete de entrega para el DUEÑO (visita 2): predio + valor casa vs terreno + 3 rutas + neto (2026-12-09)
     Route::get('properties/{property}/paquete-entrega.pdf', [\App\Http\Controllers\PaqueteEntregaController::class, 'pdf'])->name('properties.paquete-entrega.pdf');
+    // Qué compradores acepta el dueño (docs/funcionalidades/compradores-que-acepta.md)
+    Route::post('properties/{property}/compradores', [\App\Http\Controllers\CompradoresAceptaController::class, 'guardar'])->name('properties.compradores.guardar');
+    Route::get('properties/{property}/compradores.pdf', [\App\Http\Controllers\CompradoresAceptaController::class, 'pdf'])->name('properties.compradores.pdf');
     Route::get('properties/{property}/send-ficha-tecnica', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'showSend'])->name('properties.ficha-tecnica.send-form');
     Route::post('properties/{property}/send-ficha-tecnica', [\App\Http\Controllers\PropertyTechnicalFichaController::class, 'send'])->name('properties.ficha-tecnica.send');
     // QR Codes

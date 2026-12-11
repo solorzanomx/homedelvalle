@@ -954,6 +954,39 @@ strong { color: #1e293b; }
 </div>
 
 {{-- ═════════════════════════════════════════════
+     PÁGINA 6b — ¿QUÉ COMPRADORES ACEPTAS? (solo venta, 2026-12-11)
+     Desde la primera visita: qué necesita tener listo según el comprador (Infonavit = cuenta bancaria mexicana a su
+     nombre). Fuente única: App\Support\RequisitosCompradores. docs/funcionalidades/compradores-que-acepta.md
+════════════════════════════════════════════════ --}}
+@if(! $isRentaComercial && ! $isRentaResid)
+<div class="page">
+  <div class="page-header-inner">
+    @if(!empty($brandLogoSrcLight))
+      <img src="{{ $brandLogoSrcLight }}" alt="Home del Valle">
+    @elseif(!empty($brandLogoSrc))
+      <img src="{{ $brandLogoSrc }}" alt="Home del Valle">
+    @else
+      <span class="phi-text">Home del Valle</span>
+    @endif
+    <span class="phi-tag">Presentación · Uso Confidencial</span>
+  </div>
+  <div class="page-body">
+    <div class="inner">
+      <div class="section-tag">Tus compradores</div>
+      <h2 class="section-h2">¿Qué compradores<br>aceptas?</h2>
+      <div class="accent-bar"></div>
+      @include('pdf._requisitos-compradores', ['rcProp' => \App\Support\CaminoVendedor::inmueble($captacion), 'rcUsted' => false])
+    </div>
+  </div>
+  <div class="page-foot">
+    <strong>Home del Valle</strong>
+    <span>{{ $sloganHDV }}</span>
+    <span>{{ $fechaPresentacion }}</span>
+  </div>
+</div>
+@endif
+
+{{-- ═════════════════════════════════════════════
      PÁGINA 7 — COMISIÓN Y CIERRE
 ════════════════════════════════════════════════ --}}
 <div class="page">

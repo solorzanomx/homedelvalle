@@ -76,6 +76,7 @@ Route::middleware(['auth', 'client', 'portal.legal'])->name('portal.')->group(fu
     Route::post('/captacion/documentos',     [PortalCaptacionController::class, 'uploadDocument'])->name('captacion.upload');
     Route::delete('/captacion/documentos/{document}', [PortalCaptacionController::class, 'deleteDocument'])->name('captacion.document.delete');
     Route::post('/captacion/confirmar-precio',[PortalCaptacionController::class, 'confirmPriceAgreement'])->name('captacion.confirm-price');
+    Route::post('/captacion/compradores',    [\App\Http\Controllers\CompradoresAceptaController::class, 'portal'])->name('captacion.compradores');
 
     // Valuación
     Route::get('/valuacion',                 [PortalValuacionController::class, 'show'])->name('valuacion');

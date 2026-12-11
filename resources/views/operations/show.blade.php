@@ -623,6 +623,9 @@
                                 <strong>{{ $offer->client?->name ?? 'Sin candidato vinculado' }}</strong> &middot; <strong>${{ number_format($offer->precio_ofertado) }}</strong>
                                 @if(in_array($offer->origen, ['portal', 'familiar'], true))<span class="badge badge-blue" title="Hecha en el Portal{{ $offer->confirmada_at ? ' el ' . $offer->confirmada_at->format('d/m/Y H:i') : '' }}">📱 Portal</span>@endif
                                 @if($offer->forma_pago)<span style="color:var(--text-muted);"> &middot; {{ $offer->forma_pago }}</span>@endif
+                                @foreach(\App\Support\RequisitosCompradores::alertasOferta($offer, $operation->property) as $rcA)
+                                    <div style="margin-top:.25rem;color:#b91c1c;font-size:.72rem;font-weight:600;">⚠ {{ $rcA }}</div>
+                                @endforeach
                                 @php $resp = \App\Support\PortalOferta::respaldo($offer->client); @endphp
                                 @if($offer->client)
                                 <div style="margin-top:.2rem;display:flex;flex-wrap:wrap;gap:.3rem;font-size:.7rem;">

@@ -347,6 +347,8 @@
     @endif
 </div>
 
+@include('portal._compradores-aceptas', ['captacion' => $captacion])
+
 <div class="stage-card {{ $estadoCard('acuerdo') }}" id="acuerdo">
     <div class="sc-header">
         <div class="sc-icon {{ $paso['acuerdo']['estado'] === 'hecho' ? 'sc-icon-done' : (in_array($paso['acuerdo']['estado'], ['ahora', 'paralelo']) ? 'sc-icon-active' : 'sc-icon-locked') }}">{!! $icono('acuerdo', 4) !!}</div>

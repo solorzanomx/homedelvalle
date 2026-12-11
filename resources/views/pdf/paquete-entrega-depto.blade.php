@@ -126,6 +126,14 @@
     {!! $pie !!}
 </div>
 
+{{-- ═══ Qué compradores acepta (RequisitosCompradores, 2026-12-11) ═══ --}}
+<div class="hoja">
+    {!! $top !!}
+    <h2>¿Qué compradores acepta?</h2>
+    @include('pdf._requisitos-compradores', ['rcProp' => $p, 'rcUsted' => true])
+    {!! $pie !!}
+</div>
+
 {{-- ═══ 3. Cómo trabajaríamos ═══ --}}
 <div class="hoja">
     {!! $top !!}

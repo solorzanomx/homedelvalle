@@ -26,7 +26,8 @@ class SellerDocumentChecklist
         'curp' => 'CURP',
         'constancia_situacion_fiscal' => 'Constancia de Situación Fiscal',
         'comprobante_domicilio' => 'Comprobante de Domicilio (no mayor a 3 meses)',
-        'estado_cuenta' => 'Estado de Cuenta o Carátula Bancaria (CLABE)',
+        // Infonavit/Fovissste solo pagan a una cuenta MEXICANA a nombre del vendedor (RequisitosCompradores, 2026-12-11)
+        'estado_cuenta' => 'Carátula o Estado de Cuenta Bancario MEXICANO a tu nombre (CLABE)',
     ];
 
     const INMUEBLE = [
