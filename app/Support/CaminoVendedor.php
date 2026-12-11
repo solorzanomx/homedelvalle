@@ -20,7 +20,58 @@ class CaminoVendedor
     /** La Opinión de Valor solo se muestra al cliente cuando ya está finalizada (un borrador puede tener la alerta de cordura). */
     public static function valuacionVisible(Captacion $c): bool
     {
+        self::sincronizar($c);
+
         return $c->valuation && in_array($c->valuation->status, ['final', 'delivered'], true);
+    }
+
+    /** El inmueble de la captación: el ligado o, si no, el del cliente con su dirección (o el único que tenga). */
+    public static function inmueble(Captacion $c): ?\App\Models\Property
+    {
+        if ($c->property_id) {
+            return $c->property;
+        }
+        $suyos = \App\Models\Property::where('client_id', $c->client_id)->get();
+        $calle = mb_strtolower(trim(strtok((string) $c->property_address, ',')));
+
+        return $suyos->first(fn ($p) => $calle !== '' && str_contains(mb_strtolower((string) $p->address), $calle))
+            ?? ($suyos->count() === 1 ? $suyos->first() : null);
+    }
+
+    /**
+     * Incidente 2026-12-11 (una vendedora con su venta ya en marcha): la Opinión de Valor se hizo y finalizó desde la ficha de la PROPIEDAD y la
+     * venta siguió por la operación, pero la captación nunca se enteró (etapa3_valuation_id vacío) y su Portal se quedó en
+     * «Preparamos tu Opinión de Valor» con el inmueble ya publicado. Aquí se liga sola la última valuación finalizada
+     * del inmueble (nunca se cambia una ya finalizada ni se liga un borrador).
+     */
+    public static function sincronizar(Captacion $c): void
+    {
+        if ($c->valuation && in_array($c->valuation->status, ['final', 'delivered'], true)) {
+            return;
+        }
+        $p = self::inmueble($c);
+        $v = $p?->valuations()->whereIn('status', ['final', 'delivered'])->reorder()->latest('updated_at')->first();
+        if ($v) {
+            $c->forceFill(['etapa3_valuation_id' => $v->id])->save();
+            $c->setRelation('valuation', $v);
+        }
+    }
+
+    /**
+     * ¿El inmueble ya está en el mercado aunque la firma no se haya registrado en la captación? (venta ya en marcha:
+     * operación de venta activa o el inmueble publicado). Entonces el camino previo está cumplido.
+     */
+    public static function enMercado(Captacion $c): bool
+    {
+        $p = self::inmueble($c);
+        if (! $p) {
+            return false;
+        }
+        if (in_array($p->status, ['reserved', 'sold'], true)) {
+            return true;
+        }
+
+        return \App\Models\Operation::where('property_id', $p->id)->where('type', 'venta')->whereNull('cancelled_at')->exists();
     }
 
     /**
@@ -32,10 +83,12 @@ class CaminoVendedor
     {
         $c->loadMissing(['valuation', 'signatureRequest', 'documents']);
         $val = self::valuacionVisible($c);
-        $precio = (bool) $c->precio_acordado;
-        $precioOk = $precio && $c->etapa3_completed_at;
+        $mercado = self::enMercado($c);
+        $precio = (bool) $c->precio_acordado || $mercado;
+        $precioOk = $precio && ($c->etapa3_completed_at || $mercado);
         $docsOk = $c->isEtapa1Complete();
-        $firmado = $c->isEtapa4Complete();
+        $firmado = $c->isEtapa4Complete() || $mercado;
+        $precioMostrado = (float) ($c->precio_acordado ?: self::inmueble($c)?->price);
         $pend = $c->getPendingRequiredDocs();
         $enRevision = collect($pend)->filter(fn ($cat) => $c->documents->where('category', $cat)->sortByDesc('created_at')->first()?->captacion_status === 'pendiente')->count();
         $faltan = count($pend) - $enRevision;
@@ -48,7 +101,7 @@ class CaminoVendedor
                 'url' => $val ? route('portal.valuacion') : null],
             ['key' => 'precio', 'titulo' => 'Precio de salida',
                 'estado' => $precioOk ? 'hecho' : ($precio ? 'ahora' : ($val ? 'espera' : 'bloqueado')),
-                'detalle' => $precioOk ? 'Confirmado: $' . number_format($c->precio_acordado) : ($precio ? 'Tu asesor propone $' . number_format($c->precio_acordado) . ': confírmalo.' : 'Lo definimos juntos con tu Opinión de Valor.'),
+                'detalle' => $precioOk ? ($precioMostrado > 0 ? 'Confirmado: $' . number_format($precioMostrado) : 'Confirmado.') : ($precio ? 'Tu asesor propone $' . number_format($c->precio_acordado) . ': confírmalo.' : 'Lo definimos juntos con tu Opinión de Valor.'),
                 'url' => route('portal.captacion') . '#precio'],
             ['key' => 'documentos', 'titulo' => 'Tus documentos',
                 'estado' => $docsOk ? 'hecho' : 'paralelo',

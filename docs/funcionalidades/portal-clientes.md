@@ -65,3 +65,19 @@ Caso real: una clienta abrió su liga y vio "Enlace inválido o expirado". Las l
   Antes mandaban solo la de inicio de sesión y la persona no tenía contraseña.
 - **INVARIANTE:** nada que deba sobrevivir a un deploy se guarda en la caché (el deploy hace `cache:clear`).
 - Prueba: `php artisan test --filter=PortalInvitacionTest`.
+
+
+## Incidente 2026-12-11: el Portal del vendedor se quedaba en «Preparamos tu Opinión de Valor»
+Una vendedora ya tenía la Opinión de Valor finalizada, su inmueble publicado y compradores interesados, pero su Portal
+seguía en el paso 1. La valuación se hizo y finalizó desde la ficha de la **propiedad** y la venta siguió por la
+**operación**; la captación (lo único que leía `CaminoVendedor`) nunca se enteró: `etapa3_valuation_id` vacío, sin
+`precio_acordado` ni firma registrada.
+
+Arreglo (`CaminoVendedor`):
+- `sincronizar()`: si la captación no tiene una valuación finalizada, liga sola la última `final`/`delivered` de su
+  inmueble (`inmueble()`: `property_id` o, si falta, la propiedad del cliente con esa dirección o la única que tenga).
+  Nunca liga un borrador ni cambia una ya finalizada. Corre en `valuacionVisible()` (Portal, valuación, menú).
+- `enMercado()`: operación de venta activa del inmueble o inmueble reservado/vendido → precio y Acuerdo cuentan como
+  hechos («Tu inmueble ya está en el mercado»), precio mostrado = el acordado o el del inmueble.
+
+INVARIANTE: el camino del vendedor se calcula con los datos reales del inmueble y de su venta, no solo con la captación.

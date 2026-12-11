@@ -18,6 +18,10 @@ class PortalVendedorTest extends TestCase
         $this->assertStringContainsString('CaminoVendedor::valuacionVisible', $ctl);
         // La vista de su camino no depende de portal_etapa (marcaba "Documentación: Completada" sin aprobar)
         $this->assertStringNotContainsString('$etapa ===', file_get_contents(resource_path('views/portal/captacion/show.blade.php')));
+        // Incidente 2026-12-11: la valuación finalizada desde la PROPIEDAD se liga sola y la venta en marcha cuenta como firmada
+        $this->assertStringContainsString('self::sincronizar($c)', $camino);
+        $this->assertStringContainsString("->whereIn('status', ['final', 'delivered'])", $camino);
+        $this->assertMatchesRegularExpression('/\$firmado = .*\|\| \$mercado/', $camino);
         // El asesor sale de un campo real (antes advisor_whatsapp, que no existe)
         $this->assertStringNotContainsString('advisor_whatsapp', file_get_contents(resource_path('views/layouts/portal.blade.php')));
     }
