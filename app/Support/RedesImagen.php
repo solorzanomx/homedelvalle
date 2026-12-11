@@ -24,14 +24,20 @@ class RedesImagen
     private const SUFIJO = ' Photorealistic, natural light, soft warm tones, shallow depth of field, calm composition with empty space in the lower third for a headline. No text, no letters, no logos, no watermarks, no signage.';
 
     /** Genera la foto del tema y la deja en la lámina 0. @return string|null el motivo si no se pudo */
-    public static function generar(FacebookPost $post, ?string $prompt = null): ?string
+    public static function generar(FacebookPost $post, ?string $prompt = null, int $i = 0): ?string
     {
         $slides = (array) $post->slides;
-        $prompt = trim((string) ($prompt ?? ($slides[0]['prompt_imagen'] ?? '')));
-        if ($prompt === '' && $post->source_type === 'fecha' && $post->scheduled_at && ($f = FechasRedes::paraDia($post->scheduled_at))) {
+        if (! isset($slides[$i])) {
+            return 'No existe esa lámina.';
+        }
+        $prompt = trim((string) ($prompt ?? ($slides[$i]['prompt_imagen'] ?? '')));
+        if ($prompt === '' && $i === 0 && $post->source_type === 'fecha' && $post->scheduled_at && ($f = FechasRedes::paraDia($post->scheduled_at))) {
             $prompt = $f['nombre'] . ' in Mexico City, at home or in the neighborhood: ' . $f['idea'];   // posts armados antes de esta función
         }
-        if ($prompt === '' || ! $slides) {
+        if ($prompt === '' && $post->source_type === 'blog_post') {
+            $prompt = 'A scene illustrating «' . ($slides[$i]['titulo'] ?? $post->title) . '» for homeowners in Benito Juárez, Mexico City';
+        }
+        if ($prompt === '') {
             return 'No hay descripción de la escena.';
         }
         $completo = self::PREFIJO . rtrim($prompt, '. ') . '.' . self::SUFIJO;
@@ -41,9 +47,9 @@ class RedesImagen
                 $bytes = $motor === 'openai' ? self::openai($completo) : self::gemini($completo);
                 if ($bytes) {
                     $rel = RedesFotos::guardar($post, $bytes, 'tema-' . substr(md5($prompt . microtime()), 0, 6));
-                    $slides[0]['foto'] = $rel;
-                    $slides[0]['prompt_imagen'] = $prompt;
-                    unset($slides[0]['imagen_error']);
+                    $slides[$i]['foto'] = $rel;
+                    $slides[$i]['prompt_imagen'] = $prompt;
+                    unset($slides[$i]['imagen_error']);
                     $post->update(['slides' => $slides]);
 
                     return null;
@@ -53,8 +59,8 @@ class RedesImagen
             }
         }
         $motivo = implode(' · ', $errores) ?: 'El generador no devolvió imagen.';
-        $slides[0]['prompt_imagen'] = $prompt;
-        $slides[0]['imagen_error'] = $motivo;
+        $slides[$i]['prompt_imagen'] = $prompt;
+        $slides[$i]['imagen_error'] = $motivo;
         $post->update(['slides' => $slides]);
         Log::warning('RedesImagen: no se pudo generar', ['post_id' => $post->id, 'error' => $motivo]);
 

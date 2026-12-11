@@ -39,6 +39,8 @@
         <span style="color:#854d0e;">Por aprobar: <strong>{{ $resumen['por_aprobar'] }}</strong></span>
         <span style="color:#6d28d9;">Programados: <strong>{{ $resumen['programados'] }}</strong></span>
         <span style="color:#15803d;">Publicados: <strong>{{ $resumen['publicados'] }}</strong></span>
+        @if($resumen['imagenes'])<span>🖼 Imágenes generadas: <strong>{{ $resumen['imagenes'] }}</strong></span>@endif
+        @if($resumen['sin_imagen'])<span style="color:#92400e;">⚠ Sin poder generar imagen: <strong>{{ $resumen['sin_imagen'] }}</strong> (ábrelos: Copiar prompt / Subir imagen)</span>@endif
     </div>
     <div style="display:flex;gap:.5rem;">
         @if($inicio->copy()->endOfMonth()->isFuture())
@@ -47,6 +49,10 @@
             <button style="padding:.55rem 1.1rem;border-radius:8px;border:1px solid var(--border);background:#fff;font-weight:600;cursor:pointer;">{{ $resumen['total'] ? 'Llenar los días libres' : 'Planear el mes' }}</button>
         </form>
         @endif
+        <form method="POST" action="{{ route('admin.facebook.plan.planear') }}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerText='Armando la semana…';">
+            @csrf <input type="hidden" name="rango" value="semana"><input type="hidden" name="mes" value="{{ $mes }}">
+            <button style="padding:.55rem 1.1rem;border-radius:8px;border:1px solid var(--border);background:#fff;font-weight:600;cursor:pointer;">Planear la semana</button>
+        </form>
         @if($resumen['por_aprobar'])
         <form method="POST" action="{{ route('admin.facebook.plan.aprobar') }}">
             @csrf <input type="hidden" name="mes" value="{{ $mes }}">
@@ -96,6 +102,7 @@
     miércoles mito / realidad · viernes el precio por m² de una zona (del Observatorio) · domingo lo que mejor ha funcionado.
     <strong>Fechas importantes</strong> (Reyes, predial, Día de las Madres, 19 de septiembre, Día de Muertos, Navidad…): ese día sale un post de la fecha, cálido y sin vender
     (o un recordatorio útil, como el predial); el 19 de septiembre, con respeto y sin nada comercial.
+    <strong>Imágenes:</strong> al preparar cada día se generan las que falten para el tema (fechas, y carruseles cuyo artículo no trae portada o fotos); las propiedades usan solo sus fotos reales.
     Si no hay material para un formato, se usa el siguiente. En Facebook la liga va en el primer comentario (llega a más gente); en Instagram, «liga en el perfil».
 </div>
 @endsection

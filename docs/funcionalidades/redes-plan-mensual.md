@@ -30,6 +30,11 @@ anual (15 abr), Día del Niño, Día de las Madres, Día del Padre (3.er domingo
 septiembre, Día del Arquitecto (1 oct), Día de Muertos (2 nov), Posadas (16 dic), Nochebuena y Fin de año. Tono `celebra` (cálido, sin
 vender), `util` (recordatorio + cierre suave) o `solemne` (19 sep: respeto, nada comercial). Sin liga. Fuera a
 propósito: fechas religiosas y las que cambian sin regla (Jornada Notarial, Buen Fin): se agregan a mano.
+**Imágenes que hagan falta** (generalizado 2026-12-11): al preparar cada día, `RedesEditorial::faltaImagen` revisa
+qué láminas necesitan foto y no la tienen (portada y la 2.ª idea de un carrusel cuyo artículo no trae portada ni fotos
+interiores; la lámina de una fecha) y las genera (máx. 2 por post). **Nunca en posts de propiedades** (`admiteImagen`:
+solo sus fotos reales). La pantalla de láminas tiene el bloque 🖼 por cada lámina que admite imagen, y el calendario
+cuenta las generadas y las que no se pudieron. **Planear la semana** (`planearSemana`: los próximos 7 días).
 **Imagen de acuerdo al tema** (`RedesImagen`): Claude escribe la escena (`prompt_imagen`, en inglés, sin rostros ni
 texto) y se genera en vertical con el modelo de imágenes del blog (OpenAI) o, si falla, Gemini; la lámina de fecha sale
 con la foto a sangre y degradado azul. Si los dos fallan, queda tipográfica con `imagen_error` y en la pantalla de
@@ -63,6 +68,7 @@ Respaldo si no hay material (`RESPALDO`): propiedad → cerrado → carrusel; da
 - Manual: `database/seeders/help-articles/plan-mensual-redes.md`. Test: `tests/Feature/RedesPlanMensualTest.php`.
 
 ## INVARIANTES
+- **Nunca se genera ni se cambia una foto de una propiedad** (ni a mano: `imagenTema` lo rechaza).
 - **Fechas: nunca vender en `celebra`/`solemne`**; el 19 de septiembre sin CTA comercial; sin cifras del predial ni de impuestos.
 - **Nada del plan se publica sin aprobar**: nace `review`; solo `aprobarMes` / `aprobar` lo pasan a `scheduled`.
 - **Una fecha reemplaza el post automático de su día** (plan o piloto, `review`/`scheduled`), nunca uno hecho a mano ni uno publicado: volver a pulsar «Llenar los días libres» agrega las fechas a un mes ya armado.

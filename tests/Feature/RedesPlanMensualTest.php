@@ -153,6 +153,27 @@ class RedesPlanMensualTest extends TestCase
         \Illuminate\Support\Facades\Http::assertSent(fn ($r) => str_contains($r['prompt'] ?? json_encode($r->data()), 'NO HUMAN FACES'));
     }
 
+    public function test_genera_imagenes_que_faltan_pero_nunca_en_propiedades_y_planea_la_semana(): void
+    {
+        $blog = FacebookPost::create(['title' => 'Art', 'source_type' => 'blog_post', 'source_id' => 1, 'slides' => [
+            ['tipo' => 'portada', 'titulo' => 'x', 'foto' => null, 'prompt_imagen' => 'desk'],
+            ['tipo' => 'punto', 'titulo' => 'y', 'foto' => null],
+            ['tipo' => 'foto_texto', 'titulo' => 'z', 'foto' => null, 'prompt_imagen' => 'facade'],
+            ['tipo' => 'foto_texto', 'titulo' => 'w', 'foto' => 'facebook/1/f-1.jpg'],
+        ]]);
+        $this->assertSame([0, 2], RedesEditorial::faltaImagen($blog));
+
+        DB::table('properties')->insert(['id' => 9, 'title' => 'Depa', 'status' => 'available']);
+        $prop = FacebookPost::create(['title' => 'Depa', 'source_type' => 'property', 'source_id' => 9, 'slides' => [['tipo' => 'portada', 'foto' => null, 'prompt_imagen' => 'x']]]);
+        $this->assertSame([], RedesEditorial::faltaImagen($prop));
+        $this->assertFalse(RedesEditorial::admiteImagen($prop, ['tipo' => 'portada']));
+
+        $semana = app(RedesEditorial::class)->planearSemana();   // hoy 20-dic → del 21 al 27, Nochebuena incluida
+        $this->assertCount(7, $semana);
+        $this->assertSame('2026-12-21', $semana->first()->scheduled_at->toDateString());
+        $this->assertSame('ed-fecha', $semana->first(fn ($p) => $p->scheduled_at->toDateString() === '2026-12-24')->template);
+    }
+
     public function test_calendario_de_fechas_importantes(): void
     {
         $f = fn (string $d) => \App\Support\FechasRedes::claveDe(Carbon::parse($d));

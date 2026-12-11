@@ -31,7 +31,7 @@ body{width:1080px;height:1350px;overflow:hidden;font-family:Inter,-apple-system,
     @if($logoBlanco)<img class="logo" src="{{ $logoBlanco }}" style="bottom:60px;right:80px">@endif
 </div>
 
-@elseif($tipo === 'punto')
+@elseif($tipo === 'punto' || ($tipo === 'foto_texto' && ! $foto))
 <div style="width:1080px;height:1350px;padding:110px 90px;position:relative;background:#F0F7FF">
     <div class="h" style="font-size:170px;color:#3B82C4;line-height:1">{{ str_pad((string) ($s['num'] ?? $n - 1), 2, '0', STR_PAD_LEFT) }}</div>
     <div class="raya" style="background:#1E3A5F;margin:44px 0 54px"></div>

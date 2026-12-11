@@ -472,7 +472,8 @@ class FacebookPostController extends Controller
         $mes = $this->mesValido($request->input('mes'));
         @set_time_limit(300);
         $ed = app(\App\Support\RedesEditorial::class);
-        $creados = $ed->planearMes($mes);
+        $semana = $request->input('rango') === 'semana';
+        $creados = $semana ? $ed->planearSemana() : $ed->planearMes($mes);
         if ($creados->isEmpty()) {
             return back()->with('error', 'No se armó ningún día: los días que quedan ya tienen post, o no hay artículos, propiedades ni datos de precios nuevos.');
         }
@@ -482,8 +483,10 @@ class FacebookPostController extends Controller
             report($e);
         }
 
-        return redirect()->route('admin.facebook.plan', ['mes' => $mes])->with('success', "Armé {$creados->count()} días. "
-            . 'Los diseños y textos se preparan solos en tandas cada 5 minutos (en ~1 hora está todo); recarga para verlos. Nada se publica hasta que lo apruebes.');
+        $mesVer = $semana ? $creados->first()->scheduled_at->format('Y-m') : $mes;
+
+        return redirect()->route('admin.facebook.plan', ['mes' => $mesVer])->with('success', "Armé {$creados->count()} días"
+            . ($semana ? ' de la semana' : '') . '. Los diseños, textos y las imágenes que hagan falta se preparan solos en tandas cada 5 minutos; recarga para verlos. Nada se publica hasta que lo apruebes.');
     }
 
     /** POST /plan/aprobar — todos los días listos del mes pasan a programados. */
@@ -540,23 +543,26 @@ class FacebookPostController extends Controller
     public function imagenTema(Request $request, FacebookPost $post)
     {
         abort_unless($post->esEditorial() && $post->status !== 'published', 404);
-        $d = $request->validate(['accion' => 'required|in:generar,subir,quitar', 'prompt' => 'nullable|string|max:1000', 'imagen' => 'nullable|image|max:15360']);
+        $d = $request->validate(['accion' => 'required|in:generar,subir,quitar', 'prompt' => 'nullable|string|max:1000', 'imagen' => 'nullable|image|max:15360', 'i' => 'nullable|integer|min:0|max:12']);
         @set_time_limit(300);
         $slides = (array) $post->slides;
+        $i = (int) ($d['i'] ?? 0);
+        // Nunca se generan ni se cambian fotos de una propiedad (solo sus fotos reales)
+        abort_unless(isset($slides[$i]) && \App\Support\RedesEditorial::admiteImagen($post, $slides[$i]), 404);
         $msg = 'Imagen actualizada.';
         if ($d['accion'] === 'generar') {
-            if ($motivo = \App\Support\RedesImagen::generar($post, $d['prompt'] ?? null)) {
+            if ($motivo = \App\Support\RedesImagen::generar($post, $d['prompt'] ?? null, $i)) {
                 return back()->with('error', 'No se pudo generar la imagen (' . mb_substr($motivo, 0, 220) . '). Usa «Copiar prompt», créala en ChatGPT o Gemini y súbela aquí.');
             }
             $msg = 'Imagen generada de acuerdo al tema.';
         } elseif ($d['accion'] === 'subir') {
             abort_unless($request->hasFile('imagen'), 422);
-            $slides[0]['foto'] = \App\Support\RedesFotos::guardar($post, $request->file('imagen')->getContent(), 'tema-' . substr(md5(microtime()), 0, 6));
-            unset($slides[0]['imagen_error']);
+            $slides[$i]['foto'] = \App\Support\RedesFotos::guardar($post, $request->file('imagen')->getContent(), 'tema-' . substr(md5(microtime()), 0, 6));
+            unset($slides[$i]['imagen_error']);
             $post->update(['slides' => $slides]);
             $msg = 'Tu imagen quedó de fondo.';
         } else {
-            $slides[0]['foto'] = null;
+            $slides[$i]['foto'] = null;
             $post->update(['slides' => $slides]);
             $msg = 'Sin imagen: la lámina queda tipográfica.';
         }

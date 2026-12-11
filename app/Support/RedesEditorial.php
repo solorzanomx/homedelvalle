@@ -67,8 +67,21 @@ class RedesEditorial
     public function planearMes(string $mes): Collection
     {
         $m = Carbon::createFromFormat('Y-m-d', $mes . '-01')->startOfDay();
-        $dia = $m->copy()->max(now()->addDay()->startOfDay());
-        $fin = $m->copy()->endOfMonth();
+
+        return $this->planearRango($m->copy()->max(now()->addDay()->startOfDay()), $m->copy()->endOfMonth());
+    }
+
+    /** Los próximos 7 días (desde mañana), aunque crucen de mes. */
+    public function planearSemana(): Collection
+    {
+        return $this->planearRango(now()->addDay()->startOfDay(), now()->addDays(7)->endOfDay());
+    }
+
+    /** @return Collection<int, FacebookPost> */
+    public function planearRango(Carbon $desde, Carbon $hasta): Collection
+    {
+        $dia = $desde->copy()->startOfDay();
+        $fin = $hasta->copy();
         $apr = RedesPiloto::aprendizaje();
         $usados = collect();
         $creados = collect();
@@ -95,7 +108,7 @@ class RedesEditorial
                 $creados->push(FacebookPost::create([
                     'user_id' => $admin, 'title' => $fecha['nombre'], 'source_type' => 'fecha', 'source_id' => null,
                     'template' => 'ed-fecha', 'formato' => '4x5', 'pilar' => 'fecha', 'piloto' => true,
-                    'plan_mes' => $mes, 'status' => 'review', 'render_status' => 'pending',
+                    'plan_mes' => $dia->format('Y-m'), 'status' => 'review', 'render_status' => 'pending',
                     'scheduled_at' => $dia->copy()->setTime($fecha['hora'] ?? 10, 0), 'canales' => $canales,
                 ]));
                 continue;
@@ -118,7 +131,7 @@ class RedesEditorial
             $creados->push(FacebookPost::create([
                 'user_id' => $admin, 'title' => $cand['title'], 'source_type' => $cand['source_type'], 'source_id' => $cand['source_id'],
                 'template' => $formato, 'formato' => '4x5', 'pilar' => self::PILAR[$formato], 'piloto' => true,
-                'plan_mes' => $mes, 'status' => 'review', 'render_status' => 'pending',
+                'plan_mes' => $dia->format('Y-m'), 'status' => 'review', 'render_status' => 'pending',
                 'scheduled_at' => $dia->copy()->setTime($hora, 0), 'canales' => $canales,
             ]));
         }
@@ -233,9 +246,10 @@ class RedesEditorial
             'hashtags' => $hashtags, 'headline' => mb_substr(trim(($slides[0]['titulo'] ?? $slides[0]['mito'] ?? $slides[0]['zona'] ?? $post->title) . ' ' . ($slides[0]['resalte'] ?? '')), 0, 250),
             'publish_error' => null, 'publish_attempts' => 0,
         ]);
-        // Fecha importante: la foto de fondo se genera de acuerdo al tema (RedesImagen); si no se puede, sale tipográfica
-        if ($post->template === 'ed-fecha') {
-            RedesImagen::generar($post->fresh());
+        // Imágenes que faltan para cubrir el tema (RedesImagen): fechas y carruseles del blog sin foto. Nunca en
+        // propiedades (solo sus fotos reales). Si no se puede generar, la lámina sale sin foto y queda el motivo.
+        foreach (self::faltaImagen($post->fresh()) as $i) {
+            RedesImagen::generar($post->fresh(), null, $i);
         }
         $this->render($post->fresh());
 
@@ -307,7 +321,9 @@ class RedesEditorial
         $laminas = match ($formato) {
             'ed-carrusel' => '"portada": {"etiqueta": "TEMA · ZONA en 2-4 palabras (ej. Herencias · Benito Juárez)", "titulo": "frase 1, máx. 6 palabras, la situación del lector", "resalte": "frase 2, máx. 7 palabras, la promesa o la intriga"},
   "puntos": [de 3 a 5 objetos {"titulo": "una idea concreta del artículo, máx. 9 palabras", "texto": "explicación de 1-2 frases, máx. 30 palabras, con el dato o el trámite exacto"}],
-  "cierre": {"titulo": "¿Te sirvió?", "resalte": "Guárdalo", "resto": "o mándaselo a … (alguien concreto: quien heredó contigo, tu hermano…, máx. 6 palabras)", "texto": "la acción en el sitio, 1 frase, ej. «Calcula tu caso en homedelvalle.mx, sin registro.»"}',
+  "cierre": {"titulo": "¿Te sirvió?", "resalte": "Guárdalo", "resto": "o mándaselo a … (alguien concreto que tenga ESTE mismo problema, según el tema del artículo; máx. 6 palabras)", "texto": "la acción en el sitio, 1 frase, ej. «Calcula tu caso en homedelvalle.mx, sin registro.»"},
+  "prompt_portada": "foto de portada en inglés, 1-2 frases: una escena concreta del tema en Benito Juárez (fachada, interior, patio, calle, escritorio con papeles…), sin rostros, sin texto",
+  "prompt_interior": "otra foto distinta en inglés, 1-2 frases, para ilustrar una de las ideas; sin rostros, sin texto"',
             'ed-mito' => '"mito": {"mito": "la creencia equivocada, en primera persona, entre 6 y 12 palabras, sin comillas", "realidad": "la realidad en 1-2 frases, máx. 32 palabras; marca con **dobles asteriscos** la frase clave (máx. 4 palabras)"}',
             'ed-propiedad' => '"propiedad": {"titulo": "máx. 5 palabras, lo que hace especial al inmueble (ej. «Luz todo el día en Narvarte»)", "cierre_titulo": "pregunta corta que haga imaginarse ahí", "cierre_texto": "1 frase: cómo agendar visita (mándanos mensaje)"}',
             'ed-cerrado' => '"cerrado": {"titulo": "máx. 7 palabras, celebra sin presumir (ej. «Otro hogar que encontró dueño en Narvarte»)", "texto": "1 frase, máx. 20 palabras, sobre cómo trabajamos (preparar el inmueble, precio con datos de la zona); NO afirmes detalles de este caso que no vengan en el contenido", "cierre_titulo": "pregunta al dueño de la zona, máx. 7 palabras", "cierre_resalte": "máx. 4 palabras, ej. «Pide tu opinión de valor»", "cierre_texto": "1 frase: es gratuita y sin compromiso"}',
@@ -362,12 +378,17 @@ USR;
         switch ($post->template) {
             case 'ed-carrusel':
                 $pt = $j['portada'] ?? [];
-                $s[] = ['tipo' => 'portada', 'etiqueta' => $txt($pt['etiqueta'] ?? '', 40), 'titulo' => $txt($pt['titulo'] ?? $post->title, 80), 'resalte' => $txt($pt['resalte'] ?? '', 80), 'foto' => $fotos[0] ?? null];
+                $s[] = ['tipo' => 'portada', 'etiqueta' => $txt($pt['etiqueta'] ?? '', 40), 'titulo' => $txt($pt['titulo'] ?? $post->title, 80), 'resalte' => $txt($pt['resalte'] ?? '', 80),
+                    'foto' => $fotos[0] ?? null, 'prompt_imagen' => $txt($j['prompt_portada'] ?? '', 600)];
                 $interiores = array_slice($fotos, 1);
+                $sinFotos = ! $interiores;
                 foreach (array_slice((array) ($j['puntos'] ?? []), 0, 5) as $i => $p) {
-                    $conFoto = $i % 2 === 1 && $interiores;   // alterna lámina de texto y lámina con foto
+                    // Alterna lámina de texto y lámina con foto. Si el artículo no trae fotos interiores, la 2.ª idea
+                    // lleva una foto generada del tema (RedesImagen) para que el carrusel no sea solo texto.
+                    $conFoto = $i % 2 === 1 && ($interiores || ($sinFotos && $i === 1));
                     $s[] = ['tipo' => $conFoto ? 'foto_texto' : 'punto', 'num' => $i + 1, 'titulo' => $txt($p['titulo'] ?? '', 90), 'texto' => $txt($p['texto'] ?? '', 230),
-                        'foto' => $conFoto ? array_shift($interiores) : null];
+                        'foto' => $conFoto ? array_shift($interiores) : null]
+                        + ($conFoto && $sinFotos ? ['prompt_imagen' => $txt($j['prompt_interior'] ?? '', 600)] : []);
                 }
                 $c = $j['cierre'] ?? [];
                 $s[] = ['tipo' => 'cierre', 'titulo' => $txt($c['titulo'] ?? '¿Te sirvió?', 40), 'resalte' => $txt($c['resalte'] ?? 'Guárdalo', 30), 'resto' => $txt($c['resto'] ?? '', 60), 'texto' => $txt($c['texto'] ?? '', 160)];
@@ -424,6 +445,28 @@ USR;
         }
 
         return array_values(array_filter($s, fn ($x) => collect(['titulo', 'mito', 'cifra', 'foto'])->contains(fn ($k) => ! empty($x[$k]))));
+    }
+
+    /** Láminas a las que les falta su foto y se puede generar (máx. 2 por post). Nunca en posts de propiedades. */
+    public static function faltaImagen(FacebookPost $post): array
+    {
+        if ($post->source_type === 'property') {
+            return [];
+        }
+        $idx = [];
+        foreach ((array) $post->slides as $i => $sl) {
+            if (in_array($sl['tipo'] ?? '', ['portada', 'foto_texto', 'fecha'], true) && empty($sl['foto']) && array_key_exists('prompt_imagen', $sl)) {
+                $idx[] = $i;
+            }
+        }
+
+        return array_slice($idx, 0, 2);
+    }
+
+    /** ¿Se le puede poner/generar foto a esta lámina? (para la pantalla de láminas) */
+    public static function admiteImagen(FacebookPost $post, array $sl): bool
+    {
+        return $post->source_type !== 'property' && in_array($sl['tipo'] ?? '', ['portada', 'foto_texto', 'fecha'], true);
     }
 
     /** **frase** → <b>frase</b> (lámina de mito). */
@@ -500,6 +543,8 @@ USR;
             'por_aprobar' => $posts->where('status', 'review')->whereNotNull('slides')->count(),
             'programados' => $posts->where('status', 'scheduled')->count(),
             'publicados' => $posts->where('status', 'published')->count(),
+            'imagenes' => $posts->sum(fn ($p) => collect((array) $p->slides)->filter(fn ($sl) => ! empty($sl['prompt_imagen']) && ! empty($sl['foto']))->count()),
+            'sin_imagen' => $posts->filter(fn ($p) => collect((array) $p->slides)->contains(fn ($sl) => ! empty($sl['imagen_error']) && empty($sl['foto'])))->count(),
         ];
     }
 

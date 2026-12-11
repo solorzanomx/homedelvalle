@@ -27,7 +27,14 @@ En **Marketing → Posts Facebook → 📅 Plan del mes** armas los posts de Ins
 - **Enero a abril:** Año Nuevo, Reyes, el recordatorio del predial (el lunes después de Reyes), San Valentín, el Natalicio de Benito Juárez («nuestra alcaldía lleva su nombre»), el lunes de Semana Santa (cuidados si sales de vacaciones), la declaración anual (15 de abril) y el Día del Niño.
 - **Mayo a diciembre:** Día de las Madres, Día del Padre, la noche del 15 de septiembre, el 19 de septiembre, el Día del Arquitecto (1 de octubre), Día de Muertos, Posadas (16 de diciembre), Nochebuena y Fin de año.
 
-Las felicitaciones son cálidas y no venden. Los recordatorios útiles terminan con un «escríbenos» suave. **El 19 de septiembre va con respeto, sin nada comercial.** **Imagen de acuerdo al tema:** cada post de fecha lleva una foto hecha para la ocasión (por ejemplo, una piñata en el patio de un edificio de Del Valle para las Posadas), sin rostros ni texto. Si quieres otra, abre el día y, en **🖼 Imagen de acuerdo al tema**, puedes:
+Las felicitaciones son cálidas y no venden. Los recordatorios útiles terminan con un «escríbenos» suave. **El 19 de septiembre va con respeto, sin nada comercial.** **Las imágenes que hagan falta se generan solas:** al preparar cada día, el sistema revisa qué falta para cubrir el tema:
+- **Fechas:** siempre llevan su foto hecha para la ocasión.
+- **Carruseles del blog:** si al artículo le falta la portada o fotos interiores, genera la portada y una foto para una de las ideas.
+- **Propiedades:** nunca se inventan fotos; se usan solo las reales de su galería.
+
+En el calendario ves cuántas imágenes se generaron y cuáles no se pudieron. También puedes planear solo los próximos 7 días con **Planear la semana**.
+
+**Imagen de acuerdo al tema:** cada post de fecha lleva una foto hecha para la ocasión (por ejemplo, una piñata en el patio de un edificio de Del Valle para las Posadas), sin rostros ni texto. Si quieres otra, abre el día y, en **🖼 Imagen de acuerdo al tema**, puedes:
 - corregir la descripción de la escena y pulsar **✨ Generar imagen**;
 - usar **Copiar prompt**, crearla en ChatGPT o Gemini y **subirla**;
 - pulsar **Quitar imagen** para dejar la lámina solo con texto.
