@@ -101,6 +101,8 @@ Schedule::command('push:resumen')->saturdays()->at('09:30');
 // 2026-12-03: la opinión de cada visita se pide sola ~2 h después (correo o tarea con WhatsApp)
 Schedule::command('visits:pedir-opinion')->everyThirtyMinutes()->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('visits:pedir-opinion scheduled run failed'));
+// Visitas sin confirmar a ~3 h: tarea + aviso para llamar (2026-12-13)
+Schedule::command('visits:sin-confirmar')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('visits:send-reminders')->dailyAt('07:00')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('visits:send-reminders scheduled run failed'));
 Schedule::command('leads:check-uncontacted')->everyFifteenMinutes()->withoutOverlapping()

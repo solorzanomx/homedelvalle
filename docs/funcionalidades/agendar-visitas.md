@@ -108,7 +108,21 @@ olvida). Dos momentos, iguales en correo y WhatsApp:
 - **INVARIANTE:** todo cambio de fecha pasa por `VisitaCambios::reprogramar` (no `update(['scheduled_at'])` suelto):
   ahí están la regla de no-pasado, el reinicio del recordatorio y el aviso al dueño.
 
+## Confirmar sin clic, no llegó y lo está pensando (2026-12-13)
+- **Recordatorio que se confirma respondiendo** (`Interaction::whatsappReminderMessage`: «Respóndeme *SÍ*…»; la liga
+  queda para mapa / cambiar hora). El asesor marca **✓ Ya me confirmó** (`movil.visita.confirmada`, también en
+  `admin/visitas/_acciones` con `volver`), que se registra en `envios` como `confirmo`.
+- **`visits:sin-confirmar`** (cada 15 min): visitas sin confirmar entre 45 min y 3 h antes → tarea «📞 Llama para
+  confirmar» + push `visitas`, una vez por visita (`interactions.aviso_sin_confirmar_at`).
+- **Resultado `pensando`** («🤔 Lo está pensando», `MovilController::RESULTADOS_VISITA`, outcome `visita_pensando`).
+- `MovilController::seguimientoDeVisita`: **no llegó** → tarea mañana con `whatsappNoLlegoMessage` (y aviso si ya faltó
+  2+ veces), lead con seguimiento mañana y nota; **pensando** → tarea en 3 días con `whatsappPensandoMessage`, lead
+  tibio con seguimiento en 3 días. Envíos nuevos `no_llego` y `seguimiento` (app y CRM). `lugarCorto()`: «el depa /
+  la casa en {colonia}».
+
 ## INVARIANTES — no romper
+- Una visita nunca se da por confirmada sola: solo con el botón de la persona en la página o con «✓ Ya me confirmó».
+- «No llegó» y «Lo está pensando» siempre dejan una tarea de seguimiento con fecha.
 - **`scheduled_at_date` SIEMPRE lleva `after_or_equal:today`** en los 4 lugares — si agregas un
   quinto punto de entrada para agendar visitas, cópialo ahí también. Guardado con test
   (`VisitSchedulingPastDateGuardTest`, verifica por código fuente los 4 archivos).

@@ -69,7 +69,8 @@ class LeadMovilTest extends TestCase
 
     public function test_citas_de_hoy_y_termino_de_visita(): void
     {
-        $this->assertSame(['interesado', 'otra', 'no_interesado', 'no_asistio'], array_keys(MovilController::RESULTADOS_VISITA));
+        // 2026-12-13: «Lo está pensando» (ni sí ni no) — docs/funcionalidades/agendar-visitas.md
+        $this->assertSame(['interesado', 'pensando', 'otra', 'no_interesado', 'no_asistio'], array_keys(MovilController::RESULTADOS_VISITA));
         foreach (['movil.visita.termino', 'movil.visita.cuestionario', 'movil.visita.cliente'] as $r) {
             $this->assertTrue(\Illuminate\Support\Facades\Route::has($r));
         }
@@ -87,7 +88,7 @@ class LeadMovilTest extends TestCase
         foreach (['movil.citas', 'movil.visita.enviar', 'movil.visita.fecha', 'movil.visita.fecha.guardar', 'movil.visita.cancelar'] as $r) {
             $this->assertTrue(\Illuminate\Support\Facades\Route::has($r));
         }
-        $this->assertSame(['aviso', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario', 'confirmacion'], MovilController::ENVIOS_VISITA);
+        $this->assertSame(['aviso', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario', 'confirmacion', 'no_llego', 'seguimiento'], MovilController::ENVIOS_VISITA);
         // Confirmación por WhatsApp con 52 (antes abría otro número con 10 dígitos)
         $v = new \App\Models\Interaction(['scheduled_at' => now()->addDay(), 'visit_token' => 'abc']);
         $v->setRelation('formSubmission', new \App\Models\FormSubmission(['phone' => '55 1234 5678', 'full_name' => 'Ana Prueba']));

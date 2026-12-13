@@ -85,15 +85,29 @@
             @unless($env('cuestionario'))<div class="que">👉 Mándale el cuestionario: ¿qué le pareció? (3 preguntas)</div>@endunless
             @include('movil._envio', ['tipo' => 'cuestionario', 'texto' => $env('cuestionario') ? 'Volver a mandar el cuestionario' : 'Mandar el cuestionario', 'secundario' => (bool) $env('cuestionario')])
         @endif
-        @if($convertible && in_array($v->outcome, ['visita_interesado', 'visita_otra'], true))
+        @if($convertible && in_array($v->outcome, ['visita_interesado', 'visita_otra', 'visita_pensando'], true))
             <form method="POST" action="{{ route('movil.visita.cliente', $v) }}">@csrf<button class="btn azul" type="submit">⭐ Sigue adelante: hacerlo cliente</button></form>
         @endif
-        @if(in_array($v->outcome, ['visita_interesado', 'visita_otra'], true))
+        @if($v->outcome === 'visita_pensando')
+            <div class="que">🤔 Lo está pensando: te dejé una tarea para escribirle en 3 días. Si quieres, hazlo ya:</div>
+            @include('movil._envio', ['tipo' => 'seguimiento', 'texto' => 'Darle seguimiento', 'conCorreo' => false, 'secundario' => true])
+        @endif
+        @if(in_array($v->outcome, ['visita_interesado', 'visita_otra', 'visita_pensando'], true))
             @if($v->form_submission_id && ! $clienteId)<a class="btn gris" href="{{ route('movil.agendar', ['lead', $v->form_submission_id]) }}">📅 Agendar otra visita</a>
             @elseif($clienteId)<a class="btn gris" href="{{ route('movil.agendar', ['cliente', $clienteId]) }}">📅 Agendar otra visita</a>@endif
         @endif
     @endif
 
+    @if($noLlego)
+        {{-- No llegó (2026-12-13): sin reclamo, abrir la puerta a otra fecha; hay tarea para mañana --}}
+        <div class="pregunta">
+            <h2>✋ No llegó</h2>
+            <div class="que">Escríbele sin reclamo para buscar otra fecha (también te dejé una tarea para mañana).</div>
+            @include('movil._envio', ['tipo' => 'no_llego', 'texto' => 'Escribirle para reagendar', 'conCorreo' => false])
+            @if($v->form_submission_id && ! $clienteId)<a class="btn gris" href="{{ route('movil.agendar', ['lead', $v->form_submission_id]) }}">📅 Agendar otra visita</a>
+            @elseif($clienteId)<a class="btn gris" href="{{ route('movil.agendar', ['cliente', $clienteId]) }}">📅 Agendar otra visita</a>@endif
+        </div>
+    @endif
     @if($tel)<a class="btn blanco" href="tel:+52{{ $tel }}">📞 Llamar</a>@endif
     @if(! $cancelada && ! $v->completed_at && ! $noLlego)
         <div class="dos" style="margin-bottom:10px;">

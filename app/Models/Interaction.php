@@ -21,6 +21,8 @@ class Interaction extends Model
         'feedback_tags', 'price_suggested', 'comentario_visita',
         // El comentario llega al dueño solo ya revisado (2026-12-05): pendiente | aprobado | oculto
         'comentario_dueno_estado', 'comentario_dueno',
+        // Aviso al asesor para llamar si a 3 h no ha confirmado (2026-12-13)
+        'aviso_sin_confirmar_at',
     ];
 
     /** 2026-12-03: al agendar una visita (por cualquier camino) se avisa al dueño si tiene Portal y lo quiere. */
@@ -195,9 +197,40 @@ class Interaction extends Model
         $donde = $prop?->address ? $prop->address . ($prop->colony ? ', ' . $prop->colony : '') : 'el inmueble';
         $cuando = $this->scheduled_at->isToday() ? 'hoy' : $this->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
 
-        // El recordatorio ES la confirmación: ligas para confirmar o pedir cambio (las mismas del correo)
+        // El recordatorio ES la confirmación. 2026-12-13: se confirma RESPONDIENDO (casi nadie da clic a una liga);
+        // el asesor lo marca con «✓ Confirmó». La liga queda para ver el mapa o cambiar la hora.
         return 'Hola' . ($nombre ? " {$nombre}" : '') . ", ¿nos vemos {$cuando} a las " . $this->scheduled_at->format('g:i a')
-            . " en {$donde}? Confirma tu asistencia o cambia la hora aquí: " . $this->urlVisita();
+            . " en {$donde}? Respóndeme *SÍ* para confirmar, o dime si te acomoda mejor otra hora. Ubicación y detalles: " . $this->urlVisita();
+    }
+
+    /** «el depa en Narvarte» / «la casa en Del Valle» / «el inmueble» (mensajes de seguimiento). */
+    public function lugarCorto(): string
+    {
+        $p = $this->property;
+        $que = match ($p?->property_type) {
+            'Apartment' => 'el depa', 'House', 'CondoHouse' => 'la casa', 'Land' => 'el terreno', 'Office' => 'la oficina', 'Commercial' => 'el local',
+            default => 'el inmueble',
+        };
+
+        return $p?->colony ? "{$que} en {$p->colony}" : $que;
+    }
+
+    /** No llegó a la visita: sin reclamo, abrir la puerta a otra fecha (2026-12-13). */
+    public function whatsappNoLlegoMessage(): string
+    {
+        $nombre = explode(' ', trim($this->contactName() ?? ''))[0] ?: '';
+        $lugar = $this->lugarCorto();
+
+        return 'Hola' . ($nombre ? " {$nombre}" : '') . ", te esperábamos para ver {$lugar}. ¿Todo bien? Si se te complicó, buscamos otro día y hora que te acomoden mejor.";
+    }
+
+    /** Lo está pensando: seguimiento sin presión, una sola pregunta (2026-12-13). */
+    public function whatsappPensandoMessage(): string
+    {
+        $nombre = explode(' ', trim($this->contactName() ?? ''))[0] ?: '';
+        $lugar = $this->lugarCorto();
+
+        return 'Hola' . ($nombre ? " {$nombre}" : '') . ", ¿cómo vas con la decisión sobre {$lugar}? Si te quedó alguna duda (precio, mantenimiento, papeles) o quieres verlo otra vez con alguien, dime y lo vemos.";
     }
 
     /** Aviso de que la visita se canceló. */
@@ -214,6 +247,7 @@ class Interaction extends Model
     public const ENVIOS = [
         'aviso' => 'Aviso de cita agendada', 'confirmacion' => 'Aviso de cita', 'recordatorio' => 'Recordatorio para confirmar', 'nueva_fecha' => 'Nueva fecha',
         'cancelacion' => 'Aviso de cancelación', 'cuestionario' => 'Cuestionario', 'cambio_fecha' => 'Cambiaste la fecha', 'cancelada' => 'Cancelaste la visita',
+        'confirmo' => 'Confirmó (respondió)', 'no_llego' => 'Mensaje para reagendar (no llegó)', 'seguimiento' => 'Seguimiento (lo está pensando)',
     ];
 
     public function registrarEnvio(string $tipo, string $via, ?User $user = null, array $extra = []): void

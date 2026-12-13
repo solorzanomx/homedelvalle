@@ -38,6 +38,18 @@ En **Citas** ves todas tus visitas: las próximas (hoy, mañana, esta semana), l
 
 Abajo de cada botón ves cuándo y por dónde se lo mandaste. También puedes cambiar la fecha o cancelar la cita en cualquier momento.
 
+### Que sí confirmen, y qué hacer si no llega o lo está pensando (desde diciembre 2026)
+- **Confirmar sin clic.** El recordatorio del día pide **responder «SÍ»**, porque casi nadie da clic en una liga. Cuando te conteste, toca **✓ Ya me confirmó** (en la app o en su ficha del CRM). Queda en su historial.
+- **Si a 3 horas no ha confirmado,** te llega un aviso al celular y una tarea **📞 Llama para confirmar**. Una llamada corta («¿seguimos en pie a las 5?») es lo que más confirma.
+- **✋ No llegó:**
+  - márcalo al terminar la hora;
+  - te queda una tarea para mañana con un mensaje sin reclamo para buscar otra fecha (**💬 Escribirle para reagendar**);
+  - si ya faltó antes, la tarea te lo advierte: confirma por llamada antes de volver a agendar.
+- **🤔 Lo está pensando:** es para cuando la visita quedó en un «gracias» (ni sí ni no).
+  - Te queda una tarea para escribirle en 3 días con una pregunta sin presión (**💬 Darle seguimiento**).
+  - El lead queda tibio, con fecha de seguimiento.
+  - Puedes mandarle el cuestionario, hacerlo cliente o agendarle otra visita, igual que si le hubiera interesado.
+
 ## Qué pide cada lead y responder con IA
 Cada tarjeta dice qué quiere, sus datos clave (presupuesto, recámaras…) y de dónde llegó (por ejemplo, el anuncio que vio, con su foto). Al abrir el lead ves **Lo que pidió** con su mensaje tal cual, el inmueble que vio y otras opciones que le pueden cuadrar.
 

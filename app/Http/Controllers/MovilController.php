@@ -509,6 +509,7 @@ class MovilController extends Controller
 
     public const RESULTADOS_VISITA = [
         'interesado' => '😊 Le interesó',
+        'pensando' => '🤔 Lo está pensando',   // 2026-12-13: ni sí ni no («gracias, lo pienso»)
         'otra' => '🔁 Quiere ver otro inmueble',
         'no_interesado' => '😐 No le interesó',
         'no_asistio' => '✋ No llegó',
@@ -526,12 +527,55 @@ class MovilController extends Controller
         $visita->update(['completed_at' => $visita->completed_at ?? now(), 'outcome' => $r === 'no_asistio' ? 'no_asistio' : 'visita_' . $r,
             'confirmed_at' => $r === 'no_asistio' ? $visita->confirmed_at : ($visita->confirmed_at ?? now()),
             'visit_token' => $visita->visit_token ?: (string) Str::uuid()]);
-        $msg = $r === 'no_asistio' ? 'Listo ✓' : 'Listo ✓ Ahora mándale el cuestionario.';
+        $this->seguimientoDeVisita($visita->fresh(['client', 'formSubmission', 'property']), $r, $request->user());
+        $msg = match ($r) {
+            'no_asistio' => 'Listo ✓ Te dejé una tarea para mañana; si quieres, escríbele ya para reagendar.',
+            'pensando' => 'Listo ✓ Te recuerdo escribirle en 3 días. Mándale también el cuestionario.',
+            default => 'Listo ✓ Ahora mándale el cuestionario.',
+        };
         if ($request->boolean('volver')) {   // desde la ficha del CRM
             return back()->with('success', $r === 'no_asistio' ? 'Visita marcada: no llegó.' : 'Visita cerrada. Ahora pídele su opinión.');
         }
 
         return redirect()->route('movil.visita', $visita)->with('ok', $msg);
+    }
+
+    /**
+     * Lo que sigue según cómo terminó la visita (2026-12-13, docs/funcionalidades/agendar-visitas.md):
+     * - No llegó: tarea para mañana con el mensaje para reagendar; el lead queda con seguimiento mañana. Si ya faltó
+     *   antes, la tarea lo dice (ojo antes de volver a agendar).
+     * - Lo está pensando: tarea en 3 días con un mensaje sin presión; el lead queda tibio y con seguimiento en 3 días.
+     */
+    private function seguimientoDeVisita(Interaction $v, string $r, $user): void
+    {
+        if (! in_array($r, ['no_asistio', 'pensando'], true)) {
+            return;
+        }
+        $nombre = SeguimientoMovil::nombre($v->contactName() ?? 'la persona');
+        $cuando = $r === 'no_asistio' ? now()->addDay() : now()->addDays(3);
+        $faltas = $r === 'no_asistio' ? Interaction::where('type', 'visit')->where('outcome', 'no_asistio')
+            ->where(fn ($q) => $q->when($v->form_submission_id, fn ($w) => $w->orWhere('form_submission_id', $v->form_submission_id))
+                ->when($v->client_id, fn ($w) => $w->orWhere('client_id', $v->client_id)))->count() : 0;
+        $texto = $r === 'no_asistio' ? $v->whatsappNoLlegoMessage() : $v->whatsappPensandoMessage();
+        $wa = $v->waUrl($texto);
+        Task::create([
+            'user_id' => $v->user_id ?? $user?->id,
+            'client_id' => $v->client_id,
+            'title' => ($r === 'no_asistio' ? '✋ No llegó: reagenda con ' : '🤔 Lo está pensando: escríbele a ') . $nombre,
+            'description' => ($faltas >= 2 ? "⚠ Ya faltó {$faltas} veces: confirma por llamada antes de volver a agendar.\n\n" : '')
+                . "Mensaje sugerido:\n{$texto}" . ($wa ? "\n\nWhatsApp: {$wa}" : '') . "\n\nVisita: " . route('movil.visita', $v),
+            'priority' => $r === 'no_asistio' ? 'medium' : 'low', 'status' => 'pending', 'due_date' => $cuando->toDateString(), 'source' => 'visita',
+        ]);
+        if ($lead = $v->formSubmission) {
+            $lead = $lead->duplicateOf ?? $lead;
+            FormSubmission::withoutEvents(fn () => $lead->update(array_filter([
+                'next_follow_up_at' => $cuando,
+                'lead_temperature' => $r === 'pensando' && $lead->lead_temperature === 'cold' ? 'warm' : null,
+            ])));
+            LeadSeguimiento::nota($lead, $r === 'no_asistio'
+                ? '✋ No llegó a la visita' . ($v->property ? ' de «' . Str::limit($v->property->title, 60) . '»' : '') . ($faltas >= 2 ? " (ya van {$faltas})" : '') . '. Seguimiento mañana para reagendar.'
+                : '🤔 Después de la visita lo está pensando (ni sí ni no). Seguimiento en 3 días.', $user);
+        }
     }
 
     /** Lo que comentó la persona EN la visita (lo captura el asesor; 2026-12-05). */
@@ -589,7 +633,7 @@ class MovilController extends Controller
     }
 
     /** Lo que se le puede mandar desde la cita, y por dónde. */
-    public const ENVIOS_VISITA = ['aviso', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario', 'confirmacion'];
+    public const ENVIOS_VISITA = ['aviso', 'recordatorio', 'nueva_fecha', 'cancelacion', 'cuestionario', 'confirmacion', 'no_llego', 'seguimiento'];
 
     public function visitaEnviar(Request $request, Interaction $visita)
     {
@@ -608,6 +652,8 @@ class MovilController extends Controller
                 'recordatorio' => $visita->whatsappReminderMessage(),
                 'cancelacion' => $visita->whatsappCancelMessage(),
                 'cuestionario' => $visita->whatsappFeedbackMessage(),
+                'no_llego' => $visita->whatsappNoLlegoMessage(),
+                'seguimiento' => $visita->whatsappPensandoMessage(),
             };
             $wa = $visita->waUrl($texto);
             if (! $wa) {
@@ -740,7 +786,13 @@ class MovilController extends Controller
     public function visitaConfirmada(Interaction $visita)
     {
         abort_unless($visita->type === 'visit', 404);
-        $visita->update(['confirmed_at' => $visita->confirmed_at ?? now()]);
+        if (! $visita->confirmed_at) {
+            $visita->update(['confirmed_at' => now()]);
+            $visita->registrarEnvio('confirmo', 'whatsapp', request()->user());   // queda en su historial
+        }
+        if (request()->boolean('volver')) {   // desde la ficha del CRM
+            return back()->with('success', 'Visita confirmada ✓');
+        }
 
         return redirect()->route('movil.hoy')->with('ok', 'Visita confirmada ✓');
     }

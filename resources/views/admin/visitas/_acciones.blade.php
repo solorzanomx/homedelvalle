@@ -21,6 +21,21 @@
         @endforeach
     </div>
 @endif
+{{-- Confirmó respondiendo el WhatsApp (2026-12-13): un toque, queda en el historial --}}
+@if($vAbierta && ! $vCancelada && ! $visit->confirmed_at && $visit->scheduled_at?->gt(now()))
+    <form method="POST" action="{{ route('movil.visita.confirmada', $visit) }}" style="margin-top:.5rem;">@csrf<input type="hidden" name="volver" value="1">
+        <button type="submit" class="btn btn-outline" style="font-size:.75rem;color:#15803d;border-color:#86efac;">✓ Me confirmó (respondió)</button>
+        <span style="font-size:.72rem;color:var(--text-muted);"> Sin confirmar todavía. El recordatorio le pide responder «SÍ».</span>
+    </form>
+@endif
+@if($visit->outcome === 'no_asistio' && $vTel)
+    <form method="POST" action="{{ route('movil.visita.enviar', $visit) }}" style="margin-top:.5rem;" target="_blank">@csrf<input type="hidden" name="tipo" value="no_llego"><input type="hidden" name="via" value="whatsapp">
+        <button type="submit" class="btn btn-outline" style="font-size:.75rem;color:#15803d;">💬 Escribirle para reagendar</button></form>
+@endif
+@if($visit->outcome === 'visita_pensando' && $vTel)
+    <form method="POST" action="{{ route('movil.visita.enviar', $visit) }}" style="margin-top:.5rem;" target="_blank">@csrf<input type="hidden" name="tipo" value="seguimiento"><input type="hidden" name="via" value="whatsapp">
+        <button type="submit" class="btn btn-outline" style="font-size:.75rem;color:#15803d;">💬 Darle seguimiento (lo está pensando)</button></form>
+@endif
 <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.5rem;">
     @if($vCancelada)<span class="badge" style="background:#fee2e2;color:#991b1b;">✕ Cancelada</span>@endif
     @if($visit->completed_at && $visit->outcome !== 'no_asistio')<span class="badge" style="background:#dcfce7;color:#166534;">✓ Terminó{{ isset(\App\Http\Controllers\MovilController::RESULTADOS_VISITA[str_replace('visita_', '', (string) $visit->outcome)]) ? ' · ' . \App\Http\Controllers\MovilController::RESULTADOS_VISITA[str_replace('visita_', '', (string) $visit->outcome)] : '' }}</span>@endif

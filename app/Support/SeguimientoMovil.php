@@ -99,6 +99,7 @@ class SeguimientoMovil
     {
         return match (true) {
             $v->outcome === 'no_asistio' => ['No llegó', '#b91c1c'],
+            $v->outcome === 'visita_pensando' && ! $v->feedback_submitted_at => ['Lo está pensando · darle seguimiento', '#b45309'],
             (bool) $v->feedback_submitted_at => ['Terminó · ya dio su opinión ⭐', '#15803d'],
             (bool) $v->completed_at => ['Terminó' . ($v->feedback_requested_at ? ' · cuestionario enviado' : ' · falta mandar el cuestionario'), $v->feedback_requested_at ? '#15803d' : '#b45309'],
             (bool) $v->reschedule_requested_at => ['Pidió cambiar la fecha', '#b45309'],
