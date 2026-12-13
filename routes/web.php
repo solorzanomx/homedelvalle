@@ -108,6 +108,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Clic a WhatsApp desde el blog sin formulario: guarda el clic con código y abre WhatsApp (2026-12-05)
 Route::get('/wa/{post}', \App\Http\Controllers\BlogWaController::class)->whereNumber('post')->middleware('throttle:30,1')->name('blog.wa');
+// Contacto sin formulario desde la ficha de un inmueble (docs/funcionalidades/contacto-desde-ficha-inmueble.md)
+Route::get('/contacto/wa/inmueble/{property}', [\App\Http\Controllers\ContactoInmuebleController::class, 'whatsapp'])->whereNumber('property')->middleware('throttle:30,1')->name('contacto.wa-inmueble');
+Route::post('/contacto/clic', [\App\Http\Controllers\ContactoInmuebleController::class, 'clic'])->middleware('throttle:30,1')->name('contacto.clic');
 
 // Sala de documentos de una oferta: liga personal que caduca, documentos con marca de agua (2026-12-06)
 Route::get('/sala/{token}', [\App\Http\Controllers\OfertaSalaController::class, 'sala'])->middleware('throttle:60,1')->name('sala.documentos');

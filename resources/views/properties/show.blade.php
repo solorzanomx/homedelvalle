@@ -799,6 +799,19 @@
                 @else
                 <div style="font-size:.78rem;color:var(--text-muted);text-align:center;padding:.5rem 0;">Aún sin vistas registradas.</div>
                 @endif
+                {{-- Contactos desde la ficha del sitio, últimos 30 días (docs/funcionalidades/contacto-desde-ficha-inmueble.md) --}}
+                @php
+                    $ccR = rescue(fn () => \App\Models\ContactoClic::resumen($property->id), ['whatsapp' => 0, 'telefono' => 0], false);
+                    $ccF = \App\Models\FormSubmission::where('form_type', 'interes_inmueble')->where('source_page', '/propiedades/' . $property->id)
+                        ->where('created_at', '>=', now()->subDays(30))->count();
+                @endphp
+                <div style="margin-top:.7rem;border-top:1px solid var(--border);padding-top:.6rem;font-size:.78rem;">
+                    <div style="font-weight:600;margin-bottom:.25rem;">Contactos desde el sitio (30 días)</div>
+                    <span title="Clics en «Escríbenos por WhatsApp»">💬 {{ $ccR['whatsapp'] }} WhatsApp</span> ·
+                    <span title="Clics en «Llamar»">📞 {{ $ccR['telefono'] }} llamadas</span> ·
+                    <span title="Formularios «¿Te interesa esta propiedad?»">📝 {{ $ccF }} formularios</span>
+                    @if($views30d > 0)<div style="color:var(--text-muted);margin-top:.15rem;">{{ round(($ccR['whatsapp'] + $ccR['telefono'] + $ccF) * 100 / $views30d, 1) }}% de las vistas terminan en contacto</div>@endif
+                </div>
             </div>
         </div>
 

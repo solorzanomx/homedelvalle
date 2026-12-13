@@ -172,11 +172,7 @@
                     <x-icon name="arrow-right" class="w-3.5 h-3.5" />
                 </a>
                 @endif
-                @auth
-                <a href="{{ config('app.admin_domain') ? 'https://'.config('app.admin_domain').'/admin' : route('admin.dashboard') }}" class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200" title="Office">
-                    <x-icon name="settings" class="w-4.5 h-4.5" />
-                </a>
-                @endauth
+                {{-- 2026-12-13: sin liga al CRM en el sitio público (no se deja rastro del panel, ni con sesión iniciada) --}}
             </div>
 
             {{-- ── Mobile Hamburger ── --}}
@@ -258,13 +254,6 @@
                     {{ $navbarCtaText }}
                 </a>
                 @endif
-                @auth
-                <a href="{{ route('admin.dashboard') }}" @click="open = false"
-                   class="block rounded-xl px-4 py-3 text-base font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-all duration-200 text-center">
-                    <x-icon name="settings" class="w-4 h-4 inline-block mr-1.5 -mt-0.5" />
-                    Office
-                </a>
-                @endauth
             </div>
         </div>
     </nav>

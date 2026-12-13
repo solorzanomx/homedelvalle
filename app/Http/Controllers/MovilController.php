@@ -248,7 +248,7 @@ class MovilController extends Controller
         // 2) Ya lo teníamos por su teléfono (lead abierto o cliente)
         $tmp = new FormSubmission(['phone' => $tel, 'email' => null]);
         if ($principal = \App\Support\LeadDuplicado::principalDe($tmp)) {
-            LeadSeguimiento::nota($principal, '🔥 Escribió por WhatsApp' . ($r['post'] ? ' desde el artículo «' . Str::limit($r['post']->title, 80) . '»' : '') . ': «' . Str::limit($r['texto'], 300) . '»', $u);
+            LeadSeguimiento::nota($principal, '🔥 Escribió por WhatsApp' . ($r['inmueble'] ? ' por el inmueble «' . Str::limit($r['inmueble']->title, 80) . '»' : ($r['post'] ? ' desde el artículo «' . Str::limit($r['post']->title, 80) . '»' : '')) . ': «' . Str::limit($r['texto'], 300) . '»', $u);
             FormSubmission::withoutEvents(fn () => $principal->update(['lead_temperature' => 'hot']));
 
             return redirect()->route('movil.lead', $principal)->with('ok', 'Ya estaba en el CRM ✓ Le agregué su mensaje.');
@@ -263,8 +263,9 @@ class MovilController extends Controller
         if ($r['clic']) {
             $r['clic']->update(['form_submission_id' => $lead->id]);
         }
+        $r['clic_inmueble']?->update(['form_submission_id' => $lead->id]);
 
-        return redirect()->route('movil.lead', $lead)->with('ok', 'Lead creado ✓' . ($r['post'] ? ' Viene del artículo «' . Str::limit($r['post']->title, 60) . '».' : ''));
+        return redirect()->route('movil.lead', $lead)->with('ok', 'Lead creado ✓' . ($r['inmueble'] ? ' Pregunta por «' . Str::limit($r['inmueble']->title, 60) . '».' : ($r['post'] ? ' Viene del artículo «' . Str::limit($r['post']->title, 60) . '».' : '')));
     }
 
     /**

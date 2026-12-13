@@ -29,7 +29,15 @@
                     @endif
                 </div>
                 <p class="text-xs font-semibold text-brand-400 tracking-wide mb-5">Pocos inmuebles. Más control. Mejores resultados.</p>
-                <p class="text-sm leading-relaxed text-gray-500">{{ $footerAbout ?: ($siteSettings?->site_tagline ?? 'Firma inmobiliaria boutique de alta precisión en la Benito Juárez, CDMX.') }}</p>
+                @php
+                    // 2026-12-13: el lema ya va arriba; si el texto del CMS es el mismo lema, no se repite
+                    $footerTexto = $footerAbout ?: ($siteSettings?->site_tagline ?? '');
+                    $norm = fn ($t) => preg_replace('/[^a-z]/', '', \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii((string) $t)));
+                    if ($footerTexto === '' || str_contains($norm($footerTexto), 'pocosinmuebles')) {
+                        $footerTexto = 'Firma inmobiliaria boutique en Benito Juárez, CDMX.';
+                    }
+                @endphp
+                <p class="text-sm leading-relaxed text-gray-500">{{ $footerTexto }}</p>
 
                 {{-- Social --}}
                 <div class="flex gap-2.5 mt-6">
@@ -160,7 +168,8 @@
                 <a href="{{ url('/legal/aviso-de-privacidad') }}" class="hover:text-gray-400 transition-colors duration-200">Aviso de privacidad</a>
                 <a href="{{ url('/legal/terminos-y-condiciones') }}" class="hover:text-gray-400 transition-colors duration-200">Términos y condiciones</a>
                 <a href="{{ url('/legal/politica-de-cookies') }}" class="hover:text-gray-400 transition-colors duration-200">Política de cookies</a>
-                <a href="{{ route('login') }}" class="hover:text-gray-400 transition-colors duration-200">Acceso (Office)</a>
+                {{-- 2026-12-13: sin liga al CRM; el acceso de clientes va a su Portal (miportal), que es solo para clientes --}}
+                <a href="{{ config('portal.url') }}" class="hover:text-gray-400 transition-colors duration-200" rel="nofollow">Portal de clientes</a>
             </div>
         </div>
     </div>

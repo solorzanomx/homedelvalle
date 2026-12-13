@@ -25,14 +25,30 @@ class WhatsAppEntrante
         $est = preg_match('/estimado fue de \$([\d,\.]+) a \$([\d,\.]+)/i', $m, $e)
             ? [(int) preg_replace('/\D/', '', $e[1]), (int) preg_replace('/\D/', '', $e[2])] : null;
         $post ??= $clic?->post;
+        // Botón de WhatsApp de la ficha de un inmueble del sitio (2026-12-13): "(ref: inm12-K7Q4)"
+        $clicInm = preg_match('/ref:\s*inm\d+-([A-Z0-9]{4})/i', $m, $f) ? \App\Models\ContactoClic::where('code', strtoupper($f[1]))->first() : null;
+        $inmueble = preg_match('/ref:\s*inm(\d+)/i', $m, $g) ? \App\Models\Property::find((int) $g[1]) : $clicInm?->property;
         $texto = trim(preg_replace('/\s*\(ref:[^)]*\)\s*/i', ' ', $m));
 
-        return ['texto' => $texto, 'post' => $post, 'clic' => $clic, 'lead_id' => $lead, 'estimado' => $est];
+        return ['texto' => $texto, 'post' => $post, 'clic' => $clic, 'lead_id' => $lead, 'estimado' => $est, 'inmueble' => $inmueble, 'clic_inmueble' => $clicInm];
     }
 
     /** Datos para el lead nuevo (alta manual desde la app: sin eventos, ella ya está atendiéndolo). */
     public static function datosLead(array $r, string $tel, ?string $nombre, User $u): array
     {
+        if ($i = $r['inmueble'] ?? null) {   // pregunta por un inmueble publicado (mismo caso que el formulario de su ficha)
+            return [
+                'form_type' => 'interes_inmueble', 'lead_tag' => 'LEAD_INTERES_INMUEBLE',
+                'source_page' => '/propiedades/' . $i->id,
+                'full_name' => trim((string) $nombre) ?: 'WhatsApp de la ficha del sitio',
+                'phone' => $tel, 'status' => 'new', 'lead_temperature' => 'warm', 'assigned_to' => $u->id,
+                'utm_source' => $r['clic_inmueble']?->utm_source, 'utm_campaign' => $r['clic_inmueble']?->utm_campaign,
+                'payload' => array_filter([
+                    'propiedad_local_id' => $i->id, 'inmueble' => $i->title, 'mensaje' => Str::limit($r['texto'], 1000, ''),
+                    'origen' => 'WhatsApp desde la ficha de un inmueble del sitio', 'wa_clic' => $r['clic_inmueble']?->code, 'alta_desde' => 'whatsapp_app',
+                ], fn ($v) => $v !== null && $v !== ''),
+            ];
+        }
         $calc = $r['estimado'] !== null;
         $p = array_filter([
             'origen' => $calc ? 'blog_calculadora_sucesion' : 'blog_whatsapp',

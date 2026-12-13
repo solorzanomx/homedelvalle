@@ -362,7 +362,7 @@
             <a href="{{ url('/legal/aviso-de-privacidad') }}" class="hover:text-gray-400 transition-colors">Aviso de privacidad</a>
             <a href="{{ url('/legal/terminos-y-condiciones') }}" class="hover:text-gray-400 transition-colors">Términos y condiciones</a>
             <a href="{{ url('/legal/politica-de-cookies') }}" class="hover:text-gray-400 transition-colors">Política de cookies</a>
-            <a href="{{ route('login') }}" class="hover:text-gray-400 transition-colors">Acceso (Office)</a>
+            <a href="{{ config('portal.url') }}" class="hover:text-gray-400 transition-colors" rel="nofollow">Portal de clientes</a>
         </div>
     </div>
 </footer>

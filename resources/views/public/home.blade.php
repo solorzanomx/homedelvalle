@@ -420,11 +420,19 @@
         $obs = rescue(fn () => \App\Support\ObservatorioResumen::cifras(), [], false);
         $defaultStats = array_values(array_filter([
             ['value' => '30 años', 'label' => 'de Home del Valle en Benito Juárez, con Ana Laura Monsivais al frente'],
-            ['value' => '15 años', 'label' => 'de Alejandro Solórzano en la firma'],
+            // 2026-12-13: en vez de un dato de persona, uno del trabajo que se puede revisar: los predios de BJ que
+            // tenemos con su zonificación (SEDUVI) y catastro cruzados (PredioProspecto, prospección de predios).
+            ($predios = rescue(fn () => \App\Models\PredioProspecto::count(), 0, false)) >= 1000
+                ? ['value' => number_format(intdiv($predios, 1000) * 1000) . '+', 'label' => 'predios de Benito Juárez con su uso de suelo y catastro analizados'] : null,
             ($obs['anuncios'] ?? 0) > 0 ? ['value' => number_format($obs['anuncios']), 'label' => 'anuncios vigentes que analiza nuestro Observatorio de precios'] : null,
             ($obs['colonias'] ?? 0) > 0 ? ['value' => (string) $obs['colonias'], 'label' => 'colonias de Benito Juárez con anuncios analizados'] : null,
         ]));
         $stats = $siteSettings?->stats_section ?? $defaultStats;
+        // Si el CMS guardó la lista vieja, se quita el dato de persona y se pone el de predios
+        if ($siteSettings?->stats_section && collect($stats)->contains(fn ($st) => str_contains((string) ($st['label'] ?? ''), 'Alejandro'))) {
+            $stats = collect($stats)->reject(fn ($st) => str_contains((string) ($st['label'] ?? ''), 'Alejandro'))->values()
+                ->push(collect($defaultStats)->first(fn ($st) => str_contains($st['label'], 'predios')))->filter()->values()->all();
+        }
     @endphp
     <section class="py-20 sm:py-24 bg-brand-950 relative overflow-hidden">
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(59,130,196,0.1)_0%,_transparent_70%)]"></div>
