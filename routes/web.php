@@ -108,6 +108,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Clic a WhatsApp desde el blog sin formulario: guarda el clic con código y abre WhatsApp (2026-12-05)
 Route::get('/wa/{post}', \App\Http\Controllers\BlogWaController::class)->whereNumber('post')->middleware('throttle:30,1')->name('blog.wa');
+Route::post('/blog/compartir', \App\Http\Controllers\BlogCompartirController::class)->middleware('throttle:30,1')->name('blog.compartir');
 // Contacto sin formulario desde la ficha de un inmueble (docs/funcionalidades/contacto-desde-ficha-inmueble.md)
 Route::get('/contacto/wa/inmueble/{property}', [\App\Http\Controllers\ContactoInmuebleController::class, 'whatsapp'])->whereNumber('property')->middleware('throttle:30,1')->name('contacto.wa-inmueble');
 Route::post('/contacto/clic', [\App\Http\Controllers\ContactoInmuebleController::class, 'clic'])->middleware('throttle:30,1')->name('contacto.clic');
@@ -882,6 +883,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
             Route::get('/',                        [\App\Http\Controllers\Admin\BlogCampaignController::class, 'index'])->name('index');
             Route::get('/crear',                   [\App\Http\Controllers\Admin\BlogCampaignController::class, 'create'])->name('create');
             Route::post('/',                       [\App\Http\Controllers\Admin\BlogCampaignController::class, 'store'])->name('store');
+            Route::post('/autor',                  [\App\Http\Controllers\Admin\BlogCampaignController::class, 'autor'])->name('autor');
+            Route::post('/autor/reasignar',        [\App\Http\Controllers\Admin\BlogCampaignController::class, 'reasignarAutor'])->name('autor.reasignar');
             Route::get('/{blogCampaign}',          [\App\Http\Controllers\Admin\BlogCampaignController::class, 'show'])->name('show');
             Route::post('/{blogCampaign}/mapa',    [\App\Http\Controllers\Admin\BlogCampaignController::class, 'generateMap'])->name('generate-map');
             Route::post('/{blogCampaign}/activar', [\App\Http\Controllers\Admin\BlogCampaignController::class, 'activate'])->name('activate');

@@ -74,3 +74,12 @@ Agrupa por tipo: casas y predios, vender departamento, renta, herencias y coloni
 **🚨 Tráfico sin leads.** Lista los artículos que Google sí manda (40+ clics en 3 meses) y de los que nadie deja sus datos. Casi siempre es la promesa: la intro no menciona la herramienta (calculadora o Analiza tu predio) o el formulario no responde lo que buscaron. Para comparar, en «Los que más dan» cada artículo muestra sus **leads por cada 100 clics**.
 
 **✏️ Títulos para Google.** Cada lunes, a los artículos que Google muestra mucho pero casi nadie abre, la IA les propone 2 títulos y descripciones. Los escribe con las palabras exactas que la gente buscó. Pulsa **Usar esta** o **Ninguna**. Solo cambia lo que se ve en Google, nunca la dirección del artículo. Después, la misma tarjeta te dice si subieron los clics: CTR antes y después.
+
+## Quién firma los artículos y cuántos los comparten (desde diciembre 2026)
+- **Autor:** en Campañas IA, la tarjeta **✍️ Autor de los artículos** define quién firma el blog: el perfil del broker, con su foto. Nunca la cuenta de administración del CRM.
+  - En «Cómo se presenta» va lo que sale al final de cada artículo, por ejemplo «Broker en Benito Juárez · 15 años de experiencia».
+  - Si hay artículos firmados por otro perfil, el botón **Pasarlos a…** los cambia todos de una vez.
+  - Los borradores nuevos ya nacen con ese autor.
+- **Compartidos:** los botones Compartir del artículo (WhatsApp, Facebook, Copiar enlace y Compartir del celular) se cuentan. La liga que se comparte lleva una marca, así sabemos cuántos llegan por un compartido y cuántos dejan sus datos.
+  - Lo ves en **Blog → Leads**, en la tabla «Compartidos».
+  - En GA4 llega como el evento «share».

@@ -126,7 +126,7 @@ class BlogCampaignProducer
             'ai_generated'         => true,
             'ai_generation_status' => 'pending',
             'blog_campaign_id'     => $campaign->id,
-            'user_id'              => User::where('role', 'admin')->value('id') ?? 1,
+            'user_id'              => \App\Support\BlogAutor::paraNuevo(),   // el perfil que firma el blog, no la cuenta de administración
         ]);
 
         // Marcar el tema como tomado ANTES de generar — si la generación

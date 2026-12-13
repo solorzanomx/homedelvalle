@@ -320,7 +320,7 @@ class BlogGeneratorController extends Controller
             'slug'                 => Str::slug($request->input('title')) . '-' . substr((string) Str::uuid(), 0, 8),
             'body'                 => '',
             'status'               => 'draft',
-            'user_id'              => Auth::id(),
+            'user_id'              => \App\Support\BlogAutor::paraNuevo(Auth::id()),
             'category_id'          => $request->input('category_id') ?: null,
             'ai_generated'         => true,
             'ai_generation_status' => 'pending',

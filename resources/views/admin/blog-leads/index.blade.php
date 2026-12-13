@@ -53,6 +53,24 @@
     </div>
 </div>
 
+<div class="card" style="margin-bottom:1rem;">
+    <div class="card-header"><h3>Compartidos ({{ $rangeDays }}d)</h3></div>
+    <div class="card-body" style="padding:0;">
+        <table class="data-table">
+            <thead><tr><th>Post</th><th>Compartido</th><th>WhatsApp</th><th>Facebook</th><th>Copiar liga</th><th>Celular</th><th>Leads que llegaron por un compartido</th></tr></thead>
+            <tbody>
+                @forelse($compartidos as $c)
+                <tr><td><a href="{{ route('blog.show', $c['post']->slug) }}" target="_blank">{{ $c['post']->title }}</a></td><td><strong>{{ $c['total'] }}</strong></td>
+                    <td>{{ $c['redes']['whatsapp'] ?? 0 }}</td><td>{{ $c['redes']['facebook'] ?? 0 }}</td><td>{{ $c['redes']['copiar'] ?? 0 }}</td><td>{{ $c['redes']['nativo'] ?? 0 }}</td><td>{{ $c['leads'] }}</td></tr>
+                @empty
+                <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Nadie ha compartido un artículo en este rango (se mide desde el 13-dic-2026).</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <p style="font-size:.72rem;color:var(--text-muted);padding:.6rem 1rem;">Clics en los botones «Compartir» del artículo. La liga compartida lleva su marca (utm_campaign=compartido-p{id}): si quien la recibe deja sus datos, cuenta en la última columna. En GA4 llega como evento «share».</p>
+    </div>
+</div>
+
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
     <div class="card">
         <div class="card-header"><h3>Leads por cluster</h3></div>

@@ -16,6 +16,29 @@ class BlogCampaignController extends Controller
         return view('admin.blog-campaigns.index', compact('campaigns'));
     }
 
+    /** POST /autor — quién firma los artículos y cómo se presenta (docs/funcionalidades/blog-autor-y-compartidos.md). */
+    public function autor(Request $request)
+    {
+        $d = $request->validate(['user_id' => 'required|exists:users,id', 'title' => 'nullable|string|max:120', 'bio' => 'nullable|string|max:200']);
+        $u = \App\Models\User::findOrFail($d['user_id']);
+        $u->update(array_filter(['title' => $d['title'] ?? null, 'bio' => $d['bio'] ?? null], fn ($v) => $v !== null && $v !== ''));
+        \App\Models\SiteSetting::first()?->update(['blog_autor_user_id' => $u->id]);
+        cache()->forget('site_settings');
+
+        return back()->with('success', 'Listo: los artículos nuevos los firma ' . trim($u->name . ' ' . $u->last_name) . '.' . ($u->avatar_path ? '' : ' Ojo: su perfil no tiene foto; súbela en su perfil.'));
+    }
+
+    /** POST /autor/reasignar — pasa todos los artículos de un perfil (p. ej. la cuenta de administración) al autor elegido. */
+    public function reasignarAutor(Request $request)
+    {
+        $d = $request->validate(['de' => 'required|exists:users,id']);
+        $a = \App\Support\BlogAutor::id();
+        abort_unless($a && (int) $d['de'] !== $a, 422);
+        $n = \App\Models\Post::where('user_id', $d['de'])->update(['user_id' => $a]);
+
+        return back()->with('success', "{$n} artículos ahora están firmados por el autor del blog.");
+    }
+
     public function create()
     {
         return view('admin.blog-campaigns.create');

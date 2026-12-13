@@ -81,12 +81,26 @@ class BlogLeadsController extends Controller
             ->groupBy('post_id')->map(fn ($g) => ['post' => $g->first()->post, 'clics' => $g->count(), 'leads' => $g->whereNotNull('form_submission_id')->count()])
             ->filter(fn ($r) => $r['post'])->sortByDesc('clics')->values(), collect(), false);
 
+        // Compartidos (2026-12-13): clics en Compartir por red y leads que llegaron por una liga compartida
+        $compartidos = rescue(function () use ($since) {
+            $c = \Illuminate\Support\Facades\DB::table('blog_compartidos')->where('created_at', '>=', $since)
+                ->selectRaw('post_id, red, COUNT(*) as n')->groupBy('post_id', 'red')->get()->groupBy('post_id');
+            $leadsCompartido = FormSubmission::where('utm_campaign', 'like', 'compartido-p%')->where('created_at', '>=', $since)
+                ->pluck('utm_campaign')->map(fn ($u) => (int) substr($u, 12))->countBy();
+            $ids = $c->keys()->merge($leadsCompartido->keys())->unique();
+
+            return Post::whereIn('id', $ids)->get(['id', 'title', 'slug'])->map(fn ($p) => [
+                'post' => $p, 'redes' => collect($c[$p->id] ?? [])->pluck('n', 'red')->all(),
+                'total' => (int) collect($c[$p->id] ?? [])->sum('n'), 'leads' => (int) ($leadsCompartido[$p->id] ?? 0),
+            ])->sortByDesc('total')->values();
+        }, collect(), false);
+
         // Sin las filas que apuntan a sí mismas (basura del seed de la Fase 1, desactivada en c3d39e82): no son redirects
         $redirectHits = BlogRedirect::whereColumn('from_path', '!=', 'to_path')->orderByDesc('hits')->take(20)->get();
         $notFoundHits = BlogNotFoundHit::orderByDesc('hits')->take(20)->get();
 
         return view('admin.blog-leads.index', compact(
-            'rangeDays', 'byPost', 'byCluster', 'byCtaVariant', 'redirectHits', 'notFoundHits', 'waClics'
+            'rangeDays', 'byPost', 'byCluster', 'byCtaVariant', 'redirectHits', 'notFoundHits', 'waClics', 'compartidos'
         ) + ['totalLeads' => $leads->count()]);
     }
 }

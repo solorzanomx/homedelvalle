@@ -389,7 +389,8 @@
                 <div class="flex-1 min-w-0">
                     <p class="text-[0.65rem] font-bold tracking-widest uppercase text-gray-400">Escrito por</p>
                     <p class="mt-1 text-base font-extrabold text-gray-900">{{ trim($post->author->name . ' ' . ($post->author->last_name ?? '')) }}</p>
-                    <p class="text-sm text-brand-600 font-medium">{{ $post->author->title ?: 'Broker en Benito Juárez · 30+ años de experiencia' }}</p>
+                    {{-- 2026-12-13: sin años por default (la cuenta de administración mostraba años que no eran); la presentación sale del perfil --}}
+                    <p class="text-sm text-brand-600 font-medium">{{ $post->author->title ?: 'Broker en Benito Juárez' }}</p>
                     @if($post->author->bio)
                     <p class="mt-2 text-sm text-gray-500 leading-relaxed">{{ $post->author->bio }}</p>
                     @endif
@@ -414,22 +415,35 @@
             </aside>
             @endif
 
-            {{-- Share buttons --}}
+            {{-- Compartir, medido (2026-12-13, docs/funcionalidades/blog-autor-y-compartidos.md): cada clic se cuenta
+                 (blog_compartidos) y la liga lleva utm_medium=compartido + utm_campaign=compartido-p{id}, así se ve cuántos
+                 llegan por un compartido y cuántos dejan sus datos (panel Blog → Leads). --}}
+            @php
+                $shUrl = fn (string $red) => url('/blog/' . $post->slug) . '?' . http_build_query(['utm_source' => $red, 'utm_medium' => 'compartido', 'utm_campaign' => 'compartido-p' . $post->id]);
+                $shJs = fn (string $red) => "try{var f=new FormData();f.append('_token','" . csrf_token() . "');f.append('p','" . $post->id . "');f.append('red','" . $red . "');navigator.sendBeacon('" . route('blog.compartir') . "',f);}catch(e){} window.hdvTrack && hdvTrack('share', {method: '" . $red . "', post_id: " . $post->id . "});";
+            @endphp
             <div class="mt-12 pt-8 border-t border-gray-100" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')">
                 <p class="text-sm font-semibold text-gray-900 mb-4">Compartir este artículo</p>
-                <div class="flex gap-3">
-                    <a href="https://wa.me/?text={{ urlencode($post->title . ' - ' . url('/blog/' . $post->slug)) }}" target="_blank" rel="noopener noreferrer"
+                <div class="flex gap-3" style="flex-wrap:wrap;">
+                    <a href="https://wa.me/?text={{ urlencode($post->title . ' - ' . $shUrl('whatsapp')) }}" target="_blank" rel="noopener noreferrer" onclick="{{ $shJs('whatsapp') }}"
                        class="flex items-center justify-center w-10 h-10 rounded-xl bg-gray-50 text-gray-400 hover:bg-[#25D366]/10 hover:text-[#25D366] transition-all duration-300" aria-label="Compartir en WhatsApp">
                         <x-icon name="brands/whatsapp" class="w-4.5 h-4.5" />
                     </a>
-                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(url('/blog/' . $post->slug)) }}" target="_blank" rel="noopener noreferrer"
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($shUrl('facebook')) }}" target="_blank" rel="noopener noreferrer" onclick="{{ $shJs('facebook') }}"
                        class="flex items-center justify-center w-10 h-10 rounded-xl bg-gray-50 text-gray-400 hover:bg-blue-50 hover:text-blue-600 transition-all duration-300" aria-label="Compartir en Facebook">
                         <x-icon name="brands/facebook" class="w-4.5 h-4.5" />
                     </a>
-                    <button onclick="navigator.clipboard.writeText('{{ url('/blog/' . $post->slug) }}'); this.querySelector('span').textContent = '¡Copiado!'; setTimeout(() => this.querySelector('span').textContent = 'Copiar enlace', 2000)"
+                    <button type="button" onclick="{{ $shJs('copiar') }} navigator.clipboard.writeText('{{ $shUrl('copiar') }}'); this.querySelector('span').textContent = '¡Copiado!'; setTimeout(() => this.querySelector('span').textContent = 'Copiar enlace', 2000)"
                             class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all duration-300 text-sm">
                         <x-icon name="share-2" class="w-4 h-4" />
                         <span>Copiar enlace</span>
+                    </button>
+                    {{-- Compartir del celular (Instagram, Telegram, correo…): solo aparece si el navegador lo permite --}}
+                    <button type="button" x-data x-show="!!navigator.share" style="display:none;"
+                            onclick="{{ $shJs('nativo') }} navigator.share({title: {{ json_encode($post->title) }}, url: '{{ $shUrl('nativo') }}'}).catch(function(){})"
+                            class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100 transition-all duration-300 text-sm">
+                        <x-icon name="share-2" class="w-4 h-4" />
+                        <span>Compartir</span>
                     </button>
                 </div>
             </div>
