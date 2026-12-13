@@ -30,7 +30,7 @@ class PostController extends Controller
     {
         $categories = PostCategory::orderBy('name')->get();
         $tags = Tag::orderBy('name')->get();
-        $users = \App\Models\User::orderBy('name')->get(['id', 'name', 'last_name']);
+        $users = \App\Models\User::asignables()->get(['id', 'name', 'last_name']);   // solo brokers y equipo (no clientes)
 
         return view('admin.posts.create', compact('categories', 'tags', 'users'));
     }
@@ -98,7 +98,8 @@ class PostController extends Controller
         $post->load('tags');
         $categories = PostCategory::orderBy('name')->get();
         $tags = Tag::orderBy('name')->get();
-        $users = \App\Models\User::orderBy('name')->get(['id', 'name', 'last_name']);
+        // Solo brokers y equipo activos (antes salían todos los usuarios, incluidos los clientes con Portal); se conserva el autor actual
+        $users = \App\Models\User::asignables($post->user_id)->get(['id', 'name', 'last_name']);
 
         return view('admin.posts.edit', compact('post', 'categories', 'tags', 'users'));
     }

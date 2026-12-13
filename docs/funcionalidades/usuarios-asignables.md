@@ -12,3 +12,5 @@
 - Toda lista de personas del equipo para asignar usa `User::asignables()`, nunca `User::where('is_active', true)` a secas.
 - En formularios de edición, pasar el asignado actual (`asignables($client->assigned_user_id)`) para no reasignar en silencio al guardar.
 - Editores (`editor`) y pendientes (`user`) no aparecen. Si alguien del equipo debe recibir clientes, cambia su rol a broker en Usuarios.
+
+- 2026-12-13: el selector «Autor» del editor de artículos del blog (`PostController::create/edit`) también usa `User::asignables()` (conserva el autor actual aunque ya no sea asignable).

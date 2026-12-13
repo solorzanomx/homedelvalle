@@ -19,6 +19,8 @@ class BlogAutorCompartidosTest extends TestCase
         // Las campañas y el generador crean borradores a nombre del autor del blog
         $this->assertStringContainsString('BlogAutor::paraNuevo', file_get_contents(app_path('Services/BlogCampaignProducer.php')));
         $this->assertStringContainsString('BlogAutor::paraNuevo', file_get_contents(app_path('Http/Controllers/Admin/BlogGeneratorController.php')));
+        // El selector «Autor» del editor solo lista brokers y equipo (antes salían también los clientes)
+        $this->assertSame(2, substr_count(file_get_contents(app_path('Http/Controllers/Admin/PostController.php')), 'User::asignables('));
         $this->assertStringNotContainsString("User::where('role', 'admin')->value('id') ?? 1,", file_get_contents(app_path('Services/BlogCampaignProducer.php')));
     }
 }
