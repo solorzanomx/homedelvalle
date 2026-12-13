@@ -9,6 +9,7 @@
     </div>
     <div style="display:flex;gap:.5rem">
         <a href="{{ route('admin.form-submissions.rezago') }}" class="btn btn-outline">⏳ Ponerse al día</a>
+        <a href="{{ route('admin.form-submissions.guias') }}" class="btn btn-outline">📘 Guías y herencias</a>
         @if(in_array(auth()->user()->role, ['super_admin', 'admin'], true))<a href="{{ route('admin.embudo') }}" class="btn btn-outline">📈 Embudo por canal</a>@endif
         <a href="{{ route('admin.form-submissions.create') }}" class="btn btn-primary">+ Nuevo Lead</a>
     </div>

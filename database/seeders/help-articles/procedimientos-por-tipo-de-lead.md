@@ -115,14 +115,15 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Qué busca la persona:** Resolver la herencia: qué camino le toca, cuánto tarda, qué papeles necesita. Todavía NO está decidiendo vender.
 
-**Objetivo del primer contacto:** Ofrecer una LLAMADA BREVE (sin costo) para explicarle su camino, según si hay testamento, cuántos herederos y si hay escrituras.
+**Objetivo del primer contacto:** Que CONTESTE y empiece a confiar: ofrecer una LLAMADA BREVE (sin costo) para explicarle su camino, según si hay testamento, cuántos herederos, si hay escrituras y qué piensan hacer con el inmueble.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Vi que usaste nuestra calculadora de sucesión: {una frase sobre el camino que le toca según su caso}. ¿Ya iniciaron algún trámite?
+> Hola {nombre}, soy {asesor} de Home del Valle. Vi que usaste nuestra calculadora de sucesión: {una frase sobre el camino que le toca según su caso}. {una sola pregunta según su situación: sin testamento y varios herederos → ¿ya platicaron entre ustedes qué quieren hacer?; con testamento → ¿ya tienen notario?; sin escrituras → ¿hay algún documento de la casa?; quieren vender → ¿te explico cómo resolver la sucesión y preparar la venta al mismo tiempo?; no saben → ¿te mando una guía corta de sus opciones?}
 
 **Qué sigue:**
-- Llamada: orientación y la guía «Herencia sin testamento» (PDF).
-- Cuando confíe y salga el tema de la casa: «¿Qué piensan hacer con ella?». Ahí, Analiza tu predio o la visita.
+- Ruta: 1) qué quieren hacer con la propiedad (conservar, vender o solo resolver), 2) su situación familiar y de papeles (herederos mayores y de acuerdo, quién tiene la escritura, albacea), 3) orientación y, si hace falta, notario de confianza, 4) si quieren vender: opinión de valor y potencial del inmueble, 5) visita y Acuerdo de Representación.
+- Material: la guía que le toca por su caso (Leads → Guías y herencias): sin testamento, con testamento, documentos según tu caso o vender una casa heredada. Pregúntale si la quiere por WhatsApp o por correo y regístralo en su ficha.
+- Quieren vender: sucesión, regularización y venta como un solo proyecto (no esperar a terminar la sucesión para preparar la venta).
 - Los que deciden tienen que estar todos en cualquier cita.
 
 **Nunca:**

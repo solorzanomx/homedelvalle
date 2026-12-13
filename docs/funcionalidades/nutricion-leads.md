@@ -77,3 +77,7 @@ detenido y el lead recibe tarea en su lugar (el toque no se pierde).
 - Usos: 2.º toque de WhatsApp de herencias (`LeadWhatsAppMessage`), nutrición de sucesión (WhatsApp toques 0–1 y
   correo `emails/nutricion` con `guia`), pretexto para pedir el correo (`LeadSituacion::PRETEXTO_CORREO['sucesion']`)
   y bloque "Copiar liga / Ver PDF" en la ficha del lead.
+
+
+## 2026-12-13: canal y permiso
+La nutrición respeta `canal_preferido`; por WhatsApp solo si dio permiso (`permiso_nutricion_at`) o ya contestó (`responded_at`). La guía de herencias es la que le toca por su caso (`GuiasLeads`). Ver docs/funcionalidades/herencias-seguimiento.md.

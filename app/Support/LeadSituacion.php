@@ -216,30 +216,58 @@ class LeadSituacion
         return null;
     }
 
+    /**
+     * Herencia (calculadora de sucesión). 2026-12-13 (docs/funcionalidades/herencias-seguimiento.md): el primer mensaje
+     * cambia según su situación y lo que piensan hacer con el inmueble (pregunta opcional de la calculadora). Nunca vende
+     * en el primer mensaje; quien quiere vender recibe el enfoque «sucesión + venta en un solo proyecto».
+     */
     private static function sucesion(array $p, string $enArticulo): array
     {
+        $conTestamento = ($p['con_testamento'] ?? '') === 'si';
         $sinTestamento = ($p['con_testamento'] ?? '') === 'no';
         $herederos = (int) ($p['num_herederos'] ?? 0);
-        $escrituras = ($p['tiene_escrituras'] ?? '') === 'si';
+        $sinEscrituras = ($p['tiene_escrituras'] ?? '') === 'no';
+        $int = (string) ($p['intencion_inmueble'] ?? '');
         $sit = [];
         $sit[] = $sinTestamento
             ? 'No hay testamento: es un INTESTADO. Si todos los herederos son mayores de edad y están de acuerdo, se puede tramitar ante notario sin juicio (más rápido y barato); si no hay acuerdo, va a juicio.'
-            : 'Hay testamento: la sucesión testamentaria ante notario es el camino corto.';
+            : 'Hay testamento: la sucesión testamentaria ante notario es el camino corto (falta la adjudicación).';
         if ($herederos >= 2) {
             $sit[] = "Son {$herederos} herederos: lo que más frena estas herencias es ponerse de acuerdo entre todos (quién lleva el trámite, quién paga, qué hacer con el inmueble).";
         }
-        $sit[] = $escrituras
-            ? 'Tiene escrituras: el trámite parte de una base sana.'
-            : 'No tiene escrituras: primero hay que regularizar la propiedad; es lo que más tiempo toma.';
+        $sit[] = $sinEscrituras
+            ? 'No tiene escrituras: primero hay que saber qué documentos existen de la casa y regularizarla; es lo que más tiempo toma.'
+            : 'Tiene escrituras: el trámite parte de una base sana.';
+        if ($int !== '') {
+            $sit[] = 'Sobre el inmueble dijo: ' . (['vender' => 'QUIEREN VENDERLO.', 'conservar' => 'quieren CONSERVARLO.', 'no_sabemos' => 'AÚN NO SABEN qué hacer.'][$int] ?? $int);
+        }
         $sit[] = 'YA VIO en pantalla cuánto le costaría la sucesión: no se lo repitas.';
+
+        // El ángulo del primer mensaje según la situación (tabla acordada con Alejandro, 2026-12-13)
+        [$dar, $pregunta] = match (true) {
+            $int === 'vender' => ['Decirle que se puede resolver la sucesión y preparar la venta al mismo tiempo, para no perder meses (sucesión, regularización si hace falta y venta como un solo proyecto), y ofrecer explicarle cómo en una llamada breve.',
+                $herederos >= 2 ? 'si ya están de acuerdo todos los herederos en vender' : '¿te explico cómo lo hacemos?'],
+            $int === 'no_sabemos' => ['Tranquilizar: no tienen que decidir nada hoy; ofrecerle una guía corta con sus opciones para platicarlo en familia.', '¿te mando una guía corta de sus opciones?'],
+            $sinEscrituras => ['Explicarle que lo primero es saber qué papeles existen de la casa, y ofrecer revisarlo juntos en una llamada breve, sin costo.', 'si sabe de algún documento de la casa a nombre de quien falleció (contrato, boleta de predial, escritura vieja)'],
+            $conTestamento => ['Con testamento el camino es más sencillo: falta la adjudicación ante notario. Ofrecer explicarle el paso a paso en una llamada breve.', 'si ya tienen notario o van empezando'],
+            $herederos >= 2 => ['En su caso el camino suele ser ante notario si todos están de acuerdo; ofrecer explicarle el paso a paso en una llamada breve, sin costo.', 'si ya platicaron entre ustedes qué quieren hacer con el inmueble'],
+            default => ['Una orientación concreta sobre SU caso (el camino que le toca, en una frase) y ofrecer explicarle el paso a paso en una llamada breve, sin costo ni compromiso.', 'si ya iniciaron algún trámite'],
+        };
+        $guia = GuiasLeads::paraLeadPayload($p);
 
         return [
             'hizo' => 'Usó la calculadora de costo de sucesión' . $enArticulo . '.',
             'situacion' => $sit,
-            'busca' => 'Entender cómo resolver la herencia: qué camino le toca, cuánto tarda, qué papeles necesita y por dónde empezar. Todavía NO está decidiendo vender.',
-            'dar' => 'Una orientación concreta sobre SU caso (el camino que le toca según testamento/herederos/escrituras, en una frase) y ofrecerle explicarle el paso a paso en una llamada breve, sin costo ni compromiso.',
-            'evitar' => ['Ofrecer opinión de valor, hablar de vender o de compradores/constructoras: aún no es su momento y se siente como venta.', 'Repetir la cifra de la calculadora.'],
-            'pregunta' => $herederos >= 2 ? 'si ya platicaron entre los herederos qué quieren hacer con el inmueble, o si ya iniciaron algún trámite' : 'si ya iniciaron algún trámite',
+            'busca' => $int === 'vender'
+                ? 'Resolver la herencia Y vender la casa: quiere saber cómo hacerlo sin perder meses ni dinero.'
+                : 'Entender cómo resolver la herencia: qué camino le toca, cuánto tarda, qué papeles necesita y por dónde empezar. Todavía NO está decidiendo vender.',
+            'dar' => $dar . ($guia ? ' Material de apoyo para mandarle después (si acepta): la guía «' . $guia['titulo'] . '».' : ''),
+            'evitar' => array_values(array_filter([
+                $int === 'vender' ? 'Ofrecer opinión de valor o hablar de precio en el primer mensaje: primero que conteste y confíe.' : 'Ofrecer opinión de valor, hablar de vender o de compradores/constructoras: aún no es su momento y se siente como venta.',
+                'Repetir la cifra de la calculadora.',
+                'Pedir documentos o todos sus datos en el primer mensaje.',
+            ])),
+            'pregunta' => $pregunta,
         ];
     }
 

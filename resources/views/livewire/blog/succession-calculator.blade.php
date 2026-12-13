@@ -108,6 +108,22 @@
             </div>
             <p class="mt-2 text-xs text-gray-500">Tiempo estimado del trámite: {{ $result['tiempo_min'] }} a {{ $result['tiempo_max'] }} meses. Esto es una estimación, no una cotización — los montos exactos dependen de tu caso.</p>
 
+            {{-- ¿Qué piensan hacer con el inmueble? (opcional, un toque; 2026-12-13) --}}
+            @if($leadId)
+            <div style="margin-top:1rem;padding:.9rem 1rem;border:1px solid #e5e7eb;border-radius:.85rem;background:#fff;">
+                @if($intencion === '')
+                    <p style="margin:0 0 .6rem;font-size:.9rem;font-weight:700;color:#111827;">¿Qué piensan hacer con el inmueble? <span style="font-weight:400;color:#6b7280;font-size:.8rem;">(opcional)</span></p>
+                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                        @foreach(\App\Livewire\Blog\SuccessionCalculator::INTENCIONES as $k => $label)
+                            <button type="button" wire:click="guardarIntencion('{{ $k }}')" style="flex:1;min-width:8rem;padding:.65rem .8rem;border-radius:.7rem;border:1.5px solid #1e3a5f;background:#fff;color:#1e3a5f;font-weight:700;font-size:.9rem;cursor:pointer;">{{ $label }}</button>
+                        @endforeach
+                    </div>
+                @else
+                    <p style="margin:0;font-size:.88rem;color:#374151;">✓ Gracias. {{ ['vender' => 'Te explicamos cómo resolver la sucesión y preparar la venta al mismo tiempo, para no perder meses.', 'conservar' => 'Te orientamos para dejar la casa a nombre de quien corresponde, sin vueltas.', 'no_sabemos' => 'No tienen que decidir hoy: te compartimos sus opciones para que lo platiquen en familia.'][$intencion] }}</p>
+                @endif
+            </div>
+            @endif
+
             <div class="mt-6 border-t border-gray-200 pt-5 flex items-start gap-3">
                 <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500 shrink-0">
                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>

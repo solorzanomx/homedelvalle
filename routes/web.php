@@ -150,6 +150,7 @@ Route::post('/cartera/{token}', [\App\Http\Controllers\CarteraController::class,
 // Guía "Herencia sin testamento" para leads de herencias; con liga firmada registra la apertura (docs/funcionalidades/nutricion-leads.md)
 Route::get('/guias/desglose-sucesion', [\App\Http\Controllers\GuiaController::class, 'desglose'])->middleware('throttle:30,1')->name('guias.desglose');
 Route::get('/guias/herencia-sin-testamento', [\App\Http\Controllers\GuiaController::class, 'intestado'])->middleware('throttle:30,1')->name('guias.intestado');
+Route::get('/guias/{slug}', [\App\Http\Controllers\GuiaController::class, 'ver'])->whereIn('slug', ['herencia-con-testamento', 'documentos-sucesion', 'vender-casa-heredada'])->middleware('throttle:30,1')->name('guias.ver');
 // Nutrición de leads: baja desde el correo, solo POST la confirma (docs/funcionalidades/nutricion-leads.md)
 Route::get('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'show'])->middleware('throttle:60,1')->name('nutricion.baja');
 Route::post('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'confirmar'])->middleware('throttle:20,1')->name('nutricion.baja.confirmar');
@@ -650,6 +651,11 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::post('/form-submissions/reparto', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'reparto'])->name('form-submissions.reparto');
     // Ponerse al día con los leads sin atender (2026-12-09)
     Route::get('/form-submissions/ponerse-al-dia', [\App\Http\Controllers\Admin\RezagoLeadsController::class, 'index'])->name('form-submissions.rezago');
+    // Herencias: guías por situación, validación y avance por canal (docs/funcionalidades/herencias-seguimiento.md)
+    Route::get('/form-submissions/guias', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'index'])->name('form-submissions.guias');
+    Route::get('/form-submissions/guias/{slug}/ver', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'preview'])->name('form-submissions.guias.ver');
+    Route::post('/form-submissions/guias/{slug}/validar', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'validar'])->name('form-submissions.guias.validar');
+    Route::post('/form-submissions/{submission}/canal', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'canal'])->name('form-submissions.canal');
     Route::post('/form-submissions/ponerse-al-dia/cerrar-fuera', [\App\Http\Controllers\Admin\RezagoLeadsController::class, 'cerrarFuera'])->name('form-submissions.rezago.cerrar-fuera');
     Route::get('/form-submissions/{formSubmission}', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'show'])->name('form-submissions.show');
     Route::patch('/form-submissions/{formSubmission}/status', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateStatus'])->name('form-submissions.status');

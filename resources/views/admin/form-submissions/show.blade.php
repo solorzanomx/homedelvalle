@@ -179,14 +179,35 @@
                         $yaContesto = $submission->responded_at && (int) $submission->unanswered_attempts === 0;
                     @endphp
                     @if(\App\Support\LeadSituacion::tema($submission) === 'sucesion')
-                    @php $ligaGuia = \App\Support\GuiaIntestado::url($submission); @endphp
+                    @php
+                        // La guía que le toca según su situación (GuiasLeads, 2026-12-13): con testamento, sin escrituras, quiere vender…
+                        $guiaLead = \App\Support\GuiasLeads::paraLead($submission);
+                        $ligaGuia = \App\Support\GuiasLeads::url($guiaLead['slug'], $submission);
+                        $intencionInm = $submission->payload['intencion_inmueble'] ?? null;
+                    @endphp
                     <div style="flex-basis:100%;order:4;background:#fff;border:1px solid #c7d2fe;border-radius:8px;padding:.5rem .7rem;font-size:.78rem;color:#3730a3;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-                        <strong>📄 Guía «Herencia sin testamento»</strong>
-                        <span style="color:#4f46e5">liga personal: si la abre, queda en su historial y sube a caliente</span>
+                        <strong>📄 Guía «{{ $guiaLead['titulo'] }}»</strong>
+                        <span style="color:#4f46e5">la que le toca por su caso · liga personal: si la abre, queda en su historial y sube a caliente</span>
                         <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode($ligaGuia) }});this.textContent='✓ Copiada'">Copiar liga</button>
-                        <a href="{{ route('guias.intestado') }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                        <a href="{{ route('admin.form-submissions.guias.ver', $guiaLead['slug']) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                        @if($intencionInm)<span style="flex-basis:100%;color:#1e3a5f">🏠 Sobre el inmueble dijo: <strong>{{ ['vender' => 'quieren venderlo', 'conservar' => 'quieren conservarlo', 'no_sabemos' => 'aún no saben'][$intencionInm] ?? $intencionInm }}</strong></span>@endif
                     </div>
                     @endif
+                    {{-- Por dónde quiere recibir material (2026-12-13): la nutrición respeta lo que elija --}}
+                    <div style="flex-basis:100%;order:5;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:.5rem .7rem;font-size:.78rem;color:#374151">
+                        <strong>📬 ¿Por dónde prefiere recibir material?</strong>
+                        @if($submission->canal_preferido)
+                            <span style="color:#15803d"> Por {{ $submission->canal_preferido === 'correo' ? 'correo' : 'WhatsApp' }} (dio permiso {{ $submission->permiso_nutricion_at?->locale('es')->diffForHumans() }}).</span>
+                        @else
+                            <span style="color:var(--text-muted)"> Pregúntaselo cuando conteste: «¿Te mando la guía por aquí o prefieres por correo?»</span>
+                        @endif
+                        <form method="POST" action="{{ route('admin.form-submissions.canal', $submission) }}" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.35rem;align-items:center">
+                            @csrf
+                            <button name="canal" value="whatsapp" class="btn btn-sm btn-outline">Por WhatsApp</button>
+                            <input type="email" name="email" value="{{ filter_var($submission->email, FILTER_VALIDATE_EMAIL) ? $submission->email : '' }}" placeholder="su correo" class="form-input" style="max-width:210px;padding:.25rem .5rem;font-size:.78rem">
+                            <button name="canal" value="correo" class="btn btn-sm btn-outline">Por correo</button>
+                        </form>
+                    </div>
                     @if($porPedir)
                     <div style="flex-basis:100%;order:3;background:#fff;border:1px dashed #6ee7b7;border-radius:8px;padding:.55rem .7rem;font-size:.78rem;color:#065f46">
                         <strong>📋 Datos por conseguir y cómo pedirlos</strong>

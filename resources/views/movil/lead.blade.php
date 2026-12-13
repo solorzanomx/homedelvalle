@@ -91,6 +91,21 @@
         <div style="font-size:14px;color:#64748b;margin:-4px 2px 8px;">Puedes mandárselas con la respuesta de IA.</div>
     @endif
 
+    {{-- Por dónde quiere recibir material (2026-12-13, docs/funcionalidades/herencias-seguimiento.md) --}}
+    <div class="titulo">📬 ¿Por dónde prefiere recibir material?</div>
+    <div class="caja">
+        @if($lead->canal_preferido)
+            <div style="font-size:15px;color:#15803d;margin-bottom:8px;">Por {{ $lead->canal_preferido === 'correo' ? 'correo' : 'WhatsApp' }} ✓</div>
+        @else
+            <div style="font-size:14px;color:#64748b;margin-bottom:8px;">Pregúntaselo cuando conteste: «¿Te mando la guía por aquí o prefieres por correo?»</div>
+        @endif
+        <form method="POST" action="{{ route('admin.form-submissions.canal', $lead) }}">@csrf
+            <button class="btn blanco" type="submit" name="canal" value="whatsapp">💬 Por WhatsApp</button>
+            <input type="email" name="email" value="{{ filter_var($lead->email, FILTER_VALIDATE_EMAIL) ? $lead->email : '' }}" placeholder="Su correo" style="width:100%;font-size:16px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin:8px 0;">
+            <button class="btn blanco" type="submit" name="canal" value="correo">✉️ Por correo</button>
+        </form>
+    </div>
+
     <div class="titulo">Dejar una nota</div>
     <form method="POST" action="{{ route('movil.nota', ['lead', $lead->id]) }}" class="caja">@csrf
         <textarea name="texto" rows="3" placeholder="Toca aquí y luego el 🎤 del teclado para dictar"></textarea>

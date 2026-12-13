@@ -26,6 +26,22 @@ class GuiaController extends Controller
         ]);
     }
 
+    /** Guías nuevas por situación (GuiasLeads). Públicas solo si ya están validadas; el equipo las ve antes desde el CRM. */
+    public function ver(Request $request, string $slug)
+    {
+        abort_unless(isset(\App\Support\GuiasLeads::GUIAS[$slug]) && \App\Support\GuiasLeads::validada($slug), 404);
+        if ($request->filled('l') && URL::hasValidSignature($request, false) && ($lead = FormSubmission::find($request->integer('l')))) {
+            try {
+                \App\Support\GuiasLeads::registrarApertura($lead, $slug);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return response()->file(\App\Support\GuiasLeads::pdf($slug), ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . \Illuminate\Support\Str::slug(\App\Support\GuiasLeads::GUIAS[$slug]['titulo']) . '-Home-del-Valle.pdf"']);
+    }
+
     /** "Desglose de tu sucesión" personal (liga firmada: tiene sus datos). 2026-12-05 */
     public function desglose(Request $request)
     {

@@ -59,6 +59,11 @@ class LeadNutricion
             return false;
         }
 
+        // Sin correo, solo con permiso o si ya contestó (2026-12-13): un WhatsApp que no pidió se siente invasivo
+        if (! LeadResumen::correoReal($lead->email) && ! $lead->canal_preferido && ! $lead->permiso_nutricion_at && ! $lead->responded_at) {
+            return false;
+        }
+
         return $lead->status !== 'lost' || in_array($lead->lost_reason, ['no_responde', 'no_interesa', null], true);
     }
 
@@ -117,8 +122,9 @@ class LeadNutricion
         $quien = $asesor ? 'soy ' . ($asesor->full_name ?: $asesor->name) . ' de Home del Valle' : 'te escribo de Home del Valle';
         $tema = LeadSituacion::tema($lead);
         $txt = "{$hola}, {$quien}. " . self::INTRO[$tema] . ($post ? ": «{$post->title}»\n" . self::urlArticulo($post) : '.');
-        if ($tema === 'sucesion' && (int) $lead->nutricion_toques <= 1) {
-            $txt .= "\nY la guía paso a paso de la herencia sin testamento: " . GuiaIntestado::url($lead);
+        if ($tema === 'sucesion' && (int) $lead->nutricion_toques <= 1 && ($g = GuiasLeads::paraLead($lead))) {
+            // La guía que le toca por su caso (con testamento, sin escrituras, quiere vender…), 2026-12-13
+            $txt .= "\nY la guía «" . $g['titulo'] . "»: " . GuiasLeads::url($g['slug'], $lead);
         }
         // Corto: una línea de contexto + la liga + una sola cosa al final (2026-12-02)
         $txt .= "\n\n" . match (true) {
@@ -155,8 +161,16 @@ class LeadNutricion
         $estado = ContactConsent::estado($lead->email, $lead->phone);
         $resultado = 'tarea';
 
-        if ($correo && $post && ! in_array($estado['email'], ['optout', 'bounced'], true) && self::mandarCorreo($lead, $post, $asesor, $correo)) {
+        // Canal (2026-12-13, docs/funcionalidades/herencias-seguimiento.md): se respeta el que eligió; por WhatsApp solo
+        // si dio permiso o ya contestó (un WhatsApp que no pidió se siente invasivo y arriesga el número).
+        $prefiereWa = $lead->canal_preferido === 'whatsapp';
+        $waPermitido = $prefiereWa || $lead->permiso_nutricion_at || $lead->responded_at;
+        if (! $prefiereWa && $correo && $post && ! in_array($estado['email'], ['optout', 'bounced'], true) && self::mandarCorreo($lead, $post, $asesor, $correo)) {
             $resultado = 'correo';
+        } elseif (! $waPermitido) {
+            self::salir($lead, 'sin correo y sin permiso para WhatsApp (no contestó)');
+
+            return 'fin';
         } elseif ($estado['whatsapp'] !== 'optout') {
             $responsable = $asesor ?? User::find(self::responsableId($lead));
             Task::create([
@@ -202,7 +216,7 @@ class LeadNutricion
             'liga' => self::urlArticulo($post),
             'asesor' => $asesor?->full_name ?: $asesor?->name,
             'baja' => InteresadosService::urlPublica(route('nutricion.baja', $lead->nutricion_token, false)),
-            'guia' => LeadSituacion::tema($lead) === 'sucesion' ? GuiaIntestado::url($lead) : null,
+            'guia' => LeadSituacion::tema($lead) === 'sucesion' ? GuiasLeads::url(GuiasLeads::paraLead($lead)['slug'], $lead) : null,
         ])->render();
         $ok = app(EmailService::class)->send($correo, $asunto, $html, $nombre, null, $asesor, [], $msg->id);
         $msg->update(['status' => $ok ? 'sent' : 'failed', 'sent_at' => $ok ? now() : null]);

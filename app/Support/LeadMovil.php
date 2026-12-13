@@ -186,7 +186,8 @@ class LeadMovil
             $out['desglose'] = ['📊 Desglose de su sucesión (PDF con sus números)', 'Te comparto el desglose de tu caso, con los datos que pusiste en la calculadora: ' . DesgloseSucesion::url($l)];
         }
         if (LeadSituacion::tema($l) === 'sucesion') {
-            $out['guia'] = ['📘 Guía «Herencia sin testamento»', 'Te dejo una guía gratuita que te puede servir: ' . GuiaIntestado::url($l)];
+            $gL = GuiasLeads::paraLead($l);   // la que le toca por su caso (2026-12-13)
+            $out['guia'] = ['📘 Guía «' . $gL['titulo'] . '»', 'Te dejo una guía gratuita para tu caso: ' . GuiasLeads::url($gL['slug'], $l)];
         }
 
         return $out;

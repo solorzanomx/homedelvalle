@@ -48,6 +48,7 @@ class FormSubmission extends Model implements HasMedia
         'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason', 'zona',
         // Nutrición (docs/funcionalidades/nutricion-leads.md)
         'nutricion_desde', 'nutricion_proximo', 'nutricion_toques', 'nutricion_token',
+        'canal_preferido', 'permiso_nutricion_at',
         // Keep legacy fields for backward compatibility
         'form_id',
         'data',
@@ -70,6 +71,7 @@ class FormSubmission extends Model implements HasMedia
             'nutricion_desde' => 'datetime',
             'nutricion_proximo' => 'date',
             'nutricion_toques' => 'integer',
+            'permiso_nutricion_at' => 'datetime',
             'is_read' => 'boolean',
             'budget_min' => 'decimal:2',
             'budget_max' => 'decimal:2',

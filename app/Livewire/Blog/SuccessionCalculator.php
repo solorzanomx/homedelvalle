@@ -14,6 +14,7 @@ use App\Support\BenitoJuarezColonias;
 use App\Support\BlogWhatsapp;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -58,6 +59,15 @@ class SuccessionCalculator extends Component
     public bool $isProcessing = false;
     public ?array $result = null;
     public ?string $whatsappContinueUrl = null;
+
+    /** Lead recién creado (para guardar la intención sin volver a pedir datos). Locked: no se puede cambiar desde el navegador. */
+    #[Locked]
+    public ?int $leadId = null;
+
+    /** «¿Qué piensan hacer con el inmueble?» (2026-12-13): conservar | vender | no_sabemos. Opcional, un toque. */
+    public string $intencion = '';
+
+    public const INTENCIONES = ['conservar' => 'Conservarlo', 'vender' => 'Venderlo', 'no_sabemos' => 'Aún no sabemos'];
 
     /** @var array<string, array<int, string>> */
     public array $coloniaOptions = [];
@@ -176,6 +186,7 @@ class SuccessionCalculator extends Component
             LegalAcceptance::record($privacyDoc->id, $privacyDoc->current_version_id, $data['email'] ?: $data['whatsapp'], request(), 'vendedor_predio', ['name' => $data['name']]);
         }
 
+        $this->leadId = $lead->fresh()?->duplicate_of_id ?? $lead->id;
         $this->whatsappContinueUrl = BlogWhatsapp::urlFor(
             $post,
             'Hola, vengo del artículo "{titulo}". Usé la calculadora: mi estimado fue de $' . number_format($this->result['total_min']) . ' a $' . number_format($this->result['total_max']) . '. Quiero el desglose exacto para mi caso y saber cuánto pagaría de ISR si vendo después.',
@@ -185,6 +196,27 @@ class SuccessionCalculator extends Component
 
         $this->reset(['website_url', 'name', 'whatsapp', 'email', 'colonia', 'aviso', 'isProcessing']);
         $this->dispatch('lead-conversion', formType: 'vendedor_predio', variant: 'calculadora_sucesion');
+    }
+
+    /**
+     * Guarda qué piensan hacer con el inmueble (docs/funcionalidades/herencias-seguimiento.md). Es el dato que más cambia el
+     * seguimiento: quien quiere vender es oportunidad de sucesión + venta en un solo proyecto; quien conserva, orientación.
+     */
+    public function guardarIntencion(string $v): void
+    {
+        if (! $this->leadId || ! isset(self::INTENCIONES[$v]) || ! ($lead = FormSubmission::find($this->leadId))) {
+            return;
+        }
+        $this->intencion = $v;
+        $lead->update(['payload' => array_merge((array) $lead->payload, ['intencion_inmueble' => $v])]);
+        if ($v === 'vender' && $lead->lead_temperature !== 'hot') {
+            $lead->update(['lead_temperature' => 'hot']);
+        }
+        if ($this->whatsappContinueUrl) {   // el WhatsApp para seguir ya lo dice
+            $extra = ['vender' => ' Queremos vender la casa.', 'conservar' => ' Queremos conservar la casa.', 'no_sabemos' => ' Aún no sabemos qué hacer con la casa.'][$v];
+            $this->whatsappContinueUrl = preg_replace('/(%20%28ref%3A)/', rawurlencode($extra) . '$1', $this->whatsappContinueUrl, 1);
+        }
+        $this->dispatch('calculator-event', stage: 'intencion_' . $v);
     }
 
     public function render()

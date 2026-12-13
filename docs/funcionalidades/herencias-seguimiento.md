@@ -1,0 +1,39 @@
+# Herencias: convertir al que usó la calculadora (2026-12-13)
+
+## Qué resuelve
+El lead de la calculadora de sucesión llega buscando cuánto cuesta resolver una herencia, casi siempre sin nombre ni
+correo (solo WhatsApp). Alejandro: «que el primer WhatsApp consiga que responda y confíe, no captar la propiedad;
+material de apoyo por tema; validar si conviene nutrir por WhatsApp o por correo».
+
+## Piezas
+1. **Intención en la calculadora** (`SuccessionCalculator::guardarIntencion`, opcional, un toque después del
+   resultado): conservar | vender | no_sabemos → `payload.intencion_inmueble`; «vender» sube a caliente y el WhatsApp
+   «Seguir por WhatsApp» agrega «Queremos vender la casa.». `leadId` es `#[Locked]`.
+2. **Primer mensaje por situación** (`LeadSituacion::sucesion`): ángulo y UNA pregunta según intención / sin
+   escrituras / con testamento / varios herederos; nunca vende, nunca pide documentos, no repite la cifra; sugiere la
+   guía que le toca. `ProtocoloLeads['sucesion']` con la ruta de 5 pasos (manual regenerado).
+3. **Guías por situación** (`GuiasLeads`): sin testamento (la de siempre, `GuiaIntestado`), con testamento,
+   documentos según tu caso, vender una casa heredada (`pdf/guias/*`, layout común). Las nuevas **solo se ofrecen si
+   están validadas** (`site_settings.guias_validadas`, Leads → 📘 Guías y herencias → Marcar validada; Alejandro las
+   revisa con su notario). Públicas en `/guias/{slug}` solo validadas; liga personal firmada registra la apertura.
+   Ficha del lead, app (LeadMovil), 2.º toque (`LeadWhatsAppMessage`) y nutrición usan la guía que le toca.
+4. **Canal preferido** (`form_submissions.canal_preferido`, `permiso_nutricion_at`): «📬 ¿Por dónde prefiere recibir
+   material?» en la ficha del lead y en la app (`admin.form-submissions.canal`, con correo). `LeadNutricion` respeta el
+   canal; **por WhatsApp solo con permiso o si ya contestó** (`puede()` y `tocar()`); sin correo ni permiso no se nutre.
+5. **Medición** (`HerenciasSeguimiento::calcular`, pantalla Leads → 📘 Guías y herencias): por canal (eligió correo /
+   eligió WhatsApp / sin elegir con correo / solo WhatsApp): leads, contestaron, abrieron una guía, cita o cliente; y
+   la distribución de la intención.
+
+## INVARIANTES
+- El primer mensaje de herencia nunca vende, nunca pide documentos y no repite la cifra de la calculadora.
+- Una guía nueva no llega a ningún lead hasta que Alejandro la valida.
+- Ningún WhatsApp de nutrición a quien no dio permiso ni contestó; nunca WhatsApp automático (sigue siendo tarea).
+- Sin cifras de ISR/ISAI en las guías: «lo calcula tu notario». Comisión 5 %, 45 a 60 días.
+
+## Cómo probarlo
+`php artisan test --filter=HerenciasSeguimientoTest`. Usar la calculadora de un post de herencias, elegir «Venderlo»,
+abrir el lead: guía «Vender una casa heredada» (si está validada) y la respuesta con IA con el ángulo de venta.
+
+## Pendientes
+- Revisar a los 60 días la tabla por canal y decidir el canal de nutrición por defecto.
+- Material para otros temas (departamentos: reporte de precio de su colonia; renta: requisitos y garantías).
