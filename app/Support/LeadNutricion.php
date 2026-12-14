@@ -96,7 +96,9 @@ class LeadNutricion
         $enviados = (array) (($lead->payload ?? [])['nutricion_posts'] ?? []);
         $clusters = self::CLUSTERS[LeadSituacion::tema($lead)];
 
+        // Ubicación (2026-12-14, UbicacionLead): los artículos de la CDMX, solo si su inmueble está en la CDMX
         return Post::published()->whereNotIn('id', $enviados)->orderByDesc('published_at')->limit(400)->get()
+            ->filter(fn ($p) => UbicacionLead::leSirve($p, $lead))
             ->sortBy(fn ($p) => array_search(BlogCluster::forPost($p), $clusters, true) === false ? 99 : array_search(BlogCluster::forPost($p), $clusters, true))
             ->first(fn ($p) => in_array(BlogCluster::forPost($p), $clusters, true));
     }

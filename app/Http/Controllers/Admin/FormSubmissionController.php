@@ -292,6 +292,19 @@ class FormSubmissionController extends Controller
         return back()->with('success', $msg);
     }
 
+    /** Dónde está el inmueble y dónde vive (UbicacionLead, 2026-12-14): la nutrición y la IA lo usan. */
+    public function ubicacion(Request $request, FormSubmission $formSubmission)
+    {
+        $estados = implode(',', \App\Support\UbicacionLead::ESTADOS);
+        $d = $request->validate(['inmueble_estado' => 'nullable|in:' . $estados, 'inmueble_ciudad' => 'nullable|string|max:80', 'vive_en' => 'nullable|in:' . $estados]);
+        $formSubmission->update(['inmueble_estado' => $d['inmueble_estado'] ?? null, 'inmueble_ciudad' => trim((string) ($d['inmueble_ciudad'] ?? '')) ?: null, 'vive_en' => $d['vive_en'] ?? null]);
+        if ($r = \App\Support\UbicacionLead::resumen($formSubmission->fresh())) {
+            \App\Support\LeadSeguimiento::nota($formSubmission, '📍 ' . $r . '.', $request->user());
+        }
+
+        return back()->with('success', 'Ubicación guardada: la nutrición y la respuesta con IA ya la toman en cuenta.');
+    }
+
     /** «Sí tiene WhatsApp»: sale de la bandeja «📞 Por llamar» (SinWhatsApp, 2026-12-14). */
     public function tieneWhatsapp(Request $request, FormSubmission $formSubmission)
     {

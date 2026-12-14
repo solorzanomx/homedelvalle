@@ -134,6 +134,15 @@
                     </div>
 
                     <div class="form-group">
+                        <label class="form-label">Alcance del artículo</label>
+                        <select name="alcance" class="form-input">
+                            <option value="">Automático (hoy: {{ \App\Support\UbicacionLead::ALCANCES[\App\Support\UbicacionLead::alcance($post)] }})</option>
+                            @foreach(\App\Support\UbicacionLead::ALCANCES as $k => $v)<option value="{{ $k }}" @selected(old('alcance', $post->alcance) === $k)>{{ $v }}</option>@endforeach
+                        </select>
+                        <p class="form-hint">La nutrición de leads manda los artículos «Solo CDMX» únicamente a quien tiene su inmueble en la CDMX.</p>
+                    </div>
+
+                    <div class="form-group">
                         <label class="form-label" style="display:flex;align-items:center;gap:.5rem;">
                             <input type="checkbox" name="material_apoyo" value="1" {{ old('material_apoyo', $post->material_apoyo) ? 'checked' : '' }}>
                             📎 Material de apoyo para captar

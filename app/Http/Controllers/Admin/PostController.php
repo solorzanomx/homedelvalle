@@ -48,6 +48,7 @@ class PostController extends Controller
             'cluster' => 'nullable|in:' . implode(',', array_keys(\App\Support\BlogCluster::LABELS)),
             'show_succession_calculator' => 'nullable|boolean',
             'material_apoyo' => 'nullable|boolean',
+            'alcance' => 'nullable|in:nacional,cdmx',
             'status' => 'required|in:draft,scheduled,published,archived',
             'published_at' => 'nullable|date',
             'meta_title' => 'nullable|string|max:255',
@@ -62,6 +63,7 @@ class PostController extends Controller
         ]);
         $validated['show_succession_calculator'] = $request->boolean('show_succession_calculator');
         $validated['material_apoyo'] = $request->boolean('material_apoyo');
+        $validated['alcance'] = $request->input('alcance') ?: null;
 
         if ($validated['status'] === 'scheduled') {
             $request->validate(['published_at' => 'required|date|after:now']);
@@ -119,6 +121,7 @@ class PostController extends Controller
             'cluster' => 'nullable|in:' . implode(',', array_keys(\App\Support\BlogCluster::LABELS)),
             'show_succession_calculator' => 'nullable|boolean',
             'material_apoyo' => 'nullable|boolean',
+            'alcance' => 'nullable|in:nacional,cdmx',
             'status' => 'required|in:draft,scheduled,published,archived',
             'published_at' => 'nullable|date',
             'meta_title' => 'nullable|string|max:255',
@@ -133,6 +136,7 @@ class PostController extends Controller
         ]);
         $validated['show_succession_calculator'] = $request->boolean('show_succession_calculator');
         $validated['material_apoyo'] = $request->boolean('material_apoyo');
+        $validated['alcance'] = $request->input('alcance') ?: null;
 
         if ($validated['status'] === 'scheduled') {
             $request->validate(['published_at' => 'required|date|after:now']);

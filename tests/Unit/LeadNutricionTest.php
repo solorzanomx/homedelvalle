@@ -88,4 +88,26 @@ class LeadNutricionTest extends TestCase
         $this->assertStringNotContainsStringIgnoringCase('por confirmar', $guia);
         $this->assertStringContainsString('registrarApertura', file_get_contents(app_path('Http/Controllers/GuiaController.php')));
     }
+
+    /** 2026-12-14 (UbicacionLead): los artículos de la CDMX solo a quien tiene su inmueble en la CDMX; la lada sugiere dónde vive. */
+    public function test_ubicacion_y_alcance_de_articulos(): void
+    {
+        $U = \App\Support\UbicacionLead::class;
+        $post = fn (string $slug, ?string $alcance = null) => new \App\Models\Post(['slug' => $slug, 'title' => str_replace('-', ' ', $slug), 'alcance' => $alcance]);
+        $this->assertSame('cdmx', $U::alcance($post('precio-metro-cuadrado-colonias-benito-juarez-2026')));
+        $this->assertSame('cdmx', $U::alcance($post('vivir-en-portales-precios-pros-contras-2026')));
+        $this->assertSame('nacional', $U::alcance($post('isr-venta-propiedad-heredada-mexico-2026')));
+        $this->assertSame('nacional', $U::alcance($post('vivir-en-portales-precios-pros-contras-2026', 'nacional')));   // el editor manda
+
+        $l = new \App\Models\FormSubmission(['phone' => '8112345678', 'payload' => []]);
+        $this->assertSame('Nuevo León', $U::viveEn($l));
+        $this->assertNull($U::inmuebleEnCdmx($l));
+        $this->assertFalse($U::leSirve($post('precio-metro-cuadrado-colonias-benito-juarez-2026'), $l));   // no se sabe: solo nacionales
+        $this->assertTrue($U::leSirve($post('isr-venta-propiedad-heredada-mexico-2026'), $l));
+        $l->inmueble_estado = 'CDMX';
+        $this->assertTrue($U::leSirve($post('precio-metro-cuadrado-colonias-benito-juarez-2026'), $l));
+        $l->inmueble_estado = 'Nuevo León';
+        $this->assertFalse($U::leSirve($post('precio-metro-cuadrado-colonias-benito-juarez-2026'), $l));
+        $this->assertStringContainsString('UbicacionLead::leSirve($p, $lead)', file_get_contents(app_path('Support/LeadNutricion.php')));
+    }
 }

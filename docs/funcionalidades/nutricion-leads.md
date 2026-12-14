@@ -81,3 +81,19 @@ detenido y el lead recibe tarea en su lugar (el toque no se pierde).
 
 ## 2026-12-13: canal y permiso
 La nutrición respeta `canal_preferido`; por WhatsApp solo si dio permiso (`permiso_nutricion_at`) o ya contestó (`responded_at`). La guía de herencias es la que le toca por su caso (`GuiasLeads`). Ver docs/funcionalidades/herencias-seguimiento.md.
+
+## Ubicación del inmueble y alcance de los artículos (2026-12-14)
+Caso: heredera con lada de Nuevo León. Alejandro: «tener una parte donde digamos este lead es de tal lugar y la nutrición que
+hagamos que sea de esas zonas».
+- `form_submissions.inmueble_estado`, `inmueble_ciudad`, `vive_en` + `posts.alcance` (nacional|cdmx), migración
+  `2026_12_14_170000`.
+- `App\Support\UbicacionLead`: `inmuebleEstado()` (capturado; si no, zona `bj` o predio de SEDUVI → CDMX), `viveEn()`
+  (capturado o el estado de su lada, `LeadSituacion::lada`), `alcance(Post)` (editor o automático por slug/título/zona de
+  mercado: cdmx, colonias, SEDUVI, predial, precios, «vivir-en-…»), `leSirve()`, `resumen()`.
+- `LeadNutricion::siguienteArticulo` filtra con `leSirve`: CDMX solo si el inmueble está en la CDMX; otro estado o sin
+  dato → solo nacionales. `LeadSituacion::texto` agrega «UBICACIÓN: …» (a distancia si vive fuera; sin precios de aquí si
+  el inmueble está fuera).
+- UI: parcial `admin/form-submissions/_ubicacion` (ficha del lead y app; `form-submissions.ubicacion`, deja nota 📍);
+  «Alcance del artículo» en el editor (create/edit, `PostController`).
+- Base para el plan de regiones: cuando exista una región, sus artículos tendrán su propio alcance.
+- Test: `LeadNutricionTest::test_ubicacion_y_alcance_de_articulos`.

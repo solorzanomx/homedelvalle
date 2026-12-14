@@ -26,3 +26,13 @@ Una guía de una página con la marca: quién hereda, ¿notario o juicio?, papel
 - Si el lead abre su liga personal, queda en su historial ("Abrió la guía…") y sube a **caliente**: buen momento para escribirle.
 - Ya va sola en el 2.º toque de WhatsApp de herencias y en la nutrición (WhatsApp y correo).
 - También sirve para pedir el correo: "te mando la guía paso a paso, ¿a qué correo?".
+
+## La nutrición según dónde está su inmueble
+No todos los artículos le sirven a todos. Los que hablan de precios por colonia, SEDUVI o Benito Juárez solo le sirven a quien tiene su inmueble en la Ciudad de México. Los de ISR, sucesión o cómo vender sirven en todo el país.
+
+- **En la ficha del lead** (CRM o app) está el bloque **📍 Ubicación**: dónde está el inmueble (estado y ciudad o colonia) y dónde vive la persona. Dónde vive se sugiere solo por su lada (por ejemplo, 81 es Nuevo León) y puedes corregirlo.
+- **La nutrición le manda artículos de la CDMX solo si su inmueble está en la CDMX.** Si está en otro estado, o todavía no lo sabes, solo le llegan artículos que sirven en todo el país.
+- **La respuesta con IA también lo usa:** si vive fuera, le propone todo a distancia; si su inmueble está en otro estado, no le habla de precios de aquí.
+- **En el editor de cada artículo** puedes ver y cambiar su **Alcance**: «Todo el país» o «Solo CDMX». Si no eliges, el sistema lo decide por el título.
+
+En cuanto te diga dónde está su inmueble, anótalo en **📍 Ubicación**: es lo que hace que la nutrición le sirva.

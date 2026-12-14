@@ -110,6 +110,9 @@
         @include('admin.form-submissions._ruta-herencia', ['lead' => $lead, 'movil' => true])
     @endif
 
+    <div class="titulo">📍 Ubicación</div>
+    <div class="caja">@include('admin.form-submissions._ubicacion', ['lead' => $lead, 'movil' => true])</div>
+
     @if(\App\Support\MaterialApoyo::posts()->count())
         <div class="titulo">📎 Material de apoyo</div>
         <div class="caja">@include('admin._material-apoyo', ['para' => $lead, 'movil' => true])</div>

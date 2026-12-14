@@ -189,6 +189,12 @@ class LeadSituacion
         foreach ($s['evitar'] as $x) {
             $l[] = 'Evita: ' . $x;
         }
+        // Dónde está el inmueble y dónde vive (UbicacionLead, 2026-12-14)
+        if ($ub = UbicacionLead::resumen($lead)) {
+            $l[] = 'UBICACIÓN: ' . $ub . '.'
+                . (UbicacionLead::viveEn($lead) && UbicacionLead::viveEn($lead) !== 'CDMX' ? ' No vive en la Ciudad: todo se puede llevar a distancia (llamada, videollamada, WhatsApp); no le propongas vernos en persona como primer paso.' : '')
+                . (UbicacionLead::inmuebleEnCdmx($lead) === false ? ' El inmueble NO está en la CDMX: no le hables de precios ni colonias de aquí; lo que es igual en todo el país (ISR, sucesión, proceso) sí.' : '');
+        }
         // Respondió una carta en papel de casa o departamento (CartasPropietario, 2026-12-14)
         if (! empty(($lead->payload ?? [])['carta'])) {
             $l[] = 'VIENE DE UNA CARTA EN PAPEL que le mandamos: ' . $lead->payload['carta'] . '. Agradécele que respondió, háblale de USTED (la carta va de usted) y ofrece la opinión de valor de su inmueble con una visita breve (dos horarios). No le repitas el precio por m² de la carta.';

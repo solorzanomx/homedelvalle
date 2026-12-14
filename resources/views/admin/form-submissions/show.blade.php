@@ -195,6 +195,7 @@
                     @include('admin.form-submissions._ruta-herencia', ['lead' => $submission])
                     @endif
                     @include('admin._material-apoyo', ['para' => $submission])
+                    @include('admin.form-submissions._ubicacion', ['lead' => $submission])
                     {{-- Por dónde quiere recibir material (2026-12-13): la nutrición respeta lo que elija --}}
                     <div style="flex-basis:100%;order:5;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:.5rem .7rem;font-size:.78rem;color:#374151">
                         <strong>📬 ¿Por dónde prefiere recibir material?</strong>

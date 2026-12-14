@@ -45,7 +45,7 @@ class FormSubmission extends Model implements HasMedia
         'client_id',
         'duplicate_of_id',   // lead repetido → su lead principal (2026-12-04)
         // Seguimiento (docs/funcionalidades/leads-seguimiento.md)
-        'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason', 'zona', 'sin_whatsapp_at',
+        'next_follow_up_at', 'unanswered_attempts', 'last_attempt_at', 'responded_at', 'lost_reason', 'zona', 'sin_whatsapp_at', 'inmueble_estado', 'inmueble_ciudad', 'vive_en',
         // Nutrición (docs/funcionalidades/nutricion-leads.md)
         'nutricion_desde', 'nutricion_proximo', 'nutricion_toques', 'nutricion_token',
         'canal_preferido', 'permiso_nutricion_at',
