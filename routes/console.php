@@ -103,6 +103,8 @@ Schedule::command('visits:pedir-opinion')->everyThirtyMinutes()->withoutOverlapp
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('visits:pedir-opinion scheduled run failed'));
 // Visitas sin confirmar a ~3 h: tarea + aviso para llamar (2026-12-13)
 Schedule::command('visits:sin-confirmar')->everyFifteenMinutes()->withoutOverlapping();
+// Herencias: el día en que esperaban terminar la sucesión, preguntar qué harán con la casa (RutaHerencia)
+Schedule::command('herencias:fin-sucesion')->dailyAt('09:30')->withoutOverlapping();
 Schedule::command('visits:send-reminders')->dailyAt('07:00')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('visits:send-reminders scheduled run failed'));
 Schedule::command('leads:check-uncontacted')->everyFifteenMinutes()->withoutOverlapping()

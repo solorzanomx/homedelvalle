@@ -30,7 +30,7 @@ class HerenciasSeguimiento
         };
     }
 
-    /** @return array{filas: Collection, intencion: array, pasos: array, total: int} */
+    /** @return array{filas: Collection, intencion: array, pasos: array, regularizacion: array, total: int} */
     public static function calcular(\Carbon\Carbon $desde): array
     {
         $leads = FormSubmission::whereNull('duplicate_of_id')->where('created_at', '>=', $desde)->get()
@@ -53,6 +53,16 @@ class HerenciasSeguimiento
         // En qué paso de la ruta van (RutaHerencia): dónde se atoran
         $pasos = $leads->filter(fn ($l) => ! in_array($l->status, ['lost', 'won'], true))->countBy(fn ($l) => RutaHerencia::paso($l))->all();
 
-        return ['filas' => $filas, 'intencion' => $intencion, 'pasos' => $pasos, 'total' => $leads->count()];
+        // Rama regularización (costo por caso): quieren propuesta, contrataron y lo cotizado/contratado
+        $ruta = fn ($l) => (array) (((array) $l->payload)['ruta_herencia'] ?? []);
+        $contrataron = $leads->filter(fn ($l) => ! empty($ruta($l)['contrato']));
+        $regularizacion = [
+            'propuesta' => $leads->filter(fn ($l) => ! empty($ruta($l)['quiere_propuesta']))->count(),
+            'contrataron' => $contrataron->count(),
+            'cotizado' => $leads->sum(fn ($l) => (float) ($ruta($l)['monto_regularizacion'] ?? 0)),
+            'contratado' => $contrataron->sum(fn ($l) => (float) ($ruta($l)['monto_regularizacion'] ?? 0)),
+        ];
+
+        return ['filas' => $filas, 'intencion' => $intencion, 'pasos' => $pasos, 'regularizacion' => $regularizacion, 'total' => $leads->count()];
     }
 }

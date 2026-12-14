@@ -40,7 +40,25 @@ Lo que ya dijo en la calculadora no se vuelve a preguntar. Por ejemplo, si no ha
 - Ofrécele el contacto del notario.
 - Marca **«Ya lo orienté»**.
 
-**Si quieren conservarla o solo resolver la sucesión, la ruta termina aquí.** De vez en cuando pregúntale «¿cómo van con el trámite?» y **nunca le ofrezcas vender**.
+**Si quieren conservarla o solo resolver la sucesión**, los pasos 4 y 5 cambian: se les ofrece **la regularización**, que es nuestro servicio de coordinar la sucesión y los papeles. **Nunca le ofrezcas vender.**
+
+### Rama regularización (quienes no quieren vender)
+**Paso 4 · Ofrecer la regularización.** Ya vieron lo que implica su caso; el mensaje enumera sus trámites y ofrece la propuesta:
+> Por lo que me cuentas, son varios trámites: nombrar albacea, la sucesión ante notario, ubicar o reponer la escritura y poner predial y agua a nombre de quien corresponda. Si prefieren no andar ustedes de un lado a otro, nosotros lo coordinamos con el notario y les vamos avisando cada paso. ¿Les preparo una propuesta para su caso?
+
+Si dice que sí, marca **«Quiere la propuesta de regularización»**.
+
+**Paso 5 · Propuesta y contrato.**
+- **El costo es por caso:** cotízalo y anota el monto en la ruta (**Propuesta de regularización**).
+- **No mandes el precio suelto por WhatsApp.** Explícalo en una llamada de 10 minutos:
+  > Ya tengo la propuesta para coordinar la sucesión y los papeles de su caso. ¿Te la explico en una llamada de 10 minutos, el lunes a las 5:00 pm o el sábado a las 11:00 am, o prefieres que te la mande por aquí?
+- Si contrata, marca **«Contrató la regularización»**. Desde ahí, la respuesta con IA le habla como su gestor: avance y siguiente paso.
+- Si no lo quiere, marca **«No quiere el servicio»** y solo acompáñalo.
+
+### ¿Cuándo esperan terminar la sucesión?
+- **En las dos ramas**, pregúntalo y anota la fecha en la ruta.
+- **Ese día te llega una tarea** con el mensaje listo: «¿Cómo quedó la sucesión? Si ya tienen la casa a su nombre, ¿la van a habitar, la quieren rentar o están pensando en venderla?».
+- **Es el momento en que deciden:** ahí entran la renta o la venta.
 
 ### Paso 4 · Oportunidad inmobiliaria (solo si quieren vender o aún no saben)
 - **Quieren vender:** «la venta se puede preparar mientras avanza la sucesión, para no perder meses; te preparo una opinión de valor sin costo».
@@ -82,4 +100,7 @@ En su ficha aparece **la guía que le corresponde por su caso**, con su liga per
 - **Sin correo, la nutrición por WhatsApp solo se hace si te dio permiso o ya te contestó.** Así no le llegan mensajes que no pidió.
 
 ## Cómo saber qué funciona
-En **Leads → 📘 Guías y herencias** ves **en qué paso de la ruta van** los leads abiertos (dónde se atoran) y, en «cómo avanzan por canal», por canal, cuántos contestan, cuántos abren una guía y cuántos llegan a cita. Con 60 días de datos sabrás si a tu público le funciona más el correo o el WhatsApp.
+En **Leads → 📘 Guías y herencias** ves:
+- **en qué paso de la ruta van** los leads abiertos (dónde se atoran);
+- **la regularización:** cuántos pidieron propuesta, cuántos contrataron y cuánto se cotizó y contrató;
+- y, en «cómo avanzan por canal», por canal, cuántos contestan, cuántos abren una guía y cuántos llegan a cita. Con 60 días de datos sabrás si a tu público le funciona más el correo o el WhatsApp.

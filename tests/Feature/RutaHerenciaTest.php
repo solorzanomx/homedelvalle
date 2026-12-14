@@ -32,13 +32,21 @@ class RutaHerenciaTest extends TestCase
         $this->assertSame(4, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'vender', 'ruta_herencia' => $completos + ['orientado' => 'x']])));
         $this->assertSame(5, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'no_sabemos', 'ruta_herencia' => $completos + ['orientado' => 'x', 'opinion' => 'x']])));
 
-        // Conservar / solo resolver: la ruta termina en la orientación
+        // Conservar / solo resolver: rama regularización (ofrecer → propuesta → contrato), nunca vender
         foreach (['conservar', 'resolver'] as $i) {
             $l = $this->lead(['intencion_inmueble' => $i, 'ruta_herencia' => $completos + ['orientado' => 'x']]);
-            $this->assertSame(6, RutaHerencia::paso($l));
-            $this->assertFalse(RutaHerencia::hayOportunidad($l));
-            $this->assertStringContainsString('NO ofrezcas vender', RutaHerencia::textoParaIA($l));
+            $this->assertSame(4, RutaHerencia::paso($l));
+            $this->assertSame('regularizacion', RutaHerencia::rama($l));
+            $this->assertSame('Ofrecer la regularización', RutaHerencia::pasosPara($l)[4]['titulo']);
+            $this->assertArrayNotHasKey('opinion', RutaHerencia::marcasPara($l));
+            $this->assertStringContainsString('nunca hables de vender', RutaHerencia::textoParaIA($l));
+            $this->assertStringContainsString('nunca des un precio', RutaHerencia::textoParaIA($l));
         }
+        $base = ['intencion_inmueble' => 'conservar', 'ruta_herencia' => $completos + ['orientado' => 'x', 'quiere_propuesta' => 'x']];
+        $this->assertSame(5, RutaHerencia::paso($this->lead($base)));
+        $this->assertSame(6, RutaHerencia::paso($this->lead(['ruta_herencia' => $base['ruta_herencia'] + ['contrato' => 'x']] + $base)));
+        $this->assertStringContainsString('NO ofrezcas vender', RutaHerencia::textoParaIA($this->lead(['ruta_herencia' => $base['ruta_herencia'] + ['no_regulariza' => 'x']] + $base)));
+        $this->assertSame('venta', RutaHerencia::rama($this->lead(['intencion_inmueble' => 'no_sabemos'])));
 
         // Menores o diferencias → juez; nunca cifras
         $juicio = RutaHerencia::camino($this->lead(['ruta_herencia' => ['datos' => ['mayores' => 'no']]]));

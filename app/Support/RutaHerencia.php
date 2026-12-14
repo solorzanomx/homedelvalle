@@ -15,7 +15,11 @@ use App\Models\User;
  *   3. Orientación: su camino en una frase + la guía de su caso + notario si hace falta
  *   4. Oportunidad inmobiliaria: SOLO si quieren vender o aún no saben → opinión de valor sin costo
  *   5. Reunión con todos los que deciden, opinión de valor y Acuerdo de Representación
- * Conservar / solo resolver: la ruta termina en la orientación y se acompaña (nunca se les ofrece vender).
+ * Conservar / solo resolver: rama REGULARIZACIÓN (2026-12-13, Alejandro: «venderles el servicio de regularizar sus
+ * documentos si no quieren vender; el costo es por caso»): 4) ofrecer que nosotros coordinemos la sucesión y los papeles
+ * con el notario (sin precio en el mensaje), 5) propuesta para su caso (monto que se cotiza a mano) y contrato. Nunca se
+ * les ofrece vender. En las dos ramas: «¿cuándo esperan terminar?» (`fin_estimado`) → `herencias:fin-sucesion` crea la
+ * tarea ese día para preguntar qué harán con la casa (habitarla, rentarla o venderla).
  *
  * Todo vive en `payload`: `intencion_inmueble` (la misma clave de la calculadora) y `ruta_herencia`
  * (datos del paso 2 + fechas de orientación, opinión ofrecida y reunión). Cada mensaje: presentarse solo si no ha
@@ -29,6 +33,12 @@ class RutaHerencia
         3 => ['titulo' => 'Orientación', 'objetivo' => 'Explicarle su camino en una frase, mandarle la guía de su caso y, si les sirve, conectarlos con el notario.'],
         4 => ['titulo' => 'Oportunidad inmobiliaria', 'objetivo' => 'Solo si quieren vender o aún no deciden: ofrecer la opinión de valor sin costo (cuánto vale hoy y cuánto le quedaría a cada heredero).'],
         5 => ['titulo' => 'Reunión y Acuerdo', 'objetivo' => 'Conocer el inmueble con TODOS los que deciden, entregar la opinión de valor y proponer el Acuerdo de Representación.'],
+    ];
+
+    /** Pasos 4 y 5 cuando quieren conservar o solo resolver: vender el servicio de regularización (costo por caso). */
+    public const PASOS_REGULARIZACION = [
+        4 => ['titulo' => 'Ofrecer la regularización', 'objetivo' => 'Ya vieron lo que implica: ofrecer que nosotros coordinemos la sucesión y los papeles con el notario, y prepararles una propuesta para su caso. Sin precio en el mensaje.'],
+        5 => ['titulo' => 'Propuesta y contrato', 'objetivo' => 'Cotizar su caso (el monto se anota aquí), explicarla en una llamada breve y cerrar el contrato de servicios.'],
     ];
 
     /** Lo que piensan hacer. «resolver» = ponerla a nombre de los herederos sin decidir más. */
@@ -52,7 +62,33 @@ class RutaHerencia
         'orientado' => 'Ya lo orienté (camino, guía o notario)',
         'opinion' => 'Aceptó la opinión de valor',
         'reunion' => 'Reunión agendada',
+        'quiere_propuesta' => 'Quiere la propuesta de regularización',
+        'contrato' => 'Contrató la regularización',
+        'no_regulariza' => 'No quiere el servicio',
     ];
+
+    /** Qué marcas aplican según la rama. */
+    public static function marcasPara(FormSubmission $l): array
+    {
+        $k = match (true) {
+            self::intencion($l) === null => ['orientado'],
+            self::hayOportunidad($l) => ['orientado', 'opinion', 'reunion'],
+            default => ['orientado', 'quiere_propuesta', 'contrato', 'no_regulariza'],
+        };
+
+        return array_intersect_key(self::MARCAS, array_flip($k));
+    }
+
+    /** Los 5 pasos con los de la rama que le toca. */
+    public static function pasosPara(FormSubmission $l): array
+    {
+        return self::intencion($l) !== null && ! self::hayOportunidad($l) ? array_replace(self::PASOS, self::PASOS_REGULARIZACION) : self::PASOS;
+    }
+
+    public static function rama(FormSubmission $l): ?string
+    {
+        return self::intencion($l) === null ? null : (self::hayOportunidad($l) ? 'venta' : 'regularizacion');
+    }
 
     public static function aplica(FormSubmission $l): bool
     {
@@ -104,7 +140,11 @@ class RutaHerencia
             self::intencion($l) === null => 1,
             self::faltantes($l) !== [] && ! self::marca($l, 'orientado') => 2,
             ! self::marca($l, 'orientado') => 3,
-            ! self::hayOportunidad($l) => 6,
+            ! self::hayOportunidad($l) => match (true) {
+                (bool) self::marca($l, 'contrato') || (bool) self::marca($l, 'no_regulariza') => 6,
+                (bool) self::marca($l, 'quiere_propuesta') => 5,
+                default => 4,
+            },
             ! self::marca($l, 'opinion') => 4,
             ! self::marca($l, 'reunion') => 5,
             default => 6,
@@ -150,14 +190,53 @@ class RutaHerencia
             2 => $vi . ' ' . self::preguntaDato($l, self::faltantes($l)[0]),
             3 => ' Con lo que me cuentas, ' . self::camino($l) . '. Te dejo una guía corta de tu caso: «' . GuiasLeads::paraLead($l)['titulo'] . "».\n" . GuiasLeads::url(GuiasLeads::paraLead($l)['slug'], $l)
                 . "\n\nSi les sirve, los pongo en contacto con el notario con el que trabajamos para que les cotice. ¿Te lo conecto?",
-            4 => self::intencion($l) === 'vender'
+            4 => self::rama($l) === 'regularizacion'
+                ? ' Por lo que me cuentas, son varios trámites: ' . self::tramites($l) . '. Si prefieren no andar ustedes de un lado a otro, nosotros lo coordinamos con el notario y les vamos avisando cada paso. ¿Les preparo una propuesta para su caso?'
+                : (self::intencion($l) === 'vender'
                 ? ' Como piensan venderla, la venta se puede preparar mientras avanza la sucesión, para no perder meses. Un paso útil es saber cuánto vale hoy: te preparo una opinión de valor sin costo' . ($colonia ? ", con lo que se está vendiendo en {$colonia}" : '') . '. ¿Te interesa?'
-                : ' Para decidir entre conservarla o venderla ayuda saber cuánto vale hoy y cuánto le quedaría a cada uno. Si quieren, les preparo una opinión de valor sin costo; no los compromete a nada. ¿Te la preparo?',
-            5 => ' Para tu opinión de valor necesito conocer la casa unos 30 minutos, de preferencia con todos los que deciden. ' . (($h = HorariosVisita::frase($asesor)) ? "¿Les queda {$h}?" : '¿Qué día de esta semana les acomoda?'),
-            default => ' ¿Cómo van con el trámite de la sucesión? Si les surge alguna duda con el notario o con los papeles, aquí estoy.',
+                : ' Para decidir entre conservarla o venderla ayuda saber cuánto vale hoy y cuánto le quedaría a cada uno. Si quieren, les preparo una opinión de valor sin costo; no los compromete a nada. ¿Te la preparo?'),
+            5 => self::rama($l) === 'regularizacion'
+                ? ' Ya tengo la propuesta para coordinar la sucesión y los papeles de su caso. ¿Te la explico en una llamada de 10 minutos' . (($h = HorariosVisita::frase($asesor)) ? ", {$h}" : '') . ', o prefieres que te la mande por aquí?'
+                : ' Para tu opinión de valor necesito conocer la casa unos 30 minutos, de preferencia con todos los que deciden. ' . (($h = HorariosVisita::frase($asesor)) ? "¿Les queda {$h}?" : '¿Qué día de esta semana les acomoda?'),
+            default => self::marca($l, 'contrato')
+                ? ' ¿Tienes un momento? Te cuento cómo va su trámite y lo que sigue.'
+                : ' ¿Cómo van con el trámite de la sucesión? Si les surge alguna duda con el notario o con los papeles, aquí estoy.',
         };
 
         return trim($inicio . preg_replace('/^ +/', ' ', $cuerpo));
+    }
+
+    /** Los trámites de su caso, en una frase (para que vean el trabajo antes de ofrecer coordinarlo). */
+    public static function tramites(FormSubmission $l): string
+    {
+        $d = self::datos($l);
+        $t = [];
+        if (($d['albacea'] ?? null) !== 'si') {
+            $t[] = 'nombrar albacea';
+        }
+        $t[] = (($d['mayores'] ?? null) === 'no' || ($d['de_acuerdo'] ?? null) === 'no') ? 'la sucesión ante el juez' : 'la sucesión ante notario';
+        if (($d['escritura'] ?? null) !== 'familia') {
+            $t[] = 'ubicar o reponer la escritura';
+        }
+        $t[] = 'poner predial y agua a nombre de quien corresponda';
+        $ultimo = array_pop($t);
+
+        return implode(', ', $t) . ' y ' . $ultimo;
+    }
+
+    /** Cuándo esperan terminar la sucesión (Y-m-d) o null. */
+    public static function finEstimado(FormSubmission $l): ?string
+    {
+        return ($l->payload ?? [])['ruta_herencia']['fin_estimado'] ?? null;
+    }
+
+    /** El mensaje para cuando ya debió terminar: qué harán con la casa (habitarla, rentarla o venderla). */
+    public static function mensajeFin(FormSubmission $l): string
+    {
+        $nombre = explode(' ', (string) LeadSituacion::nombreReal($l))[0] ?: '';
+
+        return ($nombre !== '' ? "Hola {$nombre}" : 'Hola') . '. ¿Cómo quedó la sucesión? ¿Ya está la adjudicación? '
+            . 'Si ya tienen la casa a su nombre, ¿la van a habitar, la quieren rentar o están pensando en venderla? Con gusto les ayudo con lo que decidan.';
     }
 
     /** La pregunta del paso 2, con el porqué (para que no se sienta interrogatorio). */
@@ -179,10 +258,14 @@ class RutaHerencia
     public static function textoParaIA(FormSubmission $l): string
     {
         $n = self::paso($l);
+        if ($n === 6 && self::marca($l, 'contrato')) {
+            return 'RUTA DE HERENCIA: contrató la regularización con nosotros. Responde como su gestor: avance del trámite y siguiente paso; NO ofrezcas vender.';
+        }
         if ($n === 6) {
             return 'RUTA DE HERENCIA: completa' . (self::hayOportunidad($l) ? '' : ' (quieren conservar o solo resolver: NO ofrezcas vender)') . '. Solo acompaña: pregunta cómo van, sin ofrecer nada.';
         }
-        $t = "RUTA DE HERENCIA (manda sobre lo demás): va en el paso {$n} de 5, «" . self::PASOS[$n]['titulo'] . '». Objetivo: ' . self::PASOS[$n]['objetivo'];
+        $pasos = self::pasosPara($l);
+        $t = "RUTA DE HERENCIA (manda sobre lo demás): va en el paso {$n} de 5, «" . $pasos[$n]['titulo'] . '». Objetivo: ' . $pasos[$n]['objetivo'];
         if ($n === 2) {
             $t .= ' La pregunta que sigue (solo esta): ' . self::preguntaDato($l, self::faltantes($l)[0]);
         }
@@ -190,7 +273,7 @@ class RutaHerencia
             $t .= ' Su camino: ' . self::camino($l) . '.';
         }
         if (! self::hayOportunidad($l) && self::intencion($l) !== null) {
-            $t .= ' Quieren conservarla o solo resolver: nunca hables de vender ni de opinión de valor.';
+            $t .= ' Quieren conservarla o solo resolver: nunca hables de vender ni de opinión de valor; lo que se les ofrece es que coordinemos la regularización (costo por caso: nunca des un precio, se cotiza aparte).';
         }
 
         return $t;

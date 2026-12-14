@@ -29,12 +29,17 @@ material de apoyo por tema; validar si conviene nutrir por WhatsApp o por correo
    **resolver** / no_sabemos, misma clave `payload.intencion_inmueble`), 2) de acuerdo → mayores → escritura → albacea
    (`payload.ruta_herencia.datos`, toma lo de la calculadora), 3) orientación (`camino()`: notario o juez, papeles; marca
    `orientado`), 4) opinión de valor SOLO si vender/no_sabemos (marca `opinion`), 5) reunión con todos (marca `reunion`);
-   6 = completa/acompañar. `mensaje()` = el WhatsApp del paso (una idea + UNA pregunta con su porqué); lo usa
+   6 = completa/acompañar. **Rama regularización** (conservar/resolver, `PASOS_REGULARIZACION`, `rama()`, `pasosPara()`,
+   `marcasPara()`): 4) ofrecer que coordinemos sucesión y papeles (`tramites()` enumera los de su caso; sin precio),
+   marca `quiere_propuesta`; 5) propuesta por caso (`ruta_herencia.monto_regularizacion`) en llamada de 10 min, marcas
+   `contrato` / `no_regulariza`; contrató = la IA responde como su gestor. **Fin estimado** (`ruta_herencia.fin_estimado`):
+   `herencias:fin-sucesion` (diario 9:30) crea UNA tarea ese día (`aviso_fin_at`) con `mensajeFin()`: habitarla, rentarla o
+   venderla; sin responsable va al primer admin. `mensaje()` = el WhatsApp del paso (una idea + UNA pregunta con su porqué); lo usa
    `LeadWhatsAppMessage` en el 1.er toque (si no hay respuesta IA) y cuando ya contestó; `textoParaIA()` va en el prompt
    de la respuesta sugerida. Cada cambio deja nota «🧭 Ruta de la herencia». Medición: `pasos` en `HerenciasSeguimiento`.
 
 ## INVARIANTES
-- Conservar o solo resolver: la ruta termina en la orientación; nunca se les ofrece vender ni opinión de valor (paso 4 tachado).
+- Conservar o solo resolver: rama regularización; nunca se les ofrece vender ni opinión de valor, y el precio de la regularización nunca va en el mensaje (se cotiza por caso y se explica en llamada).
 - Una pregunta por mensaje; el paso 2 nunca repregunta lo que dijo en la calculadora.
 - El primer mensaje de herencia nunca vende, nunca pide documentos y no repite la cifra de la calculadora.
 - Una guía nueva no llega a ningún lead hasta que Alejandro la valida.

@@ -65,6 +65,8 @@ class GuiasLeadsController extends Controller
             'datos' => 'nullable|array',
             'marca' => 'nullable|in:' . implode(',', array_keys($R::MARCAS)),
             'quitar' => 'nullable|in:' . implode(',', array_keys($R::MARCAS)),
+            'monto' => 'nullable|numeric|min:0|max:10000000',
+            'fin_estimado' => 'nullable|date',
         ]);
         $p = (array) $submission->payload;
         $ruta = (array) ($p['ruta_herencia'] ?? []);
@@ -79,6 +81,15 @@ class GuiasLeadsController extends Controller
                 $ruta['datos'][$k] = $v;
                 $notas[] = $def['dato'] . ' ' . $def['opciones'][$v];
             }
+        }
+        if (isset($d['monto']) && (float) $d['monto'] > 0 && (float) ($ruta['monto_regularizacion'] ?? 0) !== (float) $d['monto']) {
+            $ruta['monto_regularizacion'] = (float) $d['monto'];
+            $notas[] = 'Propuesta de regularización por $' . number_format((float) $d['monto']);
+        }
+        if (! empty($d['fin_estimado']) && ($ruta['fin_estimado'] ?? null) !== $d['fin_estimado']) {
+            $ruta['fin_estimado'] = \Carbon\Carbon::parse($d['fin_estimado'])->toDateString();
+            unset($ruta['aviso_fin_at']);
+            $notas[] = 'Esperan terminar la sucesión hacia el ' . \Carbon\Carbon::parse($d['fin_estimado'])->locale('es')->isoFormat('D [de] MMMM [de] YYYY');
         }
         if (! empty($d['marca'])) {
             $ruta[$d['marca']] = now()->toDateTimeString();
@@ -99,6 +110,6 @@ class GuiasLeadsController extends Controller
         \App\Support\LeadSeguimiento::nota($submission, '🧭 Ruta de la herencia: ' . implode(' · ', $notas) . '.', auth()->user());
         $n = $R::paso($submission->fresh());
 
-        return back()->with('success', 'Guardado. ' . ($n <= 5 ? "Sigue el paso {$n}: " . $R::PASOS[$n]['titulo'] . '.' : 'Ruta completa.'));
+        return back()->with('success', 'Guardado. ' . ($n <= 5 ? "Sigue el paso {$n}: " . $R::pasosPara($submission->fresh())[$n]['titulo'] . '.' : 'Ruta completa.'));
     }
 }

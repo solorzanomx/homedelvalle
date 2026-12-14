@@ -74,6 +74,12 @@
                 {{ $n <= 5 ? $n . '. ' : '' }}{{ $paso['titulo'] }}: <strong>{{ $med['pasos'][$n] ?? 0 }}</strong>@if(! $loop->last) · @endif
             @endforeach
         </div>
+        <div style="padding:0 1rem .7rem;font-size:.82rem;">
+            <strong>🗂 Regularización</strong> (quienes no quieren vender): pidieron propuesta <strong>{{ $med['regularizacion']['propuesta'] }}</strong>
+            · contrataron <strong>{{ $med['regularizacion']['contrataron'] }}</strong>
+            · cotizado <strong>${{ number_format($med['regularizacion']['cotizado']) }}</strong>
+            · contratado <strong>${{ number_format($med['regularizacion']['contratado']) }}</strong>
+        </div>
         <p style="font-size:.75rem;color:var(--text-muted);padding:0 1rem .8rem;">Cuando pasen 60 días con datos, compara «Eligió correo» contra «Eligió WhatsApp»: el canal que más llega a cita es el que conviene para nutrir. Registra el canal que prefiere cada lead en su ficha («¿Por dónde prefiere recibir material?»).</p>
     </div>
 </div>
