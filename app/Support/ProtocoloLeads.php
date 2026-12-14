@@ -75,7 +75,7 @@ class ProtocoloLeads
             'mensaje' => 'Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó tu consulta desde la calculadora de sucesión de nuestro sitio. Cada familia lo resuelve distinto, así que antes de orientarte te hago una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada? {Si ya lo dijo en la calculadora, sáltala y haz la pregunta del paso 2.}',
             'despues' => [
                 'Paso 1 · Qué quieren hacer: conservarla, solo resolver la sucesión (ponerla a su nombre) o venderla. Regístralo en la ruta.',
-                'Paso 2 · Su situación, UNA pregunta por mensaje y con el porqué: ¿están de acuerdo entre herederos? («si lo están, casi siempre se resuelve ante notario, sin juicio») → ¿todos son mayores de edad? («porque cambia el trámite») → ¿quién tiene la escritura? («con una copia basta para empezar») → ¿hay albacea?',
+                'Paso 2 · Su situación, UNA pregunta por mensaje, con el porqué ANTES de la pregunta: «si todos están de acuerdo, casi siempre se resuelve ante notario, sin juicio; ¿en qué punto van entre los herederos?» → ¿todos son mayores de edad? («porque cambia el trámite») → ¿quién tiene la escritura? («con una copia basta para empezar») → ¿hay albacea?',
                 'Paso 3 · Orientación: su camino en una frase (ante notario o ante juez, papeles), la guía de su caso (Leads → 📘 Guías y herencias; pregunta si la quiere por WhatsApp o por correo) y, si les sirve, el contacto del notario. Marca «Ya lo orienté».',
                 'Conservar o solo resolver → rama REGULARIZACIÓN. Paso 4: ya que vieron lo que implica, ofrecer que nosotros coordinemos con el notario la sucesión y los papeles («¿Les preparo una propuesta para su caso?»), sin precio en el mensaje. Paso 5: cotizar su caso (el costo es por caso; anótalo en la ruta), explicarla en una llamada de 10 minutos y cerrar el contrato. Nunca se les ofrece vender.',
                 'En las dos ramas: pregunta cuándo esperan terminar la sucesión y anótalo; ese día llega la tarea para preguntar qué harán con la casa (habitarla, rentarla o venderla).',
@@ -196,6 +196,7 @@ class ProtocoloLeads
         'No preguntes lo que ya dijo en el formulario. Léelo antes de escribir.',
         'Si no contesta: cadencia de la app (día 0, 3, 7 y 14), con algo nuevo en cada mensaje. A los 14 días, nutrición o cierre con motivo.',
         'Todo queda en el CRM: estado, nota y siguiente paso con fecha, o motivo de cierre.',
+        'El ofrecimiento de ayuda va antes y el mensaje termina con UNA pregunta abierta («¿en qué punto van…?», «¿qué es lo que más les preocupa?»), nada después de ella: lo último que se lee es lo que invita a contestar. La venta, si se menciona, como opción («si deciden vender»), nunca como propuesta.',
         'Que suene a persona, no a plantilla: saludo según la hora («Buenos días / Buenas tardes / Buenas noches, {nombre}»), «Te saluda {asesor}, de Home del Valle» y de dónde viene en primera persona («Me llegó tu consulta desde…»). Nunca «Hola, soy…», «vi que…», «espero que estés bien», «no dudes en», signos de admiración ni emojis.',
     ];
 

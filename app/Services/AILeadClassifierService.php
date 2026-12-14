@@ -350,6 +350,12 @@ PROMPT;
                     . 'Reescríbela sin esa fórmula ni otras parecidas, con el mismo saludo y el mismo contenido, como lo escribiría una persona.', ['max_tokens' => 3000]);
                 $texto = trim((string) ($limpio['respuesta'] ?? '')) ?: $texto;
             }
+            // Termina con la pregunta (2026-12-14): si cerró con una frase después de ella, una vuelta para reacomodar
+            if ($texto !== '' && ! $yaContesto && ! \App\Support\EstiloMensajes::terminaConPregunta($texto)) {
+                $orden = $this->runJson($prompt . "\n\nTu versión anterior no termina con la pregunta:\n{$texto}\n\n"
+                    . 'Reacomódala: el ofrecimiento de ayuda va antes y el mensaje termina con UNA pregunta abierta, sin nada después.', ['max_tokens' => 3000]);
+                $texto = trim((string) ($orden['respuesta'] ?? '')) ?: $texto;
+            }
             if (mb_strlen($texto) > $max) {
                 $corto = $this->runJson($prompt . "\n\nTu versión anterior quedó demasiado larga (" . mb_strlen($texto) . " caracteres):\n{$texto}\n\n"
                     . ($conGancho ? 'Reescríbela en máximo 420 caracteres: mismo saludo, el inmueble, el GANCHO y los 2 horarios.' : 'Reescríbela en máximo 300 caracteres: mismo saludo, de dónde viene, una idea útil y UNA pregunta.'), ['max_tokens' => 3000]);

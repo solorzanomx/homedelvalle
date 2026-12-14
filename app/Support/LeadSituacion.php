@@ -248,16 +248,17 @@ class LeadSituacion
 
         // El ángulo del primer mensaje según la situación (tabla acordada con Alejandro, 2026-12-13)
         [$dar, $pregunta] = match (true) {
-            $int === 'vender' => ['Decirle que se puede resolver la sucesión y preparar la venta al mismo tiempo, para no perder meses (sucesión, regularización si hace falta y venta como un solo proyecto), y ofrecer explicarle cómo en una llamada breve.',
-                $herederos >= 2 ? 'si ya están de acuerdo todos los herederos en vender' : '¿te explico cómo lo hacemos?'],
+            // 2026-12-14 (Alejandro): ofrecer acompañar en cada etapa, la venta como opción («si deciden vender»), y una pregunta ABIERTA
+            $int === 'vender' => ['Ofrecer acompañarlos en cada etapa (la sucesión, los papeles y, si deciden vender, la venta, que se puede ir preparando al mismo tiempo). Que la venta suene a opción, no a propuesta.',
+                $herederos >= 2 ? '¿en qué punto van: ya lo platicaron entre los herederos o todavía lo están viendo?' : '¿en qué punto va el trámite de la sucesión?'],
             // Ruta de herencia, paso 1 (2026-12-13): sin intención, la pregunta es qué quieren hacer (abre 3 caminos sin presionar)
             $int === '' => ['Una frase que muestre que entiendes su caso (cada familia lo resuelve distinto; hay alternativas según su situación), sin repetir la cifra.',
                 '¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada?'],
             $int === 'no_sabemos' => ['Tranquilizar: no tienen que decidir nada hoy; ofrecerle una guía corta con sus opciones para platicarlo en familia.', '¿te mando una guía corta de sus opciones?'],
-            $sinEscrituras => ['Explicarle que lo primero es saber qué papeles existen de la casa, y ofrecer revisarlo juntos en una llamada breve, sin costo.', 'si sabe de algún documento de la casa a nombre de quien falleció (contrato, boleta de predial, escritura vieja)'],
-            $conTestamento => ['Con testamento el camino es más sencillo: falta la adjudicación ante notario. Ofrecer explicarle el paso a paso en una llamada breve.', 'si ya tienen notario o van empezando'],
-            $herederos >= 2 => ['En su caso el camino suele ser ante notario si todos están de acuerdo; ofrecer explicarle el paso a paso en una llamada breve, sin costo.', 'si ya platicaron entre ustedes qué quieren hacer con el inmueble'],
-            default => ['Una orientación concreta sobre SU caso (el camino que le toca, en una frase) y ofrecer explicarle el paso a paso en una llamada breve, sin costo ni compromiso.', 'si ya iniciaron algún trámite'],
+            $sinEscrituras => ['Explicarle que lo primero es saber qué papeles existen de la casa, y ofrecer revisarlo juntos en una llamada breve, sin costo.', '¿qué documentos de la casa tienen a la mano (escritura, boleta de predial, algún contrato)?'],
+            $conTestamento => ['Con testamento el camino es más sencillo: falta la adjudicación ante notario. Ofrecer explicarle el paso a paso en una llamada breve.', '¿en qué punto van: ya tienen notario o apenas empiezan?'],
+            $herederos >= 2 => ['En su caso el camino suele ser ante notario si todos están de acuerdo; ofrecer explicarle el paso a paso en una llamada breve, sin costo.', '¿cómo van con el tema entre los herederos?'],
+            default => ['Una orientación concreta sobre SU caso (el camino que le toca, en una frase) y ofrecer explicarle el paso a paso en una llamada breve, sin costo ni compromiso.', '¿qué es lo que más les preocupa por ahora?'],
         };
         $guia = GuiasLeads::paraLeadPayload($p);
 

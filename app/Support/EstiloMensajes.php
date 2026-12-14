@@ -86,6 +86,14 @@ class EstiloMensajes
         };
     }
 
+    /** ¿Termina con la pregunta? (lo último que se lee es lo que invita a contestar). Ignora ligas al final. */
+    public static function terminaConPregunta(?string $texto): bool
+    {
+        $t = trim(preg_replace('#\s*https?://\S+\s*$#', '', trim((string) $texto)));
+
+        return str_ends_with($t, '?');
+    }
+
     /** La primera fórmula prohibida que aparece en el texto, o null. */
     public static function prohibida(?string $texto): ?string
     {
@@ -105,6 +113,9 @@ class EstiloMensajes
         return "  - ESTILO (decisión de Alejandro, 2026-12-14): que suene a una persona de una inmobiliaria seria que escribe un mensaje cuidado, no a plantilla ni a correo masivo. "
             . 'Nada de «vi que», «noté que», «me di cuenta», «espero que estés bien», «no dudes en», «estaré encantado», signos de admiración ni emojis. '
             . 'De dónde viene el mensaje, en primera persona y natural («Me llegó tu consulta desde…», «Recibí tu solicitud de…»). '
-            . 'Frases completas y bien puntuadas; una idea concreta de SU caso, no generalidades. Puedes cerrar con algo sobrio como «Aquí estoy para orientarte.» o «Quedo pendiente.» si cabe en el límite.';
+            . 'Frases completas y bien puntuadas; una idea concreta de SU caso, no generalidades.' . "\n"
+            . '  - CIERRE (decisión de Alejandro, 2026-12-14): el ofrecimiento de ayuda va ANTES de la pregunta («Con gusto te acompaño en cada etapa…») y el mensaje TERMINA con la pregunta: nada después de ella, porque lo último que se lee es lo que invita a contestar. '
+            . 'La pregunta es ABIERTA (que invite a contar: «¿en qué punto van…?», «¿qué es lo que más les preocupa?»), no de sí o no. '
+            . 'Si se menciona la venta, como opción («si deciden vender»), nunca como propuesta. En herencias, NUNCA preguntes en el primer mensaje si están de acuerdo en vender.';
     }
 }

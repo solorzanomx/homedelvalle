@@ -72,3 +72,8 @@ que usan todos los spams… quiero algo más orgánico y profesional».
 - Plantillas con el mismo estilo: `LeadSituacion` (gancho = `origen()`), `LeadWhatsAppMessage` (toques 1–4), `RutaHerencia`,
   `LeadNutricion`, `MaterialApoyo`, y el manual (`ProtocoloLeads`: mensajes y regla nueva).
 - INVARIANTE: ninguna plantilla ni el prompt vuelven a «Hola, soy…» / «vi que…» (test `EstiloMensajesTest`).
+- **Cierre (2026-12-14, Alejandro):** el ofrecimiento de ayuda va ANTES y el mensaje TERMINA con una pregunta ABIERTA
+  («¿en qué punto van…?», «¿qué es lo que más les preocupa?»), nada después; la venta como opción («si deciden vender»), y
+  en herencias nunca «¿están de acuerdo en vender?» en el primer mensaje. `EstiloMensajes::terminaConPregunta()`: si la IA
+  no termina en pregunta, una vuelta para reacomodar. Preguntas de `LeadSituacion::sucesion` y de `RutaHerencia` reescritas
+  como abiertas y con el porqué antes de la pregunta.

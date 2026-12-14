@@ -198,8 +198,8 @@ class RutaHerencia
                 ? ' Ya tengo la propuesta para coordinar la sucesión y los papeles de su caso. ¿Te la explico en una llamada de 10 minutos' . (($h = HorariosVisita::frase($asesor)) ? ", {$h}" : '') . ', o prefieres que te la mande por aquí?'
                 : ' Para tu opinión de valor necesito conocer la casa unos 30 minutos, de preferencia con todos los que deciden. ' . (($h = HorariosVisita::frase($asesor)) ? "¿Les queda {$h}?" : '¿Qué día de esta semana les acomoda?'),
             default => self::marca($l, 'contrato')
-                ? ' ¿Tienes un momento? Te cuento cómo va su trámite y lo que sigue.'
-                : ' ¿Cómo van con el trámite de la sucesión? Si les surge alguna duda con el notario o con los papeles, aquí estoy.',
+                ? ' Te cuento cómo va su trámite y lo que sigue. ¿Tienes un momento?'
+                : ' Si les surge alguna duda con el notario o con los papeles, aquí estoy. ¿Cómo van con el trámite de la sucesión?',
         };
 
         return trim($inicio . preg_replace('/^ +/', ' ', $cuerpo));
@@ -244,9 +244,9 @@ class RutaHerencia
         $testamento = (($l->payload ?? [])['con_testamento'] ?? '') === 'si';
 
         return match ($dato) {
-            'de_acuerdo' => 'Para decirte qué camino les conviene: ¿ya lo platicaron entre los herederos y están de acuerdo? Si lo están, casi siempre se resuelve ante notario, sin juicio.',
+            'de_acuerdo' => 'Si todos los herederos están de acuerdo, casi siempre se resuelve ante notario, sin juicio. ¿En qué punto van: ya lo platicaron entre ustedes o todavía lo están viendo?',
             'mayores' => 'Una pregunta más, porque cambia el trámite: ¿todos los herederos son mayores de edad?',
-            'escritura' => '¿Saben quién tiene la escritura de la casa? Con una copia basta para empezar, y si no aparece también hay forma.',
+            'escritura' => 'Con una copia de la escritura basta para empezar, y si no aparece también hay forma. ¿Saben quién la tiene?',
             default => $testamento
                 ? '¿El testamento nombra albacea, o ya saben quién llevará el trámite?'
                 : '¿Ya pensaron quién sería el albacea, es decir, quien lleva el trámite por la familia?',

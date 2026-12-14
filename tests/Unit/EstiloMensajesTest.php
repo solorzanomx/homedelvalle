@@ -27,5 +27,11 @@ class EstiloMensajesTest extends TestCase
             $this->assertDoesNotMatchRegularExpression("/['\"«]Vi que|\\. Vi que| vi que usaste|Hola \\{nombre\\}, soy/u", file_get_contents(app_path($f)), $f);
         }
         $this->assertStringContainsString('EstiloMensajes::prohibida($texto)', file_get_contents(app_path('Services/AILeadClassifierService.php')));
+        // Termina con la pregunta (2026-12-14): nada después de ella
+        $this->assertTrue(EstiloMensajes::terminaConPregunta('Con gusto los acompaño. ¿En qué punto van?'));
+        $this->assertTrue(EstiloMensajes::terminaConPregunta("¿Te queda alguna duda?\nhttps://homedelvalle.mx/x"));
+        $this->assertFalse(EstiloMensajes::terminaConPregunta('¿Ya lo platicaron? Con mucho gusto los puedo asesorar'));
+        $this->assertStringContainsString('terminaConPregunta($texto)', file_get_contents(app_path('Services/AILeadClassifierService.php')));
+        $this->assertStringNotContainsString('están de acuerdo todos los herederos en vender', file_get_contents(app_path('Support/LeadSituacion.php')));
     }
 }
