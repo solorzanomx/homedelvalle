@@ -47,6 +47,10 @@ class GuiasLeadsController extends Controller
         if ($d['canal'] === 'correo' && empty($d['email']) && ! filter_var($submission->email, FILTER_VALIDATE_EMAIL)) {
             return back()->with('error', 'Para mandarle por correo, escribe su correo.');
         }
+        // «…@gmai.com»: no se guarda un correo con el dominio mal escrito (2026-12-14)
+        if (! empty($d['email']) && ($ok = \App\Support\CorreoTypos::sugerencia($d['email']))) {
+            return back()->with('error', "Revisa el correo: «{$d['email']}» parece tener un error. ¿Es {$ok}? Corrígelo y vuelve a guardar.");
+        }
         $submission->update(array_filter(['canal_preferido' => $d['canal'], 'permiso_nutricion_at' => now(), 'email' => $d['email'] ?? null]));
         \App\Support\LeadSeguimiento::nota($submission, 'Prefiere recibir material por ' . ($d['canal'] === 'correo' ? 'correo' : 'WhatsApp') . ' (dio permiso).', auth()->user());
 

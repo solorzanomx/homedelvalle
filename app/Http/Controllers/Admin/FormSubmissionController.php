@@ -292,6 +292,43 @@ class FormSubmissionController extends Controller
         return back()->with('success', $msg);
     }
 
+    /**
+     * ✉️ Mandar por correo la guía que le toca, con su liga personal (2026-12-14). Alejandro: «me confirmó que quiere
+     * recibir el documento por mail, pero la guía solo trae Copiar liga o Ver PDF». Envío uno a uno (modo prueba: manual).
+     */
+    public function guiaPorCorreo(Request $request, FormSubmission $formSubmission, EmailService $emailService)
+    {
+        $correo = trim((string) $formSubmission->email);
+        if (! \App\Support\LeadResumen::correoReal($correo)) {
+            return back()->with('error', 'Primero guarda su correo en «📬 ¿Por dónde prefiere recibir material?».');
+        }
+        if ($ok = \App\Support\CorreoTypos::sugerencia($correo)) {
+            return back()->with('error', "Revisa su correo: «{$correo}» parece tener un error. ¿Es {$ok}? Corrígelo antes de enviar.");
+        }
+        $guia = \App\Support\GuiasLeads::paraLead($formSubmission);
+        $url = \App\Support\GuiasLeads::url($guia['slug'], $formSubmission);
+        $user = $request->user();
+        $asesor = \App\Support\LeadResumen::responsable($formSubmission) ?? $user;
+        $texto = \App\Support\EstiloMensajes::saludo(\App\Support\LeadSituacion::nombreReal($formSubmission))
+            . "\n\nComo quedamos, te comparto la guía «{$guia['titulo']}», para que tengan claro cada paso y los documentos que van a necesitar."
+            . "\n\nSi te surge cualquier duda al leerla, con gusto la vemos.";
+        $subject = 'Tu guía: ' . $guia['titulo'];
+        $msg = Message::create([
+            'client_id' => $formSubmission->client_id, 'user_id' => $user->id, 'trackable_type' => FormSubmission::class, 'trackable_id' => $formSubmission->id,
+            'channel' => 'email', 'direction' => 'outbound', 'subject' => $subject, 'body' => $texto . "\n" . $url, 'status' => 'queued',
+        ]);
+        $sent = \App\Support\ModoPrueba::manual(fn () => $emailService->send($correo, $subject,
+            $this->buildLeadReplyEmailHtml($texto, $formSubmission, $asesor, 'Home del Valle', ['url' => $url, 'texto' => '📄 Ver la guía']),
+            $formSubmission->full_name, null, $user, [], $msg->id));
+        $msg->update(['status' => $sent ? 'sent' : 'failed', 'sent_at' => $sent ? now() : null]);
+        if (! $sent) {
+            return back()->with('error', 'No se pudo enviar el correo (revisa la configuración de correo o el modo prueba).');
+        }
+        \App\Support\LeadSeguimiento::nota($formSubmission, '✉️ Le mandé por correo la guía «' . $guia['titulo'] . '» (liga personal: si la abre, queda aquí).', $user);
+
+        return back()->with('success', "Guía enviada a {$correo}. Si la abre, aparecerá en su historial.");
+    }
+
     /** Dónde está el inmueble y dónde vive (UbicacionLead, 2026-12-14): la nutrición y la IA lo usan. */
     public function ubicacion(Request $request, FormSubmission $formSubmission)
     {
@@ -866,7 +903,7 @@ class FormSubmissionController extends Controller
         return 'https://wa.me/' . $tel . '?text=' . rawurlencode($texto);
     }
 
-    public function buildLeadReplyEmailHtml(string $message, FormSubmission $formSubmission, $user, string $siteName): string
+    public function buildLeadReplyEmailHtml(string $message, FormSubmission $formSubmission, $user, string $siteName, ?array $boton = null): string
     {
         $senderName = $user->full_name ?? $user->name;
         $senderTitle = $user->title ?? 'Asesor Inmobiliario';
@@ -876,7 +913,7 @@ class FormSubmissionController extends Controller
         $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
             body { font-family: Arial, Helvetica, sans-serif; color: #333; margin: 0; padding: 0; background: #f4f4f4; }
             .email-wrap { max-width: 640px; margin: 0 auto; background: #fff; }
-            .email-header { background: linear-gradient(135deg, #667eea, #764ba2); padding: 24px 32px; color: #fff; }
+            .email-header { background: #1E3A5F; padding: 24px 32px; color: #fff; }
             .email-header h1 { margin: 0; font-size: 20px; }
             .email-body { padding: 32px; }
             .email-body p { line-height: 1.6; margin: 0 0 16px; }
@@ -886,11 +923,15 @@ class FormSubmissionController extends Controller
         $html .= '<div class="email-wrap">';
         $html .= '<div class="email-header"><h1>' . e($siteName) . '</h1></div>';
         $html .= '<div class="email-body">';
-        // La respuesta de IA ya empieza con "Hola …": no saludar dos veces
-        if (! preg_match('/^\s*hola\b/iu', $message)) {
+        // La respuesta ya empieza con «Hola …» o «Buenas tardes, …» (EstiloMensajes): no saludar dos veces
+        if (! preg_match('/^\s*(hola|buen[oa]s)\b/iu', $message)) {
             $html .= '<p>Hola <strong>' . e($formSubmission->full_name) . '</strong>,</p>';
         }
         $html .= '<p>' . nl2br(e($message)) . '</p>';
+        // Botón principal (guía, artículo), 2026-12-14
+        if ($boton) {
+            $html .= '<p style="margin:24px 0;"><a href="' . e($boton['url']) . '" style="display:inline-block;background:#1E3A5F;color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:10px;">' . e($boton['texto']) . '</a></p>';
+        }
         // 2026-12-04: quien solo dejó correo → botón para escribirle al asesor por WhatsApp (así obtenemos su número)
         if ($wa = self::ligaWhatsAppAsesor($formSubmission, $user)) {
             $html .= '<p style="margin:24px 0;"><a href="' . e($wa) . '" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:10px;">💬 Escríbeme por WhatsApp</a></p>';
@@ -904,10 +945,10 @@ class FormSubmissionController extends Controller
             if ($senderPhone) {
                 $html .= '<p style="margin:2px 0 0; font-size:13px; color:#64748b;">' . e($senderPhone) . '</p>';
             }
-            $html .= '<p style="margin:2px 0 0; font-size:13px; color:#667eea;">' . e($senderEmail) . '</p>';
+            $html .= '<p style="margin:2px 0 0; font-size:13px; color:#3B82C4;">' . e($senderEmail) . '</p>';
         }
         $html .= '</div></div>';
-        $html .= '<div class="email-footer"><p style="margin:0;">' . e($siteName) . ' &middot; Tu plataforma de gestión inmobiliaria</p></div>';
+        $html .= '<div class="email-footer"><p style="margin:0;">' . e($siteName) . ' &middot; Bienes raíces en Benito Juárez, CDMX &middot; homedelvalle.mx</p></div>';
         $html .= '</div></body></html>';
 
         return $html;

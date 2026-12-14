@@ -158,10 +158,11 @@ class LeadSituacion
         if (! LeadResumen::correoReal($lead->email)) {
             $out[] = ['dato' => 'Correo', 'como' => 'a cambio de algo útil: "Te puedo mandar ' . self::PRETEXTO_CORREO[$tema] . ', ¿a qué correo te lo envío?"'];
         }
-        $tieneDireccion = ! empty($p['direccion_escrita']) || ! empty($p['direccion']) || ! empty($p['predio_direccion']);
+        $tieneDireccion = ! empty($p['direccion_escrita']) || ! empty($p['direccion']) || ! empty($p['predio_direccion']) || $lead->inmueble_ciudad;
+        $yaSabeAcuerdo = isset(RutaHerencia::datos($lead)['de_acuerdo']);   // lo registró en la ruta (2026-12-14)
         $extra = match ($tema) {
             'sucesion' => [
-                ['dato' => 'Si los herederos están de acuerdo y quién lleva el trámite', 'como' => '"¿Ya platicaron entre los herederos qué quieren hacer?" — define si va ante notario o a juicio.'],
+                ...($yaSabeAcuerdo ? [] : [['dato' => 'Si los herederos están de acuerdo y quién lleva el trámite', 'como' => '"¿En qué punto van entre los herederos?" — define si va ante notario o a juicio.']]),
                 ...($tieneDireccion ? [] : [['dato' => 'Calle del inmueble', 'como' => 'cuando ya hay confianza: "Para revisar qué tiene el inmueble (uso de suelo, escritura), ¿en qué calle está?" Sin número exterior si no lo quiere dar.']]),
             ],
             'predio' => $tieneDireccion ? [] : [['dato' => 'Ubicación del predio', 'como' => '"¿En qué calle está? Con eso te digo qué permite construir." (la calle basta al principio)']],

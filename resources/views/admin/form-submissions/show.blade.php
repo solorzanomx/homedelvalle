@@ -190,6 +190,11 @@
                         <span style="color:#4f46e5">la que le toca por su caso · liga personal: si la abre, queda en su historial y sube a caliente</span>
                         <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode($ligaGuia) }});this.textContent='✓ Copiada'">Copiar liga</button>
                         <a href="{{ route('admin.form-submissions.guias.ver', $guiaLead['slug']) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                        @if(\App\Support\LeadResumen::correoReal($submission->email))
+                            <form method="POST" action="{{ route('admin.form-submissions.guia-correo', $submission) }}" style="display:inline" onsubmit="return confirm('¿Enviar la guía a {{ $submission->email }}?')">@csrf
+                                <button type="submit" class="btn btn-sm" style="background:#1E3A5F;color:#fff">✉️ Enviar por correo</button>
+                            </form>
+                        @endif
                         @if($intencionInm)<span style="flex-basis:100%;color:#1e3a5f">🏠 Sobre el inmueble dijo: <strong>{{ ['vender' => 'quieren venderlo', 'conservar' => 'quieren conservarlo', 'resolver' => 'solo resolver la sucesión', 'no_sabemos' => 'aún no saben'][$intencionInm] ?? $intencionInm }}</strong></span>@endif
                     </div>
                     @include('admin.form-submissions._ruta-herencia', ['lead' => $submission])
@@ -199,6 +204,14 @@
                     {{-- Por dónde quiere recibir material (2026-12-13): la nutrición respeta lo que elija --}}
                     <div style="flex-basis:100%;order:5;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:.5rem .7rem;font-size:.78rem;color:#374151">
                         <strong>📬 ¿Por dónde prefiere recibir material?</strong>
+                        @if($typo = \App\Support\CorreoTypos::sugerencia($submission->email))
+                            <div style="margin:.3rem 0;color:#b91c1c;font-weight:600">⚠ Su correo «{{ $submission->email }}» parece tener un error: ¿es <strong>{{ $typo }}</strong>?
+                                <form method="POST" action="{{ route('admin.form-submissions.canal', $submission) }}" style="display:inline">@csrf
+                                    <input type="hidden" name="canal" value="{{ $submission->canal_preferido ?: 'correo' }}"><input type="hidden" name="email" value="{{ $typo }}">
+                                    <button class="btn btn-sm btn-outline" type="submit">Corregir a {{ $typo }}</button>
+                                </form>
+                            </div>
+                        @endif
                         @if($submission->canal_preferido)
                             <span style="color:#15803d"> Por {{ $submission->canal_preferido === 'correo' ? 'correo' : 'WhatsApp' }} (dio permiso {{ $submission->permiso_nutricion_at?->locale('es')->diffForHumans() }}).</span>
                         @else

@@ -53,3 +53,15 @@ abrir el lead: guía «Vender una casa heredada» (si está validada) y la respu
 ## Pendientes
 - Revisar a los 60 días la tabla por canal y decidir el canal de nutrición por defecto.
 - Material para otros temas (departamentos: reporte de precio de su colonia; renta: requisitos y garantías).
+
+## Mandar la guía por correo (2026-12-14)
+«Me confirmó que quiere recibir el documento por mail, pero la guía solo trae Copiar liga o Ver PDF».
+- **✉️ Enviar por correo** en el bloque de la guía (`form-submissions.guia-correo`, `FormSubmissionController::guiaPorCorreo`):
+  saludo de `EstiloMensajes`, botón «📄 Ver la guía» con la liga personal firmada (si la abre, queda en su historial),
+  `Message` + nota «✉️ Le mandé por correo la guía…». Uno a uno: `ModoPrueba::manual`.
+- Lo mismo para el material de apoyo (`material-apoyo.correo`, solo leads).
+- **`CorreoTypos`**: dominios mal escritos comunes (gmai.com, hotmial.com, outlok.com…). No se guarda ni se envía a un
+  correo así; la ficha avisa «¿es …@gmail.com?» con botón para corregir.
+- `buildLeadReplyEmailHtml`: encabezado azul marino de la marca (antes morado), pie con Home del Valle, sin saludo doble
+  si el texto ya empieza con «Buenas…», botón opcional.
+- `datosPorPedir` ya no pide si los herederos están de acuerdo cuando la ruta lo tiene, ni la calle si ya hay ciudad.

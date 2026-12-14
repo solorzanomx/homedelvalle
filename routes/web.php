@@ -669,6 +669,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/form-submissions/guias/{slug}/ver', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'preview'])->name('form-submissions.guias.ver');
     Route::post('/form-submissions/guias/{slug}/validar', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'validar'])->name('form-submissions.guias.validar');
     // 📎 Material de apoyo: mandar un artículo con liga personal desde la ficha (2026-12-14)
+    Route::post('/material-apoyo/{post}/correo', [\App\Http\Controllers\MaterialApoyoController::class, 'correo'])->name('material-apoyo.correo');
     Route::get('/material-apoyo/{post}/enviar', [\App\Http\Controllers\MaterialApoyoController::class, 'enviar'])->name('material-apoyo.enviar');
     Route::post('/form-submissions/{submission}/ruta-herencia', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'ruta'])->name('form-submissions.ruta-herencia');
     Route::post('/form-submissions/{submission}/canal', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'canal'])->name('form-submissions.canal');
@@ -676,6 +677,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/form-submissions/{formSubmission}', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'show'])->name('form-submissions.show');
     Route::patch('/form-submissions/{formSubmission}/status', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateStatus'])->name('form-submissions.status');
     Route::patch('/form-submissions/{formSubmission}/notes', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateNotes'])->name('form-submissions.notes');
+    Route::post('/form-submissions/{formSubmission}/guia-correo', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'guiaPorCorreo'])->name('form-submissions.guia-correo');
     Route::post('/form-submissions/{formSubmission}/ubicacion', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'ubicacion'])->name('form-submissions.ubicacion');
     Route::post('/form-submissions/{formSubmission}/tiene-whatsapp', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'tieneWhatsapp'])->name('form-submissions.tiene-whatsapp');
     Route::post('/form-submissions/{formSubmission}/intento', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'registrarIntento'])->name('form-submissions.intento');
