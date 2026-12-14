@@ -53,4 +53,14 @@ class RutaHerenciaTest extends TestCase
         $this->assertStringContainsString('ante un juez', $juicio);
         $this->assertDoesNotMatchRegularExpression('/\$|\d+ ?%/', $juicio);
     }
+
+    /** 2026-12-14: también se capta fuera de BJ — ni la IA ni las pantallas lo despiden. */
+    public function test_fuera_de_bj_se_atiende_igual(): void
+    {
+        $this->assertStringContainsString('NUNCA le digas que solo trabajamos Benito Juárez', file_get_contents(app_path('Support/LeadSituacion.php')));
+        $this->assertStringNotContainsString('cerrar-fuera', file_get_contents(resource_path('views/admin/form-submissions/rezago.blade.php')));
+        foreach (glob(database_path('seeders/help-articles/*.md')) as $f) {
+            $this->assertStringNotContainsString('rabajamos solo Benito Juárez', file_get_contents($f), basename($f));
+        }
+    }
 }

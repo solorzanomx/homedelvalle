@@ -1,5 +1,12 @@
 # Leads fuera de Benito Juárez
 
+> **2026-12-14 — cambio de estrategia (Alejandro: «captar todos los inmuebles o negocios que se puedan aunque no estén en
+> Benito Juárez»).** Los de fuera se ATIENDEN IGUAL: la ficha muestra «atiéndelo igual» (Referir/Cerrar quedan plegados en
+> «Si no lo vas a atender»), Ponerse al día ya no ofrece cerrarlos en lote (la ruta `rezago.cerrar-fuera` sigue, sin
+> botón), y la respuesta con IA recibe «ZONA: fuera… atiéndelo igual; nunca digas que solo trabajamos BJ»
+> (`LeadSituacion::texto`). Manuales actualizados. La etiqueta y el filtro de zona siguen (sirven para medir).
+> Pendiente: SEDUVI/catastro de Cuauhtémoc (hoy `PredioLookupService` y la ficha técnica son solo BJ).
+
 **Qué resolvió (2026-11-29):** de 43 leads del blog, 42 eran de fuera de BJ (Alejandro). No había forma de verlo de un vistazo, ni de cerrarlos/referirlos rápido, ni de saber qué origen trae leads atendibles.
 
 ## Cómo funciona

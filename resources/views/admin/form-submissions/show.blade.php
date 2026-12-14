@@ -489,10 +489,11 @@
                     </div>
                 </form>
 
-                {{-- Fuera de Benito Juárez: cerrarlo o referirlo con un clic (docs/funcionalidades/leads-fuera-de-zona.md) --}}
+                {{-- Fuera de Benito Juárez: desde 2026-12-14 se atiende igual; cerrar/referir solo si de plano no interesa (docs/funcionalidades/leads-fuera-de-zona.md) --}}
                 @if($submission->zona === 'fuera')
-                <div style="margin-top:.75rem;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.6rem .7rem;font-size:.78rem;color:#991b1b">
-                    <strong>Es de fuera de Benito Juárez.</strong> Si no vas a atenderlo:
+                <div style="margin-top:.75rem;background:#F0F7FF;border:1px solid #93C5FD;border-radius:8px;padding:.6rem .7rem;font-size:.78rem;color:#1E3A5F">
+                    <strong>Es de fuera de Benito Juárez: atiéndelo igual.</strong> Para un predio, pide la boleta predial (la consulta de SEDUVI todavía es solo de BJ).
+                    <details style="margin-top:.35rem"><summary style="cursor:pointer;color:#64748b">Si no lo vas a atender</summary>
                     <form method="POST" action="{{ route('admin.form-submissions.status', $submission) }}" style="margin-top:.45rem;display:flex;flex-direction:column;gap:.35rem">
                         @csrf @method('PATCH')
                         <input type="hidden" name="status" value="lost">
@@ -502,6 +503,7 @@
                             <button type="submit" name="lost_reason" value="fuera_de_zona" class="btn btn-sm btn-outline" style="flex:1;color:#b91c1c">Cerrar: fuera de zona</button>
                         </div>
                     </form>
+                    </details>
                 </div>
                 @endif
 

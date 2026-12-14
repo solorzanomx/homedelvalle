@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 /**
  * Ponerse al día con los leads sin atender (2026-12-09, docs/funcionalidades/rezago-leads.md).
  * «Sin atender» = abiertos (no perdidos, ganados ni convertidos), no repetidos, en estado nuevo y sin un solo intento.
- * Se agrupan por lo que toca hacer: fuera de Benito Juárez (referir o cerrar), sin zona (revisar), y dentro de BJ
+ * Se agrupan por lo que toca hacer: fuera de Benito Juárez (se atienden igual desde 2026-12-14), sin zona (revisar), y dentro de BJ
  * por tipo de caso (ProtocoloLeads): casas/predios, departamentos, herencias, renta, quienes buscan, otros.
  * Dentro de cada grupo, primero los más recientes: son los que más contestan.
  */
@@ -22,7 +22,8 @@ class RezagoLeads
         'buscan' => ['Buscan comprar o rentar / preguntan por un inmueble', '3 a 5 opciones en 72 horas, o la visita del inmueble que preguntó.'],
         'otros' => ['Otros (constructoras, consultas, asesores)', 'Entender qué necesita y llevarlo al caso correcto.'],
         'sin_zona' => ['Sin zona identificada', 'No dejó colonia: pregúntale dónde está su inmueble y luego sigue su caso.'],
-        'fuera' => ['Fuera de Benito Juárez', 'Mensaje amable de que trabajamos solo BJ (ofrece referirlo) y cerrar «fuera de zona».'],
+        // 2026-12-14: también se captan fuera de BJ (Alejandro: «captar todos los inmuebles o negocios que se puedan»)
+        'fuera' => ['Fuera de Benito Juárez', 'Atiéndelos igual: también captamos fuera de BJ. Mismo procedimiento de su caso; para predios, boleta predial (SEDUVI automático solo BJ por ahora).'],
     ];
 
     public static function query()

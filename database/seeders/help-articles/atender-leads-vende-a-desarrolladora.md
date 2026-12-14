@@ -24,7 +24,7 @@ Te llega el lead con la dirección y el análisis ya hechos, sin que tengas que 
 | 🔥 **Prioridad** | «Vender pronto» o «Me ofrecieron comprarla» (entra **caliente**) | Llamada o WhatsApp **en menos de 1 hora** |
 | 🟡 **Tibio** | «Saber cuánto vale» o sin respuesta | Contacto el mismo día. Objetivo: la visita |
 | 🟣 **Herencia** | «Es una herencia o está en sucesión» | Primero el orden de la sucesión (sección 5) |
-| ⚪ **No encaja** | Fuera de Benito Juárez, condominio, predio chico o zonificación baja | Respuesta honesta (sección 7) |
+| ⚪ **No encaja** | Condominio, predio chico o zonificación baja | Respuesta honesta (sección 7) |
 
 ## 3. Antes de escribirle (5 minutos)
 - Abre el lead y lee **su análisis**: zonificación, terreno, departamentos, construcción actual y si es de un solo dueño.
@@ -73,7 +73,7 @@ Es el mismo método de **«Captar exclusivas por carta»**:
 
 ## 7. Cuando no encaja
 **Nunca lo dejes sin respuesta.**
-- **Fuera de Benito Juárez:** «Trabajamos solo Benito Juárez para hacerlo bien. Si quieres, te recomiendo a un colega de confianza». En el CRM: **Referir a un colega** o **Cerrar fuera de zona**.
+- **Fuera de Benito Juárez:** también lo captamos; varias constructoras de la cartera compran en otras colonias (por ejemplo, Roma Norte o Hipódromo). Agenda la visita igual. Como la consulta de SEDUVI todavía es solo de BJ, pídele la boleta predial y revisa la zonificación a mano.
 - **Departamento en condominio:** pásalo a venta tradicional (calculadora de valor y opinión de valor).
 - **Predio chico o zonificación baja:** con honestidad, «hoy vale más como casa que como terreno», y ofrécele venta tradicional. La honestidad trae referidos.
 

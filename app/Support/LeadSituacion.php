@@ -197,6 +197,10 @@ class LeadSituacion
         foreach ($s['evitar'] as $x) {
             $l[] = 'Evita: ' . $x;
         }
+        // 2026-12-14: también se capta fuera de BJ — la IA no debe despedirlo ni referirlo
+        if ($lead->zona === 'fuera') {
+            $l[] = 'ZONA: su inmueble es de FUERA de Benito Juárez. Atiéndelo IGUAL, con el mismo objetivo de su caso (también trabajamos otras colonias de la CDMX). NUNCA le digas que solo trabajamos Benito Juárez ni le ofrezcas referirlo a un colega.';
+        }
         // Manual de procedimientos (2026-12-09): el siguiente paso que marca el equipo para este caso
         $l[] = '';
         $l[] = ProtocoloLeads::textoParaIA($lead);

@@ -79,7 +79,7 @@ Si dice que sí, marca **«Quiere la propuesta de regularización»**.
 - Dar cifras de ISR o ISAI.
 - Ofrecer vender a quien quiere conservar.
 
-**Fuera de Benito Juárez:** oriéntalo igual y ofrécele un colega de su zona («Referir a un colega»).
+**Fuera de Benito Juárez:** la misma ruta. También captamos fuera de BJ: regularización, venta o renta.
 
 ## La guía que le toca
 En su ficha aparece **la guía que le corresponde por su caso**, con su liga personal: si la abre, queda en su historial y sube a caliente.

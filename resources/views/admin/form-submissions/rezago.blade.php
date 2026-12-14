@@ -28,10 +28,7 @@
         </summary>
         <div style="padding:0 1.1rem 1rem">
             @if($g['clave'] === 'fuera')
-                <form method="POST" action="{{ route('admin.form-submissions.rezago.cerrar-fuera') }}" onsubmit="return confirm('Se cierran los {{ $g['leads']->count() }} leads de fuera de Benito Juárez con motivo «fuera de zona». No se borran: quedan en Perdidos. ¿Seguimos?');" style="margin-bottom:.6rem">@csrf
-                    <button class="btn btn-outline" style="font-size:.8rem;color:#b91c1c;border-color:#fca5a5">Cerrar los {{ $g['leads']->count() }} como «fuera de zona»</button>
-                    <span style="font-size:.75rem;color:var(--text-muted)">Si quieres darles un mensaje amable antes (te recomendamos un colega), hazlo desde la app con los más recientes.</span>
-                </form>
+                <p style="margin:0 0 .6rem;font-size:.78rem;color:#1e3a5f;background:#F0F7FF;border-radius:6px;padding:.45rem .6rem">También captamos fuera de Benito Juárez: atiéndelos igual. Para predios, pide la boleta predial; la consulta de SEDUVI todavía es solo de BJ.</p>
             @endif
             <table style="width:100%;font-size:.8rem;border-collapse:collapse">
                 @foreach($g['leads']->take(40) as $l)

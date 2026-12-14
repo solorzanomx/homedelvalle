@@ -52,7 +52,7 @@ Hazlas dentro de la plática, sin que parezca interrogatorio:
 - **Si dice «después»,** agenda la fecha concreta («¿te escribo en febrero?») y cúmplela.
 
 ### 2.6 Atender lo que no encaja (con respeto)
-- **Fuera de Benito Juárez:** «Trabajamos solo Benito Juárez para hacerlo bien; si quieres, te recomendamos a un colega». En el CRM: **Referir a un colega** o **Cerrar fuera de zona**.
+- **Fuera de Benito Juárez:** también lo captamos. Atiéndelo igual con el procedimiento de su caso. Refiérelo a un colega solo si de plano no nos interesa (por ejemplo, fuera de la CDMX).
 - **Departamento en un edificio:** no se vende como terreno. Pásalo a venta tradicional (calculadora de valor y opinión de valor).
 - **Curiosos o asesores de otras inmobiliarias:** amable y breve. Márcalos así en el CRM.
 
