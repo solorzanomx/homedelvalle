@@ -57,3 +57,18 @@ me cuentas" cuando la persona no había escrito nada. Ahora:
 ## Cómo probarlo
 Ficha de un lead de la calculadora de sucesión → Regenerar. Debe mostrar "🧭 Su situación", la respuesta no
 ofrece opinión de valor ni repite la cifra, y cierra con una pregunta fácil (si ya se pusieron de acuerdo).
+
+## Estilo: que suene a persona, no a plantilla (2026-12-14)
+Alejandro: «siempre dice “hola, soy Alejandro Solórzano de Home del Valle, vi que usaste la calculadora”; el “vi” es lo
+que usan todos los spams… quiero algo más orgánico y profesional».
+- **`App\Support\EstiloMensajes`** es la fuente única: `saludo()` según la hora de la CDMX («Buenos días / Buenas tardes /
+  Buenas noches, Ana.»), `presentacion()` («Te saluda {nombre completo}, de Home del Valle.»; de usted «Le saluda…»),
+  `inicio()`, `origen()` (de dónde viene, en primera persona: «Me llegó tu consulta desde la calculadora de sucesión…»),
+  `PROHIBIDAS` + `prohibida()` («vi que», «hola, soy», «espero que estés bien», «no dudes en», «estaré encantado»…) y
+  `reglasIA()`.
+- `AILeadClassifierService::suggestReply`: «EMPIEZA EXACTAMENTE con» = `EstiloMensajes::inicio` (o saludo + «Gracias por tu
+  respuesta.» si ya contestó; usted si es carta); reglas con `reglasIA()`; **si la respuesta trae una fórmula prohibida, una
+  vuelta para reescribirla** (antes de la de longitud).
+- Plantillas con el mismo estilo: `LeadSituacion` (gancho = `origen()`), `LeadWhatsAppMessage` (toques 1–4), `RutaHerencia`,
+  `LeadNutricion`, `MaterialApoyo`, y el manual (`ProtocoloLeads`: mensajes y regla nueva).
+- INVARIANTE: ninguna plantilla ni el prompt vuelven a «Hola, soy…» / «vi que…» (test `EstiloMensajesTest`).

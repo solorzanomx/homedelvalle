@@ -209,7 +209,9 @@ class LeadSeguimientoTest extends TestCase
         $msg = fn () => \App\Support\LeadWhatsAppMessage::build($l->fresh(), $asesor);
 
         $m1 = $msg();
-        $this->assertStringContainsString('Hola Persona, soy Alejandro, de Home del Valle', $m1);   // firma con su nombre
+        // 2026-12-14 (EstiloMensajes): saludo según la hora y «Te saluda {nombre completo}», nunca «Hola, soy… vi que…»
+        $this->assertMatchesRegularExpression('/^Buen(os días|as tardes|as noches), Persona\. Te saluda Alejandro Prueba, de Home del Valle\./u', $m1);
+        $this->assertNull(\App\Support\EstiloMensajes::prohibida($m1));
         $this->assertStringNotContainsString('somos', $m1);
 
         LeadSeguimiento::registrar($l, 'whatsapp_enviado', null, $u);

@@ -37,7 +37,7 @@ class LeadNutricionTest extends TestCase
     public function test_whatsapp_de_nutricion_pide_correo_si_falta_y_nunca_hola_lead(): void
     {
         $msg = LeadNutricion::mensajeWhatsApp($this->lead(), null, null);
-        $this->assertStringStartsWith('Hola, te escribo de Home del Valle', $msg);
+        $this->assertMatchesRegularExpression('/^Buen(os días|as tardes|as noches)\. Te escribo de Home del Valle/u', $msg);   // sin nombre: sin «Hola Lead»
         $this->assertStringContainsString('por correo', $msg);
         $this->assertStringContainsString('herencia', $msg);
         $this->assertStringNotContainsString('Lead del blog', LeadWhatsAppMessage::build($this->lead()));
@@ -53,7 +53,7 @@ class LeadNutricionTest extends TestCase
 
     public function test_mensajes_cortos_y_dicen_de_donde_vienen(): void
     {
-        $this->assertSame('Vi que usaste nuestra calculadora de costo de sucesión', LeadSituacion::para($this->lead())['gancho']);
+        $this->assertSame('Me llegó tu consulta desde la calculadora de sucesión de nuestro sitio', LeadSituacion::para($this->lead())['gancho']);   // sin «vi que»
         foreach ([0, 1, 2, 3] as $intentos) {
             // El texto (sin contar ligas) cabe en 300 caracteres
             $this->assertLessThanOrEqual(300, mb_strlen(preg_replace('#https?://\S+#', '', LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => $intentos])))));

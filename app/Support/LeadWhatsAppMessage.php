@@ -59,9 +59,10 @@ class LeadWhatsAppMessage
         }
         // "Lead del blog" es el nombre de respaldo cuando no dejó nombre: nunca "Hola Lead"
         $nombre = explode(' ', (string) LeadSituacion::nombreReal($lead))[0] ?: '';
-        $hola = $nombre !== '' ? "Hola {$nombre}" : 'Hola';
+        // «Buenas tardes, Ana. Te saluda Alejandro Solórzano, de Home del Valle.» (EstiloMensajes, 2026-12-14: nada de «Hola, soy… vi que…»)
+        $hola = EstiloMensajes::saludo($nombre);
         $herencia = LeadSituacion::tema($lead) === 'sucesion';
-        $quien = $asesor?->name ? 'soy ' . explode(' ', trim($asesor->name))[0] . ', de Home del Valle' : 'te escribo de Home del Valle';
+        $quien = EstiloMensajes::presentacion($asesor ? ($asesor->full_name ?: $asesor->name) : null);
         $colonia = LeadResumen::colonia($lead);
         $en = $colonia ? " en {$colonia}" : '';
         $propiedad = ! empty($payload['propiedad_local_id']) ? Property::find($payload['propiedad_local_id']) : null;
@@ -78,11 +79,11 @@ class LeadWhatsAppMessage
             1 => $payload['ai_respuesta'] ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando, $asesor)),
             // Herencias: la guía "Herencia sin testamento" con liga personal (registra si la abrió)
             // Guía según su caso (GuiasLeads, 2026-12-13): con testamento, sin escrituras, quiere vender o sin testamento
-            2 => $herencia ? "{$hola}, {$quien}. Te comparto una guía corta para tu caso: «" . (GuiasLeads::paraLead($lead)['titulo']) . "».\n" . GuiasLeads::url(GuiasLeads::paraLead($lead)['slug'], $lead) . "\n\n¿Te queda alguna duda?" : (self::segundoConGancho($hola, $quien, $propiedad, $asesor) ?? self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando)),
-            3 => $herencia ? "{$hola}, {$quien}. No quiero insistir: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Aquí estoy cuando lo retomen." : self::tercero($hola, $quien, $tipo, $lead),
-            4 => "{$hola}, {$quien}. Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
+            2 => $herencia ? "{$hola} {$quien} Te comparto una guía corta para tu caso: «" . (GuiasLeads::paraLead($lead)['titulo']) . "».\n" . GuiasLeads::url(GuiasLeads::paraLead($lead)['slug'], $lead) . "\n\n¿Te queda alguna duda?" : (self::segundoConGancho($hola, $quien, $propiedad, $asesor) ?? self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando)),
+            3 => $herencia ? "{$hola} {$quien} No quiero insistir: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Aquí estoy cuando lo retomen." : self::tercero($hola, $quien, $tipo, $lead),
+            4 => "{$hola} {$quien} Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
             // Herencia que ya contestó: el mensaje del paso de la ruta en que va (RutaHerencia, 2026-12-13)
-            default => $herencia ? RutaHerencia::mensaje($lead, $asesor) : "{$hola}, {$quien}. Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",
+            default => $herencia ? RutaHerencia::mensaje($lead, $asesor) : "{$hola} {$quien} Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",
         };
     }
 
@@ -93,35 +94,35 @@ class LeadWhatsAppMessage
             $gancho = $propiedad->ganchosVigentes()[0]['texto'] ?? null;
             $horarios = HorariosVisita::frase($asesor, $propiedad);
 
-            return "{$hola}, {$quien}. Gracias por tu interés en «{$propiedad->title}» ($" . number_format((float) $propiedad->price) . " {$propiedad->currency}). "
+            return "{$hola} {$quien} Gracias por tu interés en «{$propiedad->title}» ($" . number_format((float) $propiedad->price) . " {$propiedad->currency}). "
                 . ($gancho ? rtrim($gancho, '.') . '. ' : 'Sigue disponible. ')
                 . ($horarios ? "¿Te queda verlo {$horarios}?" : '¿Te gustaría visitarlo esta semana?');
         }
         if (! empty($payload['eb_titulo'])) {
-            return "{$hola}, {$quien}. Vi tu interés en «{$payload['eb_titulo']}»"
+            return "{$hola} {$quien} Gracias por tu interés en «{$payload['eb_titulo']}»"
                 . (! empty($payload['eb_precio']) ? " ({$payload['eb_precio']}" . (($payload['eb_operacion'] ?? null) === 'renta' ? ' de renta' : '') . ')' : '')
                 . '. ¿Te gustaría visitarla esta semana?';
         }
         if (! empty($payload['eb_property_id'])) {
-            return "{$hola}, {$quien}. Vi tu interés en la propiedad {$payload['eb_property_id']}. Con gusto te comparto los detalles. ¿Qué estás buscando: comprar o rentar?";
+            return "{$hola} {$quien} Gracias por tu interés en la propiedad {$payload['eb_property_id']}. Con gusto te comparto los detalles. ¿Qué estás buscando: comprar o rentar?";
         }
         if ($aviso) {
-            return "{$hola}, {$quien}. Vi tu interés en «{$aviso}»" . (! empty($payload['precio']) ? " ({$payload['precio']})" : '') . '. ¿Te gustaría visitarla esta semana?';
+            return "{$hola} {$quien} Gracias por tu interés en «{$aviso}»" . (! empty($payload['precio']) ? " ({$payload['precio']})" : '') . '. ¿Te gustaría visitarla esta semana?';
         }
 
         return match ($tipo) {
-            'predio' => "{$hola}, {$quien}. Vi que analizaste tu predio{$en}. Con una revisión de 10 minutos te confirmo lo que permite construir y qué buscan hoy las constructoras en tu zona. ¿Te marco hoy o mañana?",
-            'propietario' => "{$hola}, {$quien}. Recibí tu solicitud sobre tu inmueble{$en}. ¿Tienes 5 minutos para platicar de él?",
-            'busca' => "{$hola}, {$quien}. Recibí tu búsqueda para {$buscando}{$en}. ¿Te marco 5 minutos para entender bien lo que necesitas?",
-            default => "{$hola}, {$quien}. Recibí tu solicitud. ¿En qué horario te queda bien platicar?",
+            'predio' => "{$hola} {$quien} Me llegó el análisis de tu predio{$en} que hiciste en nuestro sitio. Con una revisión de 10 minutos te confirmo lo que permite construir y qué buscan hoy las constructoras en tu zona. ¿Te marco hoy o mañana?",
+            'propietario' => "{$hola} {$quien} Recibí tu solicitud sobre tu inmueble{$en}. ¿Tienes 5 minutos para platicar de él?",
+            'busca' => "{$hola} {$quien} Recibí tu búsqueda para {$buscando}{$en}. ¿Te marco 5 minutos para entender bien lo que necesitas?",
+            default => "{$hola} {$quien} Recibí tu solicitud. ¿En qué horario te queda bien platicar?",
         };
     }
 
     private static function tercero(string $hola, string $quien, string $tipo, FormSubmission $lead): string
     {
         return match ($tipo) {
-            'predio', 'propietario' => "{$hola}, {$quien}. No quiero insistir: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante?",
-            default => "{$hola}, {$quien}. ¿Sigues buscando o pauso tu búsqueda? Si ya lo resolviste, con un \"ya\" me basta y no te escribo más.",
+            'predio', 'propietario' => "{$hola} {$quien} No quiero insistir: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante?",
+            default => "{$hola} {$quien} ¿Sigues buscando o pauso tu búsqueda? Si ya lo resolviste, con un \"ya\" me basta y no te escribo más.",
         };
     }
 
@@ -135,18 +136,18 @@ class LeadWhatsAppMessage
         $gancho = rtrim(($g[1] ?? $g[0])['texto'], '.');
         $horarios = HorariosVisita::frase($asesor, $propiedad);
 
-        return "{$hola}, {$quien}. Un dato de «{$propiedad->title}» que quizá no viste: {$gancho}. " . ($horarios ? "¿Te queda verlo {$horarios}?" : '¿Te gustaría verlo esta semana?');
+        return "{$hola} {$quien} Un dato de «{$propiedad->title}» que quizá no viste: {$gancho}. " . ($horarios ? "¿Te queda verlo {$horarios}?" : '¿Te gustaría verlo esta semana?');
     }
 
     private static function segundo(string $hola, string $quien, string $tipo, ?string $aviso, string $en, string $buscando): string
     {
         return match ($tipo) {
-            'predio' => "{$hola}, {$quien}. Sobre tu predio{$en}: te puedo confirmar con la ficha oficial de SEDUVI qué permite construir y tus opciones. ¿Te lo mando por aquí?",
-            'propietario' => "{$hola}, {$quien}. Te escribo de nuevo: si me compartes la dirección o los m² aproximados de tu inmueble, te preparo una opinión de valor con lo que se está vendiendo{$en}. Sin costo ni compromiso.",
+            'predio' => "{$hola} {$quien} Sobre tu predio{$en}: te puedo confirmar con la ficha oficial de SEDUVI qué permite construir y tus opciones. ¿Te lo mando por aquí?",
+            'propietario' => "{$hola} {$quien} Te escribo de nuevo: si me compartes la dirección o los m² aproximados de tu inmueble, te preparo una opinión de valor con lo que se está vendiendo{$en}. Sin costo ni compromiso.",
             'busca' => $aviso
-                ? "{$hola}, {$quien}. ¿Sigue en pie tu interés en «{$aviso}»? Si no te terminó de convencer, dime qué buscas (zona, recámaras, presupuesto) y te mando 3 opciones parecidas."
-                : "{$hola}, {$quien}. Para no mandarte cualquier cosa: ¿qué es lo indispensable en lo que buscas {$buscando}{$en}? Con eso te mando 3 opciones que sí encajen.",
-            default => "{$hola}, {$quien}. Te escribo de nuevo por tu solicitud. ¿Te queda mejor que te llame o seguimos por aquí?",
+                ? "{$hola} {$quien} ¿Sigue en pie tu interés en «{$aviso}»? Si no te terminó de convencer, dime qué buscas (zona, recámaras, presupuesto) y te mando 3 opciones parecidas."
+                : "{$hola} {$quien} Para no mandarte cualquier cosa: ¿qué es lo indispensable en lo que buscas {$buscando}{$en}? Con eso te mando 3 opciones que sí encajen.",
+            default => "{$hola} {$quien} Te escribo de nuevo por tu solicitud. ¿Te queda mejor que te llame o seguimos por aquí?",
         };
     }
 }

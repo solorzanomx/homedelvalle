@@ -40,7 +40,7 @@ class MaterialApoyo
         $nombre = $para instanceof Client ? $para->name : LeadSituacion::nombreReal($para);
         $n = explode(' ', trim((string) $nombre))[0] ?? '';
 
-        return ($n !== '' ? "Hola {$n}" : 'Hola') . ", te comparto este artículo para que lo veas con calma (y lo platiques en casa si lo están decidiendo juntos): «{$post->title}».\n"
+        return EstiloMensajes::saludo($n) . " Te comparto este artículo para que lo veas con calma (y lo platiques en casa si lo están decidiendo juntos): «{$post->title}».\n"
             . self::url($post, $para) . "\n\n¿Te queda alguna duda?";
     }
 

@@ -118,10 +118,10 @@ class LeadNutricion
     public static function mensajeWhatsApp(FormSubmission $lead, ?Post $post, ?User $asesor): string
     {
         $nombre = LeadSituacion::nombreReal($lead);
-        $hola = $nombre ? 'Hola ' . explode(' ', $nombre)[0] : 'Hola';
-        $quien = $asesor ? 'soy ' . ($asesor->full_name ?: $asesor->name) . ' de Home del Valle' : 'te escribo de Home del Valle';
+        // EstiloMensajes (2026-12-14): «Buenas tardes, Ana. Te saluda …, de Home del Valle.»
+        $inicio = EstiloMensajes::inicio($nombre, $asesor ? ($asesor->full_name ?: $asesor->name) : null);
         $tema = LeadSituacion::tema($lead);
-        $txt = "{$hola}, {$quien}. " . self::INTRO[$tema] . ($post ? ": «{$post->title}»\n" . self::urlArticulo($post) : '.');
+        $txt = "{$inicio} " . self::INTRO[$tema] . ($post ? ": «{$post->title}»\n" . self::urlArticulo($post) : '.');
         if ($tema === 'sucesion' && (int) $lead->nutricion_toques <= 1 && ($g = GuiasLeads::paraLead($lead))) {
             // La guía que le toca por su caso (con testamento, sin escrituras, quiere vender…), 2026-12-13
             $txt .= "\nY la guía «" . $g['titulo'] . "»: " . GuiasLeads::url($g['slug'], $lead);

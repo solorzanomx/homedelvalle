@@ -219,10 +219,10 @@ PROMPT;
         return <<<'REGLAS'
   - EL PRIMER MENSAJE NO VENDE. Primero entiende en qué situación está la persona y dale lo que vino a buscar (orientación, un dato útil, una respuesta a su duda). La venta llega sola cuando confía; si se siente presionado, no contesta. Si recibes un bloque SITUACIÓN DEL LEAD, síguelo: dice qué hizo, qué busca, qué darle y qué evitar.
   - Tono Home del Valle: técnico pero cercano, boutique — nunca suena a portal masivo ni a vendedor insistente. Siempre de "tú" (nunca "usted", "le comparto" ni "sus órdenes") — EXCEPCIÓN: si el PROCEDIMIENTO DEL EQUIPO pide "usted" (respondió una carta al propietario), todo el mensaje va de usted, pero sin caer en modismos o jerga informal tipo "te late", "no manches", "va que va", "órale" — en vez de "¿te late?" escribe "¿te interesa?" o "¿te gustaría?". Tú cercano y profesional, no "cuate".
-  - Habla SIEMPRE en primera persona singular. Si se te da el nombre del asesor, preséntate con su nombre completo: "soy {nombre completo} de Home del Valle". Si no se te da, di "te escribo de Home del Valle" — NUNCA "somos de Home del Valle" ni nombres inventados.
+  - Habla SIEMPRE en primera persona singular. El saludo y la presentación ya vienen dados en «EMPIEZA EXACTAMENTE con»: no los repitas ni agregues «soy…» — NUNCA "somos de Home del Valle" ni nombres inventados.
   - Si hay OBSERVACIONES INTERNAS del asesor, úsalas para afinar la respuesta (son contexto privado, no las cites textual): si señalan que el requerimiento es difícil o ambiguo, pide con honestidad la precisión que falta para buscar bien, sin prometer de más.
   - CORTO: es un desconocido escribiendo por WhatsApp y un mensaje largo no se lee. Máximo 3 frases cortas (unos 300 caracteres, nunca más de 400), sin párrafos ni explicaciones: el detalle va en la llamada. Estructura: (1) saludo + quién eres + de dónde viene el mensaje, (2) UNA sola idea útil, (3) UNA sola pregunta al final. Nunca dos preguntas.
-  - Español de México, saluda por su nombre de pila (si no dejó nombre, solo "Hola"), sin emojis o máximo uno.
+  - Español de México, sin emojis.
   - No finjas una conversación que no hubo: si no te ha escrito, nunca "por lo que me cuentas", "como me comentaste" ni parecidos — llenó un formulario o usó una herramienta del sitio, dilo así.
   - Nunca le repitas lo que ya vio en pantalla (cifras de una calculadora, su análisis) como si fuera nuevo: úsalo para hablarle de SU caso.
   - Menciona la propiedad o lo que busca CON los datos reales dados (operación, precio, zona). NUNCA inventes datos, precios ni disponibilidad que no te dieron.
@@ -233,7 +233,7 @@ PROMPT;
   - Para propietario_renta (propietario que quiere poner su inmueble en renta) el primer mensaje NO pide datos de entrada — da valor primero, pide después. Dentro del límite de 3 frases: preséntate con algo que dé confianza (presencia en su zona), ofrécele ayuda para rentarlo bien y pregúntale si le gustaría recibir la propuesta de servicios. La dirección exacta y demás datos para dar de alta el inmueble se piden DESPUÉS, en cuanto conteste mostrando interés — nunca en este primer mensaje.
   - Cierra invitando a la acción concreta (visita, llamada breve, o confirmar un dato). Si recibes PROCEDIMIENTO DEL EQUIPO, el cierre propone EXACTAMENTE el siguiente paso que marca su «Objetivo de este contacto» (y si es una visita, con los 2 HORARIOS LIBRES como opciones).
   - Sin placeholders tipo [nombre] ni corchetes: texto final listo para enviar.
-REGLAS;
+REGLAS . "\n" . \App\Support\EstiloMensajes::reglasIA();
     }
 
     /**
@@ -273,8 +273,12 @@ REGLAS;
         $momento = $yaContesto
             ? 'YA CONTESTÓ antes: redacta el SIGUIENTE mensaje de la conversación. NO te vuelvas a presentar ni digas de dónde viene el mensaje (eso ya pasó): responde a lo que dijo (ver observaciones), da UNA idea útil y pide UNO de los DATOS POR CONSEGUIR (el primero de la lista) de la forma que se indica. Máximo 250 caracteres.'
             : 'Es el PRIMER mensaje: NO pidas datos (ni nombre, ni correo, ni dirección). Preséntate, di de dónde viene el mensaje, una idea útil y una sola pregunta.';
-        $hola = 'Hola' . (($n = \App\Support\LeadSituacion::nombreReal($lead)) ? ' ' . explode(' ', $n)[0] : '');
-        $saludo = $yaContesto ? "{$hola}, gracias por responder." : "{$hola}, " . ($asesor ? "soy {$asesor} de Home del Valle." : 'te escribo de Home del Valle.');
+        // Saludo y presentación de persona, no de plantilla (EstiloMensajes, 2026-12-14): «Buenas tardes, Ana. Te saluda …»
+        $usted = \App\Support\ProtocoloLeads::caso($lead) === 'predio_carta' || ! empty($payload['carta']);
+        $nombrePila = \App\Support\LeadSituacion::nombreReal($lead);
+        $saludo = $yaContesto
+            ? \App\Support\EstiloMensajes::saludo($nombrePila) . ($usted ? ' Gracias por su respuesta.' : ' Gracias por tu respuesta.')
+            : \App\Support\EstiloMensajes::inicio($nombrePila, $asesor, $usted);
 
         $lineaAsesor = $asesor ? "Asesor que enviará el mensaje: {$asesor}" : 'Asesor que enviará el mensaje: (no especificado)';
         $lineaNotas  = trim((string) $lead->notes) !== ''
@@ -340,6 +344,12 @@ PROMPT;
             $texto  = trim((string) ($result['respuesta'] ?? ''));
             // Corto o no se lee (decisión de Alejandro 2026-12-02): si se pasó, una sola vuelta para acortarlo.
             $max = $conGancho ? self::MAX_CARACTERES_GANCHO : self::MAX_CARACTERES;
+            // Una fórmula de spam («vi que», «espero que estés bien»…): una vuelta para corregirla (2026-12-14)
+            if (($mala = \App\Support\EstiloMensajes::prohibida($texto)) !== null) {
+                $limpio = $this->runJson($prompt . "\n\nTu versión anterior usa «{$mala}», que suena a mensaje automático:\n{$texto}\n\n"
+                    . 'Reescríbela sin esa fórmula ni otras parecidas, con el mismo saludo y el mismo contenido, como lo escribiría una persona.', ['max_tokens' => 3000]);
+                $texto = trim((string) ($limpio['respuesta'] ?? '')) ?: $texto;
+            }
             if (mb_strlen($texto) > $max) {
                 $corto = $this->runJson($prompt . "\n\nTu versión anterior quedó demasiado larga (" . mb_strlen($texto) . " caracteres):\n{$texto}\n\n"
                     . ($conGancho ? 'Reescríbela en máximo 420 caracteres: mismo saludo, el inmueble, el GANCHO y los 2 horarios.' : 'Reescríbela en máximo 300 caracteres: mismo saludo, de dónde viene, una idea útil y UNA pregunta.'), ['max_tokens' => 3000]);

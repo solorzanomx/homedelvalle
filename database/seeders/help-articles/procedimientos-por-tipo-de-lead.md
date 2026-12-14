@@ -13,6 +13,7 @@ Qué hacer con cada lead según de dónde llegó: quién lo atiende, qué busca 
 - No preguntes lo que ya dijo en el formulario. Léelo antes de escribir.
 - Si no contesta: cadencia de la app (día 0, 3, 7 y 14), con algo nuevo en cada mensaje. A los 14 días, nutrición o cierre con motivo.
 - Todo queda en el CRM: estado, nota y siguiente paso con fecha, o motivo de cierre.
+- Que suene a persona, no a plantilla: saludo según la hora («Buenos días / Buenas tardes / Buenas noches, {nombre}»), «Te saluda {asesor}, de Home del Valle» y de dónde viene en primera persona («Me llegó tu consulta desde…»). Nunca «Hola, soy…», «vi que…», «espero que estés bien», «no dudes en», signos de admiración ni emojis.
 
 ## Quién atiende qué
 | Caso | Lo atiende |
@@ -43,7 +44,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Agendar la VISITA DE DIAGNÓSTICO (unos 30 minutos) para entregarle después, por escrito, cuánto vale como terreno. Proponer dos horarios.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Ya vi el análisis de tu predio en {calle}: tiene potencial para las constructoras con las que trabajamos. Para entregarte cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Revisé el análisis de tu predio en {calle}: tiene potencial para las constructoras con las que trabajamos. Para entregarte cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?
 
 **Qué sigue:**
 - Visita: escucha, revisa frente y papeles, llévate boleta predial y copia de escritura, cierra con fecha de entrega.
@@ -69,7 +70,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Si piensa vender pronto: agendar la VISITA DE DIAGNÓSTICO con dos horarios. Si solo quiere saber: ofrecerle la revisión sin costo cuando quiera, sin presión. Si es heredero: primero orientar la sucesión.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Vi que analizaste tu predio en nuestra herramienta: {una lectura breve de lo que significa, sin pesos}. {Si piensa vender: «Para decirte cuánto vale como terreno necesito verlo unos 30 minutos, ¿te queda {horario 1} o {horario 2}?»; si no: una pregunta sobre qué le gustaría saber.}
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó el análisis de tu predio que hiciste en nuestro sitio: {una lectura breve de lo que significa, sin pesos}. {Si piensa vender: «Para decirte cuánto vale como terreno necesito verlo unos 30 minutos, ¿te queda {horario 1} o {horario 2}?»; si no: una pregunta sobre qué le gustaría saber.}
 
 **Qué sigue:**
 - Igual que «Vende a desarrolladora»: visita, entrega en persona y Acuerdo.
@@ -93,7 +94,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Agendar la VISITA DE DIAGNÓSTICO con dos horarios, hablándole de «usted» y agradeciendo que respondió.
 
 **Primer mensaje (guía):**
-> Buenas tardes, {nombre}, soy {asesor} de Home del Valle; gracias por responder a nuestra carta sobre su casa en {calle}. Para decirle cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Le acomoda {horario 1} o {horario 2}?
+> Buenas tardes, {nombre}. Le saluda {asesor}, de Home del Valle; gracias por responder a nuestra carta sobre su casa en {calle}. Para decirle cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Le acomoda {horario 1} o {horario 2}?
 
 **Qué sigue:**
 - Mismo método del manual «Captar exclusivas por carta»: visita, entrega y Acuerdo.
@@ -118,7 +119,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Que CONTESTE y empiece a confiar. Se sigue la RUTA DE LA HERENCIA (ficha del lead → 🧭): 1) qué quieren hacer con la propiedad, 2) su situación familiar y de papeles, 3) orientación, 4) solo si quieren vender o no saben: opinión de valor, 5) reunión y Acuerdo. Cada mensaje: una idea útil y UNA pregunta.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, ¿qué tal? Soy {asesor}, de Home del Valle. Vi que usaste nuestra calculadora de sucesión para conocer un estimado de los gastos de tu caso. Cada familia lo resuelve distinto, así que antes de orientarte te hago una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada? {Si ya lo dijo en la calculadora, sáltala y haz la pregunta del paso 2.}
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó tu consulta desde la calculadora de sucesión de nuestro sitio. Cada familia lo resuelve distinto, así que antes de orientarte te hago una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada? {Si ya lo dijo en la calculadora, sáltala y haz la pregunta del paso 2.}
 
 **Qué sigue:**
 - Paso 1 · Qué quieren hacer: conservarla, solo resolver la sucesión (ponerla a su nombre) o venderla. Regístralo en la ruta.
@@ -151,7 +152,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Ofrecer la OPINIÓN DE VALOR completa (comparables, precios de salida y neto en mano), sin costo, con una visita o llamada breve. Si solo quiere saber: avisos mensuales del precio de su colonia. Si piensa rentar: la renta estimada.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Vi que calculaste el valor de tu inmueble en nuestra página. El rango que viste se afina con 3 datos que no ve la calculadora (piso, estado y vista). ¿Te preparo tu opinión de valor completa, sin costo?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó tu consulta sobre el valor de tu inmueble, desde nuestro sitio. El rango que viste se afina con 3 datos que no ve la calculadora (piso, estado y vista). ¿Te preparo tu opinión de valor completa, sin costo?
 
 **Qué sigue:**
 - Opinión de Valor en el CRM y entrega (PDF y explicación).
@@ -174,7 +175,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Ofrecer la OPINIÓN DE VALOR gratuita y agendar la visita al inmueble (dos horarios).
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Recibí tu solicitud para vender tu {tipo} en {colonia}. Para darte tu opinión de valor necesito verlo unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí tu solicitud para vender tu {tipo} en {colonia}. Para darte tu opinión de valor necesito verlo unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?
 
 **Qué sigue:**
 - Visita, Opinión de Valor, precio de salida y Acuerdo de Representación.
@@ -198,7 +199,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Dar valor primero y ofrecer la PROPUESTA DE SERVICIOS de renta. La dirección exacta y los datos para darlo de alta se piden cuando conteste.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle; trabajamos rentas en {colonia}. Te ayudamos a rentarlo bien: precio correcto, inquilino revisado y contrato con garantía. ¿Te mando nuestra propuesta de servicios?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle; trabajamos rentas en {colonia}. Te ayudamos a rentarlo bien: precio correcto, inquilino revisado y contrato con garantía. ¿Te mando nuestra propuesta de servicios?
 
 **Qué sigue:**
 - Propuesta de servicios, datos del inmueble, visita y fotos.
@@ -221,7 +222,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Prometer 3 a 5 OPCIONES CURADAS en máximo 72 horas y confirmar lo que falte (forma de pago o tiempos, si no lo dijo).
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones curadas en máximo 72 horas. ¿Lo compras con crédito o de contado?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones curadas en máximo 72 horas. ¿Lo compras con crédito o de contado?
 
 **Qué sigue:**
 - Opciones que le cuadran (ficha del cliente), visitas y oferta desde el Portal.
@@ -244,7 +245,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Prometer 3 a 5 OPCIONES CURADAS en máximo 72 horas y confirmar fecha de mudanza o garantía (póliza o aval).
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones en máximo 72 horas. ¿Para cuándo te quieres mudar?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones en máximo 72 horas. ¿Para cuándo te quieres mudar?
 
 **Qué sigue:**
 - Opciones, visitas y apartado: trato de renta.
@@ -266,7 +267,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** CONCRETAR LA VISITA: el gancho del inmueble (si lo tiene) y dos horarios libres. Si ya no está disponible, ofrecer opciones parecidas.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle; gracias por tu interés en {inmueble}. {Gancho del inmueble}. ¿Te queda verlo {horario 1} o {horario 2}?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle; gracias por tu interés en {inmueble}. {Gancho del inmueble}. ¿Te queda verlo {horario 1} o {horario 2}?
 
 **Qué sigue:**
 - Visita y opinión del visitante: la app le pide su opinión solo.
@@ -289,7 +290,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Entender su PERFIL DE BÚSQUEDA (zona, m², zonificación, tipo de proyecto, presupuesto) en una llamada y sumarlo a la cartera de Constructoras.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos de SEDUVI y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos de SEDUVI y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?
 
 **Qué sigue:**
 - Alta en Constructoras con su perfil.
@@ -311,7 +312,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Cortesía breve y pasarlo al broker.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Con gusto: te comunico con nuestro broker para ver condiciones. ¿Me compartes de qué inmueble o cliente se trata?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Con gusto: te comunico con nuestro broker para ver condiciones. ¿Me compartes de qué inmueble o cliente se trata?
 
 **Qué sigue:**
 - El broker define si se comparte la operación.
@@ -332,7 +333,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Objetivo del primer contacto:** Entender qué necesita y llevarlo al caso correcto (vender, predio, herencia, rentar, buscar).
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Recibí tu mensaje. {Respuesta breve a su duda}. ¿Es para vender, comprar o rentar?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí tu mensaje. {Respuesta breve a su duda}. ¿Es para vender, comprar o rentar?
 
 **Qué sigue:**
 - En cuanto se sepa qué quiere, se sigue el procedimiento de ese caso.

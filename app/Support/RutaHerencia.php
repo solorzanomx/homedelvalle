@@ -177,16 +177,15 @@ class RutaHerencia
     public static function mensaje(FormSubmission $l, ?User $asesor = null): string
     {
         $nombre = explode(' ', (string) LeadSituacion::nombreReal($l))[0] ?: '';
-        $hola = $nombre !== '' ? "Hola {$nombre}" : 'Hola';
         $contesto = (bool) $l->responded_at;
-        $firma = $asesor?->name ? 'Soy ' . explode(' ', trim($asesor->name))[0] . ', de Home del Valle' : 'Te escribo de Home del Valle';
-        $inicio = $contesto ? "{$hola}." : "{$hola}, ¿qué tal? {$firma}.";
-        $vi = $contesto ? '' : ' Vi que usaste nuestra calculadora de sucesión para conocer un estimado de los gastos de tu caso.'
-            . (self::intencion($l) === 'vender' ? ' También que piensan venderla: eso se puede ir preparando mientras avanza la sucesión.' : '');
+        // Saludo de persona, no de plantilla (EstiloMensajes, 2026-12-14): sin «Hola, soy…» ni «vi que…»
+        $inicio = $contesto ? EstiloMensajes::saludo($nombre) : EstiloMensajes::inicio($nombre, $asesor ? ($asesor->full_name ?: $asesor->name) : null);
+        $vi = $contesto ? '' : ' Me llegó tu consulta desde nuestra calculadora de sucesión.'
+            . (self::intencion($l) === 'vender' ? ' Por lo que indicaste ahí, piensan venderla: eso se puede ir preparando mientras avanza la sucesión.' : '');
         $colonia = LeadResumen::colonia($l);
 
         $cuerpo = match (self::paso($l)) {
-            1 => "{$vi} Cada familia lo resuelve distinto, así que antes de orientarte te hago una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada?",
+            1 => "{$vi} Cada familia lo resuelve distinto; para orientarte, una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez regularizada?",
             2 => $vi . ' ' . self::preguntaDato($l, self::faltantes($l)[0]),
             3 => ' Con lo que me cuentas, ' . self::camino($l) . '. Te dejo una guía corta de tu caso: «' . GuiasLeads::paraLead($l)['titulo'] . "».\n" . GuiasLeads::url(GuiasLeads::paraLead($l)['slug'], $l)
                 . "\n\nSi les sirve, los pongo en contacto con el notario con el que trabajamos para que les cotice. ¿Te lo conecto?",
@@ -235,7 +234,7 @@ class RutaHerencia
     {
         $nombre = explode(' ', (string) LeadSituacion::nombreReal($l))[0] ?: '';
 
-        return ($nombre !== '' ? "Hola {$nombre}" : 'Hola') . '. ¿Cómo quedó la sucesión? ¿Ya está la adjudicación? '
+        return EstiloMensajes::saludo($nombre) . ' ¿Cómo quedó la sucesión? ¿Ya está la adjudicación? '
             . 'Si ya tienen la casa a su nombre, ¿la van a habitar, la quieren rentar o están pensando en venderla? Con gusto les ayudo con lo que decidan.';
     }
 

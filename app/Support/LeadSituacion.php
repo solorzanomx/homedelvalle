@@ -83,16 +83,8 @@ class LeadSituacion
 
         // De dónde viene el mensaje: lo primero que dice, para que no se sienta invasivo (2026-12-02)
         $esCarta = str_contains($origen, 'Carta');
-        $s['gancho'] = match (true) {
-            $origen === 'blog_calculadora_sucesion' => 'Vi que usaste nuestra calculadora de costo de sucesión',
-            $origen === 'calculadora_valor' => 'Vi que calculaste el valor de tu inmueble en nuestra página',
-            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' && $esCarta => 'Gracias por responder a la carta que le dejamos sobre su casa',
-            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' && ($origen === 'Vende a desarrolladora' || $lead->source_page === '/vende-a-desarrolladora') => 'Ya vi el análisis de tu predio que revisaste en nuestra página',
-            $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' => 'Vi que analizaste tu predio en nuestra herramienta «Analiza tu predio»',
-            in_array($lead->form_type, ['easybroker', 'inmuebles24', 'interes_inmueble'], true) => 'Vi tu interés en el inmueble que publicamos',
-            (bool) $post => 'Vi que nos dejaste tus datos en nuestro artículo',
-            default => 'Vi que nos dejaste tus datos en homedelvalle.mx',
-        };
+        // Sin «vi que» (suena a spam): EstiloMensajes::origen, 2026-12-14
+        $s['gancho'] = EstiloMensajes::origen($lead, $post ? '' : null);
         $s['articulo'] = $post?->title;
 
         // Rezago (2026-12-09): pidió información hace días y nadie lo contactó → reconocer la demora sin excusas largas
