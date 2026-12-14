@@ -133,7 +133,8 @@ class PredioProspecto extends Model
     public function analisis(): array
     {
         return [
-            'direccion' => trim(mb_convert_case(mb_strtolower((string) $this->calle), MB_CASE_TITLE) . ' ' . $this->numero),
+            // «Mier y Pesado», «Avenida de la Paz»: conectores en minúscula (2026-12-14)
+            'direccion' => trim(preg_replace_callback('/(?<=\s)(Y|E|De|Del|La|Las|Los|El)(?=\s)/u', fn ($m) => mb_strtolower($m[0]), mb_convert_case(mb_strtolower((string) $this->calle), MB_CASE_TITLE)) . ' ' . $this->numero),
             'colonia' => $this->colonia ? mb_convert_case(mb_strtolower($this->colonia), MB_CASE_TITLE) : null,
             'clave' => $this->clave, 'nivel' => $this->nivel ?? 'sin_datos', 'terreno' => $this->terreno,
             'viviendas' => $this->viviendas, 'construible' => $this->construible, 'existente' => $this->existente,

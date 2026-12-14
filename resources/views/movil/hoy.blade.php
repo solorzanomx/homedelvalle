@@ -3,7 +3,7 @@
 @section('contenido')
     @include('movil._avisos_box')
     <form method="GET" action="{{ route('movil.hoy') }}" style="margin-bottom:14px;">
-        <input type="search" name="q" value="{{ $buscar }}" placeholder="🔎 Buscar por nombre, teléfono o L123">
+        <input type="search" name="q" value="{{ $buscar }}" placeholder="🔎 Nombre, teléfono, L123 o la referencia de una carta">
     </form>
     <a class="btn blanco" href="{{ route('movil.whatsapp') }}" style="margin-top:-4px;">📥 Me escribieron por WhatsApp</a>
     @if($buscar !== '')

@@ -26,6 +26,10 @@ class ProspeccionPredioController extends Controller
 
     public function index(Request $request)
     {
+        // Te llamaron y escribiste la referencia de la carta: directo a la ficha para la llamada (2026-12-14)
+        if ($request->filled('ref') && ($r = \App\Support\RespuestaCarta::resolver((string) $request->ref))) {
+            return redirect()->route('prospeccion-predios.ficha', strtoupper($r['item']->codigo()));
+        }
         // Búsqueda por ubicación (liga de Google Maps o "lat, lng"): los predios a ~150 m, por distancia.
         // Para casas que no salen por número (lotes sin número en SEDUVI, esquinas registradas por la otra calle).
         $cercanos = null;

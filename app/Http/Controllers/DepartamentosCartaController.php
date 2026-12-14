@@ -20,6 +20,10 @@ class DepartamentosCartaController extends Controller
 {
     public function index(Request $request, PredioLookupService $lookup)
     {
+        // Te llamaron y escribiste la referencia: directo a la ficha para la llamada (2026-12-14)
+        if ($request->filled('ref') && ($r = \App\Support\RespuestaCarta::resolver((string) $request->ref))) {
+            return redirect()->route('prospeccion-predios.ficha', strtoupper($r['item']->codigo()));
+        }
         $busqueda = null;
         if ($request->filled('calle') && $request->filled('numero')) {
             $r = $lookup->buscar((string) $request->calle, (string) $request->numero, $request->colonia ?: null);

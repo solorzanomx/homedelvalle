@@ -313,4 +313,31 @@ class ProspeccionPrediosTest extends TestCase
         $this->assertNull($d->fresh()->siguienteCarta());
         $this->assertSame('interesado', $d->fresh()->estado);
     }
+
+    /** 2026-12-14: te llaman con la referencia → ficha para la llamada; registrar la llamada = lead caliente + Interesado. */
+    public function test_ficha_para_la_llamada_con_la_referencia(): void
+    {
+        $this->zona('CALLE FICTICIA', '100', 'DEL VALLE CENTRO');
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Calle Ficticia 100', 'colonia' => 'DEL VALLE CENTRO', 'sup_construccion' => 200, 'anio_construccion' => 1962]);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $p = PredioProspecto::sole();
+        $d = \App\Models\DepartamentoProspecto::create(['edificio' => 'X', 'calle' => 'CALLE FICTICIA', 'numero' => '200', 'interior' => 'DPTO 302', 'colonia' => 'DEL VALLE CENTRO', 'm2' => 95]);
+
+        // Cualquier referencia (mayúsculas, minúsculas, dentro de un texto) llega a su inmueble y a su tipo
+        $this->assertSame('constructora', \App\Support\RespuestaCarta::resolver(strtolower($p->codigo()))['tipo']);
+        $this->assertSame('departamento', \App\Support\RespuestaCarta::resolver('me llegó la carta ' . strtoupper($d->codigo()))['tipo']);
+        $p->update(['tipo_carta' => 'residencia']);
+        $this->assertSame('residencia', \App\Support\RespuestaCarta::resolver($p->codigo())['tipo']);
+        $this->assertNull(\App\Support\RespuestaCarta::resolver('ABC-123456'));
+
+        // El guion nunca da el valor por teléfono
+        foreach (['constructora', 'residencia', 'departamento'] as $t) {
+            $this->assertStringContainsString('por teléfono', implode(' ', \App\Support\FichaCarta::guion($t)['nunca']));
+        }
+        $this->assertSame('Calle Ficticia 200, depto. 302', \App\Support\FichaCarta::datos(['tipo' => 'departamento', 'item' => $d])['direccion']);
+
+        foreach (['prospeccion-predios.ficha', 'prospeccion-predios.ficha-buscar', 'prospeccion-predios.ficha-llamada'] as $n) {
+            $this->assertContains('viewer', (array) Route::getRoutes()->getByName($n)->gatherMiddleware(), $n);   // CRM con rol
+        }
+    }
 }

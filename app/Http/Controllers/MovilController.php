@@ -28,6 +28,10 @@ class MovilController extends Controller
     {
         $items = SeguimientoMovil::hoy($request->user());
         $buscar = trim((string) $request->input('q'));
+        // Te llamaron por una carta y escribiste su referencia (MSC-59740A, D1-289ECA): la ficha para la llamada (2026-12-14)
+        if (preg_match('/[0-9a-z]+\s*-\s*[0-9a-f]{6}/i', $buscar) && ($carta = \App\Support\RespuestaCarta::resolver($buscar))) {
+            return redirect()->route('prospeccion-predios.ficha', strtoupper($carta['item']->codigo()));
+        }
         $encontrados = collect();
         if (mb_strlen($buscar) >= 2) {
             // Por nombre, por teléfono (dígitos) o por la referencia del WhatsApp del blog ("L456")
@@ -229,13 +233,9 @@ class MovilController extends Controller
         // 0) Respondió una carta "Al propietario" (2026-12-09): "Les escribo por el predio MSC-59740A".
         //    Va primero: un código como "L12-…" no debe confundirse con la referencia de lead del blog.
         //    Cartas de departamento («D1A-…») y de casa como residencia (2026-12-14): lead de venta, no de predio.
-        if ($depto = \App\Models\DepartamentoProspecto::enTexto($d['mensaje'])) {
-            return $this->respondioCartaPropietario(['tipo' => 'departamento', 'item' => $depto], $d, $tel, $u);
-        }
-        if ($prospecto = \App\Models\PredioProspecto::enTexto($d['mensaje'])) {
-            return $prospecto->tipo_carta === 'residencia'
-                ? $this->respondioCartaPropietario(['tipo' => 'residencia', 'item' => $prospecto], $d, $tel, $u)
-                : $this->respondioCarta($prospecto, $d, $tel, $u);
+        //    Una sola regla con la ficha de la llamada: App\Support\RespuestaCarta.
+        if ($carta = \App\Support\RespuestaCarta::resolver($d['mensaje'])) {
+            return $this->respondioCarta($carta, $d, $tel, $u);
         }
 
         // 1) Ya dejó sus datos (calculadora o formulario): "(ref: p32 · L456)"
@@ -278,103 +278,19 @@ class MovilController extends Controller
      * Respondió la carta por WhatsApp: el predio pasa a Interesado y queda un lead de predio con los datos de la carta
      * (mismo tipo que si hubiera usado el QR: LEAD_ANALIZA_PREDIO), o se une al lead/cliente que ya teníamos.
      */
-    private function respondioCarta(\App\Models\PredioProspecto $p, array $d, ?string $tel, $u)
+    /** Respondió por WhatsApp una carta «Al propietario» (constructora, casa o departamento): RespuestaCarta. */
+    private function respondioCarta(array $carta, array $d, ?string $tel, $u)
     {
+        $que = \App\Support\RespuestaCarta::que($carta);
         if (! $tel) {
-            return back()->withInput()->with('error', 'Es la carta de ' . $p->analisis()['direccion'] . '. Escribe su WhatsApp (10 dígitos) para guardarlo.');
+            return back()->withInput()->with('error', 'Es la carta de ' . $que . '. Escribe su WhatsApp (10 dígitos) para guardarlo.');
         }
-        $dir = $p->analisis()['direccion'];
-        $texto = Str::limit(trim($d['mensaje']), 300);
-        $tmp = new FormSubmission(['phone' => $tel, 'email' => null]);
-        if ($principal = \App\Support\LeadDuplicado::principalDe($tmp)) {
-            LeadSeguimiento::nota($principal, '🔥 Respondió la carta de ' . $dir . ' por WhatsApp: «' . $texto . '»', $u);
-            FormSubmission::withoutEvents(fn () => $principal->update(['lead_temperature' => 'hot']));
-            $p->respondio('WhatsApp, lead #' . $principal->id);
-
-            return redirect()->route('movil.lead', $principal)->with('ok', 'Ya estaba en el CRM ✓ Es la carta de ' . $dir . '.');
+        $res = \App\Support\RespuestaCarta::registrar($carta, $tel, $d['nombre'] ?? null, (string) $d['mensaje'], $u, 'WhatsApp');
+        if ($res['tipo'] === 'cliente') {
+            return redirect()->route('movil.cliente', $res['model'])->with('ok', 'Ya es cliente ✓ Es la carta de ' . $que . '.');
         }
-        if ($c = Client::where('phone', 'like', '%' . $tel)->orWhere('whatsapp', 'like', '%' . $tel)->first()) {
-            Interaction::create(['client_id' => $c->id, 'user_id' => $u->id, 'type' => 'note', 'description' => 'Respondió la carta de ' . $dir . ' por WhatsApp: «' . $texto . '»']);
-            $p->respondio('WhatsApp, cliente #' . $c->id);
 
-            return redirect()->route('movil.cliente', $c)->with('ok', 'Ya es cliente ✓ Es la carta de ' . $dir . '.');
-        }
-        $a = $p->analisis();
-        $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
-            'form_type' => $p->nivel === 'condominio' ? 'vendedor' : 'vendedor_predio',
-            'lead_tag' => 'LEAD_ANALIZA_PREDIO',
-            'source_page' => '/analiza-tu-predio',
-            'full_name' => trim((string) ($d['nombre'] ?? '')) ?: 'Dueño de ' . $dir,
-            'phone' => $tel,
-            'status' => 'new',
-            'lead_temperature' => 'hot',
-            'client_type' => 'owner',
-            'property_type' => $p->existente ? 'casa' : 'terreno',
-            'assigned_to' => $u->id,
-            'payload' => \App\Support\AnalisisPredio::payload($a) + array_filter([
-                'origen' => 'Carta de prospección (predio #' . $p->id . ', ref. ' . strtoupper($p->codigo()) . ')',
-                'mensaje' => Str::limit(trim($d['mensaje']), 1000, ''),
-                'intento' => 'Respondió la carta «Al propietario» por WhatsApp',
-                'alta_desde' => 'whatsapp_app',
-            ]),
-        ]));
-        $p->respondio('WhatsApp, lead #' . $lead->id);
-
-        return redirect()->route('movil.lead', $lead)->with('ok', 'Lead creado ✓ Respondió la carta de ' . $dir . ' (' . ($a['viviendas'] ? 'hasta ' . $a['viviendas'] . ' deptos' : 'predio') . ').');
-    }
-
-    /**
-     * Respondió por WhatsApp una carta de casa como residencia o de departamento (CartasPropietario, 2026-12-14):
-     * lead de VENTA (vendedor, caliente) con su inmueble; si ya existía o es cliente, solo la nota. Marca la respuesta.
-     */
-    private function respondioCartaPropietario(array $r, array $d, ?string $tel, $u)
-    {
-        $pc = \App\Support\CartasPropietario::paraCalculadora($r);
-        $item = $r['item'];
-        if (! $tel) {
-            return back()->withInput()->with('error', 'Es la carta de ' . $pc['que'] . '. Escribe su WhatsApp (10 dígitos) para guardarlo.');
-        }
-        $texto = Str::limit(trim($d['mensaje']), 300);
-        $tmp = new FormSubmission(['phone' => $tel, 'email' => null]);
-        if ($principal = \App\Support\LeadDuplicado::principalDe($tmp)) {
-            LeadSeguimiento::nota($principal, '🔥 Respondió la carta de ' . $pc['que'] . ' por WhatsApp: «' . $texto . '»', $u);
-            FormSubmission::withoutEvents(fn () => $principal->update(['lead_temperature' => 'hot']));
-            $item->respondio('WhatsApp, lead #' . $principal->id);
-
-            return redirect()->route('movil.lead', $principal)->with('ok', 'Ya estaba en el CRM ✓ Es la carta de ' . $pc['que'] . '.');
-        }
-        if ($c = Client::where('phone', 'like', '%' . $tel)->orWhere('whatsapp', 'like', '%' . $tel)->first()) {
-            Interaction::create(['client_id' => $c->id, 'user_id' => $u->id, 'type' => 'note', 'description' => 'Respondió la carta de ' . $pc['que'] . ' por WhatsApp: «' . $texto . '»']);
-            $item->respondio('WhatsApp, cliente #' . $c->id);
-
-            return redirect()->route('movil.cliente', $c)->with('ok', 'Ya es cliente ✓ Es la carta de ' . $pc['que'] . '.');
-        }
-        $depto = $r['tipo'] === 'departamento';
-        $lead = FormSubmission::withoutEvents(fn () => FormSubmission::create([
-            'form_type' => 'vendedor',
-            'source_page' => '/cuanto-vale-mi-inmueble',
-            'full_name' => trim((string) ($d['nombre'] ?? '')) ?: 'Dueño de ' . ($depto ? 'depto. ' . $item->interiorCorto() . ', ' . $item->direccion() : $item->analisis()['direccion']),
-            'phone' => $tel,
-            'status' => 'new',
-            'lead_temperature' => 'hot',
-            'client_type' => 'owner',
-            'property_type' => $depto ? 'departamento' : 'casa',
-            'assigned_to' => $u->id,
-            'payload' => array_filter([
-                'origen' => $pc['carta'] . ' (ref. ' . $pc['ref'] . ')',
-                'carta' => $pc['carta'] . ' (ref. ' . $pc['ref'] . '): respondió por WhatsApp; es ' . $pc['que'],
-                'tipo_inmueble' => $depto ? 'Departamento' : 'Casa',
-                'direccion' => $depto ? $item->direccion() . ', depto. ' . $item->interiorCorto() : $item->analisis()['direccion'],
-                'colonia' => $item->colonia ? mb_convert_case(mb_strtolower($item->colonia), MB_CASE_TITLE) : null,
-                'm2' => $pc['m2'] ? round((float) $pc['m2']) : null,
-                'mensaje' => Str::limit(trim($d['mensaje']), 1000, ''),
-                'intento' => 'Respondió la carta «Al propietario» por WhatsApp',
-                'alta_desde' => 'whatsapp_app',
-            ]),
-        ]));
-        $item->respondio('WhatsApp, lead #' . $lead->id);
-
-        return redirect()->route('movil.lead', $lead)->with('ok', 'Lead creado ✓ Respondió la carta de ' . $pc['que'] . '.');
+        return redirect()->route('movil.lead', $res['model'])->with('ok', ($res['nuevo'] ? 'Lead creado ✓ Respondió' : 'Ya estaba en el CRM ✓ Es') . ' la carta de ' . $que . '.');
     }
 
     /** "Ya me escribió por WhatsApp": guardar su número (leads de portales que solo dejaron correo). */

@@ -37,6 +37,10 @@ td.num { text-align:right; white-space:nowrap; }
     </div>
     <div style="display:flex;gap:.5rem">
         <a class="btn btn-green" href="{{ route('prospeccion-predios.index', \App\Http\Controllers\ProspeccionPredioController::IDEAL) }}">⭐ Ideal para constructora</a>
+        <form method="GET" action="{{ route('prospeccion-predios.ficha-buscar') }}" style="display:flex;gap:.4rem;margin:0">
+            <input name="ref" placeholder="📞 ¿Te llamaron? Referencia" style="border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;font-size:.83rem;width:200px">
+            <button class="btn btn-primary" type="submit">Ver ficha</button>
+        </form>
         <a class="btn" href="{{ route('prospeccion-predios.departamentos') }}">🏢 Cartas a departamentos</a>
         <a class="btn" href="{{ route('prospeccion-predios.export', request()->query()) }}">⬇ Exportar CSV</a>
     </div>

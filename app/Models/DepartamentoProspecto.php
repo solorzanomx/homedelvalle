@@ -57,7 +57,7 @@ class DepartamentoProspecto extends Model
 
     public function direccion(): string
     {
-        return trim(mb_convert_case(mb_strtolower($this->calle), MB_CASE_TITLE) . ' ' . $this->numero);
+        return trim(preg_replace_callback('/(?<=\s)(Y|E|De|Del|La|Las|Los|El)(?=\s)/u', fn ($m) => mb_strtolower($m[0]), mb_convert_case(mb_strtolower($this->calle), MB_CASE_TITLE)) . ' ' . $this->numero);
     }
 
     public function codigo(): string

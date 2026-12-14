@@ -66,6 +66,19 @@ Esta tabla es el corazón del método.
 
 > Antes de mandar, confirma que en esa colonia **sí hay constructoras buscando**: la carta lo afirma.
 
+### Si te llaman: la ficha para la llamada
+Cuando alguien te marca por una carta, pídele la **referencia** (está arriba a la derecha y junto al QR) y escríbela en **📞 ¿Te llamaron? Referencia**. Está en Prospección y en Cartas a departamentos; en la app, escríbela en el buscador de «Hoy».
+
+Se abre su ficha, con todo para platicar:
+- **El inmueble:** zonificación, terreno, construcción, departamentos que permite y, si es departamento, cómo es su edificio.
+- **El precio de su colonia** que le dijimos en la carta.
+- **Qué cartas ha recibido.**
+- **El guion:** objetivo, qué preguntar una cosa a la vez y lo que nunca se dice.
+
+En casas y departamentos verás también **un rango de valor solo para ti**. No lo digas por teléfono: el valor se entrega con la opinión de valor.
+
+Al colgar, llena **Registrar la llamada** (nombre, teléfono y qué te dijo). Se crea el lead caliente y la carta queda como respondida.
+
 ### Paso 2 · Cuando responde
 Puede responder de dos formas:
 - **Escanea el QR.** Ve la página para quien recibió la carta: de «usted», con sus números completos, cómo compra una constructora (contado o permuta) y, reservado, «¿Cuánto vale su casa como terreno? Se lo entregamos en persona». Deja su nombre y WhatsApp. **Te llega el lead caliente** y el predio pasa solo a **Interesado**.

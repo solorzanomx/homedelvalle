@@ -26,7 +26,13 @@ tbody td { padding:.45rem .6rem; font-size:.82rem; border-bottom:1px solid var(-
         <h1 style="margin:0;font-size:1.35rem;font-weight:800">🏢 Cartas a departamentos</h1>
         <p class="ayuda">Busca el edificio, elige los departamentos y genera una carta dirigida a cada uno («Al propietario del departamento 302»): el precio por m² de departamentos de su colonia, sin el valor de su departamento, y un QR a la calculadora con sus m² ya cargados.</p>
     </div>
-    <a class="btn" href="{{ route('prospeccion-predios.index') }}">← Prospección de predios</a>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <form method="GET" action="{{ route('prospeccion-predios.ficha-buscar') }}" style="display:flex;gap:.4rem">
+            <input name="ref" placeholder="📞 ¿Te llamaron? Referencia" style="border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;font-size:.83rem;width:200px">
+            <button class="btn btn-primary" type="submit">Ver ficha</button>
+        </form>
+        <a class="btn" href="{{ route('prospeccion-predios.index') }}">← Prospección de predios</a>
+    </div>
 </div>
 
 @if(session('success'))<div class="card" style="background:#f0fdf4;border-color:#bbf7d0;color:#15803d;font-size:.85rem;padding:.7rem 1rem">{{ session('success') }}</div>@endif
@@ -141,6 +147,7 @@ tbody td { padding:.45rem .6rem; font-size:.82rem; border-bottom:1px solid var(-
                 <td style="font-size:.75rem">{{ $d->cartas_enviadas }}@if($d->ultima_carta_at) · última {{ $d->ultima_carta_at->format('d/m') }}@endif
                     @if($d->respondio_at)<br><strong style="color:#047857">respondió {{ $d->respondio_at->format('d/m') }}</strong>@elseif($sig && ! $d->listoParaSiguiente())<br><span style="color:var(--text-muted)">la {{ $sig }} a partir del {{ $d->ultima_carta_at?->copy()->addDays(\App\Support\CartasPropietario::ESPERA_DIAS[$sig] ?? 21)->format('d/m') }}</span>@endif</td>
                 <td style="font-size:.78rem">
+                    <a href="{{ route('prospeccion-predios.ficha', strtoupper($d->codigo())) }}" style="font-weight:600;color:var(--primary);margin-right:.5rem">📞 Ficha</a>
                     <a href="{{ route('prospeccion-predios.departamentos.carta', $sig ? [$d, 'n' => $sig] : $d) }}" target="_blank" style="font-weight:600;color:var(--primary)">Carta{{ $sig ? ' ' . $sig : '' }}</a>
                     @if($sig)
                     <form method="POST" action="{{ route('prospeccion-predios.departamentos.entregada', $d) }}">@csrf<input type="hidden" name="n" value="{{ $sig }}">

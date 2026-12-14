@@ -137,3 +137,21 @@ departamento poder hacer una carta dirigida a ese departamento».
   throttle 30/min): abre lo mismo que el QR según el tipo; una referencia inválida lleva a la página general sin datos.
 - «Col. Del Valle» igual en todo. INVARIANTE: la carta 1 con calle larga es la más justa; si agregas texto, verifica con
   `/Count` y mira que la firma no toque el pie (el pie es absoluto: se encima, no crea otra hoja).
+
+## Ficha para la llamada (2026-12-14)
+Alejandro: «supongamos que me marcan y puse el código de la carta, la idea sería poder ver todos los datos del predio para
+poder platicar con el cliente».
+- **Entradas:** «📞 ¿Te llamaron? Referencia» en Prospección y en Cartas a departamentos (`prospeccion-predios.ficha-buscar`);
+  el filtro `?ref=` de las dos pantallas y el buscador de la app (`MovilController::hoy`, si el texto parece referencia)
+  redirigen a la ficha; «📞 Ficha» en cada fila con carta.
+- **`RespuestaCarta`** (fuente única, también la usa 📥 Me escribieron por WhatsApp): `resolver()` (cualquier referencia:
+  constructora, residencia o departamento; mayúsculas o dentro de un texto), `que()`, `registrar($r, $tel, $nombre,
+  $mensaje, $user, 'WhatsApp'|'Llamada')` (lead abierto → nota + caliente; cliente → nota; si no, lead nuevo caliente:
+  `LEAD_ANALIZA_PREDIO` para constructora, `vendedor` para casa/depto; siempre `respondio()`).
+- **`FichaCarta::datos()`**: el inmueble (SEDUVI + catastro; en departamentos también el edificio con
+  `PredioLookupService::buscar`: unidades, tamaños, año, zonificación), precio de su colonia (lo que dijo su carta),
+  **rango interno** (`EstimadorValor::estimar`, casa/depto) marcado «solo para ti, no lo digas por teléfono», cartas
+  recibidas, estado y notas, ligas (ficha SEDUVI/catastro, mapa, SEDUVI). `guion()`: objetivo, preguntas una a la vez,
+  nunca. Vista `prospeccion-predios/ficha-carta` (una columna en celular) con **Registrar la llamada**.
+- INVARIANTE: el valor nunca se da por teléfono (el rango es interno); constructora sin rango (el valor como terreno sale
+  de la Opinión de Valor y se entrega en persona). Test: `ProspeccionPrediosTest::test_ficha_para_la_llamada_con_la_referencia`.

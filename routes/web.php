@@ -418,6 +418,10 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('catastro-bj/lookup', [\App\Http\Controllers\CatastroBjController::class, 'lookup'])->name('catastro-bj.lookup');
     // Prospección de predios: SEDUVI + catastro calificados para salir a buscarlos (docs/funcionalidades/prospeccion-predios.md)
     Route::get('prospeccion-predios', [\App\Http\Controllers\ProspeccionPredioController::class, 'index'])->name('prospeccion-predios.index');
+    // Ficha para la llamada (2026-12-14): la referencia de la carta → todo lo del inmueble + guion + registrar la llamada
+    Route::get('prospeccion-predios/carta', [\App\Http\Controllers\CartaFichaController::class, 'buscar'])->name('prospeccion-predios.ficha-buscar');
+    Route::get('prospeccion-predios/carta/{codigo}', [\App\Http\Controllers\CartaFichaController::class, 'ver'])->name('prospeccion-predios.ficha');
+    Route::post('prospeccion-predios/carta/{codigo}/llamada', [\App\Http\Controllers\CartaFichaController::class, 'llamada'])->name('prospeccion-predios.ficha-llamada');
     // Cartas a departamentos (2026-12-14): buscar el edificio, elegir unidades, una carta por departamento
     Route::get('prospeccion-predios/departamentos', [\App\Http\Controllers\DepartamentosCartaController::class, 'index'])->name('prospeccion-predios.departamentos');
     Route::post('prospeccion-predios/departamentos/cartas', [\App\Http\Controllers\DepartamentosCartaController::class, 'generar'])->name('prospeccion-predios.departamentos.cartas');

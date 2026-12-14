@@ -20,6 +20,7 @@
     <td class="num">{{ $p->multiplo ? $p->multiplo . '×' : '—' }}</td>
     <td class="links">
         @if($p->numero)<a href="{{ route('catastro-bj.index', ['dir_calle' => $p->calle, 'dir_numero' => $p->numero, 'dir_colonia' => $p->colonia]) }}" target="_blank">Ficha</a>@endif
+        @if($p->cartas_enviadas)<a href="{{ route('prospeccion-predios.ficha', strtoupper($p->codigo())) }}" title="Ficha para la llamada">📞 Ficha</a>@endif
         @if($p->mapa_url)<a href="{{ $p->mapa_url }}" target="_blank" rel="noopener">Mapa</a>@endif
         @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
         @if($p->cuenta_catastral)<a href="{{ route('prospeccion-predios.index', ['cuenta' => substr($p->cuenta_catastral, 0, 7)]) }}" title="Todos los lotes de la misma manzana (cuenta {{ str_replace('_', '-', substr($p->cuenta_catastral, 0, 7)) }})">Manzana</a>@endif
