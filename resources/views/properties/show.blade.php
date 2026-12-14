@@ -1015,6 +1015,12 @@
             </div>
         </div>
 
+        {{-- Dueños del inmueble (2026-12-14, PartesOperacion): copropietarios y su apoderado(a) --}}
+        <div class="side-card" id="duenos" style="margin-bottom:1rem;">
+            <div class="side-card-header">👥 Dueños del inmueble</div>
+            <div style="padding:.6rem .9rem;">@include('partials._partes-operacion', ['modo' => 'duenos', 'property' => $property])</div>
+        </div>
+
         {{-- Compradores que acepta (2026-12-11, docs/funcionalidades/compradores-que-acepta.md) --}}
         @if($property->operation_type === 'sale')
         @php

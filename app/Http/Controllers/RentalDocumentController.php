@@ -66,7 +66,10 @@ class RentalDocumentController extends Controller
             'label' => 'required|string|max:255',
             'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
             // De quién es (vendedor/comprador del trato) — 2026-11-30: antes nunca se guardaba y no se veía en su ficha
-            'client_id' => ['nullable', Rule::in(array_values(array_filter([$operation->client_id, $operation->secondary_client_id])))],
+            // Personas del trato: cliente, comprador y, en ventas, dueños, apoderada y compradores adicionales (PartesOperacion, 2026-12-14)
+            'client_id' => ['nullable', Rule::in(array_values(array_filter(array_merge([$operation->client_id, $operation->secondary_client_id],
+                in_array($operation->type, ['venta', 'captacion'], true) ? array_merge(\App\Support\PartesOperacion::vendedores($operation)->pluck('id')->all(),
+                    [\App\Support\PartesOperacion::apoderadoDe($operation)?->id], \App\Support\PartesOperacion::compradores($operation)->pluck('id')->all()) : []))))],
         ]);
 
         $file = $request->file('file');

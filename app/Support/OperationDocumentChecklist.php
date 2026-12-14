@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Client;
 use App\Models\Operation;
 
 /**
@@ -30,14 +31,27 @@ class OperationDocumentChecklist
         $s = fn(...$a) => DocumentChecklist::section(...$a);
         $client = $op->client;
 
+        // Varias personas por lado (2026-12-14, PartesOperacion): una sección por dueño, la apoderada y cada comprador
+        $vendedores = PartesOperacion::vendedores($op);
+        $apoderado = PartesOperacion::apoderadoDe($op);
+        $compradores = PartesOperacion::compradores($op);
+        $personal = fn (?Client $c) => array_merge(
+            ['ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte'], // INE (separadas o juntas) o pasaporte
+            array_keys(SellerDocumentChecklist::PERSONAL),
+            array_keys(SellerDocumentChecklist::estadoCivilDocs($c?->marital_status)),
+        );
+        $seccionesVendedor = $vendedores->count() > 1 || $apoderado
+            ? $vendedores->map(fn ($c, $i) => $s('vendedor_' . $c->id, 'Dueño' . ($vendedores->count() > 1 ? ' ' . ($i + 1) : '') . ' — ' . $c->name, '🧑', $personal($c), 'c:' . $c->id))->all()
+            : [$s('vendedor', 'Vendedor' . ($client ? ' — ' . $client->name : ''), '🧑', $personal($client), 'principal')];
+        $seccionesComprador = $compradores->count() > 1
+            ? $compradores->map(fn ($c, $i) => $s('comprador_' . $c->id, 'Comprador ' . ($i + 1) . ' — ' . $c->name, '🤝', self::COMPRADOR, 'c:' . $c->id))->all()
+            : ($op->secondary_client_id ? [$s('comprador', 'Comprador — ' . ($op->secondaryClient?->name ?? '—'), '🤝', self::COMPRADOR, 'secundario')] : []);
+
         return match ($op->type) {
             'venta', 'captacion' => [
-                $s('vendedor', 'Vendedor' . ($client ? ' — ' . $client->name : ''), '🧑', array_merge(
-                    ['ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte'], // INE (separadas o juntas) o pasaporte
-                    array_keys(SellerDocumentChecklist::PERSONAL),
-                    array_keys(SellerDocumentChecklist::estadoCivilDocs($client?->marital_status)),
-                ), 'principal'),
-                ...($op->secondary_client_id ? [$s('comprador', 'Comprador — ' . ($op->secondaryClient?->name ?? '—'), '🤝', self::COMPRADOR, 'secundario')] : []),
+                ...$seccionesVendedor,
+                ...($apoderado ? [$s('apoderado', 'Apoderado(a) — ' . $apoderado->name, '📜', ['ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'poder_representante_legal'], 'c:' . $apoderado->id)] : []),
+                ...$seccionesComprador,
                 $s('inmueble', 'Inmueble', '🏠', array_keys(SellerDocumentChecklist::INMUEBLE)),
                 $s('notaria', 'Trámites de notaría', '⚖️', array_keys(SellerDocumentChecklist::NOTARIAL)),
                 $s('pagos', 'Apartado', '💳', ['comprobante_apartado', 'recibo_apartado']),
@@ -64,21 +78,39 @@ class OperationDocumentChecklist
     public static function build(Operation $op): array
     {
         // + lo que vendedor/comprador ya tienen en su ficha y, si es el dueño, la escritura/predial del inmueble (DocumentoOrigen)
+        $ids = array_values(array_unique(array_filter(array_merge([$op->client_id, $op->secondary_client_id], self::personasIds($op)))));
         $docs = $op->documents->concat(DocumentoOrigen::compartidos(
-            [$op->client_id, $op->secondary_client_id], $op->property_id, in_array($op->type, ['venta', 'captacion', 'renta'], true),
+            $ids, $op->property_id, in_array($op->type, ['venta', 'captacion', 'renta'], true),
         ))->unique('id')->values();
 
-        return DocumentChecklist::assemble($docs, self::sections($op), fn ($d, $section) => match ($section['client']) {
-            'principal' => ! $d->client_id || $d->client_id == $op->client_id,
-            'secundario' => $d->client_id && $d->client_id == $op->secondary_client_id,
-            default => ! $d->client_id || in_array($d->client_id, [$op->client_id, $op->secondary_client_id]),
+        return DocumentChecklist::assemble($docs, self::sections($op), fn ($d, $section) => match (true) {
+            str_starts_with($section['client'], 'c:') => $d->client_id && $d->client_id == (int) substr($section['client'], 2),
+            $section['client'] === 'principal' => ! $d->client_id || $d->client_id == $op->client_id,
+            $section['client'] === 'secundario' => $d->client_id && $d->client_id == $op->secondary_client_id,
+            default => ! $d->client_id || in_array($d->client_id, $ids),
         });
+    }
+
+    /** Los client_id de todas las personas de la venta (dueños, apoderada, compradores). */
+    private static function personasIds(Operation $op): array
+    {
+        if (! in_array($op->type, ['venta', 'captacion'], true)) {
+            return [];
+        }
+
+        return array_merge(PartesOperacion::vendedores($op)->pluck('id')->all(), [PartesOperacion::apoderadoDe($op)?->id], PartesOperacion::compradores($op)->pluck('id')->all());
     }
 
     /** A quién se le sube lo que falta en la sección: [client_id, "Rol: Nombre"] (client_id null = del trato). */
     public static function persona(array $section, Operation $op): array
     {
         $rol = match ($op->type) { 'venta', 'captacion' => 'Vendedor', 'comprador' => 'Comprador', 'inquilino' => 'Inquilino', default => 'Propietario' };
+
+        if (str_starts_with($section['client'], 'c:')) {
+            $c = \App\Models\Client::find((int) substr($section['client'], 2));
+
+            return [$c?->id, trim(explode('—', $section['title'])[0]) . ': ' . ($c?->name ?? '—')];
+        }
 
         return match ($section['client']) {
             'principal' => [$op->client_id, $rol . ': ' . ($op->client?->name ?? '—')],

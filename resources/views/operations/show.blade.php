@@ -478,6 +478,19 @@
         {{-- TAB: Documents --}}
         <div class="tab-content" id="tab-documents">
 
+            {{-- Venta con varias personas por lado (2026-12-14, PartesOperacion) --}}
+            @if(in_array($operation->type, ['venta', 'captacion'], true) && $operation->property)
+            <div class="card" style="margin-bottom:1rem;">
+                <div class="card-body" style="padding:0.85rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;">
+                    <div><div style="font-size:0.82rem;font-weight:600;margin-bottom:.35rem;">👥 Vendedores</div>
+                        <div style="font-size:.8rem;">{{ \App\Support\PartesOperacion::textoVendedores($operation, false) }}</div>
+                        <a href="{{ route('properties.show', $operation->property) }}#duenos" style="font-size:.75rem;">Editar dueños en la ficha del inmueble →</a></div>
+                    <div><div style="font-size:0.82rem;font-weight:600;margin-bottom:.35rem;">🤝 Compradores</div>
+                        @include('partials._partes-operacion', ['modo' => 'compradores', 'operation' => $operation])</div>
+                </div>
+            </div>
+            @endif
+
             @if($operation->type === 'renta' || ($operation->type === 'captacion' && $operation->target_type === 'renta'))
             @php
                 $arrDocs = $operation->documents->where('category', 'contrato_exclusiva_renta')->sortByDesc('created_at');
@@ -916,6 +929,11 @@
                                     <option value="">— Del trato / inmueble —</option>
                                     @if($operation->client)<option value="{{ $operation->client->id }}">{{ \App\Support\OperationDocumentChecklist::persona(['client' => 'principal'], $operation)[1] }}</option>@endif
                                     @if($operation->secondaryClient)<option value="{{ $operation->secondaryClient->id }}">Comprador: {{ $operation->secondaryClient->name }}</option>@endif
+                                    {{-- Varias personas por lado (2026-12-14, PartesOperacion): dueños, apoderada y compradores adicionales --}}
+                                    @foreach(collect($documentChecklist['sections'])->filter(fn ($sec) => str_starts_with($sec['client'], 'c:')) as $sec)
+                                        @php [$pid, $pq] = \App\Support\OperationDocumentChecklist::persona($sec, $operation); @endphp
+                                        @if($pid && $pid != $operation->client_id && $pid != $operation->secondary_client_id)<option value="{{ $pid }}">{{ $pq }}</option>@endif
+                                    @endforeach
                                 </select>
                             </div>
                             @endif
