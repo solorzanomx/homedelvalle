@@ -15,8 +15,8 @@ class EstiloMensajesTest extends TestCase
         $this->assertSame('Buenos días, Ana.', EstiloMensajes::saludo('ana maría pérez', $mx(9)));
         $this->assertSame('Buenas tardes, Ana.', EstiloMensajes::saludo('Ana', $mx(15)));
         $this->assertSame('Buenas noches.', EstiloMensajes::saludo(null, $mx(21)));
-        $this->assertSame('Te saluda Alejandro Solórzano, de Home del Valle.', EstiloMensajes::presentacion('Alejandro Solórzano'));
-        $this->assertSame('Le saluda Alejandro Solórzano, de Home del Valle.', EstiloMensajes::presentacion('Alejandro Solórzano', true));
+        $this->assertSame('Te saluda Alejandro, de Home del Valle.', EstiloMensajes::presentacion('Alejandro Solórzano'));   // solo nombre de pila
+        $this->assertSame('Le saluda Alejandro, de Home del Valle.', EstiloMensajes::presentacion('Alejandro Solórzano', true));
 
         $this->assertSame('vi que', EstiloMensajes::prohibida('Hola Ana, vi que usaste la calculadora'));
         $this->assertSame('hola, soy', EstiloMensajes::prohibida('Hola, soy Alejandro'));

@@ -26,6 +26,8 @@ class LeadSeguimiento
         'contesto'              => ['Contestó', 'call', false],
         'no_interesa'           => ['No le interesa', 'note', false],
         'numero_equivocado'     => ['Número equivocado', 'note', false],
+        // 2026-12-14: su teléfono no tiene WhatsApp → bandeja «📞 Por llamar» (SinWhatsApp); no cierra ni cuenta como intento sin respuesta
+        'sin_whatsapp'          => ['Su número no tiene WhatsApp: hay que llamarle', 'note', false],
     ];
 
     /**
@@ -77,6 +79,9 @@ class LeadSeguimiento
             $cambios['unanswered_attempts'] = $n;
             // En nutrición el siguiente toque lo pone la nutrición (cada mes), no la cadencia de 0/3/7/14
             $cambios['next_follow_up_at'] = isset(self::PLAZOS[$n]) && ! LeadNutricion::activa($lead) ? $ahora->copy()->addDays(self::PLAZOS[$n])->setTime(10, 0) : null;
+        } elseif ($resultado === 'sin_whatsapp') {
+            $cambios['sin_whatsapp_at'] = $lead->sin_whatsapp_at ?? $ahora;
+            $cambios['next_follow_up_at'] = $ahora;   // hoy le toca la llamada
         } elseif ($resultado === 'contesto') {
             $cambios['unanswered_attempts'] = 0;
             $cambios['responded_at'] = $ahora;
@@ -91,7 +96,7 @@ class LeadSeguimiento
         $lead->update($cambios);
 
         // Contestó o se cerró: sale de la nutrición (docs/funcionalidades/nutricion-leads.md)
-        if (! $sinRespuesta && LeadNutricion::activa($lead)) {
+        if (! $sinRespuesta && $resultado !== 'sin_whatsapp' && LeadNutricion::activa($lead)) {
             LeadNutricion::salir($lead, $resultado === 'contesto' ? 'contestó — vuelve al seguimiento normal' : LeadSeguimiento::RESULTADOS[$resultado][0], $user);
         }
 

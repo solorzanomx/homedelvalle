@@ -476,6 +476,18 @@
                 </form>
                 @endif
 
+                {{-- Sin WhatsApp (2026-12-14): llámale o mándale SMS; contestó / no contestó / número equivocado abajo --}}
+                @if(\App\Support\SinWhatsApp::pendiente($submission))
+                <div style="margin-top:.75rem;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:.6rem .7rem;font-size:.8rem;color:#9a3412">
+                    <strong>🚫 Este número no tiene WhatsApp.</strong> Está en la bandeja «📞 Por llamar». Llámale; si no contesta, mándale un SMS.
+                    <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.45rem">
+                        @if($t10 = \App\Support\LeadResumen::tel10($submission->phone))<a href="tel:+52{{ $t10 }}" class="btn btn-sm" style="background:#1E3A5F;color:#fff">📞 Llamar</a>@endif
+                        @if($sms = \App\Support\SinWhatsApp::sms($submission, auth()->user()))<a href="{{ $sms }}" class="btn btn-sm btn-outline">📩 SMS</a>@endif
+                        <form method="POST" action="{{ route('admin.form-submissions.tiene-whatsapp', $submission) }}">@csrf<button class="btn btn-sm btn-outline" type="submit">Sí tiene WhatsApp</button></form>
+                    </div>
+                </div>
+                @endif
+
                 @if($abierto)
                 <form method="POST" action="{{ route('admin.form-submissions.intento', $submission) }}" style="margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--border)">
                     @csrf
@@ -486,6 +498,7 @@
                         <button type="submit" name="resultado" value="whatsapp_enviado" class="btn btn-outline">💬 Le escribí (mi cel)</button>
                         <button type="submit" name="resultado" value="contesto" class="btn btn-outline" style="border-color:#86efac;color:#15803d">✅ Contestó</button>
                         <button type="submit" name="resultado" value="no_interesa" class="btn btn-outline" style="color:#b91c1c" onclick="return confirm('¿Cerrar el lead como «No le interesa»?')">✋ No le interesa</button>
+                        <button type="submit" name="resultado" value="sin_whatsapp" class="btn btn-outline" title="Su número no aparece en WhatsApp: pasa a la bandeja «Por llamar»">🚫 No tiene WhatsApp</button>
                         <button type="submit" name="resultado" value="numero_equivocado" class="btn btn-outline" style="color:#b91c1c;grid-column:1 / -1" onclick="return confirm('¿Cerrar el lead como «Número equivocado»?')">☎️ Número equivocado</button>
                     </div>
                 </form>

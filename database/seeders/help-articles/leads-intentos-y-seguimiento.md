@@ -80,3 +80,14 @@ Al tercer intento sin respuesta el CRM te lo marca. Si al día 14 sigue sin cont
 En **Estado del lead**, al elegir **Perdido** te pide el motivo: no responde, no le interesa, número equivocado, ya lo resolvió con alguien más, fuera de zona u otro.
 
 Al convertir el lead en cliente, todos sus intentos pasan a la ficha del cliente.
+
+
+## Si su número no tiene WhatsApp: «📞 Por llamar»
+Hay leads que solo dejan su teléfono y ese número no aparece en WhatsApp.
+- En su ficha (CRM o app), pulsa **🚫 No tiene WhatsApp**. El lead pasa a la bandeja **📞 Por llamar (sin WhatsApp)** de Leads, con seguimiento para hoy.
+- Desde ahí, una persona puede llamarlos a todos. En cada ficha tiene **📞 Llamar** y **📩 SMS** (un mensaje corto con tu número, por si no contesta).
+- Registra lo que pase:
+  - **✅ Contestó:** sale de la bandeja y sigue como cualquier lead.
+  - **📵 Llamé, no contestó:** se queda para volver a intentar.
+  - **☎️ Número equivocado:** se cierra. Así sabes cuántos números eran falsos.
+- Si te equivocaste y sí tiene WhatsApp, pulsa **Sí tiene WhatsApp**.

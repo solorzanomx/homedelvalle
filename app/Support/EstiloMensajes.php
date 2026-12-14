@@ -13,7 +13,7 @@ use Carbon\Carbon;
  * Una sola fuente para la respuesta con IA (AILeadClassifierService), las plantillas de WhatsApp (LeadWhatsAppMessage,
  * RutaHerencia, LeadNutricion, MaterialApoyo) y el manual (ProtocoloLeads):
  *  - Saludo según la hora de la CDMX: «Buenas tardes, Ana.» (nunca «Hola, soy…»).
- *  - Presentación de persona: «Te saluda Alejandro Solórzano, de Home del Valle.» (usted: «Le saluda…»).
+ *  - Presentación de persona, solo nombre de pila: «Te saluda Alejandro, de Home del Valle.» (usted: «Le saluda…»).
  *  - De dónde viene, en primera persona y sin «vi que»: «Me llegó tu consulta desde la calculadora de sucesión…».
  *  - Frases de correo masivo PROHIBIDAS (la IA se corrige una vez si aparece alguna).
  */
@@ -51,10 +51,11 @@ class EstiloMensajes
         return self::buenas($hora) . ($n !== '' ? ', ' . mb_convert_case(mb_strtolower($n), MB_CASE_TITLE) : '') . '.';
     }
 
-    /** «Te saluda Alejandro Solórzano, de Home del Valle.» (o «Le saluda…» de usted). */
+    /** «Te saluda Alejandro, de Home del Valle.» (o «Le saluda…» de usted). Solo el nombre de pila. */
     public static function presentacion(?string $asesor, bool $usted = false): string
     {
-        $asesor = trim((string) $asesor);
+        // Solo el nombre de pila (Alejandro, 2026-12-14: «solo el nombre, no apellido»)
+        $asesor = trim(explode(' ', trim((string) $asesor))[0] ?? '');
 
         return $asesor !== ''
             ? ($usted ? 'Le saluda ' : 'Te saluda ') . $asesor . ', de Home del Valle.'

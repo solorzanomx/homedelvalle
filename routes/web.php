@@ -676,6 +676,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/form-submissions/{formSubmission}', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'show'])->name('form-submissions.show');
     Route::patch('/form-submissions/{formSubmission}/status', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateStatus'])->name('form-submissions.status');
     Route::patch('/form-submissions/{formSubmission}/notes', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'updateNotes'])->name('form-submissions.notes');
+    Route::post('/form-submissions/{formSubmission}/tiene-whatsapp', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'tieneWhatsapp'])->name('form-submissions.tiene-whatsapp');
     Route::post('/form-submissions/{formSubmission}/intento', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'registrarIntento'])->name('form-submissions.intento');
     Route::patch('/form-submissions/{formSubmission}/seguimiento', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'seguimiento'])->name('form-submissions.seguimiento');
     Route::patch('/form-submissions/{formSubmission}/asignar', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'asignar'])->name('form-submissions.asignar');

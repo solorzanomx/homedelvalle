@@ -42,6 +42,7 @@ class LeadSeguimientoTest extends TestCase
         Schema::create('users', function (Blueprint $t) { $t->id(); $t->string('name')->nullable(); $t->timestamps(); });
         (require database_path('migrations/2026_11_28_230000_add_seguimiento_to_form_submissions.php'))->up();
         (require database_path('migrations/2026_12_02_130000_add_nutricion_to_form_submissions.php'))->up();
+        (require database_path('migrations/2026_12_14_150000_leads_sin_whatsapp.php'))->up();
         Carbon::setTestNow('2026-11-28 12:00');
     }
 
@@ -210,7 +211,7 @@ class LeadSeguimientoTest extends TestCase
 
         $m1 = $msg();
         // 2026-12-14 (EstiloMensajes): saludo según la hora y «Te saluda {nombre completo}», nunca «Hola, soy… vi que…»
-        $this->assertMatchesRegularExpression('/^Buen(os días|as tardes|as noches), Persona\. Te saluda Alejandro Prueba, de Home del Valle\./u', $m1);
+        $this->assertMatchesRegularExpression('/^Buen(os días|as tardes|as noches), Persona\. Te saluda Alejandro, de Home del Valle\./u', $m1);
         $this->assertNull(\App\Support\EstiloMensajes::prohibida($m1));
         $this->assertStringNotContainsString('somos', $m1);
 
@@ -236,5 +237,29 @@ class LeadSeguimientoTest extends TestCase
             $p->forceFill(['unanswered_attempts' => $n])->save();
             $this->assertStringNotContainsString('$', \App\Support\LeadWhatsAppMessage::build($p->fresh(), $asesor));
         }
+    }
+
+    /** 2026-12-14: «No tiene WhatsApp» → bandeja «Por llamar» hoy; sale al contestar o al cerrarse como número equivocado. */
+    public function test_sin_whatsapp_va_a_por_llamar(): void
+    {
+        $u = new User(); $u->id = 7;
+        $l = $this->lead();
+        $en = fn (string $b) => \App\Support\LeadResumen::aplicarBandeja(FormSubmission::query(), $b)->whereKey($l->id)->exists();
+        $this->assertTrue($en('por_contactar'));
+
+        LeadSeguimiento::registrar($l, 'sin_whatsapp', null, $u);
+        $l->refresh();
+        $this->assertNotNull($l->sin_whatsapp_at);
+        $this->assertTrue($en('por_llamar'));
+        $this->assertFalse($en('por_contactar'));
+        $this->assertSame(0, (int) $l->unanswered_attempts);                       // no cuenta como intento sin respuesta
+        $this->assertTrue($l->next_follow_up_at->isToday());                       // hoy toca llamarle
+        $this->assertStringContainsString('sms:+525500000000?&body=', \App\Support\SinWhatsApp::sms($l, $u));
+
+        LeadSeguimiento::registrar($l, 'llamada_sin_respuesta', null, $u);
+        $this->assertTrue($en('por_llamar'));                                       // sigue hasta que conteste
+        LeadSeguimiento::registrar($l->fresh(), 'numero_equivocado', null, $u);
+        $this->assertFalse($en('por_llamar'));
+        $this->assertSame('numero_equivocado', $l->fresh()->lost_reason);
     }
 }

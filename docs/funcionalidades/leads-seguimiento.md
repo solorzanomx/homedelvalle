@@ -65,3 +65,15 @@ Pedido de Alejandro: «yo seré el encargado de conseguir los predios y Ana Laur
   - Si la persona vuelve a escribir, el lead principal conserva su responsable (`LeadDuplicado`).
 - **Al instalar,** la migración busca por nombre «Alejandro» (sitio) y «Ana Laura» (portales) entre el equipo. Si no los encuentra, quedan vacíos para elegirlos en la pantalla.
 - Test: `tests/Feature/RepartoLeadsTest.php`.
+
+## Sin WhatsApp → bandeja «📞 Por llamar» (2026-12-14)
+Alejandro: «algunos dejan solo el teléfono y no está en WhatsApp; un botón para mandarlos a algún lugar, juntarlos y que
+alguien llame y vea si su número era falso».
+- Resultado `sin_whatsapp` en `LeadSeguimiento::RESULTADOS` («🚫 No tiene WhatsApp» en la ficha del CRM y en la app):
+  marca `form_submissions.sin_whatsapp_at` y pone el seguimiento para HOY; no cuenta como intento sin respuesta ni cierra.
+- Bandeja `por_llamar` en `LeadResumen::BANDEJAS`/`aplicarBandeja` (abiertos, con `sin_whatsapp_at`, sin `responded_at`).
+- `App\Support\SinWhatsApp`: `pendiente()`, `sms()` (liga `sms:+52…?&body=` con el estilo de `EstiloMensajes` y el número
+  del asesor). Ficha CRM y app: aviso con 📞 Llamar / 📩 SMS / «Sí tiene WhatsApp» (`form-submissions.tiene-whatsapp`).
+  App: con la marca, «☎️ Número falso o equivocado» en «¿Qué pasó?»; acción del día «No tiene WhatsApp: llámale».
+- Sale de la bandeja al contestar (`responded_at`) o al cerrarse (número equivocado, no le interesa). Test:
+  `LeadSeguimientoTest::test_sin_whatsapp_va_a_por_llamar`.

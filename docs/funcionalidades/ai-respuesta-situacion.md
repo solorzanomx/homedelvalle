@@ -62,7 +62,7 @@ ofrece opinión de valor ni repite la cifra, y cierra con una pregunta fácil (s
 Alejandro: «siempre dice “hola, soy Alejandro Solórzano de Home del Valle, vi que usaste la calculadora”; el “vi” es lo
 que usan todos los spams… quiero algo más orgánico y profesional».
 - **`App\Support\EstiloMensajes`** es la fuente única: `saludo()` según la hora de la CDMX («Buenos días / Buenas tardes /
-  Buenas noches, Ana.»), `presentacion()` («Te saluda {nombre completo}, de Home del Valle.»; de usted «Le saluda…»),
+  Buenas noches, Ana.»), `presentacion()` («Te saluda {nombre de pila}, de Home del Valle.» — solo nombre, sin apellido; de usted «Le saluda…»),
   `inicio()`, `origen()` (de dónde viene, en primera persona: «Me llegó tu consulta desde la calculadora de sucesión…»),
   `PROHIBIDAS` + `prohibida()` («vi que», «hola, soy», «espero que estés bien», «no dudes en», «estaré encantado»…) y
   `reglasIA()`.

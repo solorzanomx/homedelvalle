@@ -115,6 +115,7 @@ class LeadResumen
     /** Bandejas de trabajo de la lista de leads (Fase 3). */
     public const BANDEJAS = [
         'por_contactar' => 'Por contactar',
+        'por_llamar' => '📞 Por llamar (sin WhatsApp)',
         'hoy' => 'Seguimiento hoy / vencido',
         'sin_respuesta' => 'Sin respuesta',
         'con_visita' => 'Con visita',
@@ -135,6 +136,7 @@ class LeadResumen
 
         return match ($bandeja) {
             'por_contactar' => $q->where($abiertos)->where('status', 'new')->whereNull('last_attempt_at'),
+            'por_llamar' => $q->where($abiertos)->whereNotNull('sin_whatsapp_at')->whereNull('responded_at'),
             'hoy' => $q->where($abiertos)->whereNotNull('next_follow_up_at')->where('next_follow_up_at', '<', now()->startOfDay()->addDay()),
             'sin_respuesta' => $q->where($abiertos)->whereNull('nutricion_desde')->where('unanswered_attempts', '>', 0),
             'nutricion' => $q->whereNotNull('nutricion_desde'),

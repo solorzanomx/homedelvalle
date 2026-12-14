@@ -292,6 +292,15 @@ class FormSubmissionController extends Controller
         return back()->with('success', $msg);
     }
 
+    /** «Sí tiene WhatsApp»: sale de la bandeja «📞 Por llamar» (SinWhatsApp, 2026-12-14). */
+    public function tieneWhatsapp(Request $request, FormSubmission $formSubmission)
+    {
+        $formSubmission->update(['sin_whatsapp_at' => null]);
+        \App\Support\LeadSeguimiento::nota($formSubmission, 'Sí tiene WhatsApp (se quitó de «Por llamar»).', $request->user());
+
+        return back()->with('success', 'Listo: sale de «Por llamar».');
+    }
+
     /** Responsable y temperatura del lead (Fase 4). El responsable pasa al cliente al convertir. */
     public function asignar(Request $request, FormSubmission $formSubmission)
     {

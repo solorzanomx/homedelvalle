@@ -130,6 +130,9 @@ class SeguimientoMovil
         if ($l->responded_at && (int) $l->unanswered_attempts === 0) {
             return 'Ya te contestó: propónle ver un inmueble';
         }
+        if ($l->sin_whatsapp_at) {
+            return 'No tiene WhatsApp: llámale (o mándale un SMS)';
+        }
 
         return match ((int) $l->unanswered_attempts) {
             0 => 'Escríbele para presentarte',

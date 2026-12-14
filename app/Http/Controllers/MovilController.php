@@ -402,7 +402,7 @@ class MovilController extends Controller
     /** "¿Qué pasó?" — contestó / no contestó / ya no le interesa. ("Quiere ver un inmueble" va a agendar.) */
     public function leadResultado(Request $request, FormSubmission $lead)
     {
-        $r = $request->validate(['resultado' => 'required|in:contesto,no_contesto,no_interesa'])['resultado'];
+        $r = $request->validate(['resultado' => 'required|in:contesto,no_contesto,no_interesa,sin_whatsapp,numero_equivocado'])['resultado'];
         session()->forget('movil_preguntar');
         $antes = $lead->only(self::CAMPOS_LEAD);
         if ($r === 'no_contesto') {
@@ -416,7 +416,8 @@ class MovilController extends Controller
         $this->guardarDeshacer('lead', $lead->id, $i->id, $antes, LeadSeguimiento::RESULTADOS[$r][0]);
 
         return redirect()->route('movil.hoy')->with('ok', match ($r) {
-            'contesto' => '¡Bien! Te lo recuerdo en 2 días.', 'no_interesa' => 'Listo, lo cerramos.', default => 'Listo. Te lo vuelvo a poner cuando le toque.',
+            'contesto' => '¡Bien! Te lo recuerdo en 2 días.', 'no_interesa' => 'Listo, lo cerramos.',
+            'sin_whatsapp' => 'Listo: pasa a «Por llamar». Hoy toca llamarle.', 'numero_equivocado' => 'Listo, lo cerramos como número equivocado.', default => 'Listo. Te lo vuelvo a poner cuando le toque.',
         });
     }
 
