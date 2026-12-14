@@ -451,6 +451,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('operations/{operation}/documents', [RentalDocumentController::class, 'storeForOperation'])->name('operations.documents.store');
     // Varias personas por lado de una venta (2026-12-14, PartesOperacion)
     Route::post('properties/{property}/duenos', [\App\Http\Controllers\PartesOperacionController::class, 'agregarDueno'])->name('properties.duenos.store');
+    Route::post('properties/{property}/quien-firma', [\App\Http\Controllers\PartesOperacionController::class, 'quienFirma'])->name('properties.quien-firma');
     Route::delete('properties/{property}/duenos/{client}', [\App\Http\Controllers\PartesOperacionController::class, 'quitarDueno'])->name('properties.duenos.destroy');
     Route::post('operations/{operation}/compradores', [\App\Http\Controllers\PartesOperacionController::class, 'agregarComprador'])->name('operations.compradores.store');
     Route::delete('operations/{operation}/compradores/{client}', [\App\Http\Controllers\PartesOperacionController::class, 'quitarComprador'])->name('operations.compradores.destroy');

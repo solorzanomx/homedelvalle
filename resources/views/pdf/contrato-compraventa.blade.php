@@ -81,7 +81,7 @@ strong { color: #0f172a; }
 .clause::before { content: counter(clause) "."; position: absolute; left: 0; top: 5px; color: var(--hdv-navy); font-weight: 800; font-size: 10.5px; }
 .clause strong { color: #0f172a; }
 
-.sign-row { display: flex; justify-content: center; gap: 40px; margin-top: 8px; }
+.sign-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 40px; margin-top: 8px; }
 .sign-col { width: 220px; text-align: center; }
 .sign-line { border-top: 1px solid #0f172a; padding-top: 6px; margin-top: 18px; font-size: 9.5px; color: #475569; }
 .sign-name { font-size: 11px; font-weight: 700; color: #0f172a; }
@@ -140,19 +140,16 @@ strong { color: #0f172a; }
       <div class="clause">{!! \App\Services\ContratoCompraventaGeneratorService::clause('privacidad') !!}</div>
     </div>
 
+    {{-- Una firma por persona (2026-12-14, PartesOperacion): varios dueños o su apoderado, y varios compradores --}}
     <div class="sign-row">
+      @foreach(array_merge($firmasVendedor ?? [[$sellerName, 'Nombre y firma del vendedor']], $firmasComprador ?? [[$buyerName, 'Nombre y firma del comprador']]) as [$fNombre, $fLeyenda])
       <div class="sign-col">
         <div class="sign-line">
-          <div class="sign-name">{{ $sellerName }}</div>
-          Nombre y firma del vendedor
+          <div class="sign-name">{{ $fNombre }}</div>
+          {{ $fLeyenda }}
         </div>
       </div>
-      <div class="sign-col">
-        <div class="sign-line">
-          <div class="sign-name">{{ $buyerName }}</div>
-          Nombre y firma del comprador
-        </div>
-      </div>
+      @endforeach
     </div>
 
     <div class="privacy-note">Documento confidencial. Generado por el sistema de Home del Valle el {{ $fecha }}. Folio {{ $folio }}.</div>

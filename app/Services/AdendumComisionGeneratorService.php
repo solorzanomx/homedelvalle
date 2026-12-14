@@ -59,6 +59,21 @@ class AdendumComisionGeneratorService
         $propietario = PurchaseOfferGeneratorService::buyerInfo($operation->client)['buyerName'] ?: '—';
         $comprador   = PurchaseOfferGeneratorService::buyerInfo($offer->client ?? $operation->secondaryClient)['buyerName'] ?: '—';
 
+        // Varias personas por lado (2026-12-14, PartesOperacion): con una persona por lado queda IGUAL que antes
+        $vendedores = \App\Support\PartesOperacion::vendedores($operation);
+        $apoderado = \App\Support\PartesOperacion::apoderadoDe($operation);
+        $compradores = \App\Support\PartesOperacion::compradores($operation, $offer);
+        $varios = $vendedores->count() > 1 || $apoderado;
+        if ($varios) {
+            $propietario = \App\Support\PartesOperacion::textoVendedores($operation, true);
+        }
+        if ($compradores->count() > 1) {
+            $comprador = \App\Support\PartesOperacion::lista($compradores, true);
+        }
+        $firmasPropietario = $apoderado
+            ? [[mb_strtoupper(\App\Support\PartesOperacion::nombre($apoderado), 'UTF-8'), 'APODERADO(A) DE EL PROPIETARIO']]
+            : ($vendedores->count() > 1 ? $vendedores->map(fn ($c) => [mb_strtoupper(\App\Support\PartesOperacion::nombre($c), 'UTF-8'), 'EL PROPIETARIO'])->all() : null);
+
         ['propertyFull' => $propertyFull] = PurchaseOfferGeneratorService::propertyInfo($operation->property);
 
         $fmt = fn ($n) => '$' . number_format((float) $n, 2) . ' MXN';
@@ -107,6 +122,9 @@ class AdendumComisionGeneratorService
             'pagos'        => $pagos,
             'terceraKey'   => $terceraKey,
             'propietario'  => mb_strtoupper($propietario, 'UTF-8'),
+            'variosPropietarios' => $varios || $vendedores->count() > 1,
+            'nombreComitente' => \App\Support\PartesOperacion::lista($vendedores),
+            'firmasPropietario' => $firmasPropietario,
             'comprador'    => mb_strtoupper($comprador, 'UTF-8'),
             'propertyFull' => $propertyFull,
             'representante' => $addendum->representative

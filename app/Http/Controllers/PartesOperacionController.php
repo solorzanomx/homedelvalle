@@ -50,6 +50,16 @@ class PartesOperacionController extends Controller
         return back()->with('success', "Dueño agregado: {$c->name}. Su expediente aparece en el trato de venta.");
     }
 
+    /** ¿Quién firma? Cada dueño (por defecto) o el representante con poder. */
+    public function quienFirma(Request $request, Property $property)
+    {
+        $property->update(['firma_representante' => $request->input('firma') === 'representante']);
+
+        return back()->with('success', $property->firma_representante
+            ? 'Listo: firma el representante con poder; en su expediente se pide el poder notarial.'
+            : 'Listo: la promesa y el reconocimiento de comisión van solo a nombre de los dueños, con la firma de cada uno.');
+    }
+
     public function quitarDueno(Property $property, Client $client)
     {
         DB::table('property_owners')->where('property_id', $property->id)->where('client_id', $client->id)->delete();

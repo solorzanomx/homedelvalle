@@ -95,6 +95,24 @@ class ContratoCompraventaGeneratorService
         $buyerInfo  = self::partyInfo($buyer);
         ['propertyAddress' => $propertyAddress, 'propertyColonyLabel' => $propertyColonyLabel, 'propertyFull' => $propertyFull] = self::propertyInfo($property);
 
+        // Varias personas por lado (2026-12-14, PartesOperacion): todos los dueños (con su apoderado) y todos los compradores.
+        // Con una persona por lado el documento queda IGUAL que antes.
+        $vendedores = \App\Support\PartesOperacion::vendedores($operation);
+        $apoderado = \App\Support\PartesOperacion::apoderadoDe($operation);
+        $compradores = \App\Support\PartesOperacion::compradores($operation, $offer);
+        if ($vendedores->count() > 1 || $apoderado) {
+            $sellerInfo = ['name' => \App\Support\PartesOperacion::textoVendedores($operation, false), 'idInfo' => null, 'curpRfc' => null];
+        }
+        if ($compradores->count() > 1) {
+            $buyerInfo = ['name' => \App\Support\PartesOperacion::lista($compradores), 'idInfo' => null, 'curpRfc' => null];
+        }
+        $firmasVendedor = $apoderado
+            ? [[self::tituloCase(\App\Support\PartesOperacion::nombre($apoderado)), 'Apoderado(a), en representación de ' . \App\Support\PartesOperacion::lista($vendedores)]]
+            : ($vendedores->count() > 1 ? $vendedores->map(fn ($c) => [self::tituloCase(\App\Support\PartesOperacion::nombre($c)), 'Nombre y firma del vendedor'])->all() : [[$sellerInfo['name'], 'Nombre y firma del vendedor']]);
+        $firmasComprador = $compradores->count() > 1
+            ? $compradores->map(fn ($c) => [self::tituloCase(\App\Support\PartesOperacion::nombre($c)), 'Nombre y firma del comprador'])->all()
+            : [[$buyerInfo['name'], 'Nombre y firma del comprador']];
+
         $precioMonto = $offer?->precio_ofertado ?? $operation->amount ?? 0;
         $precio = '$' . number_format((float) $precioMonto, 2) . ' MXN';
         $formaPago = $offer?->forma_pago ?: 'según lo acordado entre las partes';
@@ -106,6 +124,7 @@ class ContratoCompraventaGeneratorService
             'buyerName' => $buyerInfo['name'], 'buyerId' => $buyerInfo['idInfo'], 'buyerCurpRfc' => $buyerInfo['curpRfc'],
             'propertyAddress' => $propertyAddress, 'propertyColonyLabel' => $propertyColonyLabel, 'propertyFull' => $propertyFull,
             'precio' => $precio, 'formaPago' => $formaPago,
+            'firmasVendedor' => $firmasVendedor, 'firmasComprador' => $firmasComprador,
         ])->render();
     }
 

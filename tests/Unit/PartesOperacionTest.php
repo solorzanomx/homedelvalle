@@ -25,6 +25,9 @@ class PartesOperacionTest extends TestCase
         $this->assertStringContainsString("'c:' . \$c->id", file_get_contents(app_path('Support/OperationDocumentChecklist.php')));
         $this->assertStringContainsString('PartesOperacion::vendedores($operation)', file_get_contents(app_path('Http/Controllers/RentalDocumentController.php')));
         // El apoderado solo existe con dueños registrados (nunca «Carla, representada por Carla»)
-        $this->assertStringContainsString('$registrados->isNotEmpty() && ! $registrados->contains($p->client_id)', file_get_contents(app_path('Support/PartesOperacion.php')));
+        $po = file_get_contents(app_path('Support/PartesOperacion.php'));
+        $this->assertStringContainsString('$registrados->isNotEmpty() && ! $registrados->contains($p->client_id)', $po);
+        // Por defecto firman los dueños: el representante solo si se marcó que firma con poder (2026-12-14)
+        $this->assertStringContainsString('! $p->firma_representante', $po);
     }
 }

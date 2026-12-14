@@ -72,7 +72,7 @@ strong { color: #0f172a; }
 
 .firma-fecha { font-size: 10.5px; color: #334155; text-align: justify; margin: 8px 0 4px; }
 
-.sign-row { display: flex; justify-content: center; gap: 40px; margin-top: 6px; }
+.sign-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 40px; margin-top: 6px; }
 .sign-col { width: 260px; text-align: center; }
 .sign-line { border-top: 1px solid #0f172a; padding-top: 5px; margin-top: 34px; font-size: 9.5px; color: #475569; }
 .sign-name { font-size: 10.5px; font-weight: 700; color: #0f172a; }
@@ -94,7 +94,7 @@ strong { color: #0f172a; }
     <div class="doc-title">Adéndum No. {{ $addendum->numero }}</div>
     <div class="doc-sub">al {{ $tokens['contrato_nombre'] }}</div>
 
-    <p>Adéndum No. {{ $addendum->numero }} al {{ $tokens['contrato_nombre'] }} que celebran, por una parte, <strong>{{ $propietario }}</strong>, en su carácter de propietario del inmueble objeto del contrato (en lo sucesivo "EL PROPIETARIO"), y por la otra <strong>HOME DEL VALLE BIENES RAÍCES</strong>, representada por <strong>{{ mb_strtoupper($representante, 'UTF-8') }}</strong> (en lo sucesivo "LA COMISIONISTA"), al tenor de las siguientes:</p>
+    <p>Adéndum No. {{ $addendum->numero }} al {{ $tokens['contrato_nombre'] }} que celebran, por una parte, <strong>{{ $propietario }}</strong>, en su carácter de {{ !empty($variosPropietarios) ? 'propietarios' : 'propietario' }} del inmueble objeto del contrato (en lo sucesivo "EL PROPIETARIO"), y por la otra <strong>HOME DEL VALLE BIENES RAÍCES</strong>, representada por <strong>{{ mb_strtoupper($representante, 'UTF-8') }}</strong> (en lo sucesivo "LA COMISIONISTA"), al tenor de las siguientes:</p>
 
     <div class="sec-title">DECLARACIONES</div>
 
@@ -122,12 +122,15 @@ strong { color: #0f172a; }
     <p class="firma-fecha">Leído que fue el presente instrumento y enteradas las partes de su contenido y alcance legal, lo firman por duplicado en la Ciudad de México, a los {{ $fechaFirma }}.</p>
 
     <div class="sign-row">
+      {{-- Una firma por dueño, o la de su apoderado (2026-12-14, PartesOperacion) --}}
+      @foreach($firmasPropietario ?? [[$propietario, 'EL PROPIETARIO']] as [$fNombre, $fLeyenda])
       <div class="sign-col">
         <div class="sign-line">
-          <div class="sign-name">{{ $propietario }}</div>
-          EL PROPIETARIO
+          <div class="sign-name">{{ $fNombre }}</div>
+          {{ $fLeyenda }}
         </div>
       </div>
+      @endforeach
       <div class="sign-col">
         <div class="sign-line">
           {{-- Mismo tratamiento que la firma del propietario (MAYÚSCULAS) —
@@ -143,7 +146,7 @@ strong { color: #0f172a; }
   </div></div>
   <div class="page-foot">
     <strong>Home del Valle</strong>
-    <span>Comitente: {{ \Illuminate\Support\Str::title(mb_strtolower($propietario, 'UTF-8')) }} · Inmueble: {{ $propertyFull ?? '—' }}</span>
+    <span>Comitente: {{ \Illuminate\Support\Str::title(mb_strtolower($nombreComitente ?? $propietario, 'UTF-8')) }} · Inmueble: {{ $propertyFull ?? '—' }}</span>
     <span>Adéndum No. {{ $addendum->numero }}</span>
   </div>
 </div>

@@ -35,10 +35,13 @@ class PartesOperacion
         return $p->owner && $p->owner_relation !== 'representante' ? collect([$p->owner]) : collect();
     }
 
-    /** El representante (con poder) si hay dueños REGISTRADOS y no es uno de ellos. */
+    /**
+     * El representante que FIRMA con poder: solo si así se marcó (`firma_representante`), hay dueños registrados y no es
+     * uno de ellos. Por defecto firman los dueños y el representante no aparece en los documentos (Alejandro, 2026-12-14).
+     */
     public static function apoderado(?Property $p): ?Client
     {
-        if (! $p || $p->owner_relation !== 'representante' || ! $p->owner) {
+        if (! $p || ! $p->firma_representante || $p->owner_relation !== 'representante' || ! $p->owner) {
             return null;
         }
         $registrados = self::ids('property_owners', 'property_id', $p->id);

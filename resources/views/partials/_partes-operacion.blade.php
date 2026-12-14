@@ -27,6 +27,14 @@
             @endif
         </div>
     @endforeach
+    @if($esDuenos && $property->owner_relation === 'representante' && $property->owner && $registrados->isNotEmpty() && ! isset($registrados[$property->client_id]))
+        {{-- ¿Quién firma? Por defecto, cada dueño; el representante solo si firma con poder (2026-12-14) --}}
+        <form method="POST" action="{{ route('properties.quien-firma', $property) }}" style="margin-top:.45rem;padding:.45rem .55rem;background:#F0F7FF;border-radius:8px;color:#1E3A5F;">@csrf
+            <div style="font-weight:600;margin-bottom:.2rem;">¿Quién firma la promesa y el reconocimiento de comisión?</div>
+            <label style="display:block;"><input type="radio" name="firma" value="duenos" onchange="this.form.submit()" @checked(! $property->firma_representante)> Cada dueño ({{ $property->owner->name }} queda solo como contacto)</label>
+            <label style="display:block;"><input type="radio" name="firma" value="representante" onchange="this.form.submit()" @checked($property->firma_representante)> {{ $property->owner->name }}, con poder notarial de los dueños</label>
+        </form>
+    @endif
     @if($apo)
         <div style="margin-top:.4rem;color:#1E3A5F;">📜 <strong>{{ $apo->name }}</strong> firma por ellos como apoderado(a): sube su identificación y el poder notarial de cada dueño en el expediente del trato.</div>
     @endif
