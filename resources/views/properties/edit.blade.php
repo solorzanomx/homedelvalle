@@ -370,6 +370,8 @@
                                     </label>
                                 @endforeach
                             </div>
+                            {{-- Varios dueños (2026-12-14, PartesOperacion): se capturan en la columna derecha (tiene sus propios botones) --}}
+                            <p class="form-hint" style="margin-top:.5rem;">¿Es de varias personas (hermanos, herederos, una pareja)? Agrega a cada dueño en <a href="#duenos" style="font-weight:600;">👥 Dueños del inmueble</a>, en la columna derecha.</p>
                         </div>
 
                         @include('properties.form._ubicacion')
@@ -616,6 +618,12 @@
 
     {{-- RIGHT: Info panel --}}
     <div class="photos-panel">
+        {{-- Dueños del inmueble (2026-12-14, PartesOperacion): fuera del formulario principal porque tiene sus propios botones --}}
+        <div class="side-card" id="duenos" style="margin-bottom:1rem;">
+            <div class="side-card-header">👥 Dueños del inmueble</div>
+            <div style="padding:.6rem .9rem;">@include('partials._partes-operacion', ['modo' => 'duenos', 'property' => $property])</div>
+        </div>
+
         {{-- Quick Info --}}
         <div class="side-card">
             <div class="side-card-body">
