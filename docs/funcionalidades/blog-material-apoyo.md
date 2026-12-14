@@ -27,8 +27,18 @@ media lectura (calculadora, «¿cuánto vale tu propiedad?», banner de predio),
 `php artisan test --filter=BlogMaterialApoyoTest`. En local: marcar un post, abrir la ficha de un lead → 📎 Mandar →
 abrir la liga copiada → en el historial del lead aparece «Abrió el artículo…».
 
+## La serie (2026-12-14)
+Migración `2026_12_14_130000_seed_posts_material_apoyo` crea 8 **borradores** (nunca pisa un slug existente) con cuerpo en
+`database/seeders/blog-posts/material/*.html`: qué hacemos para vender, precio de salida, cuánto tarda (45–60 días como
+meta, no promesa), cuánto te queda (sin cifras de ISR, sin cifra de comisión), visitas seguras, crédito/Infonavit (cuenta
+MEXICANA, de `RequisitosCompradores`), opinión de valor vs avalúo, cómo te informamos (Portal, resumen semanal, avisos).
+Prompts de imagen sin rostros en `image_prompts`; marcadores `{{IMG1}}`/`{{IMG2}}` para la pantalla 🖼 Imágenes. Se ligan
+entre sí y con documentos/ISR: publicarlos juntos. El artículo del Acuerdo (post 153) se corrigió en el editor (intro,
+tabla sin párrafos en celdas, FAQ sin comisión, alt de imágenes, meta). «Master Broker» se queda (término interno).
+`BlogBodyEnhancer::stripImageSlots` quita cualquier `{{IMGn}}` suelto al mostrar (en la BD se queda).
+
 ## Pendientes
-- Serie de temas por objeción (exclusiva, qué incluye la comisión, si yo encuentro comprador, precio de salida, tiempos,
-  documentos, cuánto me queda, visitas seguras, crédito/Infonavit, opinión de valor vs avalúo, herencia + venta, casa vs
-  constructora). Se cargan como «temas a mano» en Campañas IA.
+- Imágenes de la serie (y cambiar las 2 del artículo del Acuerdo, que muestran rostros).
+- Fuera a propósito: documentos (ya existe), herencia + venta y casa vs constructora (canibalización), «si yo encuentro
+  comprador» (toca la comisión; quedó como pregunta frecuente).
 - Medir con `uso()` y con las exclusivas firmadas qué artículo acompaña mejor el cierre (pantalla pendiente).
