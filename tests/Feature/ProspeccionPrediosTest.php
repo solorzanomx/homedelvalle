@@ -199,6 +199,12 @@ class ProspeccionPrediosTest extends TestCase
         $this->assertStringContainsString('está en sucesión', $html);
         $this->assertStringContainsString('aviso-de-privacidad', $html);
         $this->assertStringNotContainsString('no paga por la casa', $html);
+        // 2026-12-14 (revisión externa): «en total», de dónde salen los deptos, casa vs terreno, liga corta junto al QR
+        $this->assertStringContainsString('Lo que se podría construir en total', $html);
+        $this->assertStringContainsString('densidad que permite su zonificación', $html);
+        $this->assertStringContainsString('si le conviene más venderla como casa o como terreno', $html);
+        $this->assertStringContainsString('homedelvalle.mx/c/' . strtoupper($p->codigo()), $html);
+        $this->assertStringNotContainsString('Col. del Valle', $html);
         $this->assertStringContainsString('data:image/png;base64,', $html);   // QR
         $this->assertStringNotContainsString('$', strip_tags(preg_replace('#<style.*?</style>#s', '', $html)));
 

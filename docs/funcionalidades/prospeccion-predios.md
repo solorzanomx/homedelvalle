@@ -127,3 +127,13 @@ departamento poder hacer una carta dirigida a ese departamento».
   inmueble» en el pie); una hoja carta por inmueble (verificado con `/Count` con calle larga y precio); en Blade, ninguna
   directiva pegada a texto («compromiso@endif» no se compila y truena en runtime, no en `view:cache`).
 - Test: `ProspeccionPrediosTest::test_carta_de_casa_como_residencia_y_de_departamento`.
+
+## Ajustes tras una revisión externa de la carta de constructora (2026-12-14)
+- «Lo que se podría construir **en total**» (antes se leía como m² adicionales a lo construido).
+- Pie: de dónde salen los departamentos (densidad de la zonificación) y lo construible (terreno sin área libre × niveles); pie en 7.5 pt.
+- Carta 1: «las constructoras con las que trabajamos» (no «hay constructoras buscando») y la promesa de **comparar casa vs.
+  terreno** («le decimos si le conviene más venderla como casa o como terreno»; la de residencia dice lo inverso).
+- **Liga corta** junto al QR en todas las cartas: `homedelvalle.mx/c/{REF}` (`CartaLigaController`, ruta `carta.liga`,
+  throttle 30/min): abre lo mismo que el QR según el tipo; una referencia inválida lleva a la página general sin datos.
+- «Col. Del Valle» igual en todo. INVARIANTE: la carta 1 con calle larga es la más justa; si agregas texto, verifica con
+  `/Count` y mira que la firma no toque el pie (el pie es absoluto: se encima, no crea otra hoja).

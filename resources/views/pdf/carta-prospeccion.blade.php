@@ -46,14 +46,15 @@
     .cta-s { font-size: 9.5pt; color: #374151; margin: 0 0 1mm; }
     .firma { margin-top: 3mm; font-size: 9.5pt; line-height: 1.4; }
     .firma strong { display: block; color: var(--hdv-navy); }
-    .pie { position: absolute; left: 20mm; right: 20mm; bottom: 8mm; font-size: 7pt; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 2.5mm; line-height: 1.4; }
+    .pie { position: absolute; left: 20mm; right: 20mm; bottom: 8mm; font-size: 7.5pt; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 2.5mm; line-height: 1.4; }
 </style>
 </head>
 <body>
 @foreach($cartas as $c)
 @php
     $p = $c['p'];
-    $calle = $titulo($p->calle);
+    // «Mier Y Pesado» → «Mier y Pesado»: conectores en minúscula dentro del nombre de la calle (2026-12-14)
+    $calle = preg_replace_callback('/(?<=\s)(Y|E|De|Del|La|Las|Los|El)(?=\s)/u', fn ($m) => mb_strtolower($m[0]), $titulo($p->calle));
     $col = $titulo($p->colonia);
     // Lote sin construcción registrada = terreno; si hay construcción, le hablamos de "su casa" (así lo piensa el dueño)
     $loQueTiene = $p->existente ? 'casa' : 'terreno';
@@ -82,7 +83,7 @@
     <table class="datos">
         <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
         <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
-        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr><td>Lo que se podría construir en total (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
         <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
         @if($p->existente)
         <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
@@ -103,7 +104,7 @@
     <table class="datos">
         <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
         <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
-        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr><td>Lo que se podría construir en total (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
         <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
         @if($p->existente)
         <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
@@ -123,7 +124,7 @@
     <table class="datos">
         <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
         <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
-        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr><td>Lo que se podría construir en total (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
         <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
         @if($p->existente)
         <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
@@ -146,7 +147,7 @@
     <table class="datos">
         <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
         <tr><td>Superficie de terreno</td><td>{{ $n($p->terreno) }} m²</td></tr>
-        <tr><td>Lo que se podría construir (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
+        <tr><td>Lo que se podría construir en total (estimado)</td><td>{{ $n($p->construible) }} m²</td></tr>
         <tr class="destacado"><td>Departamentos (estimado)</td><td>hasta {{ $p->viviendas }}</td></tr>
         @if($p->existente)
         <tr><td>Construcción registrada en catastro</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>
@@ -156,8 +157,8 @@
         @endif
     </table>
 
-    <p>Hay constructoras buscando predios como el suyo en {{ $col }}. Para ellas, el valor de su propiedad está en el terreno y en lo que permite construir, más que en la construcción actual. Por eso puede valer más como terreno que como {{ $loQueTiene === 'casa' ? 'casa' : 'lote' }}.</p>
-    <p>No le pedimos que decida nada. Le ofrecemos, sin costo ni compromiso, una revisión de su predio: confirmamos lo que permite (frente, forma del terreno y restricciones), le decimos cuánto vale como terreno y qué opciones tiene, de contado o a cambio de departamentos en el nuevo edificio. Si no piensa vender, le sirve para conocer el valor real de su patrimonio. Y si la propiedad es de varios familiares o está en sucesión, también le orientamos.</p>
+    <p>Las constructoras con las que trabajamos buscan predios en {{ $col }}. Para ellas, el valor de una propiedad como la suya está en el terreno y en lo que permite construir, más que en la construcción actual. Por eso puede valer más como terreno que como {{ $loQueTiene === 'casa' ? 'casa' : 'lote' }}, aunque no siempre es así.</p>
+    <p>No le pedimos que decida nada. Le ofrecemos, sin costo ni compromiso, una revisión de su predio: confirmamos lo que permite (frente, forma del terreno y restricciones) y <strong>le decimos si le conviene más venderla como {{ $loQueTiene === 'casa' ? 'casa' : 'lote' }} o como terreno</strong>, y qué opciones tiene, de contado o a cambio de departamentos en el nuevo edificio. Si no piensa vender, le sirve para conocer el valor real de su patrimonio. Y si la propiedad es de varios familiares o está en sucesión, también le orientamos.</p>
     <p class="conf"><strong>Todo es confidencial:</strong> no publicamos su {{ $loQueTiene }} ni la ofrecemos a nadie sin su autorización por escrito.</p>
 
     @endswitch
@@ -166,7 +167,7 @@
         <img src="{{ $c['qr'] }}" alt="Código QR">
         <div>
             <div class="cta-t">Llámenos o escríbanos por WhatsApp: <span class="tel">{{ $tel($contacto['whatsapp']) }}</span></div>
-            <p class="cta-s">Mencione la referencia <strong>{{ strtoupper($p->codigo()) }}</strong>. O escanee el código con la cámara de su celular para ver el análisis completo de su predio.</p>
+            <p class="cta-s">Mencione la referencia <strong>{{ strtoupper($p->codigo()) }}</strong>. O escanee el código con la cámara de su celular para ver el análisis completo de su predio, o entre a <strong>homedelvalle.mx/c/{{ strtoupper($p->codigo()) }}</strong></p>
         </div>
     </div>
 
@@ -176,7 +177,7 @@
     </div>
 
     <div class="pie">
-        Estimado preliminar con datos públicos de SEDUVI y catastro de Benito Juárez (catastro 2021); no considera frente, restricciones ni normas particulares del predio y no sustituye el Certificado Único de Zonificación.
+        Estimado preliminar con datos públicos de SEDUVI y catastro de Benito Juárez (catastro 2021). Los departamentos salen de la densidad que permite su zonificación; lo construible, del terreno sin el área libre por los niveles. No considera frente, restricciones ni normas particulares del predio y no sustituye el Certificado Único de Zonificación.
         Home del Valle · {{ $contacto['direccion'] }} · homedelvalle.mx · Aviso de privacidad: homedelvalle.mx/legal/aviso-de-privacidad. Si no desea recibir más correspondencia, escríbanos con la referencia y no volveremos a enviarle.
     </div>
 </div>

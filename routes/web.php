@@ -219,6 +219,8 @@ Route::get('/desarrolladores-e-inversionistas', [LandingController::class, 'desa
 Route::post('/desarrolladores-e-inversionistas', [LandingController::class, 'storeDesarrollador'])->middleware('throttle:public-form')->name('landing.desarrolladores.store');
 Route::get('/vende-a-desarrolladora', [LandingController::class, 'vendeDesarrolladora'])->name('landing.vende-desarrolladora');
 Route::get('/analiza-tu-predio', [LandingController::class, 'analizaPredio'])->name('landing.analiza-predio');
+// Liga corta impresa junto al QR de las cartas «Al propietario» (2026-12-14): abre lo mismo que el QR
+Route::get('/c/{codigo}', [\App\Http\Controllers\CartaLigaController::class, 'abrir'])->where('codigo', '[A-Za-z0-9]{1,10}-[A-Fa-f0-9]{6}')->middleware('throttle:30,1')->name('carta.liga');
 // Calculadora "¿Cuánto vale tu inmueble?" (docs/funcionalidades/calculadora-valor.md)
 Route::view('/cuanto-vale-mi-inmueble', 'public.cuanto-vale-mi-inmueble')->name('landing.calculadora-valor');
 Route::get('/analiza-tu-predio/reporte/{submission}', [LandingController::class, 'reportePredio'])->middleware('signed')->name('landing.analiza-predio.reporte');

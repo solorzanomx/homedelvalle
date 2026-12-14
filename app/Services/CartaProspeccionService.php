@@ -52,7 +52,7 @@ class CartaProspeccionService
                 'n' => min(max($num, 1), $max),
                 'ref' => strtoupper($i->codigo()),
                 'qr' => $this->qr($depto ? $i->urlCarta() : $i->urlCarta('residencia')),
-                'calle' => mb_convert_case(mb_strtolower((string) $i->calle), MB_CASE_TITLE),
+                'calle' => preg_replace_callback('/(?<=\s)(Y|E|De|Del|La|Las|Los|El)(?=\s)/u', fn ($m) => mb_strtolower($m[0]), mb_convert_case(mb_strtolower((string) $i->calle), MB_CASE_TITLE)),
                 'numero' => $i->numero,
                 'interior' => $depto ? $i->interiorCorto() : null,
                 'colonia' => $i->colonia ? mb_convert_case(mb_strtolower($i->colonia), MB_CASE_TITLE) : null,
@@ -121,7 +121,7 @@ class CartaProspeccionService
             // Mismo WhatsApp que "Analiza tu predio": ahí llegan las respuestas con la referencia
             'whatsapp' => $waSitio ?: $tel,
             'email' => 'contacto@homedelvalle.mx',
-            'direccion' => 'Heriberto Frías 903-A, Col. del Valle, Benito Juárez, CDMX',
+            'direccion' => 'Heriberto Frías 903-A, Col. Del Valle, Benito Juárez, CDMX',
         ];
     }
 }

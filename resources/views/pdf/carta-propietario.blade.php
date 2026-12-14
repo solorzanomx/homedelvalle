@@ -48,7 +48,7 @@
     .cta-s { font-size: 9.5pt; color: #374151; margin: 0 0 1mm; }
     .firma { margin-top: 3mm; font-size: 9.5pt; line-height: 1.4; }
     .firma strong { display: block; color: var(--hdv-navy); }
-    .pie { position: absolute; left: 20mm; right: 20mm; bottom: 8mm; font-size: 7pt; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 2.5mm; line-height: 1.4; }
+    .pie { position: absolute; left: 20mm; right: 20mm; bottom: 8mm; font-size: 7.5pt; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 2.5mm; line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -138,7 +138,7 @@
         </table>
         @endif
         <p>El valor de {{ $su }} no es solo el precio por m²: {{ $esDepto ? 'el piso, la vista, el estado, el estacionamiento y las amenidades del edificio' : 'el estado de la casa, el terreno, la luz, el estacionamiento y la calle' }} lo mueven hacia arriba o hacia abajo.</p>
-        <p>Le ofrecemos, sin costo ni compromiso, una <strong>opinión de valor</strong> de {{ $su }}: cuánto vale hoy, a qué precio conviene salir y cuánto le quedaría en mano si vende{{ $esDepto ? ', y cuánto podría rentar' : '' }}. Si no piensa vender, le sirve para conocer el valor real de su patrimonio.</p>
+        <p>Le ofrecemos, sin costo ni compromiso, una <strong>opinión de valor</strong> de {{ $su }}: cuánto vale hoy, a qué precio conviene salir y cuánto le quedaría en mano si vende{{ $esDepto ? ', y cuánto podría rentar' : '; y si su terreno tuviera más valor para una constructora, también se lo decimos' }}. Si no piensa vender, le sirve para conocer el valor real de su patrimonio.</p>
         <p class="conf"><strong>Todo es confidencial:</strong> no publicamos {{ $su }} ni lo ofrecemos a nadie sin su autorización por escrito.</p>
     @endswitch
 
@@ -146,7 +146,7 @@
         <img src="{{ $c['qr'] }}" alt="Código QR">
         <div>
             <div class="cta-t">Llámenos o escríbanos por WhatsApp: <span class="tel">{{ $tel($contacto['whatsapp']) }}</span></div>
-            <p class="cta-s">Mencione la referencia <strong>{{ $c['ref'] }}</strong>. O escanee el código con la cámara de su celular: ya cargamos los m² de {{ $su }} para que vea un primer cálculo.</p>
+            <p class="cta-s">Mencione la referencia <strong>{{ $c['ref'] }}</strong>. O escanee el código con la cámara de su celular (o entre a <strong>homedelvalle.mx/c/{{ $c['ref'] }}</strong>): ya cargamos los m² de {{ $su }} para que vea un primer cálculo.</p>
         </div>
     </div>
 
