@@ -24,6 +24,16 @@ class BlogMaterialApoyoTest extends TestCase
         $this->assertStringContainsString('urlPublica(URL::signedRoute(', $m);            // liga al sitio público, no al CRM
         $this->assertStringContainsString("'material_apoyo'", file_get_contents(app_path('Models/Post.php')));
 
+        // Un {{IMGn}} sin imagen nunca se ve en el sitio
+        $this->assertStringNotContainsString('{{IMG', \App\Support\BlogBodyEnhancer::stripImageSlots('<p>Hola</p><p>{{IMG1}}</p><h2>X</h2> {{IMG2}}'));
+        // La serie nace como borrador, con la marca y sin cifra de comisión
+        foreach (glob(database_path('seeders/blog-posts/material/*.html')) as $f) {
+            $t = strip_tags(file_get_contents($f));
+            $this->assertDoesNotMatchRegularExpression('/\b5\s?%/', $t, basename($f));
+            $this->assertStringContainsString('Preguntas frecuentes', file_get_contents($f), basename($f));
+        }
+        $this->assertStringContainsString("'status' => 'draft'", file_get_contents(database_path('migrations/2026_12_14_130000_seed_posts_material_apoyo.php')));
+
         // Mandar desde la ficha: solo personal del CRM
         $this->assertContains('viewer', (array) Route::getRoutes()->getByName('admin.material-apoyo.enviar')->gatherMiddleware());
     }

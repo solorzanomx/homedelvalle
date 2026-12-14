@@ -93,6 +93,10 @@ class BlogBodyEnhancer
      */
     public static function stripImageSlots(string $html): string
     {
+        // Un {{IMGn}} sin imagen nunca se ve en el sitio (2026-12-14: un borrador publicado desde el editor sin pasar
+        // por 🖼 Imágenes lo dejaba literal). En la BD se queda: la pantalla de imágenes lo sigue usando.
+        $html = preg_replace(['/<p>\s*\{\{IMG\d\}\}\s*<\/p>/i', '/\{\{IMG\d\}\}/i'], '', $html) ?? $html;
+
         return preg_replace_callback('/<div class="hdv-img-slot">(.*?)<\/div>/is', function ($m) {
             // Si el editor insertó la imagen DENTRO del recuadro (en vez de
             // reemplazarlo completo — caso real: las imágenes desaparecían
