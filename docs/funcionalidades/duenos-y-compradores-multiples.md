@@ -9,8 +9,8 @@ el reconocimiento de comisión a nombre de los dos… y los compradores son 2».
 - Tablas `property_owners` (property_id, client_id, vive_extranjero, porcentaje) y `operation_buyers` (operation_id,
   client_id), migración `2026_12_14_180000`.
 - **`App\Support\PartesOperacion`** (fuente única): `duenos(Property)` (registrados o, si no hay, el cliente ligado si es
-  propietario), `apoderado(Property)` (el cliente ligado como «representante» SOLO si hay dueños registrados y no es
-  uno de ellos), `vendedores/apoderadoDe/compradores(Operation, ?offer)` (oferta o comprador del trato + adicionales),
+  propietario), `apoderado(Property)` (el cliente ligado como «representante» SOLO si `properties.firma_representante` —«¿Quién firma?»
+  en la ficha; por defecto **cada dueño**— y hay dueños registrados y no es uno de ellos), `vendedores/apoderadoDe/compradores(Operation, ?offer)` (oferta o comprador del trato + adicionales),
   `lista()` («A, B y C»), `textoVendedores()` («… representados por … en su carácter de apoderado(a)»). Tolera tablas
   inexistentes o registros sin guardar (se comporta como antes).
 - **Pantallas:** ficha de la propiedad «👥 Dueños del inmueble» y ficha del trato de venta «👥 Vendedores / 🤝 Compradores»
@@ -25,6 +25,8 @@ el reconocimiento de comisión a nombre de los dos… y los compradores son 2».
   apoderado), filas de firmas que se acomodan solas. Verificado: 1 hoja cada uno (`/Count`).
 
 ## INVARIANTES
+- Por defecto los documentos van SOLO a nombre de los dueños, con la firma de cada uno (Alejandro: «no quiero que aparezca
+  el representante, solo los dueños»); el representante aparece únicamente si se marca que firma con poder.
 - Nunca «X, representada por X»: el apoderado solo aparece con dueños registrados y si no es uno de ellos.
 - Con una persona por lado, la promesa y el adéndum son idénticos a los de antes.
 - Alta de personas: se reutiliza el cliente con ese correo/teléfono (no se duplica); quitar nunca borra la ficha.

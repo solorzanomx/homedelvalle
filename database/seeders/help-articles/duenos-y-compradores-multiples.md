@@ -5,7 +5,10 @@ Hay ventas donde el inmueble es de varias personas (hermanos, herederos, una par
 ## Varios dueños
 - En la **ficha de la propiedad**, en **👥 Dueños del inmueble**, agrega a cada dueño con su nombre como viene en su identificación (y su correo o teléfono si los tienes). Si ya existe un cliente con ese correo o teléfono, se usa su ficha.
 - Marca **Vive fuera del país** si aplica. El sistema recuerda que, si el comprador paga con Infonavit o Fovissste, cada dueño necesita una **cuenta bancaria mexicana a su nombre**.
-- **Si alguien los representa** (por ejemplo, una hermana que maneja la venta), déjala como el cliente ligado a la propiedad con la relación **Representante**. Los documentos dirán «representados por … en su carácter de apoderado(a)», y ella firma por ellos con su **poder notarial**.
+- **Si alguien los representa** (por ejemplo, una hermana que maneja la venta), déjala como el cliente ligado a la propiedad con la relación **Representante**: es el contacto.
+- **¿Quién firma?** En el mismo bloque eliges:
+  - **Cada dueño** (lo normal): los documentos van solo a nombre de los dueños, con la firma de cada uno, y el representante no aparece.
+  - **El representante con poder:** los documentos dirán «representados por … en su carácter de apoderado(a)», firma él o ella, y en el expediente se pide su **poder notarial**.
 
 ## Varios compradores
 En la **ficha del trato de venta**, en **🤝 Compradores**, agrega al segundo comprador (por ejemplo, la pareja que compra con Infonavit de los dos).
