@@ -96,6 +96,11 @@
         @include('admin.form-submissions._ruta-herencia', ['lead' => $lead, 'movil' => true])
     @endif
 
+    @if(\App\Support\MaterialApoyo::posts()->count())
+        <div class="titulo">📎 Material de apoyo</div>
+        <div class="caja">@include('admin._material-apoyo', ['para' => $lead, 'movil' => true])</div>
+    @endif
+
     {{-- Por dónde quiere recibir material (2026-12-13, docs/funcionalidades/herencias-seguimiento.md) --}}
     <div class="titulo">📬 ¿Por dónde prefiere recibir material?</div>
     <div class="caja">

@@ -193,6 +193,9 @@
                 // o requisitos (bug real reportado: CTA de precios inyectado
                 // justo después de una tabla de ISR, fuera de contexto).
                 $categoriasSinCtaValuacion = ['herencias-y-sucesiones', 'expertos-insights'];
+                // 📎 Material de apoyo (2026-12-14, docs/funcionalidades/blog-material-apoyo.md): se manda a un dueño que
+                // está decidiendo la exclusiva → sin formularios, calculadoras ni banners; cierra con «¿te quedó alguna duda?».
+                $material = (bool) $post->material_apoyo;
                 $valuationCtaHtml = in_array($post->category?->slug, $categoriasSinCtaValuacion, true)
                     ? ''
                     : view('blog._cta-valuacion')->render();
@@ -236,12 +239,12 @@
                 // sin cambio.
                 $enhanced = \App\Support\BlogBodyEnhancer::enhance(
                     $post->rendered_body,
-                    $valuationCtaHtml,
-                    view('blog._cta-predio', ['post' => $post])->render(),
+                    $material ? '' : $valuationCtaHtml,
+                    $material ? '' : view('blog._cta-predio', ['post' => $post])->render(),
                     $post->title,
                     $isHerencia ? 'Ejemplo pr' : null,
-                    $clusterCtaHtml,
-                    $respuestaCortaHtml,
+                    $material ? '' : $clusterCtaHtml,
+                    $material ? '' : $respuestaCortaHtml,
                     // La herramienta a ~30% del artículo (los que más convierten la tienen a 300–670 palabras;
                     // a 55% caía a ~860, más de la mitad del post).
                     $llevaCalculadora ? 0.3 : 0.55,
@@ -252,6 +255,7 @@
                 {!! $enhanced['first'] !!}
             </article>
 
+            @unless($material)
             <div id="hdv-form" data-hdv-form="medio" style="scroll-margin-top: 84px;">
             @if($llevaCalculadora)
                 {{-- Dueños de departamento (2026-12-06): la calculadora es LA herramienta de estos posts, como la de
@@ -270,6 +274,7 @@
                 <livewire:forms.blog-quick-valuation-form :source-page="'/blog/' . $post->slug" :is-herencia="$isHerencia" />
             @endif
             </div>
+            @endunless
 
             @if($enhanced['second'] !== '')
             <article class="{{ $proseClasses }}">
@@ -310,7 +315,17 @@
                 ];
                 $cta = $ctaMap[$slug] ?? ['icon' => 'message-circle', 'title' => '¿Tienes una propiedad en la Benito Juárez?', 'desc' => 'Platícanos tu caso. Asesoría personalizada, sin costo y sin compromiso.', 'btn' => 'Contactar a un asesor', 'url' => route('contacto')];
             @endphp
-            @if($cluster)
+            @if($material)
+            {{-- Material de apoyo: un solo cierre, conversar (WhatsApp con rastro, /wa/{post}) --}}
+            @php $autorNombre = $post->author?->name ? explode(' ', trim($post->author->name))[0] : null; @endphp
+            <div class="not-prose" style="margin-top:40px;border:1px solid #93C5FD;background:#F0F7FF;border-radius:16px;padding:24px 28px;">
+                <div style="font-size:20px;font-weight:800;color:#1E3A5F;">¿Te quedó alguna duda?</div>
+                <p style="margin:6px 0 16px;color:#475569;line-height:1.6;">Escríbeme y lo platicamos, sin compromiso. Si lo estás decidiendo con tu familia, con gusto les explico a todos.</p>
+                <a href="{{ route('blog.wa', ['post' => $post->id, 'm' => 'Hola' . ($autorNombre ? ' ' . $autorNombre : '') . ', leí «{titulo}» y tengo una duda.', 'l' => 'material_apoyo']) }}"
+                   data-track-location="material_apoyo_dudas" rel="nofollow"
+                   style="display:inline-flex;align-items:center;gap:8px;background:#1E3A5F;color:#fff;font-weight:700;padding:12px 20px;border-radius:12px;text-decoration:none;">💬 Escribir por WhatsApp</a>
+            </div>
+            @elseif($cluster)
             {{-- CTA final por cluster (Fase 3): reemplaza al automático por categoría de abajo — es
                  el mismo lugar, ahora con copy editable y un form real que crea el lead. Se muestra
                  siempre que haya cluster, sin importar $bodyEndsWithCta — ver comentario arriba. --}}
@@ -354,7 +369,9 @@
             @endif
 
             {{-- Barra fija de celular en TODO post (antes solo con cluster, y era un botón que tapaba los formularios) --}}
+            @unless($material)
             @include('blog._cta-sticky-whatsapp', ['post' => $post, 'cluster' => $cluster, 'copy' => $ctaConfig?->copyFor($decided), 'accion' => $accionMovil])
+            @endunless
 
             {{-- Hasta dónde leen (GA4): 25/50/75/100 % del artículo, una vez cada uno. form_start ya lo manda el layout. --}}
             <script>

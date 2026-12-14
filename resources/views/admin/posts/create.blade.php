@@ -124,6 +124,14 @@
 
                     <div class="form-group">
                         <label class="form-label" style="display:flex;align-items:center;gap:.5rem;">
+                            <input type="checkbox" name="material_apoyo" value="1" {{ old('material_apoyo', false) ? 'checked' : '' }}>
+                            📎 Material de apoyo para captar
+                        </label>
+                        <p class="form-hint">Para mandarlo a un dueño que está decidiendo darnos la exclusiva: sin formularios, calculadoras ni banners a mitad del texto; cierra con «¿Te quedó alguna duda? Escríbeme». Se envía desde la ficha del lead o del cliente con una liga personal que avisa cuando lo abre.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" style="display:flex;align-items:center;gap:.5rem;">
                             <input type="checkbox" name="show_succession_calculator" value="1" {{ old('show_succession_calculator') ? 'checked' : '' }}>
                             Mostrar la calculadora de costo de sucesión
                         </label>

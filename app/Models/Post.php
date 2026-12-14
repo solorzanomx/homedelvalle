@@ -10,12 +10,13 @@ use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
 {
-    protected $fillable = ['user_id', 'title', 'slug', 'excerpt', 'body', 'featured_image', 'featured_image_data', 'category_id', 'status', 'published_at', 'meta_title', 'meta_description', 'views_count', 'ctas', 'focus_keyword', 'zona_mercado_slug', 'secondary_keywords', 'seo_score', 'reading_time', 'schema_type', 'faq_schema', 'image_prompts', 'internal_links', 'ai_generated', 'ai_generation_status', 'blog_campaign_id', 'cluster', 'show_succession_calculator', 'revisado_at', 'publicar_el'];
+    protected $fillable = ['user_id', 'title', 'slug', 'excerpt', 'body', 'featured_image', 'featured_image_data', 'category_id', 'status', 'published_at', 'meta_title', 'meta_description', 'views_count', 'ctas', 'focus_keyword', 'zona_mercado_slug', 'secondary_keywords', 'seo_score', 'reading_time', 'schema_type', 'faq_schema', 'image_prompts', 'internal_links', 'ai_generated', 'ai_generation_status', 'blog_campaign_id', 'cluster', 'show_succession_calculator', 'material_apoyo', 'revisado_at', 'publicar_el'];
 
     protected function casts(): array
     {
         return [
             'published_at'       => 'datetime',
+            'material_apoyo'     => 'boolean',
             'revisado_at'        => 'datetime',
             'publicar_el'        => 'datetime',
             'revision_auto'      => 'array',

@@ -612,6 +612,13 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         </div>
         @endif
 
+        @if(\App\Support\MaterialApoyo::posts()->count())
+        <div class="side-card" style="margin-bottom:1rem;">
+            <div class="side-card-header"><span>📎 Material de apoyo</span></div>
+            <div style="padding:.5rem .75rem;">@include('admin._material-apoyo', ['para' => $client, 'movil' => true])</div>
+        </div>
+        @endif
+
         {{-- Constancia de CURP (2026-11-29, docs/funcionalidades/constancia-curp.md): gob.mx tiene captcha, así que
              la descarga la hace una persona; el botón abre la página y copia el CURP, y al subir la constancia la IA
              lee el CURP, lo compara y lo guarda si la ficha no lo tenía. --}}

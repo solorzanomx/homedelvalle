@@ -668,6 +668,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/form-submissions/guias', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'index'])->name('form-submissions.guias');
     Route::get('/form-submissions/guias/{slug}/ver', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'preview'])->name('form-submissions.guias.ver');
     Route::post('/form-submissions/guias/{slug}/validar', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'validar'])->name('form-submissions.guias.validar');
+    // 📎 Material de apoyo: mandar un artículo con liga personal desde la ficha (2026-12-14)
+    Route::get('/material-apoyo/{post}/enviar', [\App\Http\Controllers\MaterialApoyoController::class, 'enviar'])->name('material-apoyo.enviar');
     Route::post('/form-submissions/{submission}/ruta-herencia', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'ruta'])->name('form-submissions.ruta-herencia');
     Route::post('/form-submissions/{submission}/canal', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'canal'])->name('form-submissions.canal');
     Route::post('/form-submissions/ponerse-al-dia/cerrar-fuera', [\App\Http\Controllers\Admin\RezagoLeadsController::class, 'cerrarFuera'])->name('form-submissions.rezago.cerrar-fuera');

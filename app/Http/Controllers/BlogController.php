@@ -50,6 +50,8 @@ class BlogController extends Controller
         }
 
         $post->recordView(request());
+        // 📎 Material de apoyo abierto con su liga personal: queda en el historial del lead o cliente (2026-12-14)
+        \App\Support\MaterialApoyo::registrarApertura($post, request());
 
         $related = Post::published()
             ->where('id', '!=', $post->id)
