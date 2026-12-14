@@ -64,8 +64,14 @@
         </table>
         <div style="padding:.7rem 1rem;font-size:.82rem;">
             <strong>¿Qué piensan hacer con el inmueble?</strong> (pregunta opcional de la calculadora):
-            @foreach(['vender' => 'Venderlo', 'conservar' => 'Conservarlo', 'no_sabemos' => 'Aún no saben', 'sin_respuesta' => 'No respondió'] as $k => $l)
+            @foreach(['vender' => 'Venderlo', 'conservar' => 'Conservarlo', 'resolver' => 'Solo resolver', 'no_sabemos' => 'Aún no saben', 'sin_respuesta' => 'No respondió'] as $k => $l)
                 {{ $l }}: <strong>{{ $med['intencion'][$k] ?? 0 }}</strong>@if(! $loop->last) · @endif
+            @endforeach
+        </div>
+        <div style="padding:0 1rem .7rem;font-size:.82rem;">
+            <strong>🧭 En qué paso de la ruta van</strong> (abiertos):
+            @foreach(\App\Support\RutaHerencia::PASOS + [6 => ['titulo' => 'Ruta completa / acompañar']] as $n => $paso)
+                {{ $n <= 5 ? $n . '. ' : '' }}{{ $paso['titulo'] }}: <strong>{{ $med['pasos'][$n] ?? 0 }}</strong>@if(! $loop->last) · @endif
             @endforeach
         </div>
         <p style="font-size:.75rem;color:var(--text-muted);padding:0 1rem .8rem;">Cuando pasen 60 días con datos, compara «Eligió correo» contra «Eligió WhatsApp»: el canal que más llega a cita es el que conviene para nutrir. Registra el canal que prefiere cada lead en su ficha («¿Por dónde prefiere recibir material?»).</p>

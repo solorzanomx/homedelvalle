@@ -115,25 +115,29 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Qué busca la persona:** Resolver la herencia: qué camino le toca, cuánto tarda, qué papeles necesita. Todavía NO está decidiendo vender.
 
-**Objetivo del primer contacto:** Que CONTESTE y empiece a confiar: ofrecer una LLAMADA BREVE (sin costo) para explicarle su camino, según si hay testamento, cuántos herederos, si hay escrituras y qué piensan hacer con el inmueble.
+**Objetivo del primer contacto:** Que CONTESTE y empiece a confiar. Se sigue la RUTA DE LA HERENCIA (ficha del lead → 🧭): 1) qué quieren hacer con la propiedad, 2) su situación familiar y de papeles, 3) orientación, 4) solo si quieren vender o no saben: opinión de valor, 5) reunión y Acuerdo. Cada mensaje: una idea útil y UNA pregunta.
 
 **Primer mensaje (guía):**
-> Hola {nombre}, soy {asesor} de Home del Valle. Vi que usaste nuestra calculadora de sucesión: {una frase sobre el camino que le toca según su caso}. {una sola pregunta según su situación: sin testamento y varios herederos → ¿ya platicaron entre ustedes qué quieren hacer?; con testamento → ¿ya tienen notario?; sin escrituras → ¿hay algún documento de la casa?; quieren vender → ¿te explico cómo resolver la sucesión y preparar la venta al mismo tiempo?; no saben → ¿te mando una guía corta de sus opciones?}
+> Hola {nombre}, ¿qué tal? Soy {asesor}, de Home del Valle. Vi que usaste nuestra calculadora de sucesión para conocer un estimado de los gastos de tu caso. Cada familia lo resuelve distinto, así que antes de orientarte te hago una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada? {Si ya lo dijo en la calculadora, sáltala y haz la pregunta del paso 2.}
 
 **Qué sigue:**
-- Ruta: 1) qué quieren hacer con la propiedad (conservar, vender o solo resolver), 2) su situación familiar y de papeles (herederos mayores y de acuerdo, quién tiene la escritura, albacea), 3) orientación y, si hace falta, notario de confianza, 4) si quieren vender: opinión de valor y potencial del inmueble, 5) visita y Acuerdo de Representación.
-- Material: la guía que le toca por su caso (Leads → Guías y herencias): sin testamento, con testamento, documentos según tu caso o vender una casa heredada. Pregúntale si la quiere por WhatsApp o por correo y regístralo en su ficha.
-- Quieren vender: sucesión, regularización y venta como un solo proyecto (no esperar a terminar la sucesión para preparar la venta).
-- Los que deciden tienen que estar todos en cualquier cita.
+- Paso 1 · Qué quieren hacer: conservarla, solo resolver la sucesión (ponerla a su nombre) o venderla. Regístralo en la ruta.
+- Paso 2 · Su situación, UNA pregunta por mensaje y con el porqué: ¿están de acuerdo entre herederos? («si lo están, casi siempre se resuelve ante notario, sin juicio») → ¿todos son mayores de edad? («porque cambia el trámite») → ¿quién tiene la escritura? («con una copia basta para empezar») → ¿hay albacea?
+- Paso 3 · Orientación: su camino en una frase (ante notario o ante juez, papeles), la guía de su caso (Leads → 📘 Guías y herencias; pregunta si la quiere por WhatsApp o por correo) y, si les sirve, el contacto del notario. Marca «Ya lo orienté».
+- Conservar o solo resolver: la ruta termina aquí. Se acompaña («¿cómo van con el trámite?») y nunca se les ofrece vender.
+- Paso 4 · Solo si quieren vender o aún no saben: opinión de valor sin costo («cuánto vale hoy y cuánto le quedaría a cada uno»). Quieren vender: sucesión, regularización y venta como un solo proyecto.
+- Paso 5 · Reunión: conocer el inmueble con TODOS los que deciden (dos horarios), entregar la opinión de valor y proponer el Acuerdo de Representación.
 
 **Nunca:**
-- Ofrecer opinión de valor ni hablar de vender en el primer mensaje.
+- Ofrecer opinión de valor ni hablar de vender antes del paso 4, ni a quien quiere conservar.
+- Hacer dos preguntas en el mismo mensaje o pedir documentos al principio.
 - Repetir la cifra de la calculadora.
 - Dar cifras de ISR o ISAI: las calcula el notario.
+- Meter prisa («se vence», «aprovecha»): en una herencia se siente como presión.
 
 **Pásalo al broker cuando:**
 - Los herederos ya hablan de vender.
-- Hay conflicto entre herederos.
+- Hay diferencias entre herederos.
 
 ---
 

@@ -75,13 +75,14 @@ class LeadWhatsAppMessage
         $buscando = $lead->form_type === 'arrendatario' || ($payload['eb_operacion'] ?? null) === 'renta' ? 'rentar' : 'comprar';
 
         return match (self::toque($lead)) {
-            1 => $payload['ai_respuesta'] ?? ($herencia ? "{$hola}, {$quien}. Vi que usaste nuestra calculadora de sucesión. Si te sirve, te explico en una llamada breve qué camino te toca, sin costo. ¿Te queda hoy o mañana?" : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando, $asesor)),
+            1 => $payload['ai_respuesta'] ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando, $asesor)),
             // Herencias: la guía "Herencia sin testamento" con liga personal (registra si la abrió)
             // Guía según su caso (GuiasLeads, 2026-12-13): con testamento, sin escrituras, quiere vender o sin testamento
             2 => $herencia ? "{$hola}, {$quien}. Te comparto una guía corta para tu caso: «" . (GuiasLeads::paraLead($lead)['titulo']) . "».\n" . GuiasLeads::url(GuiasLeads::paraLead($lead)['slug'], $lead) . "\n\n¿Te queda alguna duda?" : (self::segundoConGancho($hola, $quien, $propiedad, $asesor) ?? self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando)),
             3 => $herencia ? "{$hola}, {$quien}. No quiero insistir: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Aquí estoy cuando lo retomen." : self::tercero($hola, $quien, $tipo, $lead),
             4 => "{$hola}, {$quien}. Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
-            default => "{$hola}, {$quien}. Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",
+            // Herencia que ya contestó: el mensaje del paso de la ruta en que va (RutaHerencia, 2026-12-13)
+            default => $herencia ? RutaHerencia::mensaje($lead, $asesor) : "{$hola}, {$quien}. Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",
         };
     }
 

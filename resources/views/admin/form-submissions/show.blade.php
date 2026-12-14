@@ -190,8 +190,9 @@
                         <span style="color:#4f46e5">la que le toca por su caso · liga personal: si la abre, queda en su historial y sube a caliente</span>
                         <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode($ligaGuia) }});this.textContent='✓ Copiada'">Copiar liga</button>
                         <a href="{{ route('admin.form-submissions.guias.ver', $guiaLead['slug']) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
-                        @if($intencionInm)<span style="flex-basis:100%;color:#1e3a5f">🏠 Sobre el inmueble dijo: <strong>{{ ['vender' => 'quieren venderlo', 'conservar' => 'quieren conservarlo', 'no_sabemos' => 'aún no saben'][$intencionInm] ?? $intencionInm }}</strong></span>@endif
+                        @if($intencionInm)<span style="flex-basis:100%;color:#1e3a5f">🏠 Sobre el inmueble dijo: <strong>{{ ['vender' => 'quieren venderlo', 'conservar' => 'quieren conservarlo', 'resolver' => 'solo resolver la sucesión', 'no_sabemos' => 'aún no saben'][$intencionInm] ?? $intencionInm }}</strong></span>@endif
                     </div>
+                    @include('admin.form-submissions._ruta-herencia', ['lead' => $submission])
                     @endif
                     {{-- Por dónde quiere recibir material (2026-12-13): la nutrición respeta lo que elija --}}
                     <div style="flex-basis:100%;order:5;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:.5rem .7rem;font-size:.78rem;color:#374151">

@@ -91,6 +91,11 @@
         <div style="font-size:14px;color:#64748b;margin:-4px 2px 8px;">Puedes mandárselas con la respuesta de IA.</div>
     @endif
 
+    @if(\App\Support\RutaHerencia::aplica($lead))
+        <div class="titulo">🧭 Ruta de la herencia</div>
+        @include('admin.form-submissions._ruta-herencia', ['lead' => $lead, 'movil' => true])
+    @endif
+
     {{-- Por dónde quiere recibir material (2026-12-13, docs/funcionalidades/herencias-seguimiento.md) --}}
     <div class="titulo">📬 ¿Por dónde prefiere recibir material?</div>
     <div class="caja">

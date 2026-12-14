@@ -30,7 +30,7 @@ class HerenciasSeguimiento
         };
     }
 
-    /** @return array{filas: Collection, intencion: array, total: int} */
+    /** @return array{filas: Collection, intencion: array, pasos: array, total: int} */
     public static function calcular(\Carbon\Carbon $desde): array
     {
         $leads = FormSubmission::whereNull('duplicate_of_id')->where('created_at', '>=', $desde)->get()
@@ -50,6 +50,9 @@ class HerenciasSeguimiento
 
         $intencion = $leads->countBy(fn ($l) => ((array) $l->payload)['intencion_inmueble'] ?? 'sin_respuesta')->all();
 
-        return ['filas' => $filas, 'intencion' => $intencion, 'total' => $leads->count()];
+        // En qué paso de la ruta van (RutaHerencia): dónde se atoran
+        $pasos = $leads->filter(fn ($l) => ! in_array($l->status, ['lost', 'won'], true))->countBy(fn ($l) => RutaHerencia::paso($l))->all();
+
+        return ['filas' => $filas, 'intencion' => $intencion, 'pasos' => $pasos, 'total' => $leads->count()];
     }
 }

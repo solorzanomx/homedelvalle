@@ -52,4 +52,53 @@ class GuiasLeadsController extends Controller
 
         return back()->with('success', 'Guardado: material por ' . ($d['canal'] === 'correo' ? 'correo' : 'WhatsApp') . '.');
     }
+
+    /**
+     * Ruta de la herencia (RutaHerencia, 2026-12-13): guarda lo que ya se sabe (qué quieren hacer, su situación familiar y
+     * de papeles) y las marcas de avance. Cada cambio queda como nota en su historial.
+     */
+    public function ruta(Request $request, FormSubmission $submission)
+    {
+        $R = \App\Support\RutaHerencia::class;
+        $d = $request->validate([
+            'intencion' => 'nullable|in:' . implode(',', array_keys($R::INTENCIONES)),
+            'datos' => 'nullable|array',
+            'marca' => 'nullable|in:' . implode(',', array_keys($R::MARCAS)),
+            'quitar' => 'nullable|in:' . implode(',', array_keys($R::MARCAS)),
+        ]);
+        $p = (array) $submission->payload;
+        $ruta = (array) ($p['ruta_herencia'] ?? []);
+        $notas = [];
+        if (! empty($d['intencion']) && ($p['intencion_inmueble'] ?? null) !== $d['intencion']) {
+            $p['intencion_inmueble'] = $d['intencion'];
+            $notas[] = 'Sobre el inmueble: ' . mb_strtolower($R::INTENCIONES[$d['intencion']]);
+        }
+        foreach ($R::DATOS as $k => $def) {
+            $v = $d['datos'][$k] ?? null;
+            if ($v !== null && $v !== '' && isset($def['opciones'][$v]) && ($ruta['datos'][$k] ?? null) !== $v) {
+                $ruta['datos'][$k] = $v;
+                $notas[] = $def['dato'] . ' ' . $def['opciones'][$v];
+            }
+        }
+        if (! empty($d['marca'])) {
+            $ruta[$d['marca']] = now()->toDateTimeString();
+            $notas[] = '✓ ' . $R::MARCAS[$d['marca']];
+        }
+        if (! empty($d['quitar'])) {
+            unset($ruta[$d['quitar']]);
+            $notas[] = 'Deshice: ' . $R::MARCAS[$d['quitar']];
+        }
+        if (! $notas) {
+            return back()->with('success', 'Sin cambios en la ruta.');
+        }
+        $p['ruta_herencia'] = $ruta;
+        $submission->update(['payload' => $p]);
+        if (($p['intencion_inmueble'] ?? null) === 'vender' && $submission->lead_temperature !== 'hot') {
+            $submission->update(['lead_temperature' => 'hot']);
+        }
+        \App\Support\LeadSeguimiento::nota($submission, '🧭 Ruta de la herencia: ' . implode(' · ', $notas) . '.', auth()->user());
+        $n = $R::paso($submission->fresh());
+
+        return back()->with('success', 'Guardado. ' . ($n <= 5 ? "Sigue el paso {$n}: " . $R::PASOS[$n]['titulo'] . '.' : 'Ruta completa.'));
+    }
 }

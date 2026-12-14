@@ -8,27 +8,60 @@ Quien usa la calculadora de sucesión llega buscando **cuánto cuesta resolver u
 
 Todo eso se ve en su ficha y la respuesta con IA ya lo usa.
 
-## El primer WhatsApp: que conteste, no venderle
-Una idea útil de su caso y **una sola pregunta**. Nunca la cifra de la calculadora, nunca la opinión de valor y nunca pedirle documentos.
+## La ruta de la conversación (🧭 en la ficha del lead)
+En la ficha del lead (CRM y app) está el bloque **🧭 Ruta de la herencia**. Muestra:
+- en qué paso va y qué toca ahora;
+- **el mensaje del siguiente paso, ya escrito**, con «Copiar mensaje» y «Abrir en WhatsApp»;
+- dónde registrar lo que te va contestando.
 
-| Su situación | La pregunta |
-|---|---|
-| Sin testamento, varios herederos | ¿Ya platicaron entre ustedes qué quieren hacer? |
-| Con testamento | ¿Ya tienen notario o van empezando? |
-| Sin escrituras | ¿Sabes si hay algún documento de la casa a nombre de quien falleció? |
-| Quieren vender | ¿Te explico cómo resolver la sucesión y preparar la venta al mismo tiempo? |
-| No saben qué hacer | ¿Te mando una guía corta de sus opciones? |
-| Fuera de Benito Juárez | Oriéntalo igual y ofrécele un colega de su zona («Referir a un colega»). |
+El botón 💬 WhatsApp de siempre usa ese mismo mensaje en el primer contacto y cuando ya contestó.
 
-## La ruta de la conversación
-1. **Qué quieren hacer** con la propiedad: conservarla, venderla o solo resolver la sucesión.
-2. **Su situación:**
-   - ¿todos los herederos son mayores de edad y están de acuerdo?
-   - ¿quién tiene la escritura?
-   - ¿hay albacea?
-3. **Orientación:** sus opciones y, si hace falta, un notario de confianza.
-4. **Si quieren vender:** opinión de valor y potencial del inmueble. Sucesión, regularización y venta como un solo proyecto.
-5. **Visita y Acuerdo de Representación**, con todos los que deciden presentes.
+**La regla de cada mensaje:** una idea útil y **una sola pregunta**, explicando por qué la haces. Sin prisa, sin pedir documentos al principio y nunca la cifra de la calculadora.
+
+### Paso 1 · Qué quieren hacer con la propiedad
+> Hola Laura, ¿qué tal? Soy Alejandro, de Home del Valle. Vi que usaste nuestra calculadora de sucesión para conocer un estimado de los gastos de tu caso. Cada familia lo resuelve distinto, así que antes de orientarte te hago una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada?
+
+La pregunta abre tres caminos sin presionar. Si ya lo contestó en la calculadora, el mensaje se la salta y pasa al paso 2.
+
+### Paso 2 · Su situación familiar y de papeles (una pregunta por mensaje)
+1. «Para decirte qué camino les conviene: ¿ya lo platicaron entre los herederos y están de acuerdo? Si lo están, casi siempre se resuelve ante notario, sin juicio.»
+2. «Una pregunta más, porque cambia el trámite: ¿todos los herederos son mayores de edad?»
+3. «¿Saben quién tiene la escritura de la casa? Con una copia basta para empezar, y si no aparece también hay forma.»
+4. «¿Ya pensaron quién sería el albacea, es decir, quien lleva el trámite por la familia?»
+
+Lo que ya dijo en la calculadora no se vuelve a preguntar. Por ejemplo, si no hay escrituras o si es un solo heredero.
+
+### Paso 3 · Orientación
+- Explícale **su camino en una frase**:
+  - ante notario, si todos son mayores y están de acuerdo;
+  - ante un juez, si hay un menor o diferencias entre herederos;
+  - qué papeles hacen falta.
+- Mándale **la guía de su caso**.
+- Ofrécele el contacto del notario.
+- Marca **«Ya lo orienté»**.
+
+**Si quieren conservarla o solo resolver la sucesión, la ruta termina aquí.** De vez en cuando pregúntale «¿cómo van con el trámite?» y **nunca le ofrezcas vender**.
+
+### Paso 4 · Oportunidad inmobiliaria (solo si quieren vender o aún no saben)
+- **Quieren vender:** «la venta se puede preparar mientras avanza la sucesión, para no perder meses; te preparo una opinión de valor sin costo».
+- **No saben:** «para decidir ayuda saber cuánto vale hoy y cuánto le quedaría a cada uno; no los compromete a nada».
+- Marca **«Aceptó la opinión de valor»**.
+
+### Paso 5 · Reunión y Acuerdo
+- Conoce la casa unos 30 minutos, **con todos los que deciden**. Propón dos horarios.
+- Entrega la opinión de valor y propón el Acuerdo de Representación.
+- Marca **«Reunión agendada»**.
+
+**Pásalo al broker** si quieren vender o si hay diferencias entre herederos; la ficha te lo avisa.
+
+### Lo que nunca
+- Dos preguntas en un mensaje.
+- Pedir documentos al principio.
+- Meter prisa («aprovecha», «se vence»).
+- Dar cifras de ISR o ISAI.
+- Ofrecer vender a quien quiere conservar.
+
+**Fuera de Benito Juárez:** oriéntalo igual y ofrécele un colega de su zona («Referir a un colega»).
 
 ## La guía que le toca
 En su ficha aparece **la guía que le corresponde por su caso**, con su liga personal: si la abre, queda en su historial y sube a caliente.
@@ -49,4 +82,4 @@ En su ficha aparece **la guía que le corresponde por su caso**, con su liga per
 - **Sin correo, la nutrición por WhatsApp solo se hace si te dio permiso o ya te contestó.** Así no le llegan mensajes que no pidió.
 
 ## Cómo saber qué funciona
-En **Leads → 📘 Guías y herencias → «cómo avanzan por canal»** ves, por canal, cuántos contestan, cuántos abren una guía y cuántos llegan a cita. Con 60 días de datos sabrás si a tu público le funciona más el correo o el WhatsApp.
+En **Leads → 📘 Guías y herencias** ves **en qué paso de la ruta van** los leads abiertos (dónde se atoran) y, en «cómo avanzan por canal», por canal, cuántos contestan, cuántos abren una guía y cuántos llegan a cita. Con 60 días de datos sabrás si a tu público le funciona más el correo o el WhatsApp.

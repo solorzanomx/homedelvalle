@@ -200,6 +200,9 @@ class LeadSituacion
         // Manual de procedimientos (2026-12-09): el siguiente paso que marca el equipo para este caso
         $l[] = '';
         $l[] = ProtocoloLeads::textoParaIA($lead);
+        if (RutaHerencia::aplica($lead)) {
+            $l[] = RutaHerencia::textoParaIA($lead);
+        }
 
         return implode("\n", $l);
     }
@@ -239,7 +242,7 @@ class LeadSituacion
             ? 'No tiene escrituras: primero hay que saber qué documentos existen de la casa y regularizarla; es lo que más tiempo toma.'
             : 'Tiene escrituras: el trámite parte de una base sana.';
         if ($int !== '') {
-            $sit[] = 'Sobre el inmueble dijo: ' . (['vender' => 'QUIEREN VENDERLO.', 'conservar' => 'quieren CONSERVARLO.', 'no_sabemos' => 'AÚN NO SABEN qué hacer.'][$int] ?? $int);
+            $sit[] = 'Sobre el inmueble dijo: ' . (['vender' => 'QUIEREN VENDERLO.', 'conservar' => 'quieren CONSERVARLO.', 'resolver' => 'solo quieren RESOLVER la sucesión (ponerla a su nombre).', 'no_sabemos' => 'AÚN NO SABEN qué hacer.'][$int] ?? $int);
         }
         $sit[] = 'YA VIO en pantalla cuánto le costaría la sucesión: no se lo repitas.';
 
@@ -247,6 +250,9 @@ class LeadSituacion
         [$dar, $pregunta] = match (true) {
             $int === 'vender' => ['Decirle que se puede resolver la sucesión y preparar la venta al mismo tiempo, para no perder meses (sucesión, regularización si hace falta y venta como un solo proyecto), y ofrecer explicarle cómo en una llamada breve.',
                 $herederos >= 2 ? 'si ya están de acuerdo todos los herederos en vender' : '¿te explico cómo lo hacemos?'],
+            // Ruta de herencia, paso 1 (2026-12-13): sin intención, la pregunta es qué quieren hacer (abre 3 caminos sin presionar)
+            $int === '' => ['Una frase que muestre que entiendes su caso (cada familia lo resuelve distinto; hay alternativas según su situación), sin repetir la cifra.',
+                '¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada?'],
             $int === 'no_sabemos' => ['Tranquilizar: no tienen que decidir nada hoy; ofrecerle una guía corta con sus opciones para platicarlo en familia.', '¿te mando una guía corta de sus opciones?'],
             $sinEscrituras => ['Explicarle que lo primero es saber qué papeles existen de la casa, y ofrecer revisarlo juntos en una llamada breve, sin costo.', 'si sabe de algún documento de la casa a nombre de quien falleció (contrato, boleta de predial, escritura vieja)'],
             $conTestamento => ['Con testamento el camino es más sencillo: falta la adjudicación ante notario. Ofrecer explicarle el paso a paso en una llamada breve.', 'si ya tienen notario o van empezando'],

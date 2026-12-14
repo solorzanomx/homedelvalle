@@ -24,14 +24,25 @@ material de apoyo por tema; validar si conviene nutrir por WhatsApp o por correo
    eligió WhatsApp / sin elegir con correo / solo WhatsApp): leads, contestaron, abrieron una guía, cita o cliente; y
    la distribución de la intención.
 
+6. **Ruta de la herencia** (`RutaHerencia`, parcial `admin/form-submissions/_ruta-herencia` en la ficha del lead y en la
+   app; `POST admin.form-submissions.ruta-herencia`): 5 pasos de Alejandro — 1) qué quieren hacer (vender / conservar /
+   **resolver** / no_sabemos, misma clave `payload.intencion_inmueble`), 2) de acuerdo → mayores → escritura → albacea
+   (`payload.ruta_herencia.datos`, toma lo de la calculadora), 3) orientación (`camino()`: notario o juez, papeles; marca
+   `orientado`), 4) opinión de valor SOLO si vender/no_sabemos (marca `opinion`), 5) reunión con todos (marca `reunion`);
+   6 = completa/acompañar. `mensaje()` = el WhatsApp del paso (una idea + UNA pregunta con su porqué); lo usa
+   `LeadWhatsAppMessage` en el 1.er toque (si no hay respuesta IA) y cuando ya contestó; `textoParaIA()` va en el prompt
+   de la respuesta sugerida. Cada cambio deja nota «🧭 Ruta de la herencia». Medición: `pasos` en `HerenciasSeguimiento`.
+
 ## INVARIANTES
+- Conservar o solo resolver: la ruta termina en la orientación; nunca se les ofrece vender ni opinión de valor (paso 4 tachado).
+- Una pregunta por mensaje; el paso 2 nunca repregunta lo que dijo en la calculadora.
 - El primer mensaje de herencia nunca vende, nunca pide documentos y no repite la cifra de la calculadora.
 - Una guía nueva no llega a ningún lead hasta que Alejandro la valida.
 - Ningún WhatsApp de nutrición a quien no dio permiso ni contestó; nunca WhatsApp automático (sigue siendo tarea).
 - Sin cifras de ISR/ISAI en las guías: «lo calcula tu notario». Comisión 5 %, 45 a 60 días.
 
 ## Cómo probarlo
-`php artisan test --filter=HerenciasSeguimientoTest`. Usar la calculadora de un post de herencias, elegir «Venderlo»,
+`php artisan test --filter="HerenciasSeguimientoTest|RutaHerenciaTest"`. Usar la calculadora de un post de herencias, elegir «Venderlo»,
 abrir el lead: guía «Vender una casa heredada» (si está validada) y la respuesta con IA con el ángulo de venta.
 
 ## Pendientes
