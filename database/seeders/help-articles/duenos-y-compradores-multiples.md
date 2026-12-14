@@ -14,6 +14,9 @@ Hay ventas donde el inmueble es de varias personas (hermanos, herederos, una par
 ## Varios compradores
 En la **ficha del trato de venta**, en **🤝 Compradores**, pulsa **+ Agregar comprador** y búscalo entre tus clientes (por ejemplo, la pareja que compra con Infonavit de los dos).
 
+## El comprador sube los documentos de quien compra con él
+Cuando agregas al segundo comprador en el trato, en el **Portal del comprador principal** («Mi proceso de compra») aparece **«Documentos de [su pareja]»**. Ahí sube su INE, CURP, RFC, comprobante de domicilio, acta de matrimonio, comprobantes de ingresos y la preautorización de su crédito. Quedan a nombre de ella y aparecen en su sección del expediente. **Ella no necesita cuenta propia.**
+
 ## Qué cambia en los documentos
 - **El contrato de compraventa (promesa) y el reconocimiento de comisión** salen a nombre de todos los dueños y todos los compradores, con una firma por persona, o la del apoderado por los dueños.
 - **El expediente del trato** tiene una sección por cada dueño, una para el apoderado (su identificación y el poder notarial) y una por cada comprador. Cada documento se sube a nombre de quien corresponde.

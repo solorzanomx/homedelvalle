@@ -350,6 +350,10 @@ class DocumentUploader extends Component
             if (\App\Models\CompraAcompanante::where('acompanante_id', $me->id)->where('comprador_id', $this->forClientId)->exists()) {
                 return \App\Models\Client::find($this->forClientId);
             }
+            // Co-comprador del mismo trato de venta (la esposa que compra también, 2026-12-14): se revalida en cada subida
+            if (\App\Support\PartesOperacion::puedeSubirPor($me, $this->forClientId)) {
+                return \App\Models\Client::find($this->forClientId);
+            }
             $rental = app(\App\Services\ObligadoSolidarioService::class)->tenantMayActFor($me, $this->forClientId)
                 ?? app(\App\Services\CoTenantService::class)->tenantMayActFor($me, $this->forClientId);
 

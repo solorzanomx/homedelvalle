@@ -113,4 +113,35 @@ class PartesOperacion
 
         return rescue(fn () => DB::table($tabla)->where($columna, $id)->orderBy('id')->pluck('client_id'), collect(), false);
     }
+
+    /**
+     * Los otros compradores del mismo trato a los que $yo puede subirles documentos desde su Portal (2026-12-14: «que el
+     * comprador entre al Portal y suba la documentación de su esposa, que va a comprar también»). Solo si $yo es comprador
+     * de ese trato (el principal o uno adicional).
+     *
+     * @return Collection<int, Client>
+     */
+    public static function coCompradoresPara(Client $yo, Operation $op): Collection
+    {
+        if (! in_array($op->type, ['venta', 'captacion', 'comprador'], true)) {
+            return collect();
+        }
+        $todos = self::compradores($op);
+
+        return $todos->contains('id', $yo->id) ? $todos->reject(fn ($c) => $c->id === $yo->id)->values() : collect();
+    }
+
+    /** ¿$yo puede subir documentos a nombre de $otroId? Ambos compradores de un mismo trato de venta. */
+    public static function puedeSubirPor(Client $yo, int $otroId): bool
+    {
+        $ops = rescue(fn () => DB::table('operation_buyers')->where('client_id', $otroId)->pluck('operation_id'), collect(), false)
+            ->merge(Operation::where('secondary_client_id', $otroId)->pluck('id'));
+        foreach (Operation::whereIn('id', $ops->unique())->get() as $op) {
+            if (self::coCompradoresPara($yo, $op)->contains('id', $otroId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

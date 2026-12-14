@@ -353,6 +353,27 @@
     </script>
     @endif
 
+    {{-- Documentos de quien compra con él/ella (esposa, pareja: 2026-12-14, PartesOperacion::coCompradoresPara) --}}
+    @unless($soloLectura)
+    @foreach(\App\Support\PartesOperacion::coCompradoresPara($client, $operation) as $co)
+        @php $coNom = \Illuminate\Support\Str::before($co->name, ' ') ?: $co->name; $coUp = fn ($cats) => ['allowedCategories' => $cats, 'rentalProcessId' => null, 'forClientId' => $co->id]; @endphp
+        <div class="mc-card mc-pad" style="margin-top:1rem;">
+            <div class="mc-eyebrow">Documentos de {{ $coNom }}</div>
+            <p style="font-size:.88rem;">{{ $coNom }} también compra, así que la notaría y el crédito piden sus documentos. Súbelos aquí: quedan a su nombre y no necesita cuenta propia.</p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.75rem;">
+                <div><small>INE — frente</small>@livewire('portal.document-uploader', $coUp(['ine_frente']), key('co-' . $co->id . '-ine-f'))</div>
+                <div><small>INE — vuelta</small>@livewire('portal.document-uploader', $coUp(['ine_reverso']), key('co-' . $co->id . '-ine-r'))</div>
+                <div><small>CURP</small>@livewire('portal.document-uploader', $coUp(['curp']), key('co-' . $co->id . '-curp'))</div>
+                <div><small>Constancia de Situación Fiscal (RFC)</small>@livewire('portal.document-uploader', $coUp(['constancia_situacion_fiscal']), key('co-' . $co->id . '-csf'))</div>
+                <div><small>Comprobante de domicilio</small>@livewire('portal.document-uploader', $coUp(['comprobante_domicilio']), key('co-' . $co->id . '-dom'))</div>
+                <div><small>Acta de matrimonio (si están casados)</small>@livewire('portal.document-uploader', $coUp(['acta_matrimonio']), key('co-' . $co->id . '-acta'))</div>
+                <div><small>Comprobante de ingresos (nómina o estado de cuenta)</small>@livewire('portal.document-uploader', $coUp(['nomina']) + ['maxSlots' => 3], key('co-' . $co->id . '-nom'))</div>
+                <div><small>Carta de preautorización o precalificación de su crédito</small>@livewire('portal.document-uploader', $coUp(['carta_preautorizacion']), key('co-' . $co->id . '-preaut'))</div>
+            </div>
+        </div>
+    @endforeach
+    @endunless
+
     {{-- Opciones que le cuadran (si no se aceptó su oferta) --}}
     @if($opciones->isNotEmpty())
     <div class="mc-card mc-pad" style="margin-top:1rem;">
