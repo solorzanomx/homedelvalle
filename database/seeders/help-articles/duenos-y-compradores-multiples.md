@@ -3,7 +3,8 @@
 Hay ventas donde el inmueble es de varias personas (hermanos, herederos, una pareja) o lo compran varias (una pareja con crédito de los dos). El sistema las maneja a todas.
 
 ## Varios dueños
-- En la **ficha de la propiedad**, en **👥 Dueños del inmueble**, agrega a cada dueño con su nombre como viene en su identificación (y su correo o teléfono si los tienes). Si ya existe un cliente con ese correo o teléfono, se usa su ficha.
+- En la ficha de la propiedad o en **Editar propiedad** (columna derecha), en **👥 Dueños del inmueble**, pulsa **+ Agregar dueño** y **búscalo entre tus clientes** por nombre, correo o teléfono. Normalmente los dueños ya están registrados.
+- Si no está registrado, abre **«¿No está registrado? Darlo de alta»** y escribe su nombre como viene en su identificación. Si ya existe alguien con ese correo o teléfono, se usa su ficha.
 - Marca **Vive fuera del país** si aplica. El sistema recuerda que, si el comprador paga con Infonavit o Fovissste, cada dueño necesita una **cuenta bancaria mexicana a su nombre**.
 - **Si alguien los representa** (por ejemplo, una hermana que maneja la venta), déjala como el cliente ligado a la propiedad con la relación **Representante**: es el contacto.
 - **¿Quién firma?** En el mismo bloque eliges:
@@ -11,7 +12,7 @@ Hay ventas donde el inmueble es de varias personas (hermanos, herederos, una par
   - **El representante con poder:** los documentos dirán «representados por … en su carácter de apoderado(a)», firma él o ella, y en el expediente se pide su **poder notarial**.
 
 ## Varios compradores
-En la **ficha del trato de venta**, en **🤝 Compradores**, agrega al segundo comprador (por ejemplo, la pareja que compra con Infonavit de los dos).
+En la **ficha del trato de venta**, en **🤝 Compradores**, pulsa **+ Agregar comprador** y búscalo entre tus clientes (por ejemplo, la pareja que compra con Infonavit de los dos).
 
 ## Qué cambia en los documentos
 - **El contrato de compraventa (promesa) y el reconocimiento de comisión** salen a nombre de todos los dueños y todos los compradores, con una firma por persona, o la del apoderado por los dueños.

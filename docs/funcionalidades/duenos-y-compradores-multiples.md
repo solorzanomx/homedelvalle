@@ -14,8 +14,9 @@ el reconocimiento de comisión a nombre de los dos… y los compradores son 2».
   `lista()` («A, B y C»), `textoVendedores()` («… representados por … en su carácter de apoderado(a)»). Tolera tablas
   inexistentes o registros sin guardar (se comporta como antes).
 - **Pantallas:** ficha de la propiedad «👥 Dueños del inmueble» y ficha del trato de venta «👥 Vendedores / 🤝 Compradores»
-  (parcial `partials/_partes-operacion`, `PartesOperacionController`: alta con nombre/correo/teléfono reutilizando un
-  cliente existente por correo o teléfono; quitar no borra la ficha). «Vive fuera del país» marca
+  (parcial `partials/_partes-operacion`, `PartesOperacionController`: **buscador de clientes existentes** con
+  `/api/clients/search` —los dueños suelen registrarse antes que el inmueble—; alta de uno nuevo como opción secundaria,
+  reutilizando un cliente con ese correo o teléfono; quitar no borra la ficha; también en Editar propiedad, columna derecha). «Vive fuera del país» marca
   `properties.vendedor_extranjero` (cuenta mexicana para Infonavit, `RequisitosCompradores`).
 - **Expediente** (`OperationDocumentChecklist`): con varios dueños o apoderado, una sección por dueño (`c:{id}`), una
   de la apoderada (identificación + `poder_representante_legal`) y una por comprador; `persona()` sube a nombre de cada
