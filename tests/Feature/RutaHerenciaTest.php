@@ -63,4 +63,20 @@ class RutaHerenciaTest extends TestCase
             $this->assertStringNotContainsString('rabajamos solo Benito Juárez', file_get_contents($f), basename($f));
         }
     }
+
+    /** 2026-12-14 (caso real): un heredero que llegó por un predio sigue el procedimiento de predio, no la ruta de herencia. */
+    public function test_heredero_de_predio_no_abre_la_ruta_y_la_ruta_dice_de_donde_llego(): void
+    {
+        $predio = new FormSubmission(['lead_tag' => 'LEAD_ANALIZA_PREDIO', 'form_type' => 'vendedor_predio', 'source_page' => '/vende-a-desarrolladora',
+            'payload' => ['origen' => 'Vende a desarrolladora', 'relacion' => 'Soy heredero / está en sucesión']]);
+        $this->assertFalse(RutaHerencia::aplica($predio));
+        $this->assertSame('vender', RutaHerencia::intencion(new FormSubmission(['payload' => ['intencion' => 'Quiero vender']])));
+        $this->assertStringNotContainsString("' Me llegó tu consulta desde nuestra calculadora de sucesión.'\n", file_get_contents(app_path('Support/RutaHerencia.php')));
+        $this->assertStringContainsString("=== 'blog_calculadora_sucesion' ? ' Me llegó tu consulta desde nuestra calculadora", file_get_contents(app_path('Support/RutaHerencia.php')));
+        // «Lo que pidió» separa lo que dijo del análisis del sistema
+        $l = new FormSubmission(['payload' => ['colonia' => 'Portales', 'zonificacion' => 'H 3/20', 'viviendas_permitidas' => 8, 'terreno_m2' => '256']]);
+        $this->assertSame(['Colonia'], array_column(\App\Support\LeadResumen::pedido($l), 0));
+        $this->assertCount(3, \App\Support\LeadResumen::analisisPredio($l));
+        $this->assertStringContainsString('Solo 3 niveles', implode(' ', \App\Support\AnalisisPredio::lectura($l->payload)));
+    }
 }

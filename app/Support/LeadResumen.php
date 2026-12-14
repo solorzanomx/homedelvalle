@@ -190,10 +190,32 @@ class LeadResumen
     }
 
     /** Lo que llenó en el formulario, legible. [[etiqueta, valor]] */
+    /** Llaves que calculó el sistema (SEDUVI + catastro), no que escribió la persona (2026-12-14). */
+    public const ANALISIS_PREDIO = ['predio_direccion', 'predio_colonia', 'zonificacion', 'potencial', 'terreno_m2', 'viviendas_permitidas',
+        'm2_construibles', 'construccion_actual_m2', 'veces_lo_construido', 'anio_construccion', 'cuentas_catastrales', 'encontrado_en_seduvi'];
+
+    /** El análisis del predio que hizo el sistema, aparte de lo que dijo la persona. [etiqueta, valor] */
+    public static function analisisPredio(FormSubmission $s): array
+    {
+        $p = $s->payload ?? [];
+        $out = [];
+        foreach (self::ANALISIS_PREDIO as $k) {
+            if (isset($p[$k]) && $p[$k] !== '' && ! is_array($p[$k])) {
+                $out[] = [self::ETIQUETAS[$k] ?? ucfirst(str_replace('_', ' ', $k)), self::valor($p[$k], $k)];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Lo que dijo la persona en el formulario (sin el análisis del sistema). */
     public static function pedido(FormSubmission $s): array
     {
         $out = [];
         foreach ($s->payload ?? [] as $k => $v) {
+            if (in_array($k, self::ANALISIS_PREDIO, true)) {
+                continue;   // va en «Análisis del predio» (2026-12-14)
+            }
             if (self::esOculta($k) || $v === null || $v === '' || $v === []) {
                 continue;
             }

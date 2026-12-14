@@ -113,7 +113,7 @@
     <div class="titulo">📍 Ubicación</div>
     <div class="caja">@include('admin.form-submissions._ubicacion', ['lead' => $lead, 'movil' => true])</div>
 
-    @if(\App\Support\MaterialApoyo::posts()->count())
+    @if(\App\Support\MaterialApoyo::posts()->count() && ($lead->responded_at || $lead->client_id))
         <div class="titulo">📎 Material de apoyo</div>
         <div class="caja">@include('admin._material-apoyo', ['para' => $lead, 'movil' => true])</div>
     @endif

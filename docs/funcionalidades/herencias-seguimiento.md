@@ -65,3 +65,16 @@ abrir el lead: guía «Vender una casa heredada» (si está validada) y la respu
 - `buildLeadReplyEmailHtml`: encabezado azul marino de la marca (antes morado), pie con Home del Valle, sin saludo doble
   si el texto ya empieza con «Buenas…», botón opcional.
 - `datosPorPedir` ya no pide si los herederos están de acuerdo cuando la ruta lo tiene, ni la calle si ya hay ciudad.
+
+## Caso de un heredero que llegó por un predio (2026-12-14)
+Caso real: heredero que llegó por Vende a desarrolladora y Analiza tu predio; la ficha mezclaba la ruta de herencia
+(«¿conservar o vender?», «me llegó tu consulta desde la calculadora») con el procedimiento de predio.
+- `RutaHerencia::aplica` = tema sucesión **y** `ProtocoloLeads::caso === 'sucesion'`: un heredero de predio sigue el
+  procedimiento de predio (la herencia es contexto). La guía de herencia y la ruta solo salen si aplica;
+  `LeadWhatsAppMessage` usa la misma regla.
+- `RutaHerencia::mensaje` dice de dónde llegó de verdad (calculadora, artículo o `EstiloMensajes::origen`); `intencion()`
+  toma lo que ya respondió en otro formulario («quiero vender», «más adelante» → vender; «solo quiero saber» → no saben).
+- «Lo que pidió»: **Lo que nos dijo** (`LeadResumen::pedido`) aparte de **🏗 Análisis del predio** (`analisisPredio`,
+  llaves `ANALISIS_PREDIO`) con lectura corta (`AnalisisPredio::lectura`: unidades, niveles, terreno, veces, antigüedad,
+  cuentas; nunca pesos).
+- Material de apoyo solo cuando el lead ya contestó (o es cliente).

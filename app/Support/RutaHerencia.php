@@ -90,16 +90,31 @@ class RutaHerencia
         return self::intencion($l) === null ? null : (self::hayOportunidad($l) ? 'venta' : 'regularizacion');
     }
 
+    /**
+     * Solo si el CASO es de herencia (calculadora, artículos de herencias…). Un heredero que llegó por Vende a
+     * desarrolladora o Analiza tu predio sigue el procedimiento de predio; la herencia es contexto (2026-12-14).
+     */
     public static function aplica(FormSubmission $l): bool
     {
-        return LeadSituacion::tema($l) === 'sucesion';
+        return LeadSituacion::tema($l) === 'sucesion' && ProtocoloLeads::caso($l) === 'sucesion';
     }
 
     public static function intencion(FormSubmission $l): ?string
     {
-        $i = ($l->payload ?? [])['intencion_inmueble'] ?? null;
+        $p = $l->payload ?? [];
+        $i = $p['intencion_inmueble'] ?? null;
+        if (isset(self::INTENCIONES[$i])) {
+            return $i;
+        }
+        // Lo que ya dijo en otro formulario (2026-12-14): «quiero vender…», «más adelante», «solo quiero saber»
+        $t = mb_strtolower((string) ($p['intencion'] ?? $p['intencion_vender'] ?? ''));
 
-        return isset(self::INTENCIONES[$i]) ? $i : null;
+        return match (true) {
+            $t === '' => null,
+            str_contains($t, 'solo quiero saber') || str_contains($t, 'no sé') || str_contains($t, 'no se') => 'no_sabemos',
+            str_contains($t, 'vend') || str_contains($t, 'más adelante') || str_contains($t, 'mas adelante') || str_contains($t, 'pronto') => 'vender',
+            default => null,
+        };
     }
 
     /** Respuestas del paso 2 (lo que se sabe), tomando lo que ya dijo en la calculadora. */
@@ -180,7 +195,8 @@ class RutaHerencia
         $contesto = (bool) $l->responded_at;
         // Saludo de persona, no de plantilla (EstiloMensajes, 2026-12-14): sin «Hola, soy…» ni «vi que…»
         $inicio = $contesto ? EstiloMensajes::saludo($nombre) : EstiloMensajes::inicio($nombre, $asesor ? ($asesor->full_name ?: $asesor->name) : null);
-        $vi = $contesto ? '' : ' Me llegó tu consulta desde nuestra calculadora de sucesión.'
+        // De dónde llegó de verdad (2026-12-14: decía «calculadora» a quien llegó por un artículo o un formulario)
+        $vi = $contesto ? '' : ((($l->payload ?? [])['origen'] ?? '') === 'blog_calculadora_sucesion' ? ' Me llegó tu consulta desde nuestra calculadora de sucesión.' : ' ' . EstiloMensajes::origen($l, str_starts_with((string) $l->source_page, '/blog') ? '' : null) . '.')
             . (self::intencion($l) === 'vender' ? ' Por lo que indicaste ahí, piensan venderla: eso se puede ir preparando mientras avanza la sucesión.' : '');
         $colonia = LeadResumen::colonia($l);
 

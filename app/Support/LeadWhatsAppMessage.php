@@ -61,7 +61,7 @@ class LeadWhatsAppMessage
         $nombre = explode(' ', (string) LeadSituacion::nombreReal($lead))[0] ?: '';
         // «Buenas tardes, Ana. Te saluda Alejandro Solórzano, de Home del Valle.» (EstiloMensajes, 2026-12-14: nada de «Hola, soy… vi que…»)
         $hola = EstiloMensajes::saludo($nombre);
-        $herencia = LeadSituacion::tema($lead) === 'sucesion';
+        $herencia = RutaHerencia::aplica($lead);   // un heredero que llegó por un predio va con los mensajes de predio (2026-12-14)
         $quien = EstiloMensajes::presentacion($asesor ? ($asesor->full_name ?: $asesor->name) : null);
         $colonia = LeadResumen::colonia($lead);
         $en = $colonia ? " en {$colonia}" : '';

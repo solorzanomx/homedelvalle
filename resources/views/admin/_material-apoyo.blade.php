@@ -5,7 +5,8 @@
     $movil = $movil ?? false;
     $k = $para instanceof \App\Models\Client ? 'c' : 'l';
 @endphp
-@if($materiales->count())
+{{-- Material de apoyo: para conversaciones en curso; a un lead que todavía no contesta no le sirve (2026-12-14) --}}
+@if($materiales->count() && ! ($para instanceof \App\Models\FormSubmission && ! $para->responded_at && ! $para->client_id))
 <div style="{{ $movil ? '' : 'flex-basis:100%;order:6;' }}background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:{{ $movil ? '12px' : '.55rem .75rem' }};font-size:{{ $movil ? '15px' : '.8rem' }};color:#374151;">
     @unless($movil)<strong>📎 Material de apoyo</strong> <span style="color:var(--text-muted);">· para resolver dudas antes de la exclusiva; si lo abre, queda en su historial</span>@endunless
     <div style="display:flex;flex-direction:column;gap:.35rem;margin-top:.35rem;">

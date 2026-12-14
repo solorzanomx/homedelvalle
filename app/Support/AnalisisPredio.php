@@ -100,4 +100,44 @@ class AnalisisPredio
             'cuentas_catastrales' => $a['cuentas'] ?? null,
         ], fn ($v) => $v !== null && $v !== '');
     }
+
+    /**
+     * Lectura corta del potencial para el asesor (2026-12-14, Alejandro: «manda todo junto… necesito saber el potencial
+     * del predio»). Solo con los datos del análisis; nunca pesos. @return string[]
+     */
+    public static function lectura(array $p): array
+    {
+        $num = fn ($v) => $v === null || $v === '' ? null : (float) str_replace(',', '', (string) $v);
+        $niveles = preg_match('#(\d+)\s*/\s*\d+#', (string) ($p['zonificacion'] ?? ''), $m) ? (int) $m[1] : null;
+        $terreno = $num($p['terreno_m2'] ?? null);
+        $viv = $num($p['viviendas_permitidas'] ?? null);
+        $veces = $num($p['veces_lo_construido'] ?? null);
+        $anio = $num($p['anio_construccion'] ?? null);
+        $cuentas = $num($p['cuentas_catastrales'] ?? null);
+        $l = [];
+        if ($viv !== null) {
+            $l[] = match (true) {
+                $viv >= 15 => "Hasta {$viv} departamentos: proyecto mediano, le interesa a constructoras medianas y grandes.",
+                $viv >= 6 => 'Hasta ' . (int) $viv . ' departamentos: proyecto boutique, para constructoras chicas.',
+                default => 'Solo ' . (int) $viv . ' departamentos: difícil para una constructora; quizá conviene venderla como casa.',
+            };
+        }
+        if ($niveles !== null) {
+            $l[] = $niveles >= 4 ? "Zonificación de {$niveles} niveles: de las que más buscan las constructoras." : "Solo {$niveles} niveles: menos atractivo que H4 o más (no entra en «Ideal para constructora»).";
+        }
+        if ($terreno !== null) {
+            $l[] = $terreno >= 250 ? 'Terreno de ' . number_format($terreno) . ' m²: tamaño que sí buscan.' : 'Terreno de ' . number_format($terreno) . ' m²: chico para la mayoría de las constructoras.';
+        }
+        if ($veces !== null && $veces >= 1.5) {
+            $l[] = "Se podría construir {$veces} veces lo que hay hoy" . ($anio && $anio <= 1985 ? ', y la casa es de ' . (int) $anio . ': el valor está en el terreno.' : '.');
+        }
+        if ($cuentas !== null) {
+            $l[] = $cuentas > 1 ? 'Está en condominio (' . (int) $cuentas . ' cuentas): venderlo como terreno requiere a todos los condóminos.' : 'Una sola cuenta catastral: un solo dueño (o una sola sucesión).';
+        }
+        if ($l) {
+            $l[] = 'Lo que define el precio: el frente y las colindancias. Siguiente paso: la visita y la Opinión de Valor con valor por terreno (nunca precio por WhatsApp).';
+        }
+
+        return $l;
+    }
 }

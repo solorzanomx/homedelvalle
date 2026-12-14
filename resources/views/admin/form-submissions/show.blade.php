@@ -178,7 +178,8 @@
                         $porPedir = \App\Support\LeadSituacion::datosPorPedir($submission);
                         $yaContesto = $submission->responded_at && (int) $submission->unanswered_attempts === 0;
                     @endphp
-                    @if(\App\Support\LeadSituacion::tema($submission) === 'sucesion')
+                    {{-- Guía y ruta de herencia solo si el caso ES de herencia (un heredero que llegó por un predio sigue el procedimiento de predio, 2026-12-14) --}}
+                    @if(\App\Support\RutaHerencia::aplica($submission))
                     @php
                         // La guía que le toca según su situación (GuiasLeads, 2026-12-13): con testamento, sin escrituras, quiere vender…
                         $guiaLead = \App\Support\GuiasLeads::paraLead($submission);
@@ -396,9 +397,23 @@
                     </form>
                     <p style="font-size:.72rem;color:var(--text-muted);margin:.3rem 0 0">Cuando te los dé en la conversación. Pasan a su perfil al convertirlo y, si está en nutrición, con correo le llega por ahí.</p>
                 </details>
+                @php $analisisPredio = \App\Support\LeadResumen::analisisPredio($submission); @endphp
+                @if($analisisPredio)<div style="padding:.5rem 1rem .1rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);border-top:1px solid var(--border)">Lo que nos dijo</div>@endif
                 @foreach($resumen['pedido'] as [$k, $v])
                 <div class="kv"><span>{{ $k }}</span><span>{{ $v }}</span></div>
                 @endforeach
+                {{-- Análisis del predio que hizo el sistema, aparte de lo que dijo (2026-12-14) --}}
+                @if($analisisPredio)
+                <div style="padding:.6rem 1rem .2rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1E3A5F;border-top:1px solid var(--border);background:#F0F7FF">🏗 Análisis del predio (SEDUVI + catastro, lo calculó el sistema)</div>
+                <div style="background:#F0F7FF;padding:.1rem 1rem .6rem;font-size:.8rem;color:#1E3A5F">
+                    <ul style="margin:.2rem 0 .4rem;padding-left:1.1rem;line-height:1.5">
+                        @foreach(\App\Support\AnalisisPredio::lectura($submission->payload ?? []) as $lec)<li>{{ $lec }}</li>@endforeach
+                    </ul>
+                </div>
+                @foreach($analisisPredio as [$k, $v])
+                <div class="kv" style="background:#F8FBFF"><span>{{ $k }}</span><span>{{ $v }}</span></div>
+                @endforeach
+                @endif
                 <details style="border-top:1px solid var(--border)">
                     <summary style="padding:.6rem 1.2rem;font-size:.78rem;color:var(--text-muted);cursor:pointer">Detalles técnicos</summary>
                     @foreach($resumen['tecnico'] as $k => $v)
