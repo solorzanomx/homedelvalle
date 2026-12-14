@@ -50,7 +50,30 @@ class ValorInmueble extends Component
         if ($id > 0 && \App\Models\MarketColonia::whereKey($id)->where('is_published', true)->exists()) {
             $this->coloniaId = $id;
         }
+        // QR de una carta «Al propietario» de casa o departamento (2026-12-14): sus datos ya cargados
+        if (($c = request()->query('c')) && ($r = \App\Support\CartasPropietario::desdeCodigo((string) $c))) {
+            $pc = \App\Support\CartasPropietario::paraCalculadora($r);
+            $this->tipo = $pc['tipo'];
+            if ($pc['colonia_id']) {
+                $this->coloniaId = $pc['colonia_id'];
+            }
+            $this->m2 = $pc['m2'] ? (string) round((float) $pc['m2']) : '';
+            $this->edad = $pc['edad'] !== null ? (string) $pc['edad'] : '';
+            $this->cartaRef = $pc['ref'];
+            $this->cartaQue = $pc['que'];
+            $this->cartaOrigen = $pc['carta'];
+        }
     }
+
+    /** Referencia de la carta de la que llegó por el QR (no se puede cambiar desde el navegador). */
+    #[\Livewire\Attributes\Locked]
+    public ?string $cartaRef = null;
+
+    #[\Livewire\Attributes\Locked]
+    public ?string $cartaQue = null;
+
+    #[\Livewire\Attributes\Locked]
+    public ?string $cartaOrigen = null;
     public $m2 = '';
     public $edad = '';
     public $recamaras = '';
@@ -153,6 +176,7 @@ class ValorInmueble extends Component
                 'cajones' => $this->cajones !== '' ? (int) $this->cajones : null,
                 'intencion' => self::INTENCIONES[$data['intencion']],
                 'rango_visto' => $est ? '$' . number_format($est['min']) . ' – $' . number_format($est['max']) : 'sin dato suficiente',
+                'carta' => $this->cartaRef ? $this->cartaOrigen . ' (ref. ' . $this->cartaRef . '): llegó por el QR de la carta sobre ' . $this->cartaQue : null,
             ], fn ($v) => $v !== null),
             'lead_tag' => 'LEAD_CALCULADORA_VALOR',
             'client_type' => 'owner',
@@ -171,6 +195,11 @@ class ValorInmueble extends Component
             } catch (\Throwable $e) {
                 Log::warning('ValorInmueble: automatizaciones', ['error' => $e->getMessage()]);
             }
+        }
+        // Respondió la carta por el QR: el departamento o la casa pasa a Interesado (misma regla que WhatsApp)
+        if ($this->cartaRef && ($r = \App\Support\CartasPropietario::desdeCodigo($this->cartaRef))) {
+            $r['item']->respondio('QR de la calculadora, lead #' . $submission->id);
+            $submission->update(['lead_temperature' => 'hot']);
         }
         $privacyDoc = LegalDocument::where('type', 'aviso_privacidad')->where('status', 'published')->first();
         if ($privacyDoc && $privacyDoc->current_version_id) {

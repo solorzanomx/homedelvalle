@@ -45,6 +45,7 @@ class ProspeccionPrediosTest extends TestCase
         (require database_path('migrations/2026_11_28_130000_create_predio_prospectos_table.php'))->up();
         (require database_path('migrations/2026_11_28_160000_add_cruce_to_predio_prospectos.php'))->up();
         (require database_path('migrations/2026_12_09_110000_add_secuencia_cartas_to_predio_prospectos.php'))->up();
+        (require database_path('migrations/2026_12_14_100000_cartas_residencia_y_departamentos.php'))->up();
         Schema::create('site_settings', function (Blueprint $t) {
             $t->id(); $t->string('whatsapp_number')->nullable(); $t->string('contact_phone')->nullable();
             $t->string('logo_path')->nullable(); $t->string('logo_path_dark')->nullable(); $t->timestamps();
@@ -252,5 +253,58 @@ class ProspeccionPrediosTest extends TestCase
 
         $this->assertSame(['30'], $filtrar(['cuenta' => '999-111-06'])->pluck('numero')->all());                 // boleta predial
         $this->assertEqualsCanonicalizing(['12', '30', '26'], $filtrar(['cuenta' => '999-111'])->pluck('numero')->all());   // la manzana completa
+    }
+
+    /**
+     * 2026-12-14: a una casa se le elige carta de constructora o de residencia; a un departamento, una carta dirigida a su
+     * unidad. Nunca el valor de su inmueble; referencia firmada que no se confunde entre predio y departamento.
+     */
+    public function test_carta_de_casa_como_residencia_y_de_departamento(): void
+    {
+        $this->zona('CALLE FICTICIA', '100', 'DEL VALLE CENTRO');
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Calle Ficticia 100', 'colonia' => 'DEL VALLE CENTRO', 'sup_construccion' => 200, 'anio_construccion' => 1962]);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $p = PredioProspecto::sole();
+        $svc = app(\App\Services\CartaProspeccionService::class);
+
+        // Casa: las dos opciones; la de residencia empieza su propia secuencia (3 cartas)
+        $this->assertTrue($p->apareceEnCarta());
+        $this->assertTrue($p->apareceEnCartaResidencia());
+        $this->assertStringContainsString('cuanto-vale-mi-inmueble', $p->urlCarta('residencia'));
+        $html = $svc->htmlPropietario(collect([$p]), 'residencia');
+        $this->assertStringContainsString('¿Sabe cuánto vale hoy su casa en Calle Ficticia 100?', $html);
+        $this->assertStringContainsString('Al propietario o a la familia propietaria', $html);
+        $this->assertStringContainsString(strtoupper($p->codigo()), $html);
+        $this->assertStringContainsString('no es el valor de su inmueble', $html);
+        $p->marcarCarta(1, 'residencia');
+        $p->refresh();
+        $this->assertSame('residencia', $p->tipo_carta);
+        $this->assertSame(2, $p->siguienteCarta('residencia'));
+        $this->assertSame(1, $p->siguienteCarta('constructora'));            // cambiar de opinión empieza la otra
+        $this->assertSame(0, PredioProspecto::listosParaCarta(2)->count());   // la de constructora no la cuenta
+        $this->travel(22)->days();
+        $this->assertSame(1, PredioProspecto::listosParaCarta(2, 'residencia')->count());
+        $this->assertSame('residencia', \App\Support\CartasPropietario::desdeCodigo($p->codigo())['tipo']);
+        $this->assertStringContainsString('sin abrirle la puerta a cualquiera', $svc->htmlPropietario(collect([$p]), 'residencia', null, 2));
+
+        // Departamento: dirigido a su unidad, referencia con «d» que no abre un predio
+        $d = \App\Models\DepartamentoProspecto::create(['edificio' => \App\Models\DepartamentoProspecto::claveEdificio('Calle Ficticia', '200', 'Del Valle Centro'),
+            'calle' => 'CALLE FICTICIA', 'numero' => '200', 'interior' => 'DPTO 302', 'colonia' => 'DEL VALLE CENTRO', 'm2' => 95, 'anio' => 1999]);
+        $this->assertSame('302', $d->interiorCorto());
+        $this->assertStringStartsWith('d', $d->codigo());
+        $this->assertSame($d->id, \App\Models\DepartamentoProspecto::enTexto('Les escribo por la carta ' . strtoupper($d->codigo()))?->id);
+        $this->assertNull(PredioProspecto::desdeCodigo($d->codigo()));
+        $this->assertNull(\App\Models\DepartamentoProspecto::desdeCodigo('d' . base_convert((string) $d->id, 10, 36) . '-000000'));
+        $html = $svc->htmlPropietario(collect([$d]), 'departamento');
+        $this->assertStringContainsString('Al propietario del departamento 302', $html);
+        $this->assertStringContainsString('su departamento 302 en Calle Ficticia 200', $html);
+        $this->assertStringContainsString('95 m²', $html);
+        $this->assertStringContainsString('¿Y si renta su departamento', $svc->htmlPropietario(collect([$d]), 'departamento', null, 2));
+        $this->assertStringContainsString('última carta', $svc->htmlPropietario(collect([$d]), 'departamento', null, 3));
+        $this->assertSame(1, $d->siguienteCarta());
+        $d->marcarCarta(1);
+        $d->respondio('QR, lead #3');
+        $this->assertNull($d->fresh()->siguienteCarta());
+        $this->assertSame('interesado', $d->fresh()->estado);
     }
 }

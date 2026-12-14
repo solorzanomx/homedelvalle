@@ -37,6 +37,7 @@ td.num { text-align:right; white-space:nowrap; }
     </div>
     <div style="display:flex;gap:.5rem">
         <a class="btn btn-green" href="{{ route('prospeccion-predios.index', \App\Http\Controllers\ProspeccionPredioController::IDEAL) }}">⭐ Ideal para constructora</a>
+        <a class="btn" href="{{ route('prospeccion-predios.departamentos') }}">🏢 Cartas a departamentos</a>
         <a class="btn" href="{{ route('prospeccion-predios.export', request()->query()) }}">⬇ Exportar CSV</a>
     </div>
 </div>
@@ -102,9 +103,16 @@ td.num { text-align:right; white-space:nowrap; }
         @endforeach
         <strong style="font-size:.85rem">📄 Cartas "Al propietario"</strong>
         <select name="carta" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.82rem">
+            <optgroup label="Para constructora (valor como terreno)">
             @foreach(\App\Models\PredioProspecto::CARTAS as $k => $v)
                 <option value="{{ $k }}">{{ $v }}@if($k > 1) ({{ $embudo['listas'][$k] ?? 0 }} listos)@endif</option>
             @endforeach
+            </optgroup>
+            <optgroup label="Casa como residencia">
+            @foreach(\App\Support\CartasPropietario::CARTAS['residencia'] as $k => $v)
+                <option value="r{{ $k }}">Casa · {{ $v }}@if($k > 1) ({{ $embudo['listas_residencia'][$k] ?? 0 }} listos)@endif</option>
+            @endforeach
+            </optgroup>
         </select>
         <select name="cuantas" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.82rem">
             <option value="25">25 mejores</option><option value="50" selected>50 mejores</option><option value="100">100 mejores</option>
@@ -112,7 +120,7 @@ td.num { text-align:right; white-space:nowrap; }
         <label style="font-size:.8rem;display:flex;gap:.3rem;align-items:center"><input type="checkbox" name="marcar" value="1" checked> marcarlas "En campaña"</label>
         <button class="btn btn-primary" type="submit">Generar PDF</button>
     </form>
-    <span class="ayuda" style="margin:0">Del filtro actual, mejor puntaje primero. <strong>Carta 1</strong>: solo los "Nuevo" (no reenvía). <strong>Cartas 2–4</strong>: solo a quien recibió la anterior hace 3+ semanas (la 4, 4 semanas) y no ha respondido. Excluye condominios y predios de menos de 2 deptos. Tarda ~1 min por cada 50. Método completo: <a href="{{ route('help.article', 'captar-exclusivas-por-carta') }}">Captar exclusivas por carta</a>.</span>
+    <span class="ayuda" style="margin:0">Del filtro actual, mejor puntaje primero. <strong>Carta 1</strong>: solo los "Nuevo" (no reenvía). <strong>Cartas 2–4</strong>: solo a quien recibió la anterior hace 3+ semanas (la 4, 4 semanas) y no ha respondido. Excluye condominios y predios de menos de 2 deptos. <strong>Casa como residencia</strong>: casas de un dueño con construcción; QR a la calculadora con sus m². A una casa en particular le eliges la carta desde su fila. Para departamentos: <a href="{{ route('prospeccion-predios.departamentos') }}">🏢 Cartas a departamentos</a>. Tarda ~1 min por cada 50. Método completo: <a href="{{ route('help.article', 'captar-exclusivas-por-carta') }}">Captar exclusivas por carta</a>.</span>
 </div>
 
 {{-- Embudo de cartas (2026-12-09): dónde se cae la captación y qué carta funciona --}}
@@ -125,6 +133,11 @@ td.num { text-align:right; white-space:nowrap; }
             @if(! $loop->last)<span style="align-self:center;color:var(--text-muted)">→</span>@endif
         @endforeach
     </div>
+    @if($e['por_tipo']->count())
+    <div style="margin-top:.45rem;font-size:.75rem;color:var(--text-muted)">Por tipo:
+        @foreach($e['por_tipo'] as $t => $x) {{ $t === 'residencia' ? 'casa como residencia' : 'constructora' }}: <strong>{{ $x->r }}</strong> respondieron de {{ $x->c }}@if(! $loop->last) · @endif @endforeach
+    </div>
+    @endif
     @if($e['con_carta'])
     <div style="margin-top:.45rem;font-size:.75rem;color:var(--text-muted)">
         Respondieron tras…

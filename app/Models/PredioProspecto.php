@@ -18,7 +18,7 @@ class PredioProspecto extends Model
         'descartado' => 'Descartado',
     ];
 
-    protected $fillable = ['estado', 'notas', 'estado_at', 'cartas_enviadas', 'ultima_carta_at', 'respondio_at', 'respondio_tras_carta'];
+    protected $fillable = ['estado', 'notas', 'estado_at', 'cartas_enviadas', 'tipo_carta', 'ultima_carta_at', 'respondio_at', 'respondio_tras_carta'];
 
     /**
      * Secuencia de cartas (manual «Captar exclusivas por carta», 2026-12-09). Cada una con su ángulo;
@@ -36,32 +36,58 @@ class PredioProspecto extends Model
     /** Estados que ya pasaron por la respuesta: una respuesta nueva nunca los regresa a "Interesado". */
     public const AVANZADOS = ['visita', 'entrega', 'captado'];
 
-    /** Predios listos para la carta $n (sin respuesta, la anterior hace suficiente tiempo). */
-    public function scopeListosParaCarta($q, int $n)
+    /**
+     * Predios listos para la carta $n del tipo $tipo (sin respuesta, la anterior hace suficiente tiempo).
+     * Tipo (2026-12-14): constructora (la de siempre; `tipo_carta` null = constructora) o residencia (CartasPropietario).
+     */
+    public function scopeListosParaCarta($q, int $n, string $tipo = 'constructora')
     {
         if ($n <= 1) {
             return $q->where('estado', 'nuevo')->where('cartas_enviadas', 0);
         }
+        $espera = $tipo === 'constructora' ? (self::ESPERA_DIAS[$n] ?? 21) : (\App\Support\CartasPropietario::ESPERA_DIAS[$n] ?? 21);
 
         return $q->where('estado', 'en_campana')->where('cartas_enviadas', $n - 1)->whereNull('respondio_at')
-            ->where('ultima_carta_at', '<=', now()->subDays(self::ESPERA_DIAS[$n] ?? 21));
+            ->where(fn ($w) => $tipo === 'constructora' ? $w->whereNull('tipo_carta')->orWhere('tipo_carta', 'constructora') : $w->where('tipo_carta', $tipo))
+            ->where('ultima_carta_at', '<=', now()->subDays($espera));
     }
 
-    /** La carta que le toca (la siguiente de la secuencia), o null si ya recibió las 4 o ya respondió. */
-    public function siguienteCarta(): ?int
+    /** Tipo de la secuencia en curso (las cartas viejas, sin tipo, son de constructora). */
+    public function tipoCarta(): string
+    {
+        return $this->tipo_carta ?: 'constructora';
+    }
+
+    /**
+     * La carta que le toca (la siguiente de la secuencia), o null si ya recibió todas o ya respondió.
+     * Con otro $tipo del que lleva, empieza esa secuencia desde la 1 (Alejandro puede cambiar de opinión).
+     */
+    public function siguienteCarta(?string $tipo = null): ?int
     {
         if ($this->respondio_at || in_array($this->estado, ['descartado', 'interesado', ...self::AVANZADOS], true)) {
             return null;
         }
+        $tipo ??= $this->tipoCarta();
+        if ($this->cartas_enviadas > 0 && $tipo !== $this->tipoCarta()) {
+            return 1;
+        }
 
-        return $this->cartas_enviadas < 4 ? $this->cartas_enviadas + 1 : null;
+        return $this->cartas_enviadas < \App\Support\CartasPropietario::maximo($tipo) ? $this->cartas_enviadas + 1 : null;
     }
 
-    /** Registra que salió la carta $n (lote o individual). */
-    public function marcarCarta(int $n): void
+    /** ¿Se le puede mandar la carta de casa como residencia? Una casa de un solo dueño con construcción registrada. */
+    public function apareceEnCartaResidencia(): bool
     {
+        return $this->numero !== null && $this->nivel !== 'condominio' && (int) $this->cuentas <= 1 && (float) $this->existente > 0;
+    }
+
+    /** Registra que salió la carta $n (lote o individual). Otro tipo = empieza esa secuencia. */
+    public function marcarCarta(int $n, string $tipo = 'constructora'): void
+    {
+        $cambia = $tipo !== $this->tipoCarta() && (int) $this->cartas_enviadas > 0;
         $this->update([
-            'cartas_enviadas' => max($n, (int) $this->cartas_enviadas), 'ultima_carta_at' => now(),
+            'tipo_carta' => $tipo,
+            'cartas_enviadas' => $cambia ? $n : max($n, (int) $this->cartas_enviadas), 'ultima_carta_at' => now(),
             'estado' => $this->estado === 'nuevo' ? 'en_campana' : $this->estado,
             'estado_at' => $this->estado === 'nuevo' ? now() : $this->estado_at,
         ]);
@@ -128,10 +154,12 @@ class PredioProspecto extends Model
         ]);
     }
 
-    /** Liga del QR de la carta: abre "Analiza tu predio" con este predio ya buscado. */
-    public function urlCarta(): string
+    /** Liga del QR de la carta: constructora → "Analiza tu predio"; residencia → la calculadora de valor con sus m². */
+    public function urlCarta(string $tipo = 'constructora'): string
     {
-        return route('landing.analiza-predio', ['c' => $this->codigo()]);
+        return $tipo === 'residencia'
+            ? route('landing.calculadora-valor', ['c' => strtoupper($this->codigo())])
+            : route('landing.analiza-predio', ['c' => $this->codigo()]);
     }
 
     /** ¿Vale la pena mandarle carta? (la carta dice cuántos departamentos permite) */

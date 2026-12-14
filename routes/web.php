@@ -416,6 +416,13 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('catastro-bj/lookup', [\App\Http\Controllers\CatastroBjController::class, 'lookup'])->name('catastro-bj.lookup');
     // Prospección de predios: SEDUVI + catastro calificados para salir a buscarlos (docs/funcionalidades/prospeccion-predios.md)
     Route::get('prospeccion-predios', [\App\Http\Controllers\ProspeccionPredioController::class, 'index'])->name('prospeccion-predios.index');
+    // Cartas a departamentos (2026-12-14): buscar el edificio, elegir unidades, una carta por departamento
+    Route::get('prospeccion-predios/departamentos', [\App\Http\Controllers\DepartamentosCartaController::class, 'index'])->name('prospeccion-predios.departamentos');
+    Route::post('prospeccion-predios/departamentos/cartas', [\App\Http\Controllers\DepartamentosCartaController::class, 'generar'])->name('prospeccion-predios.departamentos.cartas');
+    Route::post('prospeccion-predios/departamentos/agregar', [\App\Http\Controllers\DepartamentosCartaController::class, 'agregar'])->name('prospeccion-predios.departamentos.agregar');
+    Route::get('prospeccion-predios/departamentos/{depto}/carta', [\App\Http\Controllers\DepartamentosCartaController::class, 'carta'])->name('prospeccion-predios.departamentos.carta');
+    Route::post('prospeccion-predios/departamentos/{depto}/entregada', [\App\Http\Controllers\DepartamentosCartaController::class, 'marcar'])->name('prospeccion-predios.departamentos.entregada');
+    Route::patch('prospeccion-predios/departamentos/{depto}', [\App\Http\Controllers\DepartamentosCartaController::class, 'update'])->name('prospeccion-predios.departamentos.update');
     Route::get('prospeccion-predios/exportar', [\App\Http\Controllers\ProspeccionPredioController::class, 'export'])->name('prospeccion-predios.export');
     Route::post('prospeccion-predios/cartas', [\App\Http\Controllers\ProspeccionPredioController::class, 'cartas'])->name('prospeccion-predios.cartas');
     Route::get('prospeccion-predios/{prospecto}/carta', [\App\Http\Controllers\ProspeccionPredioController::class, 'carta'])->name('prospeccion-predios.carta');

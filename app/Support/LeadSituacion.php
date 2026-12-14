@@ -197,6 +197,10 @@ class LeadSituacion
         foreach ($s['evitar'] as $x) {
             $l[] = 'Evita: ' . $x;
         }
+        // Respondió una carta en papel de casa o departamento (CartasPropietario, 2026-12-14)
+        if (! empty(($lead->payload ?? [])['carta'])) {
+            $l[] = 'VIENE DE UNA CARTA EN PAPEL que le mandamos: ' . $lead->payload['carta'] . '. Agradécele que respondió, háblale de USTED (la carta va de usted) y ofrece la opinión de valor de su inmueble con una visita breve (dos horarios). No le repitas el precio por m² de la carta.';
+        }
         // 2026-12-14: también se capta fuera de BJ — la IA no debe despedirlo ni referirlo
         if ($lead->zona === 'fuera') {
             $l[] = 'ZONA: su inmueble es de FUERA de Benito Juárez. Atiéndelo IGUAL, con el mismo objetivo de su caso (también trabajamos otras colonias de la CDMX). NUNCA le digas que solo trabajamos Benito Juárez ni le ofrezcas referirlo a un colega.';

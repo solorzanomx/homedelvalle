@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PredioProspecto;
 use App\Models\User;
+use App\Support\CartasPropietario;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Support\Collection;
@@ -33,9 +34,54 @@ class CartaProspeccionService
 
     public function pdf(Collection $prospectos, ?User $firmante = null, int $n = 1): string
     {
+        return $this->aPdf($this->html($prospectos, $firmante, $n));
+    }
+
+    /**
+     * Cartas de casa como residencia (PredioProspecto) o de departamento (DepartamentoProspecto), 2026-12-14.
+     * $n null = a cada uno la que le toca (siguienteCarta); si ya recibió todas, la última otra vez.
+     */
+    public function htmlPropietario(Collection $items, string $tipo, ?User $firmante = null, ?int $n = null): string
+    {
+        $max = CartasPropietario::maximo($tipo);
+        $cartas = $items->map(function ($i) use ($tipo, $n, $max) {
+            $num = $n ?? ($tipo === 'residencia' ? $i->siguienteCarta('residencia') : $i->siguienteCarta()) ?? max(1, min($max, (int) $i->cartas_enviadas));
+            $depto = $tipo === 'departamento';
+
+            return [
+                'n' => min(max($num, 1), $max),
+                'ref' => strtoupper($i->codigo()),
+                'qr' => $this->qr($depto ? $i->urlCarta() : $i->urlCarta('residencia')),
+                'calle' => mb_convert_case(mb_strtolower((string) $i->calle), MB_CASE_TITLE),
+                'numero' => $i->numero,
+                'interior' => $depto ? $i->interiorCorto() : null,
+                'colonia' => $i->colonia ? mb_convert_case(mb_strtolower($i->colonia), MB_CASE_TITLE) : null,
+                'cp' => $depto ? $i->cp : $i->cp,
+                'alcaldia' => $depto ? ($i->alcaldia ?: 'Benito Juárez') : 'Benito Juárez',
+                'm2' => $depto ? $i->m2 : $i->existente,
+                'anio' => $i->anio,
+                'terreno' => $depto ? null : $i->terreno,
+                'precio' => CartasPropietario::precioM2($i->colonia, $tipo, $i->anio ? (int) $i->anio : null),
+            ];
+        })->all();
+
+        return view('pdf.carta-propietario', [
+            'cartas' => $cartas, 'tipo' => $tipo,
+            'fecha' => now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY'),
+            'contacto' => $this->contacto($firmante),
+        ])->render();
+    }
+
+    public function pdfPropietario(Collection $items, string $tipo, ?User $firmante = null, ?int $n = null): string
+    {
+        return $this->aPdf($this->htmlPropietario($items, $tipo, $firmante, $n));
+    }
+
+    private function aPdf(string $html): string
+    {
         $tmp = storage_path('app/tmp-' . uniqid('cartas_') . '.pdf');
 
-        Browsershot::html($this->html($prospectos, $firmante, $n))
+        Browsershot::html($html)
             ->setChromePath(config('browsershot.chrome_path'))
             ->setNodeBinary(config('browsershot.node_path'))
             ->setNpmBinary(config('browsershot.npm_path'))

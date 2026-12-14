@@ -100,3 +100,30 @@ El manual está en el Centro de Ayuda, `captar-exclusivas-por-carta` (categoría
   - Las cartas 2 a 4 caben en 1 hoja con calles largas (verificado con `/Count`).
   - Ninguna carta afirma demanda inventada.
 - Tests: `ProspeccionPrediosTest::test_secuencia_de_cartas` y `AnalizaTuPredioTest::test_qr_de_la_carta_…`.
+
+## Cartas para casa como residencia y para departamentos (2026-12-14)
+Alejandro: «poder decidir si una casa le genero una carta de constructor o de residencia, y si encuentro un edificio o un
+departamento poder hacer una carta dirigida a ese departamento».
+- **`CartasPropietario`** (fuente única): `TIPOS`, `CARTAS['residencia'|'departamento']` (3 cada una: valor · vender
+  seguro / rentarlo · despedida), `ESPERA_DIAS` (21/28), `precioM2()` (rango publicado de $/m² de la colonia vía
+  `EstimadorValor::referencia` + `PredioLookupService::coloniaDeMercado`; null = la carta sale sin precio), `desdeCodigo()`
+  (depto o predio con `tipo_carta = residencia`), `paraCalculadora()`.
+- **Casa:** `predio_prospectos.tipo_carta` (null = constructora). `apareceEnCartaResidencia()` (un dueño, con construcción,
+  con número). `siguienteCarta($tipo)`, `marcarCarta($n, $tipo)` y `scopeListosParaCarta($n, $tipo)`: otro tipo
+  **reinicia** la secuencia. `urlCarta('residencia')` → `/cuanto-vale-mi-inmueble?c=REF`. Fila con «Carta constructora N» /
+  «Carta casa N»; lote con `carta=r1..r3`; embudo `por_tipo`.
+- **Departamento:** tabla `departamento_prospectos` (modelo `DepartamentoProspecto`: `edificio` = CALLE|NUM|COLONIA,
+  `interior`, m², año, `fuente` catastro|manual, estados propios con `opinion`, misma secuencia/respuesta). Referencia con
+  prefijo **`d`** (`codigo()`, firma `depto:`): `PredioProspecto::desdeCodigo` nunca la acepta. Pantalla
+  `prospeccion-predios.departamentos` (`DepartamentosCartaController`): busca el edificio con `PredioLookupService::buscar`
+  (unidades de catastro), registra la unidad SOLO al generarle carta o al agregarla a mano, PDF por edificio (a cada uno
+  la que le toca), lista con estado/notas, imprimir y marcar entregada.
+- **Plantilla** `pdf/carta-propietario.blade.php` (mismo diseño que la de constructora; `CartaProspeccionService::htmlPropietario/pdfPropietario`).
+- **QR:** `ValorInmueble::mount` lee `?c=` → precarga tipo, colonia, m², antigüedad (`cartaRef` Locked); al dejar datos:
+  `payload.carta`, lead caliente y la unidad/casa pasa a Interesado. **WhatsApp:** `MovilController::respondioCartaPropietario`
+  (lead `vendedor` caliente con su inmueble; se revisa ANTES que la carta de constructora). La IA recibe «viene de una carta
+  en papel: de usted, opinión de valor con visita» (`LeadSituacion::texto`).
+- **INVARIANTES:** nunca el valor del inmueble en la carta (solo $/m² publicado de la colonia, «no es el valor de su
+  inmueble» en el pie); una hoja carta por inmueble (verificado con `/Count` con calle larga y precio); en Blade, ninguna
+  directiva pegada a texto («compromiso@endif» no se compila y truena en runtime, no en `view:cache`).
+- Test: `ProspeccionPrediosTest::test_carta_de_casa_como_residencia_y_de_departamento`.

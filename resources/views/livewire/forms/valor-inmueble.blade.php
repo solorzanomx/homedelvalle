@@ -8,6 +8,10 @@
     @if($paso === 'datos')
         <h2 class="text-xl font-extrabold text-gray-900">¿Cuánto vale tu inmueble?</h2>
         <p class="mt-1 text-sm text-gray-500">Con datos reales del mercado de Benito Juárez. Sin costo.</p>
+        @if($cartaRef)
+            {{-- Llegó por el QR de una carta «Al propietario» (2026-12-14) --}}
+            <p style="margin-top:12px;background:#F0F7FF;border:1px solid #93C5FD;border-radius:12px;padding:10px 14px;font-size:14px;color:#1E3A5F;">Ya cargamos los datos de {{ $cartaQue }} (ref. {{ $cartaRef }}). Revíselos, complete lo que falte y vea el precio de su colonia.</p>
+        @endif
         <form wire:submit="verReferencia" data-form-name="calculadora_valor_paso1" class="mt-6 space-y-4">
             <div class="grid grid-cols-3 gap-2">
                 @foreach(\App\Support\EstimadorValor::TIPOS as $k => $lbl)

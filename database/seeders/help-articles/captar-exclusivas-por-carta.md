@@ -177,7 +177,38 @@ Cómo leerlo:
 
 ---
 
-## 8. Lo que NUNCA se hace
+## 8. Cartas para casa como residencia y para departamentos
+No toda casa es para constructora. **Tú decides qué carta le va a cada inmueble.**
+
+**Una casa: constructora o residencia.** En **Prospección de predios**, cada casa de un solo dueño tiene dos ligas:
+- **Carta constructora:** la de este método, sobre su valor como terreno. QR a Analiza tu predio.
+- **Carta casa:** venderla bien como casa, a una familia. QR a la calculadora «¿Cuánto vale tu inmueble?» con sus m² ya cargados.
+
+Úsala cuando el terreno es chico, la zonificación es baja, la casa es más nueva o simplemente no la ves para constructora. Para un lote completo, en el selector de cartas elige **«Casa · Carta 1»**.
+
+**Un departamento: carta dirigida a su unidad.** En **Prospección → 🏢 Cartas a departamentos**:
+1. **Busca el edificio** por calle y número. Salen los departamentos que tiene catastro, cada uno con sus m².
+2. **Marca** uno, varios o todos y pulsa **Generar cartas de los elegidos**. Cada carta va «Al propietario del departamento 302», en un solo PDF por edificio.
+3. **Si el edificio no aparece** (o es de otra alcaldía), agrega los departamentos a mano con su número y m² aproximados.
+
+**Las tres cartas** (de casa y de departamento):
+
+| Carta | Casa como residencia | Departamento |
+|---|---|---|
+| 1 | Cuánto vale hoy su casa | Cuánto vale hoy su departamento |
+| 2 (3 semanas después) | Vender sin abrirle la puerta a cualquiera | ¿Y si lo renta? (inquilino revisado, garantía, administración) |
+| 3 (4 semanas después) | Despedida | Despedida |
+
+**Reglas:**
+- **Nunca el valor de su inmueble.** Solo el rango publicado del precio por m² de su colonia, que es público y del Observatorio; si no hay dato, la carta sale sin él.
+- **Cada carta trae su referencia.** Si escribe por WhatsApp con ella, la app **📥 Me escribieron por WhatsApp** crea un lead de venta caliente con su inmueble. Si deja sus datos en la calculadora del QR, también: el lead dice de qué carta vino.
+- **Al que responde, el siguiente paso es la opinión de valor** con una visita breve, de «usted».
+- **Entrega:** en sobre con el número de departamento, en cada buzón o con la administración del edificio.
+- **El embudo de departamentos** está en su pantalla; el de casas, en Prospección, separado por tipo.
+
+---
+
+## 9. Lo que NUNCA se hace
 - Dar el valor o un precio por WhatsApp, por teléfono o en la página.
 - Nombrar o enseñar los portales de donde salen los datos de mercado.
 - Inventar demanda, cifras o ventas.

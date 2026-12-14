@@ -23,9 +23,14 @@
         @if($p->mapa_url)<a href="{{ $p->mapa_url }}" target="_blank" rel="noopener">Mapa</a>@endif
         @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
         @if($p->cuenta_catastral)<a href="{{ route('prospeccion-predios.index', ['cuenta' => substr($p->cuenta_catastral, 0, 7)]) }}" title="Todos los lotes de la misma manzana (cuenta {{ str_replace('_', '-', substr($p->cuenta_catastral, 0, 7)) }})">Manzana</a>@endif
+        {{-- Tú decides qué carta le va (2026-12-14): para constructora (valor como terreno) o como residencia (venderla como casa) --}}
         @if($p->apareceEnCarta())
-            @php $sig = $p->siguienteCarta(); @endphp
-            <a href="{{ route('prospeccion-predios.carta', $sig ? [$p, 'n' => $sig] : $p) }}" target="_blank" title="{{ $sig ? \App\Models\PredioProspecto::CARTAS[$sig] : 'Reimprimir la última' }}">Carta{{ $sig ? ' ' . $sig : '' }}</a>
+            @php $sig = $p->siguienteCarta('constructora'); @endphp
+            <a href="{{ route('prospeccion-predios.carta', $sig ? [$p, 'n' => $sig] : $p) }}" target="_blank" title="{{ $sig ? \App\Models\PredioProspecto::CARTAS[$sig] : 'Reimprimir la última' }}">Carta constructora{{ $sig ? ' ' . $sig : '' }}</a>
+        @endif
+        @if($p->apareceEnCartaResidencia())
+            @php $sigR = $p->siguienteCarta('residencia'); @endphp
+            <a href="{{ route('prospeccion-predios.carta', $sigR ? [$p, 'tipo' => 'residencia', 'n' => $sigR] : [$p, 'tipo' => 'residencia']) }}" target="_blank" title="{{ $sigR ? \App\Support\CartasPropietario::CARTAS['residencia'][$sigR] : 'Reimprimir la última' }}">Carta casa{{ $sigR ? ' ' . $sigR : '' }}</a>
         @endif
     </td>
     <td>
@@ -39,15 +44,18 @@
         </form>
         @if($p->cartas_enviadas || $p->respondio_at)
             <div style="font-size:.7rem;color:var(--text-muted);margin-top:.25rem">
-                ✉ {{ $p->cartas_enviadas }} carta{{ $p->cartas_enviadas == 1 ? '' : 's' }}@if($p->ultima_carta_at) · última {{ $p->ultima_carta_at->format('d/m') }}@endif
+                ✉ {{ $p->cartas_enviadas }} carta{{ $p->cartas_enviadas == 1 ? '' : 's' }} {{ $p->tipoCarta() === 'residencia' ? 'de casa' : 'de constructora' }}@if($p->ultima_carta_at) · última {{ $p->ultima_carta_at->format('d/m') }}@endif
                 @if($p->respondio_at) · <strong style="color:#047857">respondió {{ $p->respondio_at->format('d/m') }}</strong>@endif
             </div>
         @endif
-        @if($p->apareceEnCarta() && ($sig = $p->siguienteCarta()))
-            <form method="POST" action="{{ route('prospeccion-predios.carta-entregada', $p) }}" style="margin-top:.2rem">@csrf
-                <input type="hidden" name="n" value="{{ $sig }}">
-                <button type="submit" style="background:none;border:0;padding:0;color:#1d4ed8;font-size:.7rem;cursor:pointer;text-decoration:underline">Marcar carta {{ $sig }} entregada</button>
-            </form>
-        @endif
+        @foreach(['constructora' => $p->apareceEnCarta(), 'residencia' => $p->apareceEnCartaResidencia()] as $t => $aplica)
+            {{-- Con cartas ya enviadas, solo la secuencia en curso; sin cartas, las dos opciones --}}
+            @if($aplica && ($p->cartas_enviadas == 0 || $p->tipoCarta() === $t) && ($sig = $p->siguienteCarta($t)))
+                <form method="POST" action="{{ route('prospeccion-predios.carta-entregada', $p) }}" style="margin-top:.2rem">@csrf
+                    <input type="hidden" name="n" value="{{ $sig }}"><input type="hidden" name="tipo" value="{{ $t }}">
+                    <button type="submit" style="background:none;border:0;padding:0;color:#1d4ed8;font-size:.7rem;cursor:pointer;text-decoration:underline">Marcar carta {{ $sig }} {{ $t === 'residencia' ? 'de casa' : 'de constructora' }} entregada</button>
+                </form>
+            @endif
+        @endforeach
     </td>
 </tr>
