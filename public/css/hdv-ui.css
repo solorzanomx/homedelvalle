@@ -208,3 +208,18 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .ui-franja .view-toggle { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
 .ui-tablero .kanban-card { border-radius: 12px; border-color: var(--ui-linea); box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
 .ui-tablero .kanban-card:hover { box-shadow: var(--ui-sombra); }
+
+/* ── Listado de clientes (agregado 2026-12-15) ─────────────────────────────────────────── */
+.ui-cli-cab, .ui-cli-fila { display: grid; align-items: center; gap: .8rem; padding: .65rem 1.1rem;
+    grid-template-columns: 38px minmax(0, 1.3fr) 150px minmax(0, .9fr) 120px minmax(0, 1.1fr) 120px auto; }
+.ui-cli-cab { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-tenue); border-bottom: 1px solid var(--ui-linea); }
+.ui-cli-fila { border-top: 1px solid #f3f5f8; cursor: pointer; }
+.ui-cli-fila:hover { background: #fafbfd; }
+@media (max-width: 1200px) { .ui-cli-cab, .ui-cli-fila { grid-template-columns: 38px minmax(0, 1.3fr) minmax(0, .9fr) 120px minmax(0, 1.1fr) auto; }
+    .ui-cli-cab .ui-col-contacto, .ui-cli-fila .ui-col-contacto, .ui-cli-cab .ui-col-resp, .ui-cli-fila .ui-col-resp { display: none; } }
+@media (max-width: 760px) { .ui-cli-cab { display: none; } .ui-cli-fila { grid-template-columns: 38px minmax(0, 1fr) auto; }
+    .ui-cli-fila > .ui-celda:not(:nth-child(2)) { display: none; } }
+/* Selector de vista viejo (.view-toggle .vt-btn) dentro de una franja */
+.ui-franja .ui-vt { background: transparent; padding: 0; gap: .35rem; }
+.ui-franja .ui-vt .vt-btn { border: 0; border-radius: 99px; padding: .4rem .8rem; font-size: .78rem; font-weight: 700; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
+.ui-franja .ui-vt .vt-btn.active { background: var(--ui-acento); color: #fff; box-shadow: none; }

@@ -58,7 +58,11 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   vista general) con franja (título del rubro, su explicación, sus números, botones / selector Tablero-Lista) y tablero con
   `.ui-tablero` (columnas y tarjetas `kanban-*`/`k-card` redondeadas; el arrastre entre etapas no cambia). `setView()` ya no
   reescribe la clase de los botones: solo marca el activo en azul rey.
-- **Arreglo de raíz en el layout:** `.main-content, .content-body { min-width: 0 }` — sin esto cualquier contenido ancho
+- **Listado de clientes** (`clients/index`, 2026-12-15): franja con total y cifras por tipo que filtran, selector Tarjetas/Lista
+  (`.ui-vt`, el JS sigue usando la clase `active`) y + Nuevo; tipo y «Sin contacto en» como `ui-chip`; filtros avanzados en
+  tarjeta plegable; la lista en renglones `ui-cli-fila` (avatar con iniciales en color de temperatura, trato con etapa en
+  píldora, último contacto en verde/ámbar/rojo); misma información de `ClienteResumen::paraLista`.
+- - **Arreglo de raíz en el layout:** `.main-content, .content-body { min-width: 0 }` — sin esto cualquier contenido ancho
   (kanban, filas de fichas) hacía la página más ancha que la pantalla.
 - - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
