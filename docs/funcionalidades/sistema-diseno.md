@@ -14,6 +14,9 @@ pantalla, el diseño del tablero Negocio se volvió un sistema: tokens + compone
 - JS compartido en `@stack('ui-scripts')` (antes de `@yield('scripts')`): contador y Chart.js, una sola vez por página.
 
 ## Reglas (INVARIANTES)
+- **El color del CRM es el del menú lateral** (`--sidebar-bg` #1e1b4b, `--sidebar-hover` #312e81). La franja y toda superficie
+  oscura usan `--ui-oscuro` / `--ui-oscuro-2`, que LEEN esas variables del layout. El azul marino de la marca (#0E304B) es para
+  lo que ve el cliente (PDFs, sitio público), no para el CRM. Decisión de Alejandro, 2026-12-15.
 - Colores con significado fijo: verde = entró/bien · ámbar = pendiente/vigilar · índigo = en camino/acción · rojo = alerta.
 - Anatomía: 1 franja con la pregunta de la pantalla y 3–4 números · 2 avisos de lo urgente · 3 cuerpo · 4 cada número abre su lista.
 - Migrar una pantalla = **solo cambia cómo se ve**: mismas rutas, formularios, datos y validaciones.

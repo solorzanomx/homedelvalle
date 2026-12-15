@@ -4,7 +4,10 @@
  * Se usa a través de los componentes <x-ui.*> (resources/views/components/ui). Guía viva: /admin/diseno.
  *
  * Colores con significado FIJO en todo el CRM:
- *   verde = entró / bien · ámbar = pendiente / vigilar · índigo = en camino / acción · rojo = alerta · azul marino = marca
+ *   verde = entró / bien · ámbar = pendiente / vigilar · índigo = en camino / acción · rojo = alerta
+ * Color de la franja y superficies oscuras = EL DEL MENÚ LATERAL (decisión de Alejandro, 2026-12-15: «el sidebar sería
+ * el color que quiero respetar»). Se lee de --sidebar-bg / --sidebar-hover del layout: si cambia el menú, cambia todo.
+ * El azul marino de la marca (#0E304B) es para lo que ve el cliente (PDFs, sitio público), no para el CRM.
  */
 :root {
     --ui-verde: #059669;  --ui-verde-suave: #d1fae5;  --ui-verde-claro: #a7f3d0;
@@ -12,7 +15,7 @@
     --ui-indigo: #6366f1; --ui-indigo-fuerte: #4f46e5; --ui-indigo-suave: #e0e7ff;
     --ui-rojo: #dc2626;   --ui-rojo-suave: #fee2e2;
     --ui-cian: #0e7490;
-    --ui-navy: #0E304B;   --ui-navy-2: #163f63; --ui-navy-3: #1d4f7a;
+    --ui-oscuro: var(--sidebar-bg, #1e1b4b);   --ui-oscuro-2: var(--sidebar-hover, #312e81); --ui-oscuro-3: #3730a3;
     --ui-texto: #0f172a;  --ui-tenue: #8a94a6;  --ui-tenue-2: #64748b;
     --ui-linea: #eef1f5;  --ui-fondo-suave: #f1f5f9;
     --ui-radio: 18px;     --ui-radio-sm: 12px;
@@ -21,9 +24,9 @@
 
 /* ── Franja héroe ─────────────────────────────────────────── */
 .ui-franja {
-    background: linear-gradient(135deg, var(--ui-navy) 0%, var(--ui-navy-2) 60%, var(--ui-navy-3) 100%);
+    background: linear-gradient(135deg, var(--ui-oscuro) 0%, var(--ui-oscuro) 45%, var(--ui-oscuro-2) 100%);
     border-radius: 22px; padding: 1.4rem 1.5rem; color: #fff; margin-bottom: 1.2rem;
-    box-shadow: 0 20px 40px -24px rgba(14, 48, 75, .6);
+    box-shadow: 0 20px 40px -24px rgba(30, 27, 75, .55);
 }
 .ui-franja-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: baseline; margin-bottom: 1rem; }
 .ui-franja-titulo { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
