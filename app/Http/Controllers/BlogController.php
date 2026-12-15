@@ -103,9 +103,22 @@ class BlogController extends Controller
         return response()->view('blog.not-found', compact('related', 'slug'), 404);
     }
 
+    /**
+     * Páginas /p/{slug} (revisión de Contenido 2026-12-15): las que repiten una página real del sitio redirigen a ella
+     * (301) y una página sin contenido da 404 — antes había 8 páginas vacías públicas e indexables, incluida «Office».
+     */
+    public const PAGINAS_REALES = [
+        'inicio' => '/', 'propiedades' => '/propiedades', 'nosotros' => '/nosotros', 'blog' => '/blog',
+        'contacto' => '/contacto', 'servicios' => '/servicios', 'vende-tu-propiedad' => '/vende-tu-propiedad',
+    ];
+
     public function page(string $slug)
     {
+        if (isset(self::PAGINAS_REALES[$slug])) {
+            return redirect(self::PAGINAS_REALES[$slug], 301);
+        }
         $page = Page::published()->where('slug', $slug)->firstOrFail();
+        abort_if(trim(strip_tags((string) $page->body)) === '' && ! ($page->use_sections && ! empty($page->sections)), 404);
 
         $layout = $page->is_landing ? 'layouts.landing' : 'layouts.public';
 
