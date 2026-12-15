@@ -2,8 +2,7 @@
 @section('title', 'Captaciones de venta')
 
 @section('styles')
-{{-- @yield('styles') ya está DENTRO del <style> global del layout.
-     NO agregar tags <style> aquí — rompe el CSS parser del browser. --}}
+{{-- @yield('styles') ya está DENTRO de la etiqueta de estilos del layout: aquí solo CSS crudo, sin etiquetas. --}}
 /* ===== STATS STRIP ===== */
 .stats-strip {
     display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.65rem;
@@ -109,20 +108,20 @@
 
 @section('content')
 
-<div class="page-header">
-    <div>
-        <h2>Captaciones de venta</h2>
-        <p style="color:var(--text-muted);font-size:.82rem;">Propietarios que quieren vender, hasta firmar el Acuerdo de Representación. Las de renta están en Rentar → Captar.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Captar · Vender" sub="Propietarios que quieren vender, hasta firmar el Acuerdo de Representación. Las de renta están en Rentar → Captar.">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end">
+            <a href="{{ route('admin.captaciones.manual-broker') }}" target="_blank" class="ui-pildora" style="font-size:.78rem;padding:.4rem .8rem;background:rgba(255,255,255,.1);color:#fff;text-decoration:none">📖 Manual del Broker</a>
+            <a href="{{ route('admin.captaciones.create-from-call') }}" class="ui-pildora" style="font-size:.8rem;padding:.4rem .9rem;background:var(--ui-acento);color:#fff;text-decoration:none">+ Nueva captación</a>
+        </div>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <x-ui.cifra etiqueta="En captación" :valor="$stats['total']" />
+        <x-ui.cifra etiqueta="Acuerdos firmados" :valor="$stats['converted_this_month']" color="#6ee7b7">este mes</x-ui.cifra>
+        <x-ui.cifra etiqueta="Declinados" :valor="$stats['declined_this_month']" :color="$stats['declined_this_month'] ? '#fca5a5' : '#fff'">este mes</x-ui.cifra>
     </div>
-    <div style="display:flex;gap:.5rem;align-items:center;">
-        <a href="{{ route('admin.captaciones.manual-broker') }}" target="_blank" class="btn btn-outline btn-sm">
-            &#128214; Manual del Broker
-        </a>
-        <a href="{{ route('admin.captaciones.create-from-call') }}" class="btn btn-primary btn-sm">
-            + Nueva captación
-        </a>
-    </div>
-</div>
+</x-ui.franja>
 
 @if(session('success'))
 <div class="alert alert-success" style="margin-bottom:1rem;">{{ session('success') }}</div>
@@ -132,8 +131,8 @@
 @endif
 
 {{-- Números y gráfica plegados: el tablero se ve de entrada (2026-11-29) --}}
-<details class="card" style="margin-bottom:1rem;padding:.2rem .9rem">
-    <summary style="cursor:pointer;font-size:.8rem;color:var(--text-muted);padding:.5rem 0">Números y acuerdos firmados por mes · {{ $stats['total'] }} en captación · {{ $stats['converted_this_month'] }} firmados este mes</summary>
+<details class="ui-tarjeta ui-ficha" style="margin-bottom:1rem;padding:.4rem 1.1rem">
+    <summary style="cursor:pointer;font-size:.82rem;color:var(--ui-tenue-2);padding:.45rem 0;font-weight:600">📊 Por etapa y acuerdos firmados por mes</summary>
 {{-- ===== STATS STRIP ===== --}}
 <div class="stats-strip">
     <div class="mini-stat">
@@ -205,7 +204,7 @@
 </form>
 
 {{-- ===== KANBAN BOARD ===== --}}
-<div class="kanban-wrap" id="kanbanWrap">
+<div class="kanban-wrap ui-tablero" id="kanbanWrap">
     @foreach($stages as $stageKey => $stageLabel)
     @php
         $color = $stageColors[$stageKey];

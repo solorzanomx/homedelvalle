@@ -2,7 +2,6 @@ admin/analytics/index
 admin/attribution/index
 admin/automations/engine-form
 admin/blog-redirects/index
-admin/captaciones/pipeline
 admin/captaciones/presentation
 admin/captaciones/show
 admin/checklists/create

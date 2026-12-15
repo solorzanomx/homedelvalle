@@ -188,3 +188,23 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .ui-franja.prop-hero { overflow: hidden; }
 .ui-franja.prop-hero .prop-gallery { border-radius: 22px 22px 0 0; overflow: hidden; }
 .ui-acciones-franja .btn { flex: 0 0 auto; }
+
+/* ── Tablero (kanban) y su lista: columnas y tarjetas del sistema (agregado con Vender, 2026-12-15) ── */
+.ui-tablero .kanban-col-header { border-radius: 14px 14px 0 0; border-color: var(--ui-linea); padding: .7rem .85rem; }
+.ui-tablero .kanban-col-header::before { border-radius: 14px 14px 0 0; height: 4px; }
+.ui-tablero .kanban-col-title { font-size: .74rem; letter-spacing: .06em; color: var(--ui-texto); }
+.ui-tablero .kanban-col-count { background: var(--ui-fondo-suave); color: var(--ui-tenue-2); font-weight: 800; border-radius: 99px; }
+.ui-tablero .kanban-col-body { background: #eef2f7; border-color: var(--ui-linea); border-radius: 0 0 14px 14px; padding: .55rem; gap: .55rem; }
+.ui-tablero .k-card { border-radius: 12px; border-color: var(--ui-linea); box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
+.ui-tablero .k-card:hover { box-shadow: var(--ui-sombra); }
+.ui-tablero .k-card-name a:hover { color: var(--ui-indigo); }
+.ui-tablero-lista { border-radius: var(--ui-radio); border-color: var(--ui-linea); box-shadow: var(--ui-sombra); overflow: hidden; }
+.ui-tablero-lista .data-table th { font-size: .66rem; letter-spacing: .06em; color: var(--ui-tenue); }
+
+/* Raíz del «la página es más ancha que la pantalla» (tableros kanban, filas de fichas…): el área principal es un elemento
+   flex y por defecto no se encoge por debajo de su contenido. Con min-width:0 los desplazamientos horizontales internos
+   (kanban) se quedan dentro de su caja. Aplica a TODO el CRM. */
+.main-content, .content-body { min-width: 0; }
+.ui-franja .view-toggle { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+.ui-tablero .kanban-card { border-radius: 12px; border-color: var(--ui-linea); box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
+.ui-tablero .kanban-card:hover { box-shadow: var(--ui-sombra); }

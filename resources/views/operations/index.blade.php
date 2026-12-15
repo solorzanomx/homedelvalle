@@ -273,101 +273,47 @@
         default => ['Todas las operaciones', 'Vista general con todo mezclado. Para el día a día usa las secciones Vender y Rentar del menú.'],
     };
 @endphp
-<div class="page-header">
-    <div>
-        <h2>{{ $tituloOps }}</h2>
-        <p class="text-muted" style="font-size:.82rem">{{ $subOps }}</p>
-    </div>
-    <div style="display:flex; gap:0.5rem; align-items:center;">
-        <div class="view-toggle">
-            <button type="button" class="btn btn-sm" id="btnKanban" onclick="setView('kanban')" title="Kanban"><x-icon name="columns-3" class="w-4 h-4" /></button>
-            <button type="button" class="btn btn-sm" id="btnTable" onclick="setView('table')" title="Lista"><x-icon name="list" class="w-4 h-4" /></button>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15): mismos números y vistas. --}}
+@php
+    $staleCount = 0;
+    if (empty($numeros)) {
+        foreach ($operationsByStage as $ops) { foreach ($ops as $op) { if ($op->updated_at->diffInHours(now()) > 48) $staleCount++; } }
+    }
+    $vbtn = 'font-size:.78rem;padding:.35rem .7rem;border:0;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;display:inline-flex;align-items:center;gap:.3rem';
+@endphp
+<x-ui.franja :titulo="$tituloOps" :sub="$subOps">
+    <x-slot:derecha>
+        <div class="view-toggle" style="display:flex;gap:.35rem">
+            <button type="button" class="ui-pildora" id="btnKanban" onclick="setView('kanban')" title="Tablero" style="{{ $vbtn }}"><x-icon name="columns-3" class="w-4 h-4" /> Tablero</button>
+            <button type="button" class="ui-pildora" id="btnTable" onclick="setView('table')" title="Lista" style="{{ $vbtn }}"><x-icon name="list" class="w-4 h-4" /> Lista</button>
         </div>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        @if(!empty($numeros))
+            @foreach($numeros as $n)
+                @php $alerta = ($n[2] ?? null) === 'alerta' && $n[1]; @endphp
+                <x-ui.cifra :etiqueta="$n[0]" :valor="is_numeric($n[1]) ? $n[1] : (string) $n[1]" :color="$alerta ? '#fca5a5' : '#fff'" />
+            @endforeach
+        @else
+            <x-ui.cifra etiqueta="Activas" :valor="$stats['total']" />
+            <x-ui.cifra etiqueta="En pipeline" :valor="'$' . number_format($stats['pipeline_value'] / 1000000, 1) . 'M'" color="#93c5fd" />
+            @if($typeFilter === 'venta')
+                <x-ui.cifra etiqueta="Interesados" :valor="$stats['interesados_pendientes'] ?? 0" color="#fcd34d" />
+                <x-ui.cifra etiqueta="Costo invertido" :valor="$stats['costo_invertido'] ?? 0" prefijo="$" />
+            @endif
+            @if($staleCount > 0)<x-ui.cifra etiqueta="Sin contacto +48 h" :valor="$staleCount" color="#fca5a5" />@endif
+        @endif
     </div>
-</div>
+</x-ui.franja>
 
-{{-- Type Tabs: solo en la vista general (dentro de Vender confundían: "Renta" no es de Vender) --}}
+{{-- Pestañas de tipo: solo en la vista general (dentro de Vender confundían: "Renta" no es de Vender) --}}
 @if(empty($numeros))
-<div class="type-tabs">
-    <a href="{{ route('operations.index') }}" class="type-tab {{ !$typeFilter ? 'active' : '' }}">
-        Todas <span class="tab-count">{{ $stats['total'] }}</span>
-    </a>
-    <a href="{{ route('operations.index', ['type' => 'captacion']) }}" class="type-tab {{ $typeFilter === 'captacion' ? 'active' : '' }}">
-        Captación <span class="tab-count">{{ $stats['captaciones'] }}</span>
-    </a>
-    <a href="{{ route('operations.index', ['type' => 'venta']) }}" class="type-tab {{ $typeFilter === 'venta' ? 'active' : '' }}">
-        Venta <span class="tab-count">{{ $stats['ventas'] }}</span>
-    </a>
-    <a href="{{ route('operations.index', ['type' => 'renta']) }}" class="type-tab {{ $typeFilter === 'renta' ? 'active' : '' }}">
-        Renta <span class="tab-count">{{ $stats['rentas'] }}</span>
-    </a>
+<div class="ui-chips">
+    <a href="{{ route('operations.index') }}" class="ui-chip {{ !$typeFilter ? 'activo' : '' }}">Todas <span class="n">{{ $stats['total'] }}</span></a>
+    <a href="{{ route('operations.index', ['type' => 'captacion']) }}" class="ui-chip {{ $typeFilter === 'captacion' ? 'activo' : '' }}">Captación <span class="n">{{ $stats['captaciones'] }}</span></a>
+    <a href="{{ route('operations.index', ['type' => 'venta']) }}" class="ui-chip {{ $typeFilter === 'venta' ? 'activo' : '' }}">Venta <span class="n">{{ $stats['ventas'] }}</span></a>
+    <a href="{{ route('operations.index', ['type' => 'renta']) }}" class="ui-chip {{ $typeFilter === 'renta' ? 'activo' : '' }}">Renta <span class="n">{{ $stats['rentas'] }}</span></a>
 </div>
-
-@endif
-
-{{-- Números de la pantalla (Vender: los de cada rubro; vista general: los de siempre) --}}
-@if(!empty($numeros))
-<div class="stats-strip">
-    @foreach($numeros as $n)
-    <div class="mini-stat" @if(($n[2] ?? null) === 'alerta' && $n[1]) style="border-color: rgba(239,68,68,0.3);" @endif>
-        <div>
-            <div class="mini-stat-val" @if(($n[2] ?? null) === 'alerta' && $n[1]) style="color:#ef4444;" @endif>{{ $n[1] }}</div>
-            <div class="mini-stat-label">{{ $n[0] }}</div>
-        </div>
-    </div>
-    @endforeach
-</div>
-@else
-<div class="stats-strip">
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:rgba(59,130,246,0.1); color:#3b82f6;"><x-icon name="zap" class="w-4 h-4" /></div>
-        <div>
-            <div class="mini-stat-val">{{ $stats['total'] }}</div>
-            <div class="mini-stat-label">Activas</div>
-        </div>
-    </div>
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:rgba(16,185,129,0.1); color:#10b981;">$</div>
-        <div>
-            <div class="mini-stat-val">${{ number_format($stats['pipeline_value'] / 1000000, 1) }}M</div>
-            <div class="mini-stat-label">Pipeline</div>
-        </div>
-    </div>
-    @if($typeFilter === 'venta')
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:rgba(251,191,36,0.15); color:#d97706;"><x-icon name="users" class="w-4 h-4" /></div>
-        <div>
-            <div class="mini-stat-val">{{ $stats['interesados_pendientes'] ?? 0 }}</div>
-            <div class="mini-stat-label">Interesados</div>
-        </div>
-    </div>
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:rgba(236,72,153,0.15); color:#ec4899;">$</div>
-        <div>
-            <div class="mini-stat-val">${{ number_format($stats['costo_invertido'] ?? 0, 0) }}</div>
-            <div class="mini-stat-label">Costo invertido</div>
-        </div>
-    </div>
-    @endif
-    @php
-        $staleCount = 0;
-        foreach ($operationsByStage as $ops) {
-            foreach ($ops as $op) {
-                if ($op->updated_at->diffInHours(now()) > 48) $staleCount++;
-            }
-        }
-    @endphp
-    @if($staleCount > 0)
-    <div class="mini-stat" style="border-color: rgba(239,68,68,0.3);">
-        <div class="mini-stat-icon" style="background:rgba(239,68,68,0.1); color:#ef4444;">!</div>
-        <div>
-            <div class="mini-stat-val" style="color:#ef4444;">{{ $staleCount }}</div>
-            <div class="mini-stat-label">Sin contacto &gt;48h</div>
-        </div>
-    </div>
-    @endif
-</div>
-
 @endif
 
 {{-- Filter Bar --}}
@@ -399,7 +345,7 @@
 </div>
 
 {{-- ===== KANBAN VIEW ===== --}}
-<div id="viewKanban" style="display:none;">
+<div id="viewKanban" class="ui-tablero" style="display:none;">
     <div class="kanban-wrap" id="kanbanWrap">
         @foreach($stageList as $stageKey)
         @php
@@ -554,7 +500,7 @@
 </div>
 
 {{-- ===== TABLE VIEW ===== --}}
-<div class="card" id="viewTable" style="display:none;">
+<div class="card ui-tablero-lista" id="viewTable" style="display:none;">
     <div class="card-body" style="padding:0;">
         <div class="table-wrap">
             @if($soloCerradas ?? false)
@@ -710,11 +656,12 @@ function setView(mode) {
     var bt = document.getElementById('btnTable');
     if (mode === 'kanban') {
         k.style.display = ''; t.style.display = 'none';
-        bk.className = 'btn btn-sm btn-primary'; bt.className = 'btn btn-sm btn-outline';
     } else {
         k.style.display = 'none'; t.style.display = '';
-        bk.className = 'btn btn-sm btn-outline'; bt.className = 'btn btn-sm btn-primary';
     }
+    // botones de la franja: el activo en azul rey (sistema de diseño)
+    bk.style.background = mode === 'kanban' ? 'var(--ui-acento)' : 'rgba(255,255,255,.1)';
+    bt.style.background = mode === 'kanban' ? 'rgba(255,255,255,.1)' : 'var(--ui-acento)';
     try { localStorage.setItem('opView', mode); } catch(e) {}
 }
 (function() {

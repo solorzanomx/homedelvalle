@@ -54,6 +54,12 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   precio, título, ubicación, tipo/operación/estado/EasyBroker, compartir y «← Propiedades»; cifras Estado / Propietario /
   Operación activa / Visitas (PropiedadResumen) + recámaras, baños, m², cajones; los 14 botones de acción intactos dentro de
   `.ui-acciones-franja` (píldoras que conservan el color de borde de cada una); «Le falta» como aviso ámbar; cuerpo con `.ui-ficha`.
+- - **Vender** (2026-12-15): `admin/captaciones/pipeline` (1. Captar) y `operations/index` (En venta, Compradores, Vendidas y la
+  vista general) con franja (título del rubro, su explicación, sus números, botones / selector Tablero-Lista) y tablero con
+  `.ui-tablero` (columnas y tarjetas `kanban-*`/`k-card` redondeadas; el arrastre entre etapas no cambia). `setView()` ya no
+  reescribe la clase de los botones: solo marca el activo en azul rey.
+- **Arreglo de raíz en el layout:** `.main-content, .content-body { min-width: 0 }` — sin esto cualquier contenido ancho
+  (kanban, filas de fichas) hacía la página más ancha que la pantalla.
 - - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
 
