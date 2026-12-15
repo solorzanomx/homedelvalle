@@ -45,4 +45,33 @@ class ContenidoRevisionTest extends TestCase
         $this->assertSame(0, (int) DB::table('pages')->where('slug', 'office')->value('is_published'));
         $this->assertSame(1, (int) DB::table('pages')->where('slug', 'con-texto')->value('is_published'));
     }
+
+    public function test_menu_blog_redes_sitio_y_herramientas_anteriores(): void
+    {
+        $menu = file_get_contents(resource_path('views/layouts/app-sidebar.blade.php'));
+        $b = substr($menu, strpos($menu, '6: BLOG / REDES / SITIO WEB'), 12000);
+        foreach (['> Artículos', '> Campañas IA', '> Calendario', '> Calculadora de sucesión', '> Botones por tema', '> Categorías y etiquetas', '> Redirects',
+                  '> Plan del mes', '> Publicaciones', '> Inicio', '> Pie de página', '> Testimonios', '> Colaboradores', '> Herramientas anteriores'] as $t) {
+            $this->assertStringContainsString($t, $b, $t);
+        }
+        foreach (['> Carruseles IG', '> Historias', '> Plantillas IA', '> Test imágenes IA', '> Formularios', '> Menús', '> Medios', '> Calendario Social', '> Blog → Leads'] as $fuera) {
+            $this->assertStringNotContainsString($fuera, $b, $fuera);
+        }
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('admin.contenido.anteriores'));
+    }
+
+    public function test_ordenar_categorias_reparte_por_tema_sin_tocar_en_simulacion(): void
+    {
+        $p = fn (string $slug) => new \App\Models\Post(['slug' => $slug]);
+        $c = \App\Console\Commands\OrdenarCategoriasBlog::class;
+        $this->assertSame('herencias-y-sucesiones', $c::categoriaPorSlug($p('que-pasa-con-el-testamento')));
+        $this->assertSame('zonificacion-desarrollo', $c::categoriaPorSlug($p('vender-casa-constructora-proceso')));
+        $this->assertSame('vender-tu-propiedad', $c::categoriaPorSlug($p('gravamenes-en-propiedad-cdmx-como-limpiarlos')));
+        $this->assertSame('renta-e-inquilinos', $c::categoriaPorSlug($p('inquilino-no-paga')));
+        $this->assertNull($c::categoriaPorSlug($p('algo-sin-tema')));
+        // Unir categorías nunca cambia el formulario: origen y destino tienen el mismo tema (o el origen no tenía)
+        foreach ($c::UNIR_CATEGORIAS as $de => $a) {
+            $this->assertTrue(\App\Support\BlogCluster::paraCategoria($de) === null || \App\Support\BlogCluster::paraCategoria($de) === \App\Support\BlogCluster::paraCategoria($a), $de);
+        }
+    }
 }

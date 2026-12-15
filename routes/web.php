@@ -753,6 +753,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
 
         // Homepage CMS
         Route::get('/homepage', [HomepageController::class, 'index'])->name('homepage');
+        Route::get('/contenido/anteriores', [\App\Http\Controllers\Admin\MarketingPanelController::class, 'contenidoAnteriores'])->name('contenido.anteriores');
         Route::post('/homepage', [HomepageController::class, 'update'])->name('homepage.update');
 
         // Page editors

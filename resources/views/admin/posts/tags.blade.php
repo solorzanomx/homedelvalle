@@ -14,7 +14,7 @@
         <h2>Etiquetas del Blog</h2>
         <p class="text-muted">{{ $tags->count() }} etiquetas</p>
     </div>
-    <a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Blog Posts</a>
+    <div style="display:flex;gap:.4rem"><a href="{{ route('admin.post-categories.index') }}" class="btn btn-outline">&#8592; Categorías</a><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">Artículos</a></div>
 </div>
 
 <div class="tags-layout">

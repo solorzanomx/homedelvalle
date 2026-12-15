@@ -138,7 +138,7 @@ class MarketingArreglosTest extends TestCase
     {
         $menu = file_get_contents(resource_path('views/layouts/app-sidebar.blade.php'));
         $bloque = substr($menu, strpos($menu, '5: MARKETING'), 6000);
-        $orden = ['Embudo por canal', 'Blog → Leads', 'Redes', 'Cartera y nutrición', 'Envíos', 'Avisos automáticos', 'Herramientas anteriores'];
+        $orden = ['Embudo por canal', 'Blog → Leads', 'Cartera y nutrición', 'Envíos', 'Avisos automáticos', 'Herramientas anteriores'];
         $pos = array_map(fn ($t) => strpos($bloque, '> ' . $t), $orden);
         $this->assertNotContains(false, $pos);
         $this->assertSame($pos, collect($pos)->sort()->values()->all());

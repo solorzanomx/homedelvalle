@@ -51,6 +51,12 @@ class BlogCluster
     /** Posts de herencias donde el slug ya delata que el lector decidió vender (Fase 3.6 del prompt). */
     private const DECIDED_SLUG_PATTERN = '/^vender-|isr-venta|hermano-no-quiere-vender/i';
 
+    /** Tema (y por lo tanto formulario al final) que le toca a una categoría; null = sin formulario. */
+    public static function paraCategoria(?string $slug): ?string
+    {
+        return self::BY_CATEGORY[$slug] ?? null;
+    }
+
     public static function forPost(?Post $post): ?string
     {
         if (! $post) {

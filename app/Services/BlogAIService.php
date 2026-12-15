@@ -41,14 +41,15 @@ class BlogAIService
         'zonificacion-desarrollo'   => 'predios, uso de suelo H4/H5/H6, vender a desarrolladora, VRC, potencial constructivo (FUNNEL PRINCIPAL)',
         'herencias-y-sucesiones'    => 'herencias, sucesiones, intestados, coherederos, ISR de herencias (mayor fuente de tráfico; el heredero de casa vieja es lead de predio)',
         'colonias-de-benito-juarez' => 'guías de colonia: vivir/invertir en Del Valle, Narvarte, Nápoles, Portales, Xoco…',
-        'mercado-inmobiliario-cdmx' => 'precios, tendencias, análisis de mercado BJ/CDMX',
-        'vender-tu-propiedad'       => 'proceso de venta tradicional, tips a vendedores',
-        'inversion-inmobiliaria'    => 'inversión inmobiliaria, plusvalía, rendimientos',
-        'expertos-insights'         => 'temas legales/notariales/proceso, voz de experto',
+        'mercado-inmobiliario-cdmx' => 'precios, tendencias, análisis de mercado BJ/CDMX, inversión, plusvalía, rendimientos',
+        'vender-tu-propiedad'       => 'proceso de venta, tips a vendedores, temas legales/notariales del vendedor',
+        'renta-e-inquilinos'        => 'rentar mi inmueble, inquilinos, pólizas, contratos de arrendamiento',
+        // 2026-12-15: «Inversión inmobiliaria» se unió a Precios e inversión; «Expertos & Insights» salió de las opciones
+        // (no muestra formulario al final: un artículo ahí no capta). docs/funcionalidades/contenido-revision.md
     ];
 
     /** Set canónico de tags — NUNCA inventar tags nuevos. */
-    private const TAGS_CANONICOS = ['#VenderAConstructora', '#Herencias', '#Precios', '#ParaPropietarios', '#VenderPropiedad', '#Inversión', '#Narvarte', '#Nápoles', '#DelValle'];
+    public const TAGS_CANONICOS = ['#VenderAConstructora', '#Herencias', '#Precios', '#ParaPropietarios', '#VenderPropiedad', '#Inversión', '#Narvarte', '#Nápoles', '#DelValle'];
 
     private const REGLAS_EDITORIALES = <<<'CANON'
 REGLAS EDITORIALES INQUEBRANTABLES:

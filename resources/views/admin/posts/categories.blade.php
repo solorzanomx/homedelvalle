@@ -15,10 +15,11 @@
 @section('content')
 <div class="page-header">
     <div>
-        <h2>Categorias del Blog</h2>
+        <h2>Categorías del Blog</h2>
+        <p style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem">La categoría decide el formulario que sale al final del artículo y el tipo de lead. Herencias y renta se detectan además por el slug.</p>
         <p class="text-muted">{{ $categories->count() }} categorias</p>
     </div>
-    <a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Blog Posts</a>
+    <div style="display:flex;gap:.4rem"><a href="{{ route('admin.tags.index') }}" class="btn btn-outline">Etiquetas →</a><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Artículos</a></div>
 </div>
 
 <div class="categories-grid">
@@ -65,6 +66,7 @@
                         <th>Nombre</th>
                         <th>Slug</th>
                         <th>Posts</th>
+                        <th>Formulario al final</th>
                         <th style="width: 160px;"></th>
                     </tr>
                 </thead>
@@ -79,6 +81,8 @@
                         </td>
                         <td style="font-size: 0.82rem; color: var(--text-muted);">{{ $cat->slug }}</td>
                         <td>{{ $cat->posts_count }}</td>
+                        <td style="font-size:.8rem">@php $cl = \App\Support\BlogCluster::paraCategoria($cat->slug); @endphp
+                            @if($cl){{ \App\Support\BlogCluster::LABELS[$cl] }}@else<span style="color:#b45309">⚠ Ninguno: no capta</span>@endif</td>
                         <td>
                             <div style="display: flex; gap: 0.5rem;">
                                 <button type="button" class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;"

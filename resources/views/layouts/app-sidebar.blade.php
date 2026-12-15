@@ -514,11 +514,6 @@
                             <span class="nav-icon"><x-icon name="trending-up" class="w-4 h-4" /></span> Blog → Leads
                         </a>
                         @endif
-                        @if(Route::has('admin.facebook.index'))
-                        <a href="{{ route('admin.facebook.index') }}" class="nav-item {{ request()->routeIs('admin.facebook.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="share-2" class="w-4 h-4" /></span> Redes
-                        </a>
-                        @endif
                         @if(Route::has('admin.marketing.cartera'))
                         <a href="{{ route('admin.marketing.cartera') }}" class="nav-item {{ request()->routeIs('admin.marketing.cartera') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Cartera y nutrición
@@ -544,17 +539,21 @@
                 @endif
                 @endpermission
 
-                {{-- ===== 6: CONTENIDO ===== --}}
+                {{-- ===== 6: BLOG / REDES / SITIO WEB (revisión de Contenido 2026-12-15, docs/funcionalidades/contenido-revision.md).
+                     Carruseles IG, Historias, Calendario Social, Plantillas IA, Test imágenes, Formularios, Páginas, Menús y Medios
+                     siguen en «Herramientas anteriores»; Blog → Leads vive en Marketing. --}}
                 @permission('cms.manage')
                 @if(Route::has('admin.posts.index'))
                 <div class="nav-section" data-section="cms">
-                    <span class="nav-label" onclick="toggleSection(this)">Contenido <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
+                    <span class="nav-label" onclick="toggleSection(this)">Blog <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
                     <div class="nav-items">
+                        @if(Route::has('admin.posts.index'))
                         <a href="{{ route('admin.posts.index') }}" class="nav-item {{ request()->routeIs('admin.posts.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="pen-line" class="w-4 h-4" /></span> Blog
+                            <span class="nav-icon"><x-icon name="pen-line" class="w-4 h-4" /></span> Artículos
                         </a>
+                        @endif
                         @if(Route::has('admin.blog-campaigns.index'))
-                        <a href="{{ route('admin.blog-campaigns.index') }}" class="nav-item {{ request()->routeIs('admin.blog-campaigns.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.blog-campaigns.index') }}" class="nav-item {{ request()->routeIs('admin.blog-campaigns.*', 'admin.blog.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="megaphone" class="w-4 h-4" /></span> Campañas IA
                         </a>
                         @endif
@@ -563,9 +562,19 @@
                             <span class="nav-icon"><x-icon name="calendar" class="w-4 h-4" /></span> Calendario
                         </a>
                         @endif
+                        @if(Route::has('admin.succession-calculator.index'))
+                        <a href="{{ route('admin.succession-calculator.index') }}" class="nav-item {{ request()->routeIs('admin.succession-calculator.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="file-text" class="w-4 h-4" /></span> Calculadora de sucesión
+                        </a>
+                        @endif
+                        @if(Route::has('admin.blog-ctas.index'))
+                        <a href="{{ route('admin.blog-ctas.index') }}" class="nav-item {{ request()->routeIs('admin.blog-ctas.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="message-circle" class="w-4 h-4" /></span> Botones por tema
+                        </a>
+                        @endif
                         @if(Route::has('admin.post-categories.index'))
-                        <a href="{{ route('admin.post-categories.index') }}" class="nav-item {{ request()->routeIs('admin.post-categories.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="list" class="w-4 h-4" /></span> Categorías
+                        <a href="{{ route('admin.post-categories.index') }}" class="nav-item {{ request()->routeIs('admin.post-categories.*', 'admin.tags.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="list" class="w-4 h-4" /></span> Categorías y etiquetas
                         </a>
                         @endif
                         @if(Route::has('admin.blog-redirects.index'))
@@ -573,59 +582,49 @@
                             <span class="nav-icon"><x-icon name="link" class="w-4 h-4" /></span> Redirects
                         </a>
                         @endif
-                        @if(Route::has('admin.blog-ctas.index'))
-                        <a href="{{ route('admin.blog-ctas.index') }}" class="nav-item {{ request()->routeIs('admin.blog-ctas.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="message-circle" class="w-4 h-4" /></span> CTAs por cluster
-                        </a>
-                        @endif
-                        @if(Route::has('admin.succession-calculator.index'))
-                        <a href="{{ route('admin.succession-calculator.index') }}" class="nav-item {{ request()->routeIs('admin.succession-calculator.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="file-text" class="w-4 h-4" /></span> Calculadora de sucesión
-                        </a>
-                        @endif
-                        @if(Route::has('admin.blog-leads.index'))
-                        <a href="{{ route('admin.blog-leads.index') }}" class="nav-item {{ request()->routeIs('admin.blog-leads.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="trending-up" class="w-4 h-4" /></span> Blog → Leads
-                        </a>
-                        @endif
-                        @if(Route::has('admin.tags.index'))
-                        <a href="{{ route('admin.tags.index') }}" class="nav-item {{ request()->routeIs('admin.tags.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="flag" class="w-4 h-4" /></span> Etiquetas
-                        </a>
-                        @endif
-                        @if(Route::has('admin.media.index'))
-                        <a href="{{ route('admin.media.index') }}" class="nav-item {{ request()->routeIs('admin.media.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="camera" class="w-4 h-4" /></span> Medios
-                        </a>
-                        @endif
-                        @if(Route::has('admin.carousels.index'))
-                        <a href="{{ route('admin.carousels.index') }}" class="nav-item {{ request()->routeIs('admin.carousels.index') || (request()->routeIs('admin.carousels.*') && !request()->routeIs('admin.carousels.image-test')) ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="layout-dashboard" class="w-4 h-4" /></span> Carruseles IG
+                    </div>
+                </div>
+                <div class="nav-section" data-section="redes">
+                    <span class="nav-label" onclick="toggleSection(this)">Redes <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
+                    <div class="nav-items">
+                        @if(Route::has('admin.facebook.plan'))
+                        <a href="{{ route('admin.facebook.plan') }}" class="nav-item {{ request()->routeIs('admin.facebook.plan*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="calendar" class="w-4 h-4" /></span> Plan del mes
                         </a>
                         @endif
                         @if(Route::has('admin.facebook.index'))
-                        <a href="{{ route('admin.facebook.index') }}" class="nav-item {{ request()->routeIs('admin.facebook.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="share-2" class="w-4 h-4" /></span> Posts Facebook
+                        <a href="{{ route('admin.facebook.index') }}" class="nav-item {{ request()->routeIs('admin.facebook.*') && ! request()->routeIs('admin.facebook.plan*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="share-2" class="w-4 h-4" /></span> Publicaciones
                         </a>
                         @endif
-                        @if(Route::has('admin.social.stories.index'))
-                        <a href="{{ route('admin.social.stories.index') }}" class="nav-item {{ request()->routeIs('admin.social.stories.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="image" class="w-4 h-4" /></span> Historias
+                    </div>
+                </div>
+                <div class="nav-section" data-section="sitio">
+                    <span class="nav-label" onclick="toggleSection(this)">Sitio web <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
+                    <div class="nav-items">
+                        @if(Route::has('admin.homepage'))
+                        <a href="{{ route('admin.homepage') }}" class="nav-item {{ request()->routeIs('admin.homepage') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="home" class="w-4 h-4" /></span> Inicio
                         </a>
                         @endif
-                        @if(Route::has('admin.social.calendar'))
-                        <a href="{{ route('admin.social.calendar') }}" class="nav-item {{ request()->routeIs('admin.social.calendar') || request()->routeIs('admin.social.upcoming') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="calendar" class="w-4 h-4" /></span> Calendario Social
+                        @if(Route::has('admin.servicios-page'))
+                        <a href="{{ route('admin.servicios-page') }}" class="nav-item {{ request()->routeIs('admin.servicios-page') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="briefcase" class="w-4 h-4" /></span> Servicios
                         </a>
                         @endif
-                        @if(Route::has('admin.carousels.prompts'))
-                        <a href="{{ route('admin.carousels.prompts') }}" class="nav-item {{ request()->routeIs('admin.carousels.prompts') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="settings" class="w-4 h-4" /></span> Plantillas IA
+                        @if(Route::has('admin.nosotros-page'))
+                        <a href="{{ route('admin.nosotros-page') }}" class="nav-item {{ request()->routeIs('admin.nosotros-page') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="users-round" class="w-4 h-4" /></span> Nosotros
                         </a>
                         @endif
-                        @if(Route::has('admin.carousels.image-test'))
-                        <a href="{{ route('admin.carousels.image-test') }}" class="nav-item {{ request()->routeIs('admin.carousels.image-test') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="image" class="w-4 h-4" /></span> Test imágenes IA
+                        @if(Route::has('admin.vender-page'))
+                        <a href="{{ route('admin.vender-page') }}" class="nav-item {{ request()->routeIs('admin.vender-page') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="tag" class="w-4 h-4" /></span> Vender
+                        </a>
+                        @endif
+                        @if(Route::has('admin.footer'))
+                        <a href="{{ route('admin.footer') }}" class="nav-item {{ request()->routeIs('admin.footer*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="panel-bottom" class="w-4 h-4" /></span> Pie de página
                         </a>
                         @endif
                         @if(Route::has('admin.testimonials.index'))
@@ -638,49 +637,9 @@
                             <span class="nav-icon"><x-icon name="users" class="w-4 h-4" /></span> Colaboradores
                         </a>
                         @endif
-                        @if(Route::has('admin.forms.index'))
-                        <a href="{{ route('admin.forms.index') }}" class="nav-item {{ request()->routeIs('admin.forms.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="clipboard-list" class="w-4 h-4" /></span> Formularios
-                        </a>
-                        @endif
-                    </div>
-                </div>
-
-                {{-- ===== 7: SITIO WEB ===== --}}
-                <div class="nav-section" data-section="sitio">
-                    <span class="nav-label" onclick="toggleSection(this)">Sitio Web <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
-                    <div class="nav-items">
-                        <a href="{{ route('admin.homepage') }}" class="nav-item {{ request()->routeIs('admin.homepage') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="home" class="w-4 h-4" /></span> Homepage
-                        </a>
-                        @if(Route::has('admin.servicios-page'))
-                        <a href="{{ route('admin.servicios-page') }}" class="nav-item {{ request()->routeIs('admin.servicios-page') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="briefcase" class="w-4 h-4" /></span> Pág. Servicios
-                        </a>
-                        @endif
-                        @if(Route::has('admin.nosotros-page'))
-                        <a href="{{ route('admin.nosotros-page') }}" class="nav-item {{ request()->routeIs('admin.nosotros-page') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="users-round" class="w-4 h-4" /></span> Pág. Nosotros
-                        </a>
-                        @endif
-                        @if(Route::has('admin.vender-page'))
-                        <a href="{{ route('admin.vender-page') }}" class="nav-item {{ request()->routeIs('admin.vender-page') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="tag" class="w-4 h-4" /></span> Pág. Vender
-                        </a>
-                        @endif
-                        @if(Route::has('admin.pages.index'))
-                        <a href="{{ route('admin.pages.index') }}" class="nav-item {{ request()->routeIs('admin.pages.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="list" class="w-4 h-4" /></span> Páginas
-                        </a>
-                        @endif
-                        @if(Route::has('admin.menus.index'))
-                        <a href="{{ route('admin.menus.index') }}" class="nav-item {{ request()->routeIs('admin.menus.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="menu" class="w-4 h-4" /></span> Menús
-                        </a>
-                        @endif
-                        @if(Route::has('admin.footer'))
-                        <a href="{{ route('admin.footer') }}" class="nav-item {{ request()->routeIs('admin.footer*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="panel-bottom" class="w-4 h-4" /></span> Footer
+                        @if(Route::has('admin.contenido.anteriores'))
+                        <a href="{{ route('admin.contenido.anteriores') }}" class="nav-item {{ request()->routeIs('admin.contenido.anteriores', 'admin.carousels.*', 'admin.social.*', 'admin.forms.*', 'admin.pages.*', 'admin.menus.*', 'admin.media.*') ? 'active' : '' }}" style="opacity:.7;font-size:.85em">
+                            <span class="nav-icon"><x-icon name="settings" class="w-4 h-4" /></span> Herramientas anteriores
                         </a>
                         @endif
                     </div>
