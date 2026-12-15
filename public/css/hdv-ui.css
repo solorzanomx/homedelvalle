@@ -166,3 +166,16 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 @media (max-width: 760px) { .ui-bandeja-cab { display: none; } .ui-bandeja-fila { grid-template-columns: 22px 38px minmax(0, 1fr) auto; }
     .ui-bandeja-fila .ui-col-intento, .ui-bandeja-fila .ui-col-proximo { display: none; } }
 @keyframes ui-pulso { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* ── Envoltorio de ficha: moderniza las tarjetas viejas (.card) sin tocar su contenido (agregado con la ficha del lead) ─ */
+.ui-ficha .card { border-radius: var(--ui-radio); border: 1px solid var(--ui-linea); box-shadow: var(--ui-sombra); overflow: hidden; margin-bottom: 1rem; }
+.ui-ficha .card-header { padding: .9rem 1.1rem .5rem; border-bottom: 1px solid #f3f5f8; background: transparent; }
+.ui-ficha .card-header h3 { font-size: .95rem; font-weight: 800; letter-spacing: -.01em; }
+.ui-ficha .card-body { padding: .9rem 1.1rem; }
+.ui-ficha .badge { border-radius: 99px; font-weight: 700; }
+.ui-ficha .btn { border-radius: 10px; }
+.ui-ficha .btn-primary { background: var(--ui-acento); border-color: var(--ui-acento); }
+.ui-ficha .tl-filtro.active { background: var(--ui-oscuro); border-color: var(--ui-oscuro); }
+.ui-ficha .kv > span:first-child { color: var(--ui-tenue); }
+.ui-franja .ui-franja-cifra .ui-num.texto { font-size: .98rem; font-weight: 700; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-franja .ui-franja-cifra .ui-num.texto a { color: inherit; text-decoration: none; }

@@ -4,14 +4,10 @@
 {{-- CSS crudo: @yield('styles') vive DENTRO de un <style> del layout — no anidar etiquetas <style> aquí --}}
 @section('styles')
 .lead-grid { display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem; align-items: start; }
-.lead-strip { display: grid; grid-template-columns: 1.4fr 1.2fr repeat(3, 1fr); background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 1.25rem; }
-.lead-strip > div { padding: .75rem 1.1rem; border-right: 1px solid var(--border); min-width: 0; }
-.lead-strip > div:last-child { border-right: none; }
 .ls-lbl { font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: .2rem; }
 .ls-val { font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .ls-sub { color: var(--text-muted); font-weight: 400; font-size: .78rem; }
 .uc-ok { color: #15803d; } .uc-atento { color: #b45309; } .uc-frio { color: #dc2626; }
-@media (max-width: 1100px) { .lead-strip { grid-template-columns: 1fr 1fr; } .lead-strip > div { border-bottom: 1px solid var(--border); } }
 .kv { display: flex; gap: 1rem; padding: .6rem 1.2rem; border-bottom: 1px solid var(--border); font-size: .86rem; align-items: flex-start; }
 .kv:last-child { border-bottom: none; }
 .kv > span:first-child { width: 150px; flex-shrink: 0; font-size: .76rem; font-weight: 600; color: var(--text-muted); }
@@ -34,96 +30,93 @@
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">{{ $submission->full_name }}</h1>
-        @php
-            $tempHdr = match($submission->lead_temperature) {
-                'hot' => ['🔥 Caliente', '#b91c1c', '#fef2f2'], 'warm' => ['☀ Tibio', '#b45309', '#fffbeb'], 'cold' => ['❄ Frío', '#1d4ed8', '#eff6ff'], default => null,
-            };
-            $estadoHdr = ['new' => 'Nuevo', 'contacted' => 'Contactado', 'qualified' => 'Calificado', 'won' => 'Ganado', 'lost' => 'Perdido'][$submission->status] ?? $submission->status;
-        @endphp
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-            {{ $submission->getFormTypeLabel() }} · {{ $submission->created_at->translatedFormat('d M Y · H:i') }}
-            <span class="badge">{{ $estadoHdr }}@if($submission->status === 'lost' && $submission->lost_reason) · {{ \App\Support\LeadSeguimiento::MOTIVOS_PERDIDO[$submission->lost_reason] ?? \App\Support\LeadSeguimiento::etiquetaResultado($submission->lost_reason) ?? $submission->lost_reason }}@endif</span>
-            @if($tempHdr)<span class="badge" style="background:{{ $tempHdr[2] }};color:{{ $tempHdr[1] }}">{{ $tempHdr[0] }}</span>@endif
-            <span style="font-size:.8rem">· {{ $submission->assignedUser?->name ? 'Responsable: ' . $submission->assignedUser->name : 'Sin responsable' }}</span>
-        </p>
+{{-- Ficha del lead con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15): franja con lo esencial y
+     avisos de color; los bloques de abajo conservan su contenido y lógica, con el estilo de .ui-ficha. --}}
+@php
+    $tempHdr = match($submission->lead_temperature) {
+        'hot' => ['🔥 Caliente', 'rgba(248,113,113,.2)', '#fca5a5'], 'warm' => ['☀ Tibio', 'rgba(251,191,36,.18)', '#fcd34d'], 'cold' => ['❄ Frío', 'rgba(147,197,253,.18)', '#93c5fd'], default => null,
+    };
+    $estadoHdr = ['new' => 'Nuevo', 'contacted' => 'Contactado', 'qualified' => 'Calificado', 'won' => 'Ganado', 'lost' => 'Perdido'][$submission->status] ?? $submission->status;
+    $motivoHdr = $submission->status === 'lost' && $submission->lost_reason ? (\App\Support\LeadSeguimiento::MOTIVOS_PERDIDO[$submission->lost_reason] ?? \App\Support\LeadSeguimiento::etiquetaResultado($submission->lost_reason) ?? $submission->lost_reason) : null;
+    $uc = $resumen['ultimo_contacto']; $px = $resumen['proximo']; $dup = $resumen['duplicados']; [$origenTxt, $origenUrl] = $resumen['origen'];
+    $pf = 'font-size:.76rem;padding:.3rem .7rem;text-decoration:none';
+    $ucColor = $uc ? (['ok' => '#6ee7b7', 'atento' => '#fcd34d', 'frio' => '#fca5a5'][$uc['nivel']] ?? '#fff') : '#fca5a5';
+@endphp
+
+<x-ui.franja :titulo="$submission->full_name"
+             :sub="$submission->getFormTypeLabel() . ' · llegó ' . $submission->created_at->translatedFormat('d M Y · H:i') . ' · ' . ($submission->assignedUser?->name ? 'responsable: ' . $submission->assignedUser->name : 'sin responsable')">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+            <span class="ui-pildora" style="{{ $pf }};background:rgba(255,255,255,.12);color:#fff">{{ $estadoHdr }}@if($motivoHdr) · {{ $motivoHdr }}@endif</span>
+            @if($tempHdr)<span class="ui-pildora" style="{{ $pf }};background:{{ $tempHdr[1] }};color:{{ $tempHdr[2] }}">{{ $tempHdr[0] }}</span>@endif
+            @if($submission->zona === 'fuera')<span class="ui-pildora" style="{{ $pf }};background:rgba(255,255,255,.1);color:#cbd5e1">Fuera de BJ</span>
+            @elseif($submission->zona === 'bj')<span class="ui-pildora" style="{{ $pf }};background:rgba(16,185,129,.18);color:#6ee7b7">Benito Juárez</span>@endif
+            <a href="{{ route('admin.form-submissions.index') }}" class="ui-pildora" style="{{ $pf }};background:rgba(255,255,255,.08);color:#fff">← Bandeja</a>
+        </div>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.6rem">
+        <x-ui.cifra etiqueta="Qué quiere" :valor="$resumen['que_quiere']" />
+        <div class="ui-franja-cifra">
+            <div class="ui-lbl">De dónde llegó</div>
+            <div class="ui-num sm texto" title="{{ $origenTxt }}">@if($origenUrl)<a href="{{ $origenUrl }}" target="_blank" rel="noopener">{{ $origenTxt }} ↗</a>@else{{ $origenTxt }}@endif</div>
+            <div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $submission->created_at->diffForHumans() }}</div>
+        </div>
+        <x-ui.cifra etiqueta="Último contacto" :valor="$uc ? $uc['texto'] : 'Nadie le ha escrito'" :color="$ucColor">{{ $uc ? $uc['canal'] : '' }}@if((int) $submission->unanswered_attempts > 0){{ $uc ? ' · ' : '' }}{{ $submission->unanswered_attempts }} {{ $submission->unanswered_attempts == 1 ? 'intento' : 'intentos' }} sin respuesta @endif</x-ui.cifra>
+        <x-ui.cifra etiqueta="Próximo" :valor="$px ? $px['texto'] : (in_array($submission->status, ['lost', 'won'], true) ? 'Cerrado' : 'Nada programado')" :color="$px && $px['alerta'] ? '#fca5a5' : '#fff'">@if($px){{ $px['fecha']->isToday() ? 'hoy' : ($px['fecha']->isPast() ? 'vencido ' . $px['fecha']->translatedFormat('d M') : $px['fecha']->translatedFormat('D d M')) }}@endif</x-ui.cifra>
     </div>
-    <a href="{{ route('admin.form-submissions.index') }}" class="btn btn-outline">← Volver</a>
-</div>
+</x-ui.franja>
 
 @if(session('success'))
-<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:1rem;color:#065f46;font-size:0.85rem">{{ session('success') }}</div>
+    <x-ui.aviso color="verde">✓ {{ session('success') }}</x-ui.aviso>
 @endif
-
-@php
-    $uc = $resumen['ultimo_contacto']; $px = $resumen['proximo']; $dup = $resumen['duplicados']; [$origenTxt, $origenUrl] = $resumen['origen'];
-@endphp
-{{-- "Qué quiere y qué sigue" (App\Support\LeadResumen) --}}
-<div class="lead-strip">
-    <div><div class="ls-lbl">Qué quiere</div><div class="ls-val" title="{{ $resumen['que_quiere'] }}">{{ $resumen['que_quiere'] }}</div>
-        @if($submission->zona === 'fuera')<span class="badge" style="background:#fee2e2;color:#b91c1c;font-size:.68rem">Fuera de BJ</span>
-        @elseif($submission->zona === 'bj')<span class="badge" style="background:#dcfce7;color:#166534;font-size:.68rem">Benito Juárez</span>@endif
-    </div>
-    <div><div class="ls-lbl">De dónde llegó</div><div class="ls-val" title="{{ $origenTxt }}">@if($origenUrl)<a href="{{ $origenUrl }}" target="_blank" rel="noopener" style="color:inherit">{{ $origenTxt }} ↗</a>@else{{ $origenTxt }}@endif</div></div>
-    <div><div class="ls-lbl">Llegó</div><div class="ls-val">{{ $submission->created_at->diffForHumans() }}</div></div>
-    <div><div class="ls-lbl">Último contacto</div><div class="ls-val">
-        @if($uc)<span class="uc-{{ $uc['nivel'] }}">{{ $uc['texto'] }}</span> <span class="ls-sub">· {{ $uc['canal'] }}</span>@else<span class="uc-frio">Nadie le ha escrito</span>@endif
-        @if((int) $submission->unanswered_attempts > 0)<div class="ls-sub">{{ $submission->unanswered_attempts }} {{ $submission->unanswered_attempts == 1 ? 'intento' : 'intentos' }} sin respuesta</div>@endif
-    </div></div>
-    <div><div class="ls-lbl">Próximo</div><div class="ls-val">
-        @if($px)<span @if($px['alerta']) style="color:#dc2626" @endif>{{ $px['texto'] }}</span> <span class="ls-sub">· {{ $px['fecha']->isToday() ? 'hoy' : ($px['fecha']->isPast() ? 'vencido ' . $px['fecha']->translatedFormat('d M') : $px['fecha']->translatedFormat('D d M')) }}</span>
-        @elseif(in_array($submission->status, ['lost', 'won'], true))<span class="ls-sub">Cerrado</span>
-        @else<span class="ls-sub">Nada programado</span>@endif
-    </div></div>
-</div>
 
 {{-- Leads repetidos (2026-12-04, docs/funcionalidades/leads-repetidos.md) --}}
 @if($submission->duplicate_of_id && $submission->duplicateOf)
-<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#9a3412;display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap;align-items:center">
+<x-ui.aviso color="ambar" style="justify-content:space-between">
     <span>🔁 <strong>Repetido:</strong> esta persona ya había pedido informes. Todo se lleva en su lead principal:
-        <a href="{{ route('admin.form-submissions.show', $submission->duplicate_of_id) }}" style="font-weight:700">{{ $submission->duplicateOf->full_name }} · {{ \App\Support\LeadResumen::queQuiere($submission->duplicateOf) }} →</a></span>
+        <a href="{{ route('admin.form-submissions.show', $submission->duplicate_of_id) }}">{{ $submission->duplicateOf->full_name }} · {{ \App\Support\LeadResumen::queQuiere($submission->duplicateOf) }} →</a></span>
     <form method="POST" action="{{ route('admin.form-submissions.separar', $submission) }}" onsubmit="return confirm('¿No es la misma persona? Se separa y vuelve a ser un lead aparte.')">@csrf
         <button class="btn btn-sm btn-outline" type="submit">No es la misma persona: separar</button></form>
-</div>
+</x-ui.aviso>
 @endif
 @php
     $tambienPor = collect(($submission->payload ?? [])['tambien_por'] ?? []);
     $posibles = $submission->duplicate_of_id ? collect() : \App\Support\LeadDuplicado::posibles($submission)->reject(fn ($o) => $o->duplicate_of_id === $submission->id || $o->id === $submission->duplicate_of_id);
 @endphp
 @if($tambienPor->isNotEmpty())
-<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#991b1b">
-    🔥 <strong>Volvió a escribir.</strong> También llegó por:
+<x-ui.aviso color="rojo">
+    <span>🔥 <strong>Volvió a escribir.</strong> También llegó por:
     @foreach($tambienPor as $t)<a href="{{ route('admin.form-submissions.show', $t['lead_id']) }}">{{ $t['canal'] }}{{ ! empty($t['at']) ? ' (' . \Carbon\Carbon::parse($t['at'])->translatedFormat('d M H:i') . ')' : '' }}</a>@if(! $loop->last) · @endif @endforeach
-    — pidió informes {{ $tambienPor->count() + 1 }} veces: está interesado.
-</div>
+    — pidió informes {{ $tambienPor->count() + 1 }} veces: está interesado.</span>
+</x-ui.aviso>
 @endif
 @if($posibles->isNotEmpty())
-<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#334155">
-    🤔 <strong>¿Es la misma persona?</strong> Mismo nombre y mismo inmueble, pero otro correo/teléfono (no se unen solos):
+<x-ui.aviso color="indigo">
+    <span>🤔 <strong>¿Es la misma persona?</strong> Mismo nombre y mismo inmueble, pero otro correo/teléfono (no se unen solos):
     @foreach($posibles->take(3) as $o)
         <form method="POST" action="{{ route('admin.form-submissions.unir', $submission) }}" style="display:inline">@csrf<input type="hidden" name="otro" value="{{ $o->id }}">
             <a href="{{ route('admin.form-submissions.show', $o) }}">{{ $o->full_name }} ({{ \App\Support\LeadDuplicado::canal($o) }}, {{ $o->created_at->translatedFormat('d M') }})</a>
             <button class="btn btn-sm btn-outline" type="submit" style="font-size:.72rem;padding:.1rem .5rem">Unir</button></form>@if(! $loop->last) · @endif
-    @endforeach
-</div>
+    @endforeach</span>
+</x-ui.aviso>
 @endif
 
 @if($dup['cliente'] || $dup['leads']->isNotEmpty())
-<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:#1e3a8a">
+<x-ui.aviso color="indigo">
+    <div>
     @if($dup['cliente'])
-        👤 {{ $submission->client_id ? 'Ya es cliente' : 'Parece que ya es cliente' }}: <a href="{{ route('clients.show', $dup['cliente']) }}" style="font-weight:600">{{ $dup['cliente']->name }}</a>@if(! $submission->client_id) (mismo correo o teléfono). Al convertir se liga a ese cliente.@endif
+        👤 {{ $submission->client_id ? 'Ya es cliente' : 'Parece que ya es cliente' }}: <a href="{{ route('clients.show', $dup['cliente']) }}">{{ $dup['cliente']->name }}</a>@if(! $submission->client_id) (mismo correo o teléfono). Al convertir se liga a ese cliente.@endif
     @endif
     @if($dup['leads']->isNotEmpty())
         <div @if($dup['cliente']) style="margin-top:.3rem" @endif>🔁 Esta persona dejó {{ $dup['leads']->count() }} {{ $dup['leads']->count() === 1 ? 'lead más' : 'leads más' }}:
             @foreach($dup['leads']->take(4) as $d)<a href="{{ route('admin.form-submissions.show', $d) }}">{{ \App\Support\LeadResumen::queQuiere($d) }} ({{ $d->created_at->translatedFormat('d M') }}){{ $d->lost_reason === 'repetido' ? ' · repetido' : '' }}</a>@if(! $d->client_id && $d->id !== $submission->duplicate_of_id && $d->lost_reason !== 'repetido' && ! $submission->duplicate_of_id && ! $submission->client_id)<form method="POST" action="{{ route('admin.form-submissions.unir', $submission) }}" style="display:inline">@csrf<input type="hidden" name="otro" value="{{ $d->id }}"><button class="btn btn-sm btn-outline" type="submit" style="font-size:.72rem;padding:.1rem .5rem;margin-left:.25rem" title="Unir: queda un solo lead (el más antiguo) y el otro como repetido">Unir</button></form>@endif @if(! $loop->last) · @endif @endforeach
         </div>
     @endif
-</div>
+    </div>
+</x-ui.aviso>
 @endif
 
-<div class="lead-grid">
+<div class="lead-grid ui-ficha">
 
     {{-- Main --}}
     <div>

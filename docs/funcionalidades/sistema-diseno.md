@@ -42,7 +42,11 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   respuesta; botones en la franja; bandejas como `ui-chip`; filas `ui-bandeja-fila` (avatar con iniciales, 🔥 caliente, punto de
   «no visto», etiquetas, columnas que se esconden en pantallas angostas). Misma lógica Livewire (filtros, selección, convertir, poll).
   Lección: `ui-chips` ya no desplaza de lado (un `overflow-x:auto` hacía que TODA la página midiera lo que la fila completa).
-- Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
+- **Ficha del lead** (`admin/form-submissions/show`, 2026-12-15): franja con nombre, estado (y motivo), temperatura, zona y
+  «← Bandeja»; cifras de texto Qué quiere / De dónde llegó / Último contacto / Próximo; avisos de repetido, volvió a escribir,
+  ¿misma persona?, ya es cliente con `<x-ui.aviso>`. Los 13 bloques de abajo conservan contenido y lógica, con el envoltorio
+  **`.ui-ficha`** (moderniza `.card`, `.card-header`, `.btn-primary`, `.badge`, filtros del historial) — reutilizable en otras fichas.
+- - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
 
 Prueba: `php artisan test --filter=SistemaDisenoTest`.
