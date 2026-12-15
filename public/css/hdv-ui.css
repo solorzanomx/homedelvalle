@@ -1,0 +1,90 @@
+/*
+ * Sistema de diseño del CRM de Home del Valle (2026-12-15) — docs/funcionalidades/sistema-diseno.md
+ * Archivo ESTÁTICO (no pasa por el build de Tailwind: no hay npm en el servidor). Se carga en layouts/app-sidebar.
+ * Se usa a través de los componentes <x-ui.*> (resources/views/components/ui). Guía viva: /admin/diseno.
+ *
+ * Colores con significado FIJO en todo el CRM:
+ *   verde = entró / bien · ámbar = pendiente / vigilar · índigo = en camino / acción · rojo = alerta · azul marino = marca
+ */
+:root {
+    --ui-verde: #059669;  --ui-verde-suave: #d1fae5;  --ui-verde-claro: #a7f3d0;
+    --ui-ambar: #f59e0b;  --ui-ambar-texto: #b45309;  --ui-ambar-suave: #fef3c7;
+    --ui-indigo: #6366f1; --ui-indigo-fuerte: #4f46e5; --ui-indigo-suave: #e0e7ff;
+    --ui-rojo: #dc2626;   --ui-rojo-suave: #fee2e2;
+    --ui-cian: #0e7490;
+    --ui-navy: #0E304B;   --ui-navy-2: #163f63; --ui-navy-3: #1d4f7a;
+    --ui-texto: #0f172a;  --ui-tenue: #8a94a6;  --ui-tenue-2: #64748b;
+    --ui-linea: #eef1f5;  --ui-fondo-suave: #f1f5f9;
+    --ui-radio: 18px;     --ui-radio-sm: 12px;
+    --ui-sombra: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .08);
+}
+
+/* ── Franja héroe ─────────────────────────────────────────── */
+.ui-franja {
+    background: linear-gradient(135deg, var(--ui-navy) 0%, var(--ui-navy-2) 60%, var(--ui-navy-3) 100%);
+    border-radius: 22px; padding: 1.4rem 1.5rem; color: #fff; margin-bottom: 1.2rem;
+    box-shadow: 0 20px 40px -24px rgba(14, 48, 75, .6);
+}
+.ui-franja-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: baseline; margin-bottom: 1rem; }
+.ui-franja-titulo { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.ui-franja-sub { font-size: .85rem; opacity: .75; }
+.ui-franja-cifras { display: flex; gap: 1.6rem; flex-wrap: wrap; }
+.ui-franja-cifra .ui-lbl { color: rgba(255, 255, 255, .65); }
+.ui-franja-cifra .ui-num { color: #fff; }
+
+/* ── Tarjeta y KPI ────────────────────────────────────────── */
+.ui-tarjeta { background: var(--card, #fff); border: 1px solid var(--ui-linea); border-radius: var(--ui-radio); padding: 1.1rem 1.2rem; box-shadow: var(--ui-sombra); }
+.ui-tarjeta + .ui-tarjeta { margin-top: 0; }
+.ui-rejilla { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(var(--ui-min, 230px), 1fr)); }
+.ui-lbl { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-tenue); }
+.ui-num { font-size: 1.75rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--ui-texto); }
+.ui-num.sm { font-size: 1.25rem; }
+.ui-sub { font-size: .75rem; color: var(--ui-tenue); margin-top: .2rem; }
+.ui-c-verde { color: var(--ui-verde) !important; } .ui-c-ambar { color: var(--ui-ambar-texto) !important; }
+.ui-c-indigo { color: var(--ui-indigo) !important; } .ui-c-rojo { color: var(--ui-rojo) !important; }
+.ui-liga { display: inline-block; cursor: pointer; font-size: .76rem; color: var(--ui-indigo); font-weight: 600; margin-top: .55rem; text-decoration: none; list-style: none; }
+.ui-liga:hover { text-decoration: underline; }
+details > summary.ui-liga::-webkit-details-marker { display: none; }
+.ui-fila { display: flex; justify-content: space-between; gap: .75rem; padding: .4rem 0; border-top: 1px solid #f1f4f8; font-size: .8rem; }
+.ui-fila a { color: inherit; text-decoration: none; }
+.ui-fila a:hover { color: var(--ui-indigo); }
+
+/* ── Título de sección ────────────────────────────────────── */
+.ui-seccion { font-size: 1.02rem; font-weight: 800; margin: 1.6rem 0 .7rem; display: flex; align-items: baseline; gap: .5rem; letter-spacing: -.01em; flex-wrap: wrap; }
+.ui-seccion small { font-weight: 500; font-size: .8rem; color: var(--ui-tenue); }
+
+/* ── Píldoras y avisos ────────────────────────────────────── */
+.ui-pildora { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 700; padding: .22rem .65rem; border-radius: 99px; background: var(--ui-fondo-suave); color: var(--ui-tenue-2); white-space: nowrap; }
+.ui-pildora.verde { background: var(--ui-verde-suave); color: var(--ui-verde); }
+.ui-pildora.ambar { background: var(--ui-ambar-suave); color: var(--ui-ambar-texto); }
+.ui-pildora.indigo { background: var(--ui-indigo-suave); color: var(--ui-indigo-fuerte); }
+.ui-pildora.rojo { background: var(--ui-rojo-suave); color: var(--ui-rojo); }
+.ui-aviso { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; background: var(--card, #fff); border: 1px solid var(--ui-linea); border-left: 4px solid var(--ui-ambar); border-radius: var(--ui-radio-sm); padding: .75rem 1rem; font-size: .84rem; margin-bottom: 1rem; box-shadow: var(--ui-sombra); }
+.ui-aviso.rojo { border-left-color: var(--ui-rojo); } .ui-aviso.verde { border-left-color: var(--ui-verde); } .ui-aviso.indigo { border-left-color: var(--ui-indigo); }
+.ui-aviso a { color: var(--ui-indigo); font-weight: 700; }
+
+/* ── Barras ───────────────────────────────────────────────── */
+.ui-barra { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--ui-linea); }
+.ui-barra > div { height: 100%; }
+.ui-leyenda { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-top: .4rem; }
+.ui-leyenda span { font-size: .7rem; color: var(--ui-tenue-2); }
+.ui-leyenda i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: .2rem; }
+.ui-meses { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin-top: .55rem; }
+.ui-meses > div { flex: 1; border-radius: 3px; background: var(--ui-verde-claro); }
+
+/* ── Embudo que se angosta ────────────────────────────────── */
+.ui-embudo-paso { margin: 0 auto; color: #fff; border-radius: 10px; padding: .45rem .7rem; display: flex; justify-content: space-between; font-size: .8rem; }
+.ui-embudo-paso strong { font-variant-numeric: tabular-nums; }
+.ui-embudo-tasa { text-align: center; margin: .12rem 0; }
+
+/* ── Mapa de calor ────────────────────────────────────────── */
+.ui-calor { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.ui-calor-item { text-decoration: none; color: inherit; background: var(--card, #fff); border-radius: 14px; overflow: hidden; border: 1px solid var(--ui-linea); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); border-top: 4px solid var(--ui-verde); display: block; transition: transform .15s, box-shadow .15s; }
+.ui-calor-item:hover { transform: translateY(-2px); box-shadow: var(--ui-sombra); }
+.ui-calor-item.ambar { border-top-color: var(--ui-ambar); } .ui-calor-item.rojo { border-top-color: var(--ui-rojo); }
+.ui-calor-foto { height: 92px; background: #e2e8f0 center / cover no-repeat; display: flex; align-items: flex-start; justify-content: flex-end; padding: .4rem; }
+.ui-calor-cuerpo { padding: .6rem .7rem .7rem; }
+
+/* ── Movimiento: respeta «reducir movimiento» ─────────────── */
+@media (prefers-reduced-motion: reduce) { .ui-calor-item { transition: none; } }
+@media (max-width: 640px) { .ui-franja { padding: 1.1rem; border-radius: 18px; } .ui-num { font-size: 1.5rem; } }

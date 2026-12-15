@@ -8,7 +8,7 @@
     @if($siteSettings->favicon_path ?? false)
     <link rel="icon" type="image/png" href="{{ asset('storage/' . $siteSettings->favicon_path) }}">
     @endif
-    <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800" rel="stylesheet" />
     {{-- Alpine.js is included by Livewire/Filament, don't load it again --}}
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -324,6 +324,8 @@
         @yield('styles')
     </style>
     @livewireStyles
+    {{-- Sistema de diseño (2026-12-15): tokens y piezas <x-ui.*>, archivo estático (sin build de Tailwind). /admin/diseno --}}
+    <link rel="stylesheet" href="{{ asset('css/hdv-ui.css') }}?v={{ @filemtime(public_path('css/hdv-ui.css')) }}">
 </head>
 <body>
     @php
@@ -1069,6 +1071,7 @@
         setInterval(function() { if (!notifOpen) loadNotifications(); }, 30000);
     </script>
     @livewireScripts
+    @stack('ui-scripts')
     @yield('scripts')
     {{-- Atajo de teclado: Ctrl/Cmd + Shift + N → Nueva captación --}}
     <script>
