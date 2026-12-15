@@ -447,6 +447,8 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::resource('operations', OperationController::class);
     Route::patch('operations/{operation}/stage', [OperationController::class, 'updateStage'])->name('operations.update-stage');
     Route::post('operations/{operation}/cerrar', [OperationController::class, 'cerrar'])->name('operations.cerrar');
+    // Finanzas (2026-12-15): capturar la comisión de una venta cerrada desde Vendidas
+    Route::post('operations/{operation}/comision', [\App\Http\Controllers\ComisionController::class, 'venta'])->name('operations.comision');
     Route::patch('operations/{operation}/checklist/{item}', [OperationController::class, 'toggleChecklist'])->name('operations.checklist.toggle');
     Route::post('operations/{operation}/documents', [RentalDocumentController::class, 'storeForOperation'])->name('operations.documents.store');
     // Varias personas por lado de una venta (2026-12-14, PartesOperacion)

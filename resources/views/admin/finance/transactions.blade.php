@@ -123,7 +123,7 @@
         <select name="category">
             <option value="">Todas</option>
             @foreach($categories as $cat)
-                <option value="{{ $cat }}" {{ request('category') === $cat ? 'selected' : '' }}>{{ ucfirst($cat) }}</option>
+                <option value="{{ $cat }}" {{ request('category') === $cat ? 'selected' : '' }}>{{ \App\Models\Transaction::CATEGORIAS[$cat] ?? ucfirst($cat) }}</option>
             @endforeach
         </select>
     </div>
@@ -145,12 +145,12 @@
 <div class="tx-list">
     @forelse($transactions as $tx)
         <div class="tx-item">
-            <div class="tx-icon {{ $tx->type }}">{{ $tx->type === 'income' ? '&#9650;' : '&#9660;' }}</div>
+            <div class="tx-icon {{ $tx->type }}">{{ $tx->type === 'income' ? '▲' : '▼' }}</div>
             <div class="tx-info">
                 <div class="tx-desc">{{ $tx->description }}</div>
                 <div class="tx-sub">
                     <span>{{ \Carbon\Carbon::parse($tx->date)->format('d/m/Y') }}</span>
-                    <span>&middot; {{ ucfirst($tx->category) }}</span>
+                    <span>&middot; {{ \App\Models\Transaction::CATEGORIAS[$tx->category] ?? ucfirst($tx->category) }}</span>
                     <span>&middot; {{ $methods[$tx->payment_method] ?? $tx->payment_method }}</span>
                     @if($tx->property)<span>&middot; {{ Str::limit($tx->property->title, 20) }}</span>@endif
                     @if($tx->broker)<span>&middot; {{ $tx->broker->name }}</span>@endif

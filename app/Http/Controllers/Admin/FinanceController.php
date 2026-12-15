@@ -23,6 +23,12 @@ class FinanceController extends Controller
             'expense_month' => Transaction::where('type', 'expense')->whereMonth('date', $currentMonth)->whereYear('date', $currentYear)->sum('amount'),
             'pending_commissions' => Commission::where('status', 'pending')->sum('amount'),
             'total_commissions_paid' => Commission::where('status', 'paid')->sum('amount'),
+            // 2026-12-15: lo de Home del Valle (broker_id null) aparte de lo compartido con otros brókers (RegistroComision)
+            'por_cobrar' => Commission::whereNull('broker_id')->whereIn('status', ['pending', 'approved'])->sum('amount'),
+            'cobradas_hdv' => Commission::whereNull('broker_id')->where('status', 'paid')->sum('amount'),
+            'por_pagar' => Commission::whereNotNull('broker_id')->whereIn('status', ['pending', 'approved'])->sum('amount'),
+            'compartidas' => Commission::whereNotNull('broker_id')->sum('amount'),
+            'ingresos_anio' => Transaction::where('type', 'income')->whereYear('date', $currentYear)->sum('amount'),
         ];
 
         // Last 6 months income vs expense
@@ -137,7 +143,7 @@ class FinanceController extends Controller
 
     public function commissions(Request $request)
     {
-        $query = Commission::with(['deal.property', 'deal.client', 'operation.property', 'operation.client', 'broker'])->latest();
+        $query = Commission::with(['deal.property', 'deal.client', 'operation.property', 'operation.client', 'rentalProcess.property', 'broker'])->latest();
         if ($request->status) $query->where('status', $request->status);
         if ($request->broker_id) $query->where('broker_id', $request->broker_id);
 

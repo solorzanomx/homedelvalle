@@ -39,6 +39,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Finanzas (2026-12-15): la comisión de una renta entra sola al firmarse (Entrega/Activo); nunca rompe el guardado
+        \App\Models\RentalProcess::saved(function ($r) {
+            if ($r->wasChanged(['stage', 'commission_amount', 'broker_commission_amount', 'broker_id']) || $r->wasRecentlyCreated) {
+                rescue(fn () => \App\Support\RegistroComision::renta($r), null, true);
+            }
+        });
+
         // Cuando entra un lead (2026-12-04): ¿es la misma persona que ya teníamos? (se une al principal) y aviso al
         // teléfono del equipo. Las altas manuales usan withoutEvents: no pasan por aquí.
         \App\Models\FormSubmission::created(fn ($l) => \App\Support\LeadEntrante::llego($l));

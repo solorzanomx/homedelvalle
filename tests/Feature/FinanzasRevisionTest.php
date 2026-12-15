@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Commission;
+use App\Models\Operation;
+use App\Models\RentalProcess;
+use App\Models\Transaction;
+use App\Support\RegistroComision;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/** Revisión de Finanzas 2026-12-15 (docs/funcionalidades/finanzas-revision.md). */
+class FinanzasRevisionTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        foreach (['operations', 'rental_processes', 'commissions', 'transactions', 'properties'] as $t) {
+            Schema::dropIfExists($t);
+        }
+        Schema::create('properties', fn (Blueprint $t) => [$t->id(), $t->string('title')->nullable(), $t->timestamps()]);
+        Schema::create('operations', fn (Blueprint $t) => [$t->id(), $t->string('type'), $t->string('stage')->nullable(), $t->string('status')->default('completed'),
+            $t->decimal('amount', 14, 2)->nullable(), $t->decimal('commission_amount', 14, 2)->nullable(), $t->decimal('commission_percentage', 6, 2)->nullable(),
+            $t->unsignedBigInteger('property_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(), $t->timestamp('completed_at')->nullable(), $t->timestamp('closed_at')->nullable(), $t->timestamps()]);
+        Schema::create('rental_processes', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('operation_id')->nullable(), $t->unsignedBigInteger('property_id')->nullable(),
+            $t->unsignedBigInteger('broker_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(), $t->string('stage')->nullable(), $t->string('status')->nullable(),
+            $t->decimal('commission_amount', 14, 2)->nullable(), $t->decimal('commission_percentage', 6, 2)->nullable(), $t->decimal('broker_commission_amount', 14, 2)->nullable(),
+            $t->date('lease_start_date')->nullable(), $t->timestamp('completed_at')->nullable(), $t->timestamps()]);
+        Schema::create('commissions', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('deal_id')->nullable(), $t->unsignedBigInteger('operation_id')->nullable(),
+            $t->unsignedBigInteger('broker_id')->nullable(), $t->decimal('amount', 14, 2), $t->decimal('percentage', 6, 2)->nullable(), $t->string('status')->default('pending'),
+            $t->timestamp('paid_at')->nullable(), $t->unsignedBigInteger('transaction_id')->nullable(), $t->text('notes')->nullable(), $t->timestamps()]);
+        Schema::create('transactions', fn (Blueprint $t) => [$t->id(), $t->string('type'), $t->string('category')->nullable(), $t->string('description')->nullable(),
+            $t->decimal('amount', 14, 2), $t->string('currency')->default('MXN'), $t->date('date'), $t->unsignedBigInteger('deal_id')->nullable(), $t->unsignedBigInteger('operation_id')->nullable(),
+            $t->unsignedBigInteger('property_id')->nullable(), $t->unsignedBigInteger('broker_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(),
+            $t->string('payment_method')->default('transfer'), $t->string('reference')->nullable(), $t->text('notes')->nullable(), $t->timestamps()]);
+        (require database_path('migrations/2026_12_15_150000_comisiones_de_renta.php'))->up();
+    }
+
+    public function test_capturar_comision_de_venta_compartida_registra_solo_lo_de_hdv_como_ingreso(): void
+    {
+        $op = Operation::withoutEvents(fn () => Operation::create(['type' => 'venta', 'status' => 'completed', 'amount' => 6350000, 'completed_at' => '2026-08-21']));
+
+        RegistroComision::venta($op, 317500, 9, 100000, \Carbon\Carbon::parse('2026-09-01'));
+
+        $this->assertEquals(317500, (float) $op->fresh()->commission_amount);
+        $this->assertEquals(5.0, (float) $op->fresh()->commission_percentage);
+        $hdv = Commission::whereNull('broker_id')->first();
+        $this->assertEquals(217500, (float) $hdv->amount);
+        $this->assertSame('paid', $hdv->status);
+        $ext = Commission::where('broker_id', 9)->first();
+        $this->assertEquals(100000, (float) $ext->amount);
+        $this->assertSame('pending', $ext->status);   // por pagar al otro bróker
+        $this->assertEquals(217500, (float) Transaction::sum('amount'));
+        $this->assertSame('2026-09-01', Transaction::first()->date->toDateString());
+
+        // Corregir no duplica
+        RegistroComision::venta($op, 300000, null, 0, null);
+        $this->assertSame(1, Transaction::count());
+        $this->assertEquals(300000, (float) Transaction::first()->amount);
+        $this->assertSame(1, Commission::whereNull('broker_id')->count());
+    }
+
+    public function test_renta_firmada_entra_sola_a_finanzas_y_una_sola_vez(): void
+    {
+        $r = RentalProcess::create(['stage' => 'contrato', 'commission_amount' => 22000, 'lease_start_date' => '2026-07-15']);
+        $this->assertSame(0, Transaction::count());   // sin firmar todavía
+
+        $r->update(['stage' => 'activo']);
+        $this->assertSame(1, Commission::where('rental_process_id', $r->id)->count());
+        $this->assertEquals(22000, (float) Transaction::where('rental_process_id', $r->id)->value('amount'));
+        $this->assertSame('2026-07-15', Transaction::first()->date->toDateString());
+
+        $r->update(['stage' => 'renovacion']);
+        $this->assertSame(1, Transaction::count());
+
+        // Ligada a una venta/renta que ya registró su comisión por la operación: no se cuenta dos veces
+        $op = Operation::withoutEvents(fn () => Operation::create(['type' => 'renta', 'amount' => 30000]));
+        Commission::create(['operation_id' => $op->id, 'amount' => 30000]);
+        $this->assertFalse(RegistroComision::renta(new RentalProcess(['operation_id' => $op->id, 'stage' => 'activo', 'commission_amount' => 30000])));
+    }
+}

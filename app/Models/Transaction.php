@@ -6,7 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Transaction extends Model
 {
-    protected $fillable = ['type', 'category', 'description', 'amount', 'currency', 'date', 'deal_id', 'operation_id', 'property_id', 'broker_id', 'user_id', 'payment_method', 'reference', 'notes'];
+    /** Nombres en español (2026-12-15: la lista mostraba «Ai_tools», «Commission»). */
+    public const CATEGORIAS = ['commission' => 'Comisión', 'rent' => 'Renta', 'maintenance' => 'Mantenimiento', 'marketing' => 'Marketing',
+        'salary' => 'Salario', 'office' => 'Oficina', 'tax' => 'Impuesto', 'ai_tools' => 'Herramientas IA', 'other' => 'Otro'];
+
+    protected $fillable = ['type', 'category', 'description', 'amount', 'currency', 'date', 'deal_id', 'operation_id', 'rental_process_id', 'property_id', 'broker_id', 'user_id', 'payment_method', 'reference', 'notes'];
     protected function casts(): array
     {
         return [

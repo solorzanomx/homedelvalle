@@ -78,6 +78,7 @@
         <div>
             <div class="stat-value">${{ number_format($stats['income_month'], 0) }}</div>
             <div class="stat-label">Ingresos del mes</div>
+            <div style="font-size:.72rem;color:var(--text-muted)">${{ number_format($stats['ingresos_anio'], 0) }} en {{ now()->year }}</div>
         </div>
     </div>
     <div class="stat-card">
@@ -90,15 +91,17 @@
     <div class="stat-card">
         <div class="stat-icon bg-orange">&#9203;</div>
         <div>
-            <div class="stat-value">${{ number_format($stats['pending_commissions'], 0) }}</div>
-            <div class="stat-label">Comisiones pendientes</div>
+            <div class="stat-value">${{ number_format($stats['por_cobrar'], 0) }}</div>
+            <div class="stat-label">Comisiones por cobrar</div>
+            @if($stats['por_pagar'] > 0)<div style="font-size:.72rem;color:var(--text-muted)">${{ number_format($stats['por_pagar'], 0) }} por pagar a otros brókers</div>@endif
         </div>
     </div>
     <div class="stat-card">
         <div class="stat-icon bg-blue">&#10003;</div>
         <div>
-            <div class="stat-value">${{ number_format($stats['total_commissions_paid'], 0) }}</div>
-            <div class="stat-label">Comisiones pagadas</div>
+            <div class="stat-value">${{ number_format($stats['cobradas_hdv'], 0) }}</div>
+            <div class="stat-label">Comisiones cobradas (Home del Valle)</div>
+            @if($stats['compartidas'] > 0)<div style="font-size:.72rem;color:var(--text-muted)">+ ${{ number_format($stats['compartidas'], 0) }} compartidas con otros brókers</div>@endif
         </div>
     </div>
 </div>

@@ -559,10 +559,15 @@
         <div class="table-wrap">
             @if($soloCerradas ?? false)
             {{-- Vendidas (2026-11-29): fecha de venta, comprador y comisión; antes "último contacto" --}}
+            @if($errors->any())<div style="margin:.5rem 1rem;padding:.6rem .8rem;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:.85rem">{{ $errors->first() }}</div>@endif
             <table class="data-table">
                 <thead><tr><th>Fecha de venta</th><th>Inmueble</th><th>Vendedor</th><th>Comprador</th><th style="text-align:right;">Precio</th><th style="text-align:right;">Comisión</th><th></th></tr></thead>
                 <tbody>
-                    @php $anioPrevio = null; @endphp
+                    @php
+                        $anioPrevio = null;
+                        $puedeCapturar = in_array(auth()->user()?->role, ['super_admin', 'admin'], true) && Route::has('operations.comision');
+                        $brokersExternos = $puedeCapturar ? \App\Models\Broker::orderBy('name')->get(['id', 'name']) : collect();
+                    @endphp
                     @forelse($operations as $op)
                     @php
                         $fv = $op->completed_at ?? $op->closed_at ?? $op->updated_at;
@@ -578,9 +583,34 @@
                         <td style="font-size:.85rem;">@if($op->client)<a href="{{ route('clients.show', $op->client) }}">{{ $op->client->name }}</a>@else — @endif</td>
                         <td style="font-size:.85rem;">@if($op->secondaryClient)<a href="{{ route('clients.show', $op->secondaryClient) }}">{{ $op->secondaryClient->name }}</a>@else<span style="color:var(--text-muted);">Sin capturar</span>@endif</td>
                         <td style="text-align:right;font-weight:700;white-space:nowrap;">${{ number_format((float) $op->amount, 0) }}</td>
-                        <td style="text-align:right;white-space:nowrap;font-size:.85rem;" title="{{ $op->commission_amount ? 'Comisión capturada' : 'Estimada al 5%' }}">${{ number_format($com, 0) }}@unless($op->commission_amount)<span style="color:var(--text-muted);font-size:.7rem;"> est.</span>@endunless</td>
+                        <td style="text-align:right;white-space:nowrap;font-size:.85rem;" title="{{ $op->commission_amount ? 'Comisión capturada' : 'Estimada al 5%' }}">${{ number_format($com, 0) }}@unless($op->commission_amount)<span style="color:var(--text-muted);font-size:.7rem;"> est.</span>
+                            @if($puedeCapturar)<button type="button" onclick="var r=document.getElementById('cap-{{ $op->id }}');r.style.display=r.style.display==='none'?'':'none'" style="margin-left:.35rem;font-size:.72rem;padding:.15rem .5rem;border-radius:6px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;cursor:pointer">Capturar</button>@endif
+                            @endunless</td>
                         <td style="text-align:right;"><a href="{{ route('operations.show', $op) }}" class="t-action" title="Ver"><x-icon name="eye" class="w-3.5 h-3.5" /></a></td>
                     </tr>
+                    @if($puedeCapturar && ! $op->commission_amount)
+                    {{-- Finanzas (2026-12-15): sin comisión capturada la venta no existe para Finanzas ni para el Embudo --}}
+                    <tr id="cap-{{ $op->id }}" style="display:none;background:#fffbeb">
+                        <td colspan="7" style="padding:.8rem 1rem">
+                            <form method="POST" action="{{ route('operations.comision', $op) }}" style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;font-size:.82rem">
+                                @csrf
+                                <label style="display:flex;flex-direction:column;gap:.2rem">Comisión total cobrada al cliente
+                                    <input name="total" required inputmode="decimal" value="{{ number_format((float) $op->amount * 0.05, 0, '.', ',') }}" style="border:1px solid var(--border);border-radius:6px;padding:.35rem .5rem;width:150px"></label>
+                                <label style="display:flex;flex-direction:column;gap:.2rem">¿La compartiste con otro bróker?
+                                    <select name="broker_id" style="border:1px solid var(--border);border-radius:6px;padding:.35rem .5rem;min-width:180px">
+                                        <option value="">No, toda es de Home del Valle</option>
+                                        @foreach($brokersExternos as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach
+                                    </select></label>
+                                <label style="display:flex;flex-direction:column;gap:.2rem">Le tocó al otro bróker
+                                    <input name="compartida" inputmode="decimal" placeholder="0" style="border:1px solid var(--border);border-radius:6px;padding:.35rem .5rem;width:120px"></label>
+                                <label style="display:flex;flex-direction:column;gap:.2rem">¿Ya la cobraste? Fecha
+                                    <input type="date" name="cobrada_el" max="{{ today()->toDateString() }}" style="border:1px solid var(--border);border-radius:6px;padding:.3rem .5rem"></label>
+                                <button type="submit" class="btn btn-primary btn-sm">Guardar en Finanzas</button>
+                                <span style="color:var(--text-muted);font-size:.75rem;flex-basis:100%">Sugerido: 5 % del precio. Pon la cifra real. Si la compartiste, Finanzas registra como ingreso solo tu parte y la del otro bróker queda «por pagar».</span>
+                            </form>
+                        </td>
+                    </tr>
+                    @endif
                     @empty
                     <tr><td colspan="7" class="text-center text-muted" style="padding:2.5rem;">Aún no hay ventas cerradas.</td></tr>
                     @endforelse

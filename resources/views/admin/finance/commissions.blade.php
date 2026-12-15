@@ -100,7 +100,7 @@
     <a href="{{ route('admin.finance.commissions') }}" class="status-pill {{ !request('status') ? 'active' : '' }}">Todas</a>
     <a href="{{ route('admin.finance.commissions', ['status' => 'pending']) }}" class="status-pill {{ request('status') === 'pending' ? 'active' : '' }}" style="{{ request('status') !== 'pending' ? 'border-color:#fde68a; color:#f59e0b;' : '' }}">Pendientes</a>
     <a href="{{ route('admin.finance.commissions', ['status' => 'approved']) }}" class="status-pill {{ request('status') === 'approved' ? 'active' : '' }}" style="{{ request('status') !== 'approved' ? 'border-color:#93c5fd; color:#3b82f6;' : '' }}">Aprobadas</a>
-    <a href="{{ route('admin.finance.commissions', ['status' => 'paid']) }}" class="status-pill {{ request('status') === 'paid' ? 'active' : '' }}" style="{{ request('status') !== 'paid' ? 'border-color:#86efac; color:#10b981;' : '' }}">Pagadas</a>
+    <a href="{{ route('admin.finance.commissions', ['status' => 'paid']) }}" class="status-pill {{ request('status') === 'paid' ? 'active' : '' }}" style="{{ request('status') !== 'paid' ? 'border-color:#86efac; color:#10b981;' : '' }}">Cobradas o pagadas</a>
 </div>
 
 {{-- Broker filter --}}
@@ -136,19 +136,22 @@
         <div class="comm-item">
             <div class="comm-avatar">{{ strtoupper(substr($comm->broker->name ?? 'N', 0, 1)) }}</div>
             <div class="comm-info">
-                <div class="comm-broker">{{ $comm->broker->name ?? 'N/A' }}</div>
+                <div class="comm-broker">{{ $comm->broker ? $comm->broker->name . ' (compartida)' : 'Home del Valle' }}</div>
                 <div class="comm-detail">
                     @if($comm->deal)
                         <span>Deal #{{ $comm->deal->id }}</span>
                         @if($comm->deal->property)<span>&middot; {{ Str::limit($comm->deal->property->title, 25) }}</span>@endif
                         @if($comm->deal->client)<span>&middot; {{ $comm->deal->client->name }}</span>@endif
                     @elseif($comm->operation)
-                        <span>Operacion #{{ $comm->operation->id }}</span>
+                        <span>Venta</span>
                         @if($comm->operation->property)<span>&middot; {{ Str::limit($comm->operation->property->title, 25) }}</span>@endif
                         @if($comm->operation->client)<span>&middot; {{ $comm->operation->client->name }}</span>@endif
+                    @elseif($comm->rentalProcess)
+                        <span>Renta</span>
+                        @if($comm->rentalProcess->property)<span>&middot; {{ Str::limit($comm->rentalProcess->property->title, 25) }}</span>@endif
                     @endif
                     @if($comm->percentage)<span>&middot; {{ number_format($comm->percentage, 1) }}%</span>@endif
-                    @if($comm->paid_at)<span>&middot; Pagada {{ \Carbon\Carbon::parse($comm->paid_at)->format('d/m/Y') }}</span>@endif
+                    @if($comm->paid_at)<span>&middot; {{ $comm->broker_id ? 'Pagada' : 'Cobrada' }} {{ \Carbon\Carbon::parse($comm->paid_at)->format('d/m/Y') }}</span>@endif
                 </div>
                 {{-- Mini progress bar --}}
                 <div style="display:flex; gap:3px; margin-top:0.35rem; width:80px;">
@@ -161,18 +164,14 @@
                 <div>
                     <div class="comm-amount">${{ number_format($comm->amount, 2) }}</div>
                 </div>
-                @if($comm->status === 'pending')
-                    <form action="{{ route('admin.finance.commissions.approve', $comm->id) }}" method="POST">
-                        @csrf
-                        <button type="submit" class="btn btn-sm btn-primary" style="font-size:0.75rem;">Aprobar</button>
-                    </form>
-                @elseif($comm->status === 'approved')
+                {{-- 2026-12-15: la de Home del Valle se «cobra», la del otro bróker se «paga» (un paso, sin «Aprobar») --}}
+                @if(in_array($comm->status, ['pending', 'approved'], true))
                     <form action="{{ route('admin.finance.commissions.pay', $comm->id) }}" method="POST">
                         @csrf
-                        <button type="submit" class="btn btn-sm" style="background:#10b981; color:#fff; border:none; font-size:0.75rem;">Pagar</button>
+                        <button type="submit" class="btn btn-sm" style="background:#10b981; color:#fff; border:none; font-size:0.75rem;">{{ $comm->broker_id ? 'Marcar pagada' : 'Marcar cobrada' }}</button>
                     </form>
                 @elseif($comm->status === 'paid')
-                    <span class="badge badge-green">Pagada</span>
+                    <span class="badge badge-green">{{ $comm->broker_id ? 'Pagada' : 'Cobrada' }}</span>
                 @endif
             </div>
         </div>
