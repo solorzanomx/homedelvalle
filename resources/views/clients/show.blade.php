@@ -207,58 +207,71 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
     $interestLabels = ['compra'=>'Compra','venta'=>'Venta','renta_propietario'=>'Renta (propietario)','renta_inquilino'=>'Renta (inquilino)'];
 @endphp
 
-<div style="margin-bottom:1rem;">
-    <a href="{{ route('clients.index') }}" style="font-size:0.82rem; color:var(--text-muted);">&#8592; Clientes</a>
-</div>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15): mismos datos (ClienteResumen) y acciones. --}}
+@php
+    $rs = $resumen; $ucC = $rs['ultimo_contacto']; $pxC = $rs['proxima']; $taC = $rs['tratos_activos'];
+    $ucColorC = $ucC ? (['ok' => '#6ee7b7', 'atento' => '#fcd34d', 'frio' => '#fca5a5'][$ucC['nivel']] ?? '#fff') : '#fca5a5';
+    $tempPill = match($client->lead_temperature) {
+        'caliente' => ['🔥 Caliente', 'rgba(248,113,113,.2)', '#fca5a5'], 'tibio' => ['☀ Tibio', 'rgba(251,191,36,.18)', '#fcd34d'], 'frio' => ['❄ Frío', 'rgba(147,197,253,.18)', '#93c5fd'], default => null,
+    };
+    $pf = 'font-size:.76rem;padding:.3rem .7rem;text-decoration:none';
+    $bf = 'font-size:.8rem;padding:.45rem .85rem;text-decoration:none;border:0;cursor:pointer;background:rgba(255,255,255,.1);color:#fff';
+    $waC = ($client->whatsapp ?? $client->phone) ? \App\Models\SiteSetting::waDigitos($client->whatsapp ?: $client->phone) : null;
+@endphp
+<div class="ui-franja">
+    <div class="ui-franja-top" style="align-items:center">
+        <div style="display:flex;gap:1rem;align-items:center;min-width:0">
+            <div style="width:58px;height:58px;border-radius:16px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;background:{{ $client->lead_temperature === 'caliente' ? 'var(--ui-rojo)' : ($client->lead_temperature === 'tibio' ? 'var(--ui-ambar)' : 'var(--ui-acento)') }}">
+                @if($client->photo)<img src="{{ asset('storage/' . $client->photo) }}" alt="" style="width:100%;height:100%;object-fit:cover">@else{{ strtoupper(mb_substr($client->name, 0, 1)) }}@endif
+            </div>
+            <div style="min-width:0">
+                <div class="ui-franja-titulo">{{ $client->name }}</div>
+                <div class="ui-franja-sub">{{ $client->email ?? 'sin correo' }}@if($client->phone) · {{ $client->phone }}@endif</div>
+            </div>
+        </div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+            @if($tempPill)<span class="ui-pildora" style="{{ $pf }};background:{{ $tempPill[1] }};color:{{ $tempPill[2] }}">{{ $tempPill[0] }}</span>@endif
+            @if($client->priority)<span class="ui-pildora" style="{{ $pf }};background:rgba(255,255,255,.12);color:#fff">{{ $prioLabels[$client->priority] ?? $client->priority }}</span>@endif
+            <a href="{{ route('clients.index') }}" class="ui-pildora" style="{{ $pf }};background:rgba(255,255,255,.08);color:#fff">← Clientes</a>
+        </div>
+    </div>
 
-{{-- Hero --}}
-<div class="cli-hero">
-    <div class="cli-hero-temp temp-{{ $tempColors[$client->lead_temperature] ?? 'cold' }}"></div>
-    <div class="cli-hero-body">
-        <div class="cli-hero-avatar" style="background: {{ $client->lead_temperature === 'caliente' ? '#ef4444' : ($client->lead_temperature === 'tibio' ? '#f59e0b' : 'var(--primary)') }};">
-            @if($client->photo)
-                <img src="{{ asset('storage/' . $client->photo) }}" alt="">
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem;margin-bottom:1rem">
+        <x-ui.cifra etiqueta="Qué es" :valor="$rs['que_es']" />
+        <x-ui.cifra etiqueta="Responsable" :valor="$rs['responsable'] ?? 'Sin asignar'" />
+        <div class="ui-franja-cifra">
+            <div class="ui-lbl">Trato activo</div>
+            @if($taC->isNotEmpty())
+                @php $tC = $taC->first(); @endphp
+                <div class="ui-num sm texto"><a href="{{ $tC['url'] }}">{{ $tC['tipo'] }} · {{ $tC['etapa'] }}</a></div>
+                @if($taC->count() > 1)<div class="ui-sub" style="color:rgba(255,255,255,.6)">+{{ $taC->count() - 1 }} más</div>@endif
             @else
-                {{ strtoupper(substr($client->name, 0, 1)) }}
+                <div class="ui-num sm texto" style="color:rgba(255,255,255,.6)">Ninguno</div>
             @endif
         </div>
-        <div class="cli-hero-info">
-            <div class="cli-hero-name">{{ $client->name }}</div>
-            <div class="cli-hero-sub">
-                {{ $client->email ?? '—' }}@if($client->phone) &middot; {{ $client->phone }}@endif
-            </div>
-            <div class="cli-hero-badges">
-                @if($client->lead_temperature)
-                    <span class="badge {{ $client->lead_temperature === 'caliente' ? 'badge-red' : ($client->lead_temperature === 'tibio' ? 'badge-yellow' : 'badge-blue') }}">{{ $tempLabels[$client->lead_temperature] ?? '' }}</span>
-                @endif
-                @if($client->priority)
-                    <span class="badge {{ $prioBadges[$client->priority] ?? 'badge-blue' }}">{{ $prioLabels[$client->priority] ?? '' }}</span>
-                @endif
-            </div>
-        </div>
-    </div>
-    @include('clients._resumen', ['resumen' => $resumen])
-    <div class="cli-hero-actions">
-        @if($client->whatsapp ?? $client->phone)
-            {{-- 2026-12-06: con 52 (un número de 10 dígitos abría Brasil) + pedir reseña en Google al cerrar --}}
-            <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($client->whatsapp ?: $client->phone) }}" target="_blank" class="btn btn-wa">&#128172; WhatsApp</a>
-            <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($client->whatsapp ?: $client->phone) }}?text={{ rawurlencode('Hola ' . mb_convert_case(mb_strtolower(explode(' ', trim((string) $client->name))[0]), MB_CASE_TITLE) . ', gracias por confiar en Home del Valle. ¿Nos ayudarías con una reseña en Google? Te toma un minuto y nos ayuda muchísimo: ' . config('services.google_resenas.dejar')) }}" target="_blank" class="btn btn-call" title="Mándalo cuando cierren y el cliente esté contento">&#11088; Pedir reseña</a>
-        @endif
-        @if($client->phone)
-            <a href="tel:{{ $client->phone }}" class="btn btn-call">&#128222; Llamar</a>
-        @endif
-        @if($client->email && Route::has('clients.email.compose'))
-            <a href="{{ route('clients.email.compose', $client) }}" class="btn btn-outline">&#9993; Email</a>
-        @endif
-        <a href="{{ route('clients.edit', $client) }}" class="btn btn-outline">&#9998; Editar</a>
-        {{-- Antes "Nueva renta" creaba un trato sin inquilino en Captación; el trato nace cuando el inquilino
-             quiere apartar (docs/funcionalidades/trato-de-renta.md). Para un propietario: captar en renta. --}}
-@unless($client->esTercero())
-        <a href="{{ route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'tipo' => 'renta']) }}" class="btn btn-outline" title="Captación de renta con este propietario: termina al firmar la exclusiva">&#127968; Captar en renta</a>
-        @endunless
-        <button type="button" class="btn btn-outline" onclick="document.getElementById('quick-task-form').style.display = (document.getElementById('quick-task-form').style.display === 'none' ? 'block' : 'none');">&#128203; Tarea</button>
+        <x-ui.cifra etiqueta="Último contacto" :valor="$ucC ? $ucC['texto'] : 'Nunca'" :color="$ucColorC">{{ $ucC ? $ucC['canal'] : '' }}</x-ui.cifra>
+        <x-ui.cifra etiqueta="Próxima acción" :valor="$pxC ? \Illuminate\Support\Str::limit($pxC['texto'], 38) : 'Nada agendado'" :color="$pxC && $pxC['alerta'] ? '#fca5a5' : '#fff'">@if($pxC && $pxC['fecha']){{ $pxC['fecha']->isToday() ? 'hoy' : $pxC['fecha']->translatedFormat('d M') }}@endif</x-ui.cifra>
     </div>
 
+    <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+        @if($waC)
+            {{-- 2026-12-06: con 52 (un número de 10 dígitos abría Brasil) + pedir reseña en Google al cerrar --}}
+            <a href="https://wa.me/{{ $waC }}" target="_blank" class="ui-pildora" style="{{ $bf }};background:#25d366">💬 WhatsApp</a>
+            <a href="https://wa.me/{{ $waC }}?text={{ rawurlencode('Hola ' . mb_convert_case(mb_strtolower(explode(' ', trim((string) $client->name))[0]), MB_CASE_TITLE) . ', gracias por confiar en Home del Valle. ¿Nos ayudarías con una reseña en Google? Te toma un minuto y nos ayuda muchísimo: ' . config('services.google_resenas.dejar')) }}" target="_blank" class="ui-pildora" style="{{ $bf }}" title="Mándalo cuando cierren y el cliente esté contento">⭐ Pedir reseña</a>
+        @endif
+        @if($client->phone)<a href="tel:{{ $client->phone }}" class="ui-pildora" style="{{ $bf }}">📞 Llamar</a>@endif
+        @if($client->email && Route::has('clients.email.compose'))<a href="{{ route('clients.email.compose', $client) }}" class="ui-pildora" style="{{ $bf }}">✉ Email</a>@endif
+        <a href="{{ route('clients.edit', $client) }}" class="ui-pildora" style="{{ $bf }}">✎ Editar</a>
+        {{-- Antes "Nueva renta" creaba un trato sin inquilino en Captación; el trato nace cuando el inquilino
+             quiere apartar (docs/funcionalidades/trato-de-renta.md). Para un propietario: captar en renta. --}}
+        @unless($client->esTercero())
+            <a href="{{ route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'tipo' => 'renta']) }}" class="ui-pildora" style="{{ $bf }}" title="Captación de renta con este propietario: termina al firmar la exclusiva">🏠 Captar en renta</a>
+        @endunless
+        <button type="button" class="ui-pildora" style="{{ $bf }}" onclick="document.getElementById('quick-task-form').style.display = (document.getElementById('quick-task-form').style.display === 'none' ? 'block' : 'none');">📋 Tarea</button>
+    </div>
+</div>
+
+<div>
     {{-- Perfil de obligado solidario / co-arrendatario (2026-11-29): no es un prospecto, es parte del trato de otro cliente --}}
     @if($client->esTercero())
     @php
@@ -305,7 +318,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
     </form>
 </div>
 
-<div class="cli-layout">
+<div class="cli-layout ui-ficha">
     {{-- LEFT: Tabs content --}}
     <div>
         @include('clients._tratos_pendientes', ['resumen' => $resumen])

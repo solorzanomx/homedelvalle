@@ -54,7 +54,7 @@
             <a href="{{ route('admin.form-submissions.index') }}" class="ui-pildora" style="{{ $pf }};background:rgba(255,255,255,.08);color:#fff">← Bandeja</a>
         </div>
     </x-slot:derecha>
-    <div class="ui-franja-cifras" style="gap:.6rem">
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
         <x-ui.cifra etiqueta="Qué quiere" :valor="$resumen['que_quiere']" />
         <div class="ui-franja-cifra">
             <div class="ui-lbl">De dónde llegó</div>

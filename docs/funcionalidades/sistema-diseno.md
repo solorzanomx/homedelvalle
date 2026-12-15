@@ -46,6 +46,10 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   «← Bandeja»; cifras de texto Qué quiere / De dónde llegó / Último contacto / Próximo; avisos de repetido, volvió a escribir,
   ¿misma persona?, ya es cliente con `<x-ui.aviso>`. Los 13 bloques de abajo conservan contenido y lógica, con el envoltorio
   **`.ui-ficha`** (moderniza `.card`, `.card-header`, `.btn-primary`, `.badge`, filtros del historial) — reutilizable en otras fichas.
+- - **Ficha del cliente** (`clients/show`, 2026-12-15): el encabezado (`cli-hero` + `clients/_resumen`) pasó a franja: avatar,
+  nombre, correo/teléfono, temperatura y prioridad en píldoras, «← Clientes»; Qué es / Responsable / Trato activo / Último
+  contacto / Próxima acción (mismos datos de `ClienteResumen`); botones de acción (WhatsApp, Pedir reseña, Llamar, Email,
+  Editar, Captar en renta, Tarea) en la franja. El resto con `.ui-ficha`. `clients/_resumen` ya no se usa en la ficha.
 - - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
 
