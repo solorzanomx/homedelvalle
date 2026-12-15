@@ -61,6 +61,15 @@ class Message extends Model
     public function markClicked(): void { $this->increment('click_count'); $this->update(['status' => 'clicked', 'clicked_at' => $this->clicked_at ?? now()]); }
     public function markReplied(): void { $this->update(['status' => 'replied', 'replied_at' => now()]); }
     public function markFailed(): void  { $this->update(['status' => 'failed']); }
+    /** Texto legible del cuerpo para listas (los correos guardan el HTML completo, con <head> y estilos). */
+    public function vistaPrevia(int $max = 90): string
+    {
+        $t = preg_replace('#<(head|style|script)\b[^>]*>.*?</\1>#si', ' ', (string) $this->body);
+        $t = html_entity_decode(strip_tags(preg_replace('#<(br|/p|/div|/tr|/h\d)\b[^>]*>#i', ' ', $t)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $t)), $max);
+    }
+
     public function markSkipped(): void { $this->update(['status' => 'skipped']); }
     public function markBounced(): void { $this->update(['status' => 'bounced']); }
     public function markComplained(): void { $this->update(['status' => 'complained']); }

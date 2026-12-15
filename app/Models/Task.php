@@ -31,6 +31,18 @@ class Task extends Model
         return $this->due_date && $this->due_date->lt(today()) && ! in_array($this->status, ['completed', 'cancelled'], true);
     }
 
+    /** Liga de WhatsApp con el mensaje listo, si la tarea la trae (avisos de etapa, nutrición). 2026-12-15 */
+    public function getWaUrlAttribute(): ?string
+    {
+        return preg_match('~https://wa\.me/\S+~', (string) $this->description, $m) ? $m[0] : null;
+    }
+
+    /** La descripción sin la liga larga de WhatsApp (se muestra como botón). */
+    public function getDescripcionLimpiaAttribute(): string
+    {
+        return trim(preg_replace('~\n*Abrir WhatsApp:\s*https://wa\.me/\S+~', '', (string) $this->description));
+    }
+
     public function scopePending($q) { return $q->where('status', 'pending'); }
     public function scopeOverdue($q) { return $q->where('status', '!=', 'completed')->where('due_date', '<', now()); }
 }

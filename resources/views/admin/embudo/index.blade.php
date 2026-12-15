@@ -14,7 +14,7 @@
     </div>
     <form method="GET" style="display:flex;gap:.5rem;align-items:center">
         <select name="periodo" onchange="this.form.submit()" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .6rem;font-size:.85rem">
-            @foreach($periodos as $k => $v)<option value="{{ $k }}" @selected($periodo === $k)>{{ $v }}</option>@endforeach
+            @foreach($periodos as $k => $v)<option value="{{ $k }}" @selected($periodo === (string) $k)>{{ $v }}</option>@endforeach
         </select>
     </form>
 </div>
@@ -41,13 +41,13 @@
     @if($whatsapp['sin'])
     <div class="card" style="padding:.8rem 1rem;border-left:4px solid #f59e0b">
         <div style="font-weight:700;font-size:.9rem">💬 {{ number_format($whatsapp['sin']) }} clics a WhatsApp sin registrar</div>
-        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem">De {{ number_format($whatsapp['clics']) }} clics en artículos y fichas de inmuebles. Si te escribieron, su mensaje trae «ref: …»: pégalo en la app → 📥 Me escribieron por WhatsApp y entra a este embudo.@if(Route::has('admin.marketing.cartera')) <a href="{{ route('admin.marketing.cartera') }}">Ver detalle</a>@endif</div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem">De {{ number_format($whatsapp['clics']) }} clics en artículos y fichas de inmuebles. Si te escribieron, su mensaje trae «ref: …»: pégalo en @if(Route::has('movil.whatsapp'))<a href="{{ route('movil.whatsapp') }}" style="color:var(--primary);font-weight:600">📥 Me escribieron por WhatsApp</a>@else la app → 📥 @endif y entra a este embudo.@if($whatsapp['con_repetidos']) <span style="font-size:.76rem">({{ number_format($whatsapp['con_repetidos']) }} son de antes del filtro de clics repetidos.)</span>@endif</div>
     </div>
     @endif
     @if($total['cierre'] && ! $total['comision'])
     <div class="card" style="padding:.8rem 1rem;border-left:4px solid #ef4444">
         <div style="font-weight:700;font-size:.9rem">💰 {{ $total['cierre'] }} {{ $total['cierre'] === 1 ? 'cierre' : 'cierres' }} sin comisión capturada</div>
-        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem">Captura la comisión en la operación cerrada para ver qué canal te deja dinero.</div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem">Captura la comisión en la operación cerrada para ver qué canal te deja dinero. <a href="{{ route('operations.index', ['type' => 'venta', 'estado' => 'cerradas']) }}" style="color:var(--primary);font-weight:600">Ir a Vendidas →</a></div>
     </div>
     @endif
 </div>
@@ -87,9 +87,9 @@
 
 <div style="margin-top:1rem;font-size:.82rem;color:var(--text-muted)">
     Más detalle:
-    @if(Route::has('admin.blog-leads.index'))<a href="{{ route('admin.blog-leads.index') }}">qué artículo del blog convierte</a> · @endif
-    @if(Route::has('admin.attribution'))<a href="{{ route('admin.attribution') }}">por página de entrada y fuente</a> · @endif
-    @if(Route::has('admin.marketing.cartera'))<a href="{{ route('admin.marketing.cartera') }}">cartera y nutrición</a>@endif
+    @if(Route::has('admin.blog-leads.index'))<a href="{{ route('admin.blog-leads.index') }}" style="color:var(--primary);font-weight:600">qué artículo del blog convierte →</a> · @endif
+    @if(Route::has('admin.attribution'))<a href="{{ route('admin.attribution') }}" style="color:var(--primary);font-weight:600">por página de entrada y fuente →</a> · @endif
+    @if(Route::has('admin.marketing.cartera'))<a href="{{ route('admin.marketing.cartera') }}" style="color:var(--primary);font-weight:600">cartera y nutrición →</a>@endif
 </div>
 
 <details class="card" style="margin-top:1rem;padding:.8rem 1rem;font-size:.8rem;color:var(--text-muted)">

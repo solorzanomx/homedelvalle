@@ -30,8 +30,12 @@ class MarketingPanel
         };
         $blog = $contar('blog_wa_clics');
         $ficha = $contar('contacto_clics', fn ($q) => $q->where('canal', 'whatsapp'));
+        // Antes del 15-dic-2026 los clics repetidos del mismo visitante contaban cada uno (no había ip_hash)
+        $conRepetidos = Schema::hasTable('blog_wa_clics') && Schema::hasColumn('blog_wa_clics', 'ip_hash')
+            ? DB::table('blog_wa_clics')->where('created_at', '>=', $desde)->whereNull('ip_hash')->whereNull('form_submission_id')->count() : 0;
 
-        return ['blog' => $blog, 'ficha' => $ficha, 'clics' => $blog['clics'] + $ficha['clics'], 'sin' => $blog['sin'] + $ficha['sin']];
+        return ['blog' => $blog, 'ficha' => $ficha, 'clics' => $blog['clics'] + $ficha['clics'], 'sin' => $blog['sin'] + $ficha['sin'],
+            'con_repetidos' => $conRepetidos];
     }
 
     public static function cartera(Carbon $desde): array

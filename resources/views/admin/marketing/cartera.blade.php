@@ -16,7 +16,7 @@
     </div>
     <form method="GET">
         <select name="periodo" onchange="this.form.submit()" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .6rem;font-size:.85rem">
-            @foreach($periodos as $k => $v)<option value="{{ $k }}" @selected($periodo === $k)>{{ $v }}</option>@endforeach
+            @foreach($periodos as $k => $v)<option value="{{ $k }}" @selected($periodo === (string) $k)>{{ $v }}</option>@endforeach
         </select>
     </form>
 </div>
@@ -32,7 +32,9 @@
     <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
         <div>
             <div style="font-weight:700">💬 Clics a WhatsApp sin registrar como lead</div>
-            <div style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem">Gente que tocó «WhatsApp» en un artículo ({{ $n($whatsapp['blog']['clics']) }}) o en la ficha de un inmueble ({{ $n($whatsapp['ficha']['clics']) }}). Su mensaje trae «ref: …»: pégalo en la app → 📥 Me escribieron por WhatsApp y queda como lead.</div>
+            <div style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem">Gente que tocó «WhatsApp» en un artículo ({{ $n($whatsapp['blog']['clics']) }}) o en la ficha de un inmueble ({{ $n($whatsapp['ficha']['clics']) }}). Si te escribió, su mensaje trae «ref: …»: pégalo en
+                @if(Route::has('movil.whatsapp'))<a href="{{ route('movil.whatsapp') }}" style="color:var(--primary);font-weight:600">📥 Me escribieron por WhatsApp</a>@else la app → 📥 Me escribieron por WhatsApp @endif y queda como lead.
+                @if($whatsapp['con_repetidos'])<br><span style="font-size:.76rem">{{ $n($whatsapp['con_repetidos']) }} son de antes del 15 de diciembre, cuando los clics repetidos de una misma persona contaban cada uno: el número real de personas es menor.</span>@endif</div>
         </div>
         <div style="text-align:right">
             <div style="{{ $big }}">{{ $n($whatsapp['sin']) }}</div>
@@ -58,18 +60,25 @@
 </div>
 
 <h2 style="font-size:1rem;font-weight:700;margin:1.2rem 0 .5rem">🏠 Enviar a interesados</h2>
+@if(! $interesados['envios'])
+<div class="card" style="padding:.9rem 1rem;font-size:.85rem;color:var(--text-muted)">Todavía no lo usas en este periodo. Se manda desde la <strong>ficha de una propiedad → 📣 Enviar a interesados</strong>: el CRM busca a los leads y clientes que le cuadran por operación, tipo y precio, les manda el inmueble por correo y te deja un botón de WhatsApp por persona. Quien lo abre pasa a caliente con tarea para hoy.</div>
+@else
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem">
     <div class="card" style="{{ $card }}"><div style="{{ $lbl }}">Envíos</div><div style="{{ $big }}">{{ $n($interesados['envios']) }}</div><div style="{{ $sub }}">inmuebles mandados</div></div>
     <div class="card" style="{{ $card }}"><div style="{{ $lbl }}">Personas</div><div style="{{ $big }}">{{ $n($interesados['personas']) }}</div><div style="{{ $sub }}">a quienes les llegó</div></div>
     <div class="card" style="{{ $card }};border-left:4px solid #059669"><div style="{{ $lbl }}">Abrieron el inmueble</div><div style="{{ $big }};color:#047857">{{ $n($interesados['clics']) }}</div><div style="{{ $sub }}">pasan a caliente + tarea</div></div>
     <div class="card" style="{{ $card }}"><div style="{{ $lbl }}">Bajas</div><div style="{{ $big }}">{{ $n($interesados['bajas']) }}</div></div>
 </div>
+@endif
 
 <h2 style="font-size:1rem;font-weight:700;margin:1.2rem 0 .5rem">📎 Material de apoyo (dueños que deciden la exclusiva)</h2>
 <div class="card" style="overflow-x:auto">
     @if(empty($material))
         <div style="padding:1.5rem;text-align:center;color:var(--text-muted)">Todavía no hay artículos marcados como material de apoyo.</div>
     @else
+    @if(! collect($material)->sum('enviados'))
+        <div style="padding:.75rem 1rem;font-size:.82rem;color:var(--text-muted);border-bottom:1px solid var(--border)">Se manda desde la ficha del lead o del cliente (y en la app) → <strong>📎 Material de apoyo</strong>, cuando ya contestó: una liga personal que te avisa cuando lo abre.</div>
+    @endif
     <table style="width:100%;border-collapse:collapse;font-size:.85rem">
         <thead><tr style="text-align:left;color:var(--text-muted);font-size:.75rem"><th style="padding:.6rem 1rem">Artículo</th><th style="padding:.6rem;text-align:right">Mandado</th><th style="padding:.6rem 1rem;text-align:right">Lo abrieron</th></tr></thead>
         <tbody>

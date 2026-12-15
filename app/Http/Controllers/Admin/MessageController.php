@@ -21,6 +21,13 @@ class MessageController extends Controller
         if ($request->filled('direction')) {
             $query->where('direction', $request->direction);
         }
+        // «Para» (2026-12-15): por default solo lo que les llega a clientes y leads; los avisos internos al equipo aparte
+        $para = in_array($request->input('para'), ['clientes', 'equipo', 'todos'], true) ? $request->input('para') : 'clientes';
+        if ($para === 'clientes') {
+            $query->where(fn ($q) => $q->whereNull('metadata->to')->orWhere('metadata->to', 'not like', '%@homedelvalle.mx'));
+        } elseif ($para === 'equipo') {
+            $query->where('metadata->to', 'like', '%@homedelvalle.mx');
+        }
         if ($request->filled('search')) {
             $s = $request->search;
             $query->where(function ($q) use ($s) {

@@ -14,7 +14,7 @@ class AutomationEngineController extends Controller
 {
     public function index()
     {
-        $automations = Automation::withCount(['enrollments', 'steps'])
+        $automations = Automation::withCount(['enrollments', 'steps'])->with('steps')
             ->orderByDesc('updated_at')
             ->get();
 

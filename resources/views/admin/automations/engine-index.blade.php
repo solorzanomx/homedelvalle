@@ -2,7 +2,6 @@
 @section('title', 'Avisos automáticos')
 
 @section('styles')
-<style>
 .auto-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
 .auto-header h2 { font-size: 1.15rem; font-weight: 700; }
 
@@ -31,60 +30,79 @@
 .badge-on { background: #ecfdf5; color: #065f46; font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; }
 .badge-off { background: #f3f4f6; color: #6b7280; font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; }
 .auto-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-</style>
 @endsection
 
 @section('content')
+@php
+    // Revisión 2026-12-15: agrupado por a quién le llega y en el orden del proceso; nombre en lenguaje del cliente
+    $orden = array_keys(\App\Support\AvisoDeEtapa::CUANDO);
+    $clave = fn ($a) => (($a->trigger_config['operation_type'] ?? '') . '.' . ($a->trigger_config['to_stage'] ?? ''));
+    $grupos = [
+        'propietario' => ['🏠 Al propietario', 'Mientras captamos y vendemos su inmueble.'],
+        'comprador' => ['🔑 Al comprador', 'Desde que le aceptan la oferta hasta el cierre.'],
+        'otros' => ['⚙️ Otras automatizaciones', 'Creadas a mano o de seguimiento interno.'],
+    ];
+    $porGrupo = $automations->groupBy(function ($a) use ($clave, $orden) {
+        $k = $clave($a);
+        if (! in_array($k, $orden, true)) return 'otros';
+        return str_starts_with($k, 'venta_comprador.') ? 'comprador' : 'propietario';
+    })->map(fn ($g) => $g->sortBy(fn ($a) => array_search($clave($a), $orden) === false ? 99 : array_search($clave($a), $orden))->values());
+    $ejemplo = fn (?string $m) => str_replace('{{nombre}}', 'Carla', (string) $m);
+@endphp
 <div class="auto-header">
     <div>
-        <h2>&#9889; Avisos automáticos</h2>
-        <p style="font-size:0.82rem; color:var(--text-muted);">Avisos al cliente cuando su trato avanza. Mientras el CRM no tenga WhatsApp conectado, cada aviso sale por correo y te deja una tarea con el WhatsApp listo.</p>
+        <h2>⚡ Avisos automáticos</h2>
+        <p style="font-size:0.82rem; color:var(--text-muted); max-width:760px">Cuando un trato avanza, el cliente se entera solo. Mientras el CRM no tenga WhatsApp conectado, cada aviso le llega <strong>por correo</strong> y a ti te deja <strong>una tarea con el WhatsApp ya escrito</strong>: un toque y lo mandas desde tu teléfono.</p>
     </div>
-    <a href="{{ route('admin.automations-engine.create') }}" class="btn btn-primary">+ Nueva Automatizacion</a>
+    <a href="{{ route('admin.automations-engine.create') }}" class="btn btn-sm btn-outline">+ Nueva automatización</a>
 </div>
 
 @if(session('success'))
 <div class="alert alert-success" style="margin-bottom:1rem;">{{ session('success') }}</div>
 @endif
 
-<div class="auto-grid">
-    @foreach($automations as $auto)
-    <div class="auto-card">
-        <div class="auto-bar {{ $auto->is_active ? 'on' : 'off' }}"></div>
-        <div class="auto-body">
-            <div class="auto-top">
-                <div class="auto-name">{{ $auto->name }}</div>
-                <span class="{{ $auto->is_active ? 'badge-on' : 'badge-off' }}">{{ $auto->is_active ? 'Activa' : 'Pausada' }}</span>
+@foreach($grupos as $g => [$titulo, $sub])
+    @continue(empty($porGrupo[$g]) || $porGrupo[$g]->isEmpty())
+    <div style="margin:1.25rem 0 .5rem">
+        <div style="font-weight:700;font-size:1rem">{{ $titulo }}</div>
+        <div style="font-size:.8rem;color:var(--text-muted)">{{ $sub }}</div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+    @foreach($porGrupo[$g] as $auto)
+        @php
+            $k = $clave($auto);
+            $paso = $auto->steps->firstWhere('type', 'send_whatsapp') ?? $auto->steps->first();
+            $mensaje = $paso?->config['message'] ?? null;
+            $nombre = \App\Support\AvisoDeEtapa::CORREO[$k][0] ?? $auto->name;
+            $cuando = \App\Support\AvisoDeEtapa::CUANDO[$k] ?? (\App\Models\Automation::TRIGGERS[$auto->trigger_type] ?? $auto->trigger_type);
+        @endphp
+        <div style="display:flex;gap:1rem;align-items:flex-start;padding:1rem 1.1rem;border-top:{{ $loop->first ? '0' : '1px solid var(--border)' }};{{ $auto->is_active ? '' : 'opacity:.55' }}">
+            <div style="flex:1;min-width:0">
+                <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+                    <a href="{{ route('admin.automations-engine.show', $auto) }}" style="font-weight:700;color:var(--text);text-decoration:none">{{ $nombre }}</a>
+                    <span class="{{ $auto->is_active ? 'badge-on' : 'badge-off' }}">{{ $auto->is_active ? 'Activo' : 'Pausado' }}</span>
+                </div>
+                <div style="font-size:.78rem;color:var(--text-muted);margin-top:.15rem">Cuándo: {{ $cuando }}@if($g !== 'otros') · Llega por correo + tarea con WhatsApp @endif · {{ $auto->enrollments_count }} {{ $auto->enrollments_count === 1 ? 'vez' : 'veces' }}</div>
+                @if($mensaje && $g !== 'otros')
+                    <div style="margin-top:.5rem;font-size:.85rem;background:#f0fdf4;border:1px solid #dcfce7;border-radius:10px;padding:.55rem .75rem;max-width:640px">{{ $ejemplo($mensaje) }}</div>
+                @elseif($auto->description)
+                    <div style="margin-top:.35rem;font-size:.8rem;color:var(--text-muted)">{{ Str::limit($auto->description, 160) }}</div>
+                @endif
             </div>
-            @if($auto->description)<div class="auto-desc">{{ Str::limit($auto->description, 100) }}</div>@endif
-            <div class="auto-trigger">&#9889; {{ \App\Models\Automation::TRIGGERS[$auto->trigger_type] ?? $auto->trigger_type }}</div>
-            @if($auto->trigger_type === 'form_submitted' && ($auto->trigger_config['source'] ?? 'all') !== 'all')
-            @php $srcLabels = ['contact' => 'Contacto', 'home' => 'Home', 'property' => 'Propiedad', 'landing' => 'Landing', 'form' => 'Dinámicos']; @endphp
-            <div style="font-size:0.68rem; color:var(--text-muted); margin-top:-0.5rem; margin-bottom:0.75rem;">Origen: {{ $srcLabels[$auto->trigger_config['source']] ?? $auto->trigger_config['source'] }}</div>
-            @endif
-            <div class="auto-stats">
-                <div><div class="auto-stat-val">{{ $auto->steps_count }}</div><div class="auto-stat-lbl">Pasos</div></div>
-                <div><div class="auto-stat-val">{{ $auto->enrollments_count }}</div><div class="auto-stat-lbl">Inscritos</div></div>
-            </div>
-            <div class="auto-actions">
-                <form method="POST" action="{{ route('admin.automations-engine.toggle', $auto) }}">@csrf
-                    <button class="btn btn-sm btn-outline">{{ $auto->is_active ? '&#10074;&#10074; Pausar' : '&#9654; Activar' }}</button>
+            <div style="display:flex;gap:.35rem;flex-shrink:0">
+                <form method="POST" action="{{ route('admin.automations-engine.toggle', $auto) }}" style="margin:0">@csrf
+                    <button class="btn btn-sm btn-outline">{{ $auto->is_active ? '⏸ Pausar' : '▶ Activar' }}</button>
                 </form>
-                <a href="{{ route('admin.automations-engine.show', $auto) }}" class="btn btn-sm btn-outline">Ver</a>
-                <a href="{{ route('admin.automations-engine.edit', $auto) }}" class="btn btn-sm btn-outline">Editar</a>
-                <form method="POST" action="{{ route('admin.automations-engine.destroy', $auto) }}" onsubmit="return confirm('Eliminar?')">@csrf @method('DELETE')
-                    <button class="btn btn-sm btn-danger">Eliminar</button>
-                </form>
+                <a href="{{ route('admin.automations-engine.edit', $auto) }}" class="btn btn-sm btn-outline">Editar texto</a>
             </div>
         </div>
-    </div>
     @endforeach
-</div>
+    </div>
+@endforeach
 
 @if($automations->isEmpty())
 <div style="text-align:center; padding:4rem; color:var(--text-muted);">
-    <div style="font-size:2.5rem; margin-bottom:0.5rem; opacity:0.3;">&#9889;</div>
-    <p>No hay automatizaciones. Crea tu primera para nutrir leads automaticamente.</p>
+    <p>No hay avisos automáticos todavía.</p>
 </div>
 @endif
 @endsection

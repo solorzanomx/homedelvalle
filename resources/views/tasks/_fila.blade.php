@@ -25,6 +25,9 @@
         </div>
     </div>
     <div class="tk-right">
+        @if(! $hecha && $t->wa_url)
+            <a href="{{ $t->wa_url }}" target="_blank" rel="noopener" class="tk-mini" style="background:#16a34a;border-color:#16a34a;color:#fff;font-weight:600" title="Abre WhatsApp con el mensaje listo">💬 WhatsApp</a>
+        @endif
         @if($hecha)
             <span class="tk-fecha">Hecha {{ $t->completed_at?->translatedFormat('D d') }}</span>
         @else

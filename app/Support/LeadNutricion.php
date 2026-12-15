@@ -179,7 +179,8 @@ class LeadNutricion
                 'user_id' => $responsable?->id,
                 'title' => '🌱 Nutrición: escríbele a ' . (LeadSituacion::nombreReal($lead) ?? $lead->phone),
                 'description' => "Toque " . ((int) $lead->nutricion_toques + 1) . ' de ' . self::MAX_TOQUES . ". Mensaje sugerido:\n\n"
-                    . self::mensajeWhatsApp($lead, $post, $responsable) . "\n\nLead: " . route('admin.form-submissions.show', $lead),
+                    . ($msj = self::mensajeWhatsApp($lead, $post, $responsable)) . "\n\nLead: " . route('admin.form-submissions.show', $lead)
+                    . (($tel = ContactConsent::telefono($lead->phone)) ? "\n\nAbrir WhatsApp: " . AvisoDeEtapa::wa($tel, $msj) : ''),
                 'priority' => 'low', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'nutricion',
             ]);
         } else {

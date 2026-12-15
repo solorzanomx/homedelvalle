@@ -158,4 +158,29 @@ class MarketingArreglosTest extends TestCase
         $this->assertSame(3, $w['clics']);   // 2 del blog en el periodo + 1 WhatsApp de ficha (la llamada no cuenta)
         $this->assertSame(2, $w['sin']);
     }
+
+    public function test_revision_de_diseno_de_marketing(): void
+    {
+        // Sin <style> anidado en @section('styles') (el navegador tiraba la primera regla: contadores apilados)
+        foreach (['admin/marketing/messages', 'admin/automations/engine-index', 'admin/automations/engine-show'] as $v) {
+            $c = file_get_contents(resource_path("views/{$v}.blade.php"));
+            $blk = substr($c, strpos($c, "@section('styles')"), strpos($c, '@endsection') - strpos($c, "@section('styles')"));
+            $this->assertStringNotContainsString('<style>', $blk, $v);
+        }
+        // Selector de periodo: las claves numéricas son int en PHP
+        foreach (['admin/embudo/index', 'admin/marketing/cartera'] as $v) {
+            $this->assertStringContainsString('@selected($periodo === (string) $k)', file_get_contents(resource_path("views/{$v}.blade.php")));
+        }
+        $this->assertStringNotContainsString('&#10074;', file_get_contents(resource_path('views/admin/automations/engine-index.blade.php')));
+
+        // Vista previa legible de un correo
+        $m = new \App\Models\Message(['body' => '<!DOCTYPE html><html><head><style>p{x:1}</style></head><body><p>Buenas tardes, Ana.</p><p>Te comparto &mdash; la guía</p></body></html>']);
+        $this->assertSame('Buenas tardes, Ana. Te comparto — la guía', $m->vistaPrevia());
+
+        // Tarea con WhatsApp listo: botón, sin la liga cruda en la descripción
+        $t = new \App\Models\Task(['description' => "Mensaje:\nHola\n\nAbrir WhatsApp: https://wa.me/525512345678?text=Hola"]);
+        $this->assertSame('https://wa.me/525512345678?text=Hola', $t->wa_url);
+        $this->assertSame("Mensaje:\nHola", $t->descripcion_limpia);
+        $this->assertNull((new \App\Models\Task(['description' => 'Llamar']))->wa_url);
+    }
 }

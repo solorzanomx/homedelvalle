@@ -69,7 +69,7 @@ class SeguimientoMovil
             ->whereDate('due_date', '<=', today())->orderBy('due_date')->limit(20)->get() as $t) {
             $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : 'Pendiente', 'linea' => $t->title,
                 'cuando' => $t->due_date->isToday() ? 'Para hoy' : 'Atrasado desde ' . $t->due_date->locale('es')->isoFormat('D [de] MMMM'),
-                'accion' => 'Hazlo y márcalo como hecho', 'orden' => 4, 'urgente' => $t->due_date->lt(today()), 'url' => route('movil.tarea', $t), 'sin_responsable' => false]);
+                'accion' => $t->wa_url ? 'Mándale el WhatsApp (ya está escrito) y márcalo' : 'Hazlo y márcalo como hecho', 'orden' => 4, 'urgente' => $t->due_date->lt(today()), 'url' => route('movil.tarea', $t), 'sin_responsable' => false]);
         }
 
         // Los nuevos, el más reciente PRIMERO (antes los de +2 h iban arriba y el que acababa de llegar quedaba al final)

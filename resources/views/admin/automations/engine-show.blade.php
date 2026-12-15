@@ -2,7 +2,6 @@
 @section('title', $automation->name)
 
 @section('styles')
-<style>
 .show-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; align-items: start; }
 @media (max-width: 1024px) { .show-layout { grid-template-columns: 1fr; } }
 
@@ -44,7 +43,6 @@
 .stat-box { text-align: center; padding: 0.75rem; background: var(--bg); border-radius: var(--radius); }
 .stat-box-val { font-size: 1.3rem; font-weight: 700; }
 .stat-box-lbl { font-size: 0.72rem; color: var(--text-muted); }
-</style>
 @endsection
 
 @section('content')
@@ -65,7 +63,7 @@
     </div>
     <div style="display:flex; gap:0.4rem;">
         <form method="POST" action="{{ route('admin.automations-engine.toggle', $automation) }}">@csrf
-            <button class="btn btn-sm btn-outline">{{ $automation->is_active ? 'Pausar' : 'Activar' }}</button>
+            <button class="btn btn-sm btn-outline">{{ $automation->is_active ? '⏸ Pausar' : '▶ Activar' }}</button>
         </form>
         <a href="{{ route('admin.automations-engine.edit', $automation) }}" class="btn btn-sm btn-primary">Editar</a>
     </div>
@@ -112,7 +110,8 @@
                                 @switch($step->type)
                                     @case('delay') Esperar {{ $step->config['value'] ?? '?' }} {{ $step->config['unit'] ?? 'horas' }} @break
                                     @case('send_email') {{ $step->config['subject'] ?? 'Sin asunto' }} @break
-                                    @case('send_whatsapp') {{ Str::limit($step->config['message'] ?? '', 60) }} @break
+                                    @case('send_whatsapp') <span style="white-space:pre-line">{{ $step->config['message'] ?? '' }}</span>
+                                        <div style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem">Sin WhatsApp conectado: le llega por correo y al asesor le queda una tarea con este mensaje listo para mandar.</div> @break
                                     @case('condition') Si {{ $step->config['field'] ?? '?' }} {{ $step->config['operator'] ?? '' }} {{ $step->config['value'] ?? '' }} @break
                                     @case('create_task') {{ $step->config['title'] ?? 'Tarea' }} ({{ $step->config['priority'] ?? 'media' }}) @break
                                     @case('move_pipeline') {{ ucfirst($step->config['operation_type'] ?? 'captacion') }} → {{ $step->config['stage'] ?? 'lead' }} @break
@@ -128,14 +127,14 @@
 
         {{-- Enrollments --}}
         <div class="show-card">
-            <div class="show-card-header">Clientes inscritos ({{ $automation->enrollments->count() }})</div>
+            <div class="show-card-header">A quién le ha llegado ({{ $automation->enrollments->count() }})</div>
             <div class="show-card-body">
                 @forelse($automation->enrollments->take(20) as $enr)
                 <div class="enr-item">
                     <div class="enr-avatar">{{ strtoupper(substr($enr->client->name ?? '?', 0, 1)) }}</div>
                     <div class="enr-info">
                         <div class="enr-name">{{ $enr->client->name ?? 'Eliminado' }}</div>
-                        <div class="enr-meta">Paso {{ $enr->current_step + 1 }} &middot; {{ $enr->created_at->diffForHumans() }}</div>
+                        <div class="enr-meta">{{ $enr->created_at->diffForHumans() }}</div>
                     </div>
                     @php
                         $enrStatusLabels = ['active' => 'Activo', 'completed' => 'Completado', 'failed' => 'Fallido', 'paused' => 'Pausado', 'cancelled' => 'Cancelado'];
@@ -151,7 +150,7 @@
                     </span>
                 </div>
                 @empty
-                <p style="text-align:center; color:var(--text-muted); padding:1rem;">Sin clientes inscritos todavia.</p>
+                <p style="text-align:center; color:var(--text-muted); padding:1rem;">Todavía no le ha llegado a nadie.</p>
                 @endforelse
             </div>
         </div>
@@ -189,10 +188,16 @@
 
         @if($automation->description)
         <div class="show-card">
-            <div class="show-card-header">Descripcion</div>
+            <div class="show-card-header">Descripción</div>
             <div class="show-card-body"><p style="font-size:0.85rem; line-height:1.5;">{{ $automation->description }}</p></div>
         </div>
         @endif
+
+        {{-- Borrar va aquí, discreto (antes había un botón rojo en cada tarjeta de la lista) --}}
+        <form method="POST" action="{{ route('admin.automations-engine.destroy', $automation) }}" style="text-align:right;margin-top:.5rem"
+              onsubmit="return confirm('¿Eliminar este aviso automático? Si solo quieres detenerlo, usa Pausar.')">@csrf @method('DELETE')
+            <button type="submit" style="background:none;border:0;color:#b91c1c;font-size:.78rem;cursor:pointer;text-decoration:underline">Eliminar este aviso</button>
+        </form>
     </div>
 </div>
 @endsection

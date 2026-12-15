@@ -2,7 +2,6 @@
 @section('title', 'Envíos')
 
 @section('styles')
-<style>
 .msg-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
 .msg-stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; text-align: center; }
 .msg-stat-value { font-size: 1.4rem; font-weight: 700; color: var(--text); }
@@ -40,7 +39,6 @@
     .msg-table th:nth-child(4), .msg-table td:nth-child(4),
     .msg-table th:nth-child(5), .msg-table td:nth-child(5) { display: none; }
 }
-</style>
 @endsection
 
 @section('content')
@@ -100,6 +98,13 @@
             </select>
         </div>
         <div class="form-group">
+            <select name="para" class="form-select" onchange="this.form.submit()">
+                <option value="clientes" @selected(request('para', 'clientes') === 'clientes')>Para clientes y leads</option>
+                <option value="equipo" @selected(request('para') === 'equipo')>Avisos al equipo</option>
+                <option value="todos" @selected(request('para') === 'todos')>Todos</option>
+            </select>
+        </div>
+        <div class="form-group">
             <select name="direction" class="form-select" onchange="this.form.submit()">
                 <option value="">Todas las direcciones</option>
                 <option value="outbound" {{ request('direction') === 'outbound' ? 'selected' : '' }}>Saliente</option>
@@ -153,19 +158,21 @@
                         @if($msg->subject)
                         <div class="msg-subject">{{ Str::limit($msg->subject, 50) }}</div>
                         @endif
-                        <div style="color:var(--text-muted); font-size:0.75rem;">{{ Str::limit($msg->body, 80) }}</div>
+                        <div style="color:var(--text-muted); font-size:0.75rem;">{{ $msg->vistaPrevia() }}</div>
                     </td>
                     <td>
                         @php
                             $statusClass = match($msg->status) {
                                 'sent' => 'sent', 'opened' => 'opened', 'failed' => 'failed',
                                 'queued' => 'queued', 'skipped' => 'skipped', 'replied' => 'replied',
-                                'detenido' => 'detenido', 'en_tarea' => 'en_tarea',
+                                'detenido' => 'detenido', 'en_tarea' => 'en_tarea', 'delivered' => 'sent', 'clicked' => 'opened',
+                                'bounced' => 'failed', 'complained' => 'failed',
                                 default => 'queued',
                             };
                             $statusLabel = match($msg->status) {
                                 'sent' => 'Enviado', 'opened' => 'Abierto', 'failed' => 'Fallido',
-                                'queued' => 'En cola', 'replied' => 'Respondido',
+                                'queued' => 'En cola', 'replied' => 'Respondido', 'delivered' => 'Entregado',
+                                'clicked' => 'Abrió la liga', 'bounced' => 'Rebotó', 'complained' => 'Lo marcó como spam',
                                 'skipped' => $msg->channel === 'whatsapp' ? 'No salió (sin WhatsApp)' : 'Omitido',
                                 'detenido' => 'Detenido (' . mb_strtolower($msg->metadata['detenido'] ?? 'modo prueba') . ')',
                                 'en_tarea' => 'Lo manda el asesor' . (($msg->metadata['correo'] ?? false) ? ' · correo enviado' : ''),

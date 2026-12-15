@@ -35,6 +35,20 @@ class AvisoDeEtapa
         'venta_comprador.cierre' => ['Tu compra quedó cerrada', 'Tu compra'],
     ];
 
+    /** Cuándo sale cada aviso, en el orden del proceso (pantalla Avisos automáticos). */
+    public const CUANDO = [
+        'captacion.contacto' => 'Su captación pasa a Contacto',
+        'captacion.visita' => 'Su captación pasa a Visita',
+        'captacion.avaluo' => 'Su captación pasa a Opinión de valor',
+        'captacion.exclusiva' => 'Su captación pasa a Acuerdo de Representación',
+        'venta.publicacion' => 'Su inmueble se publica',
+        'venta_comprador.oferta_aceptada' => 'Le aceptan la oferta',
+        'venta_comprador.investigacion' => 'Se revisan sus documentos',
+        'venta_comprador.contrato' => 'Se prepara el contrato',
+        'venta_comprador.entrega' => 'Se coordina firma y entrega',
+        'venta_comprador.cierre' => 'Se cierra la compra',
+    ];
+
     /** @return array{correo: bool, tarea_id: ?int, motivo: string} */
     public static function sinWhatsApp(AutomationEnrollment $enrollment, Client $client, string $texto, ?string $telefono): array
     {

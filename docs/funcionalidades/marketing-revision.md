@@ -47,6 +47,19 @@ Alejandro pidió revisar las 11 pantallas de Marketing: qué funciona, qué se u
 - Embudo: tarjeta «💬 N clics a WhatsApp sin registrar», tarjeta «💰 cierres sin comisión capturada» y ligas al detalle.
 - Títulos de pantalla = rubro del menú (Envíos, Avisos automáticos). Manual: `como-esta-organizado-el-crm` resincronizado.
 
+## Revisión de diseño (2026-12-15, ya en producción)
+- **Errores corregidos:** selector de periodo del Embudo y de Cartera mentía (claves numéricas = int en PHP → `(string) $k`;
+  decía «30 días» mostrando el año); `<style>` anidado en Envíos y Avisos automáticos (contadores apilados a todo lo ancho);
+  «&#10074;&#10074; Pausar» escapado; vista previa de Envíos con HTML crudo (`Message::vistaPrevia`); estados sin traducir
+  (delivered/clicked/bounced/complained).
+- **Tareas con WhatsApp:** `Task::wa_url` / `descripcion_limpia` → botón verde «💬 WhatsApp» en Tareas y «Abrir WhatsApp con el
+  mensaje» en la app; las de nutrición también traen la liga. Antes era una liga larga dentro del texto.
+- **Avisos automáticos** agrupados por a quién le llegan (propietario / comprador / otras), en el orden del proceso
+  (`AvisoDeEtapa::CUANDO`), con el mensaje como lo recibe y «Llega por correo + tarea»; «Eliminar» solo en la ficha, discreto.
+- **Envíos:** filtro «Para» (clientes y leads por default / avisos al equipo / todos) por `metadata->to`.
+- **Embudo / Cartera:** clics de antes del filtro de repetidos separados, liga directa a 📥 Me escribieron por WhatsApp y a
+  Vendidas, ligas de detalle visibles, explicación en lugar de ceros cuando una herramienta no se ha usado.
+
 ## INVARIANTES
 - Un correo detenido por el candado **nunca** es «failed»: `failed` = intentó salir y el proveedor lo rechazó.
 - Nada del candado consume ventanas de «no repetir» (cartera 180 días). Si agregas otra regla de «no repetir», ignora lo detenido.
@@ -54,6 +67,8 @@ Alejandro pidió revisar las 11 pantallas de Marketing: qué funciona, qué se u
 - Los clics a WhatsApp guardan huella anónima, nunca la IP.
 - Un paso «Enviar WhatsApp» nunca termina en silencio: si no hay proveedor, correo + tarea al asesor. Cuando se conecte un
   proveedor real, `is_mock` deja de ser true y vuelve a mandarse directo (sin tarea).
+- Un `<select>` de periodo con claves numéricas compara `(string) $k`.
+- Una tarea que trae «Abrir WhatsApp: https://wa.me/…» se muestra como botón, nunca como liga cruda.
 - Texto nuevo de un aviso automático: pasa `EstiloMensajes::prohibida` y dice «opinión de valor» (test `MarketingArreglosTest`).
 
 ## Pendientes (pasos 2 y 3 del reporte)
