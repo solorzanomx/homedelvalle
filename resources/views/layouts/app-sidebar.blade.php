@@ -363,6 +363,11 @@
                         <a href="{{ route('admin.dashboard') }}" class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="layout-dashboard" class="w-4 h-4" /></span> Hoy
                         </a>
+                        @if(in_array(auth()->user()?->role, ['super_admin', 'admin'], true) && Route::has('admin.negocio'))
+                        <a href="{{ route('admin.negocio') }}" class="nav-item {{ request()->routeIs('admin.negocio') ? 'active' : '' }}" title="Cómo va el negocio: dinero, predios, inventario y demanda">
+                            <span class="nav-icon"><x-icon name="bar-chart-3" class="w-4 h-4" /></span> Negocio
+                        </a>
+                        @endif
                         <a href="{{ route('admin.form-submissions.index') }}" class="nav-item {{ request()->routeIs('admin.form-submissions*') ? 'active' : '' }}" title="Leads por contactar: nadie les ha escrito">
                             <span class="nav-icon"><x-icon name="clipboard-list" class="w-4 h-4" /></span> Leads
                             @php $leadsPorContactar = rescue(fn () => \App\Support\LeadResumen::aplicarBandeja(\App\Models\FormSubmission::query(), 'por_contactar')->count(), 0, false); @endphp

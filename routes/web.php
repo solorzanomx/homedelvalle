@@ -667,6 +667,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/form-submissions', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'index'])->name('form-submissions.index');
     // Embudo por canal hasta la comisión (2026-12-09)
     Route::get('/embudo', [\App\Http\Controllers\Admin\EmbudoController::class, 'index'])->name('embudo');
+    // Tablero del negocio (2026-12-15): dinero, predios, inventario y demanda en una pantalla (solo admins)
+    Route::get('/negocio', [\App\Http\Controllers\Admin\TableroNegocioController::class, 'index'])->name('negocio');
+    Route::post('/negocio/meta', [\App\Http\Controllers\Admin\TableroNegocioController::class, 'meta'])->name('negocio.meta');
     Route::get('/form-submissions/create', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'create'])->name('form-submissions.create');
     Route::post('/form-submissions', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'store'])->name('form-submissions.store');
     Route::post('/form-submissions/reparto', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'reparto'])->name('form-submissions.reparto');
