@@ -16,6 +16,18 @@
 - `TableroNegocioController` (`admin.negocio`, `admin.negocio.meta`), vista `admin/negocio/index` (estilos en línea),
   menú «Negocio» debajo de «Hoy» solo para admins.
 
+## Diseño (2026-12-15)
+- **Franja héroe** azul marino: anillo SVG del % de la meta con marca blanca de «dónde deberías ir hoy», curva del año en
+  Chart.js 4.4 (CDN, como analytics): cobrado acumulado (área verde), ritmo de la meta (punteado blanco) y «con lo que viene»
+  (punteado índigo, en camino repartido en los meses que quedan); por cobrar / en camino / te faltan.
+- Colores con significado fijo: verde = entró, ámbar = pendiente, índigo = en camino, rojo = alerta.
+- Dinero: barras por mes en «Cobrado», barra apilada por etapa en «En camino».
+- Embudos que se angostan (predios y demanda) con «% pasa» entre pasos y el más débil en rojo; canales en barra apilada.
+- Medidor semicircular de primera respuesta (0–8 h; verde <1 h, ámbar 1–4 h, rojo >4 h; sin aguja si no hay datos).
+- Inventario como mapa de calor: tarjeta por inmueble con portada, borde rojo/ámbar/verde (`TableroNegocio::inventario` →
+  `color`), barra de días hacia 60.
+- Números que cuentan hacia arriba (`data-count`), respetando «reducir movimiento». Todo con estilos en línea.
+
 ## INVARIANTES
 - Ninguna cifra se calcula distinto a su pantalla de detalle: si cambias una regla (comisión cobrada, bandeja, semáforo de
   precio, embudo), cámbiala en su pieza, no aquí.

@@ -67,8 +67,15 @@ class TableroNegocio
         $esperadoHoy = $meta ? $meta * now()->dayOfYear / $diasAnio : null;
         $gastosMes = (float) Transaction::where('type', 'expense')->whereYear('date', $anio)->whereMonth('date', now()->month)->sum('amount');
 
+        // Cobrado por mes del año (para la curva acumulada de la franja de arriba)
+        $porMes = array_fill(1, 12, 0.0);
+        foreach ($cobradas as $c) {
+            $porMes[$fecha($c)->month] += (float) $c->amount;
+        }
+
         return [
             'anio' => $anio,
+            'por_mes' => array_values($porMes),
             'cobrado' => $cobrado,
             'cobradas' => $cobradas->sortByDesc(fn ($c) => $fecha($c)->timestamp)->values()->map(fn ($c) => [
                 'nombre' => ($c->rental_process_id ? $c->rentalProcess?->property?->title : $c->operation?->property?->title) ?? 'Comisión',
@@ -107,7 +114,7 @@ class TableroNegocio
 
     public static function inventario(): array
     {
-        $props = Property::with('marketColonia')->where('status', 'available')->get();
+        $props = Property::with(['marketColonia', 'photos'])->where('status', 'available')->get();
         $visitas = Interaction::where('type', 'visit')->where('scheduled_at', '>=', now()->subDays(14))->whereIn('property_id', $props->pluck('id'))
             ->distinct()->pluck('property_id')->flip();
         $filas = $props->map(fn (Property $p) => [
@@ -115,7 +122,17 @@ class TableroNegocio
             'renta' => in_array($p->operation_type, ['rental', 'temporary_rental'], true), 'sin_visitas' => ! isset($visitas[$p->id]),
         ]);
 
+        // Semáforo por inmueble: rojo = viejo Y caro; ámbar = >45 días, sin visitas o caro; verde = en rango y con visitas
+        $filas = $filas->map(function ($f) {
+            $caro = ($f['mercado']['texto'] ?? null) === 'Arriba del mercado';
+            $dias = $f['dias'] ?? 0;
+            $f['color'] = ($dias > 60 && $caro) ? 'rojo' : (($dias > 45 || $f['sin_visitas'] || $caro) ? 'ambar' : 'verde');
+
+            return $f;
+        });
+
         return [
+            'filas' => $filas->sortBy(fn ($f) => [['rojo' => 0, 'ambar' => 1, 'verde' => 2][$f['color']], -($f['dias'] ?? 0)])->values(),
             'total' => $filas->count(),
             'venta' => $filas->where('renta', false)->count(),
             'renta' => $filas->where('renta', true)->count(),
