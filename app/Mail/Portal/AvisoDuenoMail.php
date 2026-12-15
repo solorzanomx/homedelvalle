@@ -26,6 +26,9 @@ class AvisoDuenoMail extends Mailable
         public readonly string $texto,
         public readonly array $filas = [],
         public readonly ?string $nota = null,
+        // Botón al Portal (2026-12-15): null = sin botón (cliente sin cuenta del Portal)
+        public readonly ?string $botonTexto = 'Ver mi inmueble',
+        public readonly string $botonRuta = '/mi-inmueble',
     ) {}
 
     public function envelope(): Envelope

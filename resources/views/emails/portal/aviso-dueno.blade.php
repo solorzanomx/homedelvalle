@@ -24,9 +24,11 @@
     @if($nota)
     <p style="font-size:14px;color:#0E304B;background:#EFF6FF;border-radius:10px;padding:12px 14px;margin:0 0 24px;line-height:1.5;">{{ $nota }}</p>
     @endif
+    @if($botonTexto)
     <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-      <a href="{{ rtrim(config('portal.url'), '/') }}/mi-inmueble" style="display:inline-block;background:#0E304B;color:#fff;font-size:15px;font-weight:700;padding:14px 32px;border-radius:10px;text-decoration:none;">Ver mi inmueble &rarr;</a>
+      <a href="{{ rtrim(config('portal.url'), '/') }}{{ $botonRuta }}" style="display:inline-block;background:#0E304B;color:#fff;font-size:15px;font-weight:700;padding:14px 32px;border-radius:10px;text-decoration:none;">{{ $botonTexto }} &rarr;</a>
     </td></tr></table>
+    @endif
   </td></tr>
   <tr><td align="center" style="padding-top:20px;font-size:12px;color:#9AA6B5;line-height:1.8;">
     <strong style="color:#475569;">Home del Valle</strong><br>

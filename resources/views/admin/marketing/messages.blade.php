@@ -27,6 +27,7 @@
 .badge-queued { background: #fef3c7; color: #92400e; }
 .badge-skipped { background: #f3f4f6; color: #6b7280; }
 .badge-detenido { background: #e0e7ff; color: #3730a3; }
+.badge-en_tarea { background: #dcfce7; color: #166534; }
 .badge-replied { background: #ede9fe; color: #5b21b6; }
 
 .msg-subject { font-weight: 500; color: var(--text); }
@@ -95,6 +96,7 @@
                 <option value="queued" {{ request('status') === 'queued' ? 'selected' : '' }}>En cola</option>
                 <option value="skipped" {{ request('status') === 'skipped' ? 'selected' : '' }}>No salió (sin WhatsApp)</option>
                 <option value="detenido" {{ request('status') === 'detenido' ? 'selected' : '' }}>Detenido (modo prueba)</option>
+                <option value="en_tarea" {{ request('status') === 'en_tarea' ? 'selected' : '' }}>Lo manda el asesor (tarea)</option>
             </select>
         </div>
         <div class="form-group">
@@ -158,7 +160,7 @@
                             $statusClass = match($msg->status) {
                                 'sent' => 'sent', 'opened' => 'opened', 'failed' => 'failed',
                                 'queued' => 'queued', 'skipped' => 'skipped', 'replied' => 'replied',
-                                'detenido' => 'detenido',
+                                'detenido' => 'detenido', 'en_tarea' => 'en_tarea',
                                 default => 'queued',
                             };
                             $statusLabel = match($msg->status) {
@@ -166,6 +168,7 @@
                                 'queued' => 'En cola', 'replied' => 'Respondido',
                                 'skipped' => $msg->channel === 'whatsapp' ? 'No salió (sin WhatsApp)' : 'Omitido',
                                 'detenido' => 'Detenido (' . mb_strtolower($msg->metadata['detenido'] ?? 'modo prueba') . ')',
+                                'en_tarea' => 'Lo manda el asesor' . (($msg->metadata['correo'] ?? false) ? ' · correo enviado' : ''),
                                 default => $msg->status,
                             };
                         @endphp

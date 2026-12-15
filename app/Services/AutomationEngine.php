@@ -563,12 +563,14 @@ class AutomationEngine
     {
         $client = $enrollment->client;
         $phone = $client->whatsapp ?? $client->phone;
-        if (!$phone) {
-            return ['success' => false, 'error' => 'Client has no phone/whatsapp'];
-        }
-
         $config = $step->config;
         $text = $this->replacePlaceholders($config['message'] ?? '', $client);
+        if (!$phone) {
+            // Sin teléfono: al menos el correo (2026-12-15; antes no se enteraba por ningún lado)
+            $r = \App\Support\AvisoDeEtapa::sinWhatsApp($enrollment, $client, $text, null);
+
+            return ['success' => true, 'note' => $r['correo'] ? 'Sin teléfono: aviso por correo' : 'Sin teléfono ni correo'];
+        }
 
         $message = Message::create([
             'client_id' => $client->id,
@@ -581,8 +583,11 @@ class AutomationEngine
         $result = $this->whatsAppService->send($phone, $text);
 
         if ($result['is_mock'] ?? false) {
-            $message->markSkipped();
-            return ['success' => true, 'message_id' => $message->id, 'note' => 'WhatsApp no configurado (mock)'];
+            // WhatsApp sin conectar (2026-12-15): correo al cliente + tarea al asesor con el WhatsApp listo
+            $r = \App\Support\AvisoDeEtapa::sinWhatsApp($enrollment, $client, $text, $phone);
+            $message->update(['status' => $r['tarea_id'] ? 'en_tarea' : 'skipped', 'metadata' => $r]);
+
+            return ['success' => true, 'message_id' => $message->id, 'note' => $r['motivo'] . ($r['correo'] ? ' + correo' : '')];
         }
 
         if ($result['success']) {

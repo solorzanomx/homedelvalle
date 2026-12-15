@@ -73,4 +73,64 @@ class MarketingArreglosTest extends TestCase
             ->getSymfonyMessage()->getHeaders()->addTextHeader('X-Message-Row-Id', (string) $m2->id));
         $this->assertSame('detenido', $m2->fresh()->status);
     }
+
+    public function test_aviso_de_etapa_sin_whatsapp_manda_correo_y_deja_tarea_con_whatsapp_listo(): void
+    {
+        foreach (['clients', 'users', 'tasks', 'automations', 'automation_enrollments', 'site_settings'] as $t) {
+            Schema::dropIfExists($t);
+        }
+        Schema::create('users', fn (Blueprint $t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('role')->nullable(), $t->boolean('is_active')->default(true), $t->timestamps()]);
+        Schema::create('clients', fn (Blueprint $t) => [$t->id(), $t->string('name'), $t->string('first_name')->nullable(), $t->string('email')->nullable(), $t->string('phone')->nullable(),
+            $t->unsignedBigInteger('user_id')->nullable(), $t->unsignedBigInteger('assigned_user_id')->nullable(), $t->timestamps()]);
+        Schema::create('tasks', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('user_id'), $t->unsignedBigInteger('client_id')->nullable(), $t->string('title'), $t->text('description')->nullable(),
+            $t->string('priority')->nullable(), $t->string('status')->nullable(), $t->date('due_date')->nullable(), $t->string('source')->nullable(), $t->timestamp('completed_at')->nullable(), $t->timestamps()]);
+        Schema::create('automations', fn (Blueprint $t) => [$t->id(), $t->string('name'), $t->text('trigger_config')->nullable(), $t->unsignedBigInteger('created_by')->nullable(), $t->timestamps()]);
+        Schema::create('automation_enrollments', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('automation_id'), $t->unsignedBigInteger('client_id'), $t->timestamps()]);
+        if (! Schema::hasTable('contact_consents')) {
+            Schema::create('properties', fn (Blueprint $t) => [$t->id(), $t->timestamps()]);
+            Schema::create('form_submissions', fn (Blueprint $t) => [$t->id(), $t->timestamps()]);
+            (require database_path('migrations/2026_11_30_100000_interesados_y_permisos_contacto.php'))->up();
+        }
+        \Illuminate\Support\Facades\Mail::fake();
+
+        DB::table('users')->insert(['id' => 7, 'name' => 'Asesora Ficticia', 'role' => 'broker']);
+        $c = \App\Models\Client::withoutEvents(fn () => \App\Models\Client::create(['name' => 'CARLA VALERIE FICTICIA', 'email' => 'carla@example.com', 'phone' => '55 1234 5678', 'assigned_user_id' => 7]));
+        $a = \App\Models\Automation::withoutEvents(fn () => \App\Models\Automation::create(['name' => 'Venta — inmueble publicado', 'trigger_config' => ['operation_type' => 'venta', 'to_stage' => 'publicacion']]));
+        $e = new \App\Models\AutomationEnrollment(['automation_id' => $a->id, 'client_id' => $c->id]);
+        $e->setRelation('automation', $a);
+
+        $r = \App\Support\AvisoDeEtapa::sinWhatsApp($e, $c, 'Hola Carla, tu inmueble ya está publicado.', '55 1234 5678');
+
+        $this->assertTrue($r['correo']);
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\Portal\AvisoDuenoMail::class, fn ($m) => $m->hasTo('carla@example.com')
+            && $m->asunto === 'Tu inmueble ya está publicado' && $m->botonTexto === null);   // sin cuenta del Portal: sin botón
+        $t = \App\Models\Task::find($r['tarea_id']);
+        $this->assertSame(7, (int) $t->user_id);
+        $this->assertSame('📲 Avisar a Carla: Tu inmueble ya está publicado', $t->title);
+        $this->assertStringContainsString('https://wa.me/525512345678?text=', $t->description);
+        $this->assertSame(today()->toDateString(), $t->due_date->toDateString());
+
+        // Si vuelve a pasar antes de que la haga, no se duplica la tarea
+        $this->assertSame($t->id, \App\Support\AvisoDeEtapa::sinWhatsApp($e, $c, 'otra vez', '55 1234 5678')['tarea_id']);
+        $this->assertSame(1, \App\Models\Task::count());
+
+        // Sin teléfono: solo correo
+        $this->assertNull(\App\Support\AvisoDeEtapa::sinWhatsApp($e, $c, 'x', null)['tarea_id']);
+    }
+
+    public function test_textos_de_los_avisos_de_etapa_en_estilo_de_la_casa(): void
+    {
+        $m = require database_path('migrations/2026_12_15_110000_textos_avisos_de_etapa.php');
+        $textos = (new \ReflectionClassConstant($m, 'TEXTOS'))->getValue();
+        $this->assertCount(10, $textos);
+        foreach ($textos as $nombre => [, $nuevo]) {
+            $this->assertNull(\App\Support\EstiloMensajes::prohibida($nuevo), $nombre);
+            $this->assertStringNotContainsStringIgnoringCase('valuación', $nuevo, $nombre);
+            $this->assertStringContainsString('{{nombre}}', $nuevo, $nombre);
+        }
+        // Cada automatización de etapa tiene su asunto de correo
+        foreach (['captacion.avaluo', 'venta.publicacion', 'venta_comprador.cierre'] as $k) {
+            $this->assertArrayHasKey($k, \App\Support\AvisoDeEtapa::CORREO);
+        }
+    }
 }

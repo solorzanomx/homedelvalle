@@ -24,14 +24,28 @@ Alejandro pidió revisar las 11 pantallas de Marketing: qué funciona, qué se u
   `CF-Connecting-IP` + navegador con `app.key`; nunca la IP). Reusa el mismo código `ref:`.
 - Migraciones `2026_12_15_100000_marketing_arreglos` (columna + corrige datos viejos) y `..._101000_resync_help_modo_prueba_mensajes`.
 
+## Paso 2 — hecho (2026-12-15): los avisos de etapa SÍ llegan
+- `AutomationEngine::executeSendWhatsApp`: si `WhatsAppService` está en mock (no hay proveedor) → `App\Support\AvisoDeEtapa::sinWhatsApp`:
+  1. **correo al cliente** con `AvisoDuenoMail` (asunto por etapa en `AvisoDeEtapa::CORREO`, botón al Portal solo si tiene
+     cuenta —«Ver mi inmueble» o «Ver mi proceso de compra»—), por el Mailer → modo prueba; respeta `notify_process_updates`
+     y no manda a correos que rebotaron;
+  2. **tarea para hoy** (`source = automatizacion`) al responsable (`assigned_user_id` → creador de la automatización → admin)
+     «📲 Avisar a {pila}: …» con el mensaje y la liga `wa.me/52…` lista; no se duplica si ya hay una abierta igual.
+  La fila de Mensajes queda `en_tarea` («Lo manda el asesor · correo enviado»). Sin teléfono: solo correo.
+- Textos de las 10 automatizaciones de etapa reescritos (migración `2026_12_15_110000_textos_avisos_de_etapa`: de tú, primera
+  persona del asesor, «opinión de valor»; solo reemplaza los que siguen iguales al original).
+- `AvisoDuenoMail` acepta `botonTexto` (null = sin botón) y `botonRuta`; los avisos de visitas quedan igual.
+
 ## INVARIANTES
 - Un correo detenido por el candado **nunca** es «failed»: `failed` = intentó salir y el proveedor lo rechazó.
 - Nada del candado consume ventanas de «no repetir» (cartera 180 días). Si agregas otra regla de «no repetir», ignora lo detenido.
 - `{{nombre}}` en mensajes automáticos = nombre de pila.
 - Los clics a WhatsApp guardan huella anónima, nunca la IP.
+- Un paso «Enviar WhatsApp» nunca termina en silencio: si no hay proveedor, correo + tarea al asesor. Cuando se conecte un
+  proveedor real, `is_mock` deja de ser true y vuelve a mandarse directo (sin tarea).
+- Texto nuevo de un aviso automático: pasa `EstiloMensajes::prohibida` y dice «opinión de valor» (test `MarketingArreglosTest`).
 
 ## Pendientes (pasos 2 y 3 del reporte)
-- Convertir las 9 notificaciones de etapa (WhatsApp mock) en aviso del Portal + correo (con modo prueba) o tarea con wa.me.
 - Menú Marketing por «¿qué me trae dinero?»: Embudo (con Atribución adentro y «clics a WhatsApp sin registrar»), Blog → Leads,
   Redes, Cartera y nutrición, Envíos, Avisos automáticos; fuera del menú (sin borrar): Analytics, Campañas, Canales, Segmentos,
   Lead Scoring, Suscriptores, Newsletter, Leads histórico.
