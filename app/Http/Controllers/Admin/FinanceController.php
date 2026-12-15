@@ -141,16 +141,43 @@ class FinanceController extends Controller
         return redirect()->route('admin.finance.transactions')->with('success', 'Transaccion eliminada');
     }
 
+    /**
+     * Comisiones rehecha (2026-12-15): totales, lo que falta capturar, filtro por qué/año y agrupada por año. Pocas filas
+     * (una por venta/renta), así que se cargan todas y se agrupan en PHP.
+     */
     public function commissions(Request $request)
     {
-        $query = Commission::with(['deal.property', 'deal.client', 'operation.property', 'operation.client', 'rentalProcess.property', 'broker'])->latest();
-        if ($request->status) $query->where('status', $request->status);
-        if ($request->broker_id) $query->where('broker_id', $request->broker_id);
+        $todas = Commission::with(['deal.property', 'operation.property', 'operation.client', 'rentalProcess.property', 'rentalProcess.tenantClient', 'broker', 'transaction'])->get();
+        $fecha = fn (Commission $c) => \Carbon\Carbon::parse($c->paid_at ?? $c->transaction?->date ?? $c->operation?->completed_at
+            ?? $c->rentalProcess?->lease_start_date ?? $c->created_at);
+        $anioActual = now()->year;
+        $hdv = $todas->whereNull('broker_id');
+        $totales = [
+            'cobrado_anio' => $hdv->where('status', 'paid')->filter(fn ($c) => $fecha($c)->year === $anioActual)->sum('amount'),
+            'cobrado_total' => $hdv->where('status', 'paid')->sum('amount'),
+            'por_cobrar' => $hdv->whereIn('status', ['pending', 'approved'])->sum('amount'),
+            'n_por_cobrar' => $hdv->whereIn('status', ['pending', 'approved'])->count(),
+            'compartido' => $todas->whereNotNull('broker_id')->sum('amount'),
+            'por_pagar' => $todas->whereNotNull('broker_id')->whereIn('status', ['pending', 'approved'])->sum('amount'),
+        ];
+        $sinCapturar = [
+            'ventas' => \App\Models\Operation::where('type', 'venta')->where('status', 'completed')->whereNull('commission_amount')->count(),
+            'rentas' => \App\Models\RentalProcess::whereIn('stage', \App\Support\RegistroComision::RENTA_FIRMADA)
+                ->where(fn ($q) => $q->whereNull('commission_amount')->orWhere('commission_amount', '<=', 0))->count(),
+        ];
 
-        $commissions = $query->paginate(20)->appends($request->query());
-        $brokers = Broker::all();
+        $ver = in_array($request->input('ver'), ['por_cobrar', 'cobradas', 'compartidas'], true) ? $request->input('ver') : 'todas';
+        $anio = ctype_digit((string) $request->input('anio')) ? (int) $request->input('anio') : null;
+        $lista = $todas->filter(fn ($c) => match ($ver) {
+            'por_cobrar' => ! $c->broker_id && $c->status !== 'paid',
+            'cobradas' => ! $c->broker_id && $c->status === 'paid',
+            'compartidas' => (bool) $c->broker_id,
+            default => true,
+        })->filter(fn ($c) => ! $anio || $fecha($c)->year === $anio);
+        $grupos = $lista->sortByDesc(fn ($c) => $fecha($c)->timestamp)->groupBy(fn ($c) => $fecha($c)->year);
+        $anios = $todas->map(fn ($c) => $fecha($c)->year)->unique()->sortDesc()->values();
 
-        return view('admin.finance.commissions', compact('commissions', 'brokers'));
+        return view('admin.finance.commissions', compact('grupos', 'totales', 'sinCapturar', 'ver', 'anio', 'anios', 'anioActual'));
     }
 
     public function approveCommission(string $id)
@@ -160,10 +187,15 @@ class FinanceController extends Controller
         return redirect()->back()->with('success', 'Comision aprobada');
     }
 
-    public function payCommission(string $id)
+    /** Cobrar (Home del Valle) o pagar (compartida) con la fecha real; también corrige la fecha de una ya cobrada. */
+    public function payCommission(Request $request, string $id)
     {
         $commission = Commission::findOrFail($id);
-        $commission->update(['status' => 'paid', 'paid_at' => now()]);
-        return redirect()->back()->with('success', 'Comision marcada como pagada');
+        $d = $request->validate(['fecha' => 'nullable|date|before_or_equal:today']);
+        $yaEstaba = $commission->status === 'paid';
+        $commission->update(['status' => 'paid', 'paid_at' => ! empty($d['fecha']) ? \Carbon\Carbon::parse($d['fecha']) : now()]);
+        $que = $commission->broker_id ? 'pagada' : 'cobrada';
+
+        return redirect()->back()->with('success', $yaEstaba ? 'Fecha corregida.' : "Comisión marcada como {$que}.");
     }
 }

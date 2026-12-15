@@ -22,6 +22,15 @@
   Comisiones: «Home del Valle» / «X (compartida)», Venta/Renta, botón «Marcar cobrada» / «Marcar pagada» (sin paso «Aprobar»).
   Transacciones: ▲▼ y `Transaction::CATEGORIAS` en español.
 
+## Comisiones rehecha (2026-12-15)
+- Pestañas de Finanzas encimadas: `<style>` anidado en dashboard / transactions / transaction-form / commissions (se quitó;
+  Comisiones va con estilos en línea).
+- Comisiones: totales (cobrado en el año / por cobrar / compartido y por pagar), aviso «Falta capturar» (ventas cerradas y
+  rentas firmadas sin comisión, con liga a Vendidas), filtros Todas / Por cobrar / Cobradas / Compartidas + año, agrupada
+  por año con subtotal de HDV, fila con inmueble completo (liga al trato), venta 🏠 / renta 🔑 / compartida 🤝, inquilino o
+  vendedor, % solo en ventas. «Marcar cobrada / pagada» con la **fecha real** (`payCommission` acepta `fecha`, no futura);
+  en las ya cobradas «cambiar fecha» discreto. Sin el paso «Aprobar».
+
 ## INVARIANTES
 - Ingreso de comisión = solo la parte de Home del Valle. Lo del otro bróker nunca es ingreso.
 - Toda comisión pasa por `RegistroComision` (nunca crear Commission/Transaction de comisión a mano en otro lado).

@@ -83,4 +83,26 @@ class FinanzasRevisionTest extends TestCase
         Commission::create(['operation_id' => $op->id, 'amount' => 30000, 'percentage' => 0]);
         $this->assertFalse(RegistroComision::renta(new RentalProcess(['operation_id' => $op->id, 'stage' => 'activo', 'commission_amount' => 30000])));
     }
+
+    public function test_cobrar_con_fecha_real_y_vistas_de_finanzas_sin_style_anidado(): void
+    {
+        $op = Operation::withoutEvents(fn () => Operation::create(['type' => 'venta', 'status' => 'completed', 'amount' => 1000000]));
+        RegistroComision::venta($op, 50000);
+        $c = Commission::first();
+        $admin = new \App\Models\User(['name' => 'Admin', 'role' => 'admin']);
+        $admin->id = 3;
+
+        $this->actingAs($admin)->withoutMiddleware()->post(route('admin.finance.commissions.pay', $c->id), ['fecha' => '2026-11-20'])->assertRedirect();
+        $this->assertSame('2026-11-20', $c->fresh()->paid_at->toDateString());
+        $this->actingAs($admin)->withoutMiddleware()->post(route('admin.finance.commissions.pay', $c->id), ['fecha' => now()->addDay()->toDateString()]);
+        $this->assertSame('2026-11-20', $c->fresh()->paid_at->toDateString());   // fecha futura: no se acepta
+
+        foreach (['dashboard', 'transactions', 'transaction-form', 'commissions'] as $v) {
+            $txt = file_get_contents(resource_path("views/admin/finance/{$v}.blade.php"));
+            if (str_contains($txt, "@section('styles')")) {
+                $blk = substr($txt, strpos($txt, "@section('styles')"), strpos($txt, '@endsection') - strpos($txt, "@section('styles')"));
+                $this->assertStringNotContainsString('<style>', $blk, $v);
+            }
+        }
+    }
 }

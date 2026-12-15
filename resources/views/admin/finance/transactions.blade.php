@@ -2,7 +2,6 @@
 @section('title', 'Transacciones')
 
 @section('styles')
-<style>
 /* Nav pills */
 .fin-pills { display: flex; gap: 0.4rem; margin-bottom: 1.25rem; overflow-x: auto; padding-bottom: 2px; }
 .fin-pill {
@@ -79,7 +78,6 @@
     .tx-sub { display: none; }
     .tx-actions { flex-direction: column; }
 }
-</style>
 @endsection
 
 @section('content')

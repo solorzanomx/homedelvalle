@@ -2,7 +2,6 @@
 @section('title', 'Finanzas')
 
 @section('styles')
-<style>
 /* Nav pills */
 .fin-pills { display: flex; gap: 0.4rem; margin-bottom: 1.25rem; overflow-x: auto; padding-bottom: 2px; }
 .fin-pill {
@@ -67,7 +66,6 @@
 .fin-empty { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.85rem; }
 
 @media (max-width: 1024px) { .fin-columns { grid-template-columns: 1fr; } }
-</style>
 @endsection
 
 @section('content')

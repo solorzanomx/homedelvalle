@@ -2,7 +2,6 @@
 @section('title', isset($transaction) ? 'Editar Transaccion' : 'Nueva Transaccion')
 
 @section('styles')
-<style>
 .tx-form-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
     max-width: 720px; overflow: hidden;
@@ -34,7 +33,6 @@
 .type-card-icon { font-size: 1.5rem; margin-bottom: 0.25rem; }
 .type-card-label { font-size: 0.85rem; font-weight: 600; }
 .type-card-desc { font-size: 0.72rem; color: var(--text-muted); }
-</style>
 @endsection
 
 @section('content')
