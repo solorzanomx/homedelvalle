@@ -37,6 +37,11 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   tareas, por contactar), avisos (docs por revisar, cierre del Observatorio), «Este mes» en KPIs (contactados <24 h con raya de
   meta 80 %), «Tu día» y demás listas con `ui-lista`/`ui-renglon`; las tareas con WhatsApp listo muestran su botón. Mismos datos
   y acciones que antes (`DashboardController` sin cambios).
+- **Leads · bandeja** (`admin/form-submissions/index` + `livewire/admin/form-submissions-table`, 2026-12-15): franja «¿A quién le
+  contesto ahora?» con por contactar (y cuánto espera el más antiguo), seguimiento hoy, por llamar y mediana de primera
+  respuesta; botones en la franja; bandejas como `ui-chip`; filas `ui-bandeja-fila` (avatar con iniciales, 🔥 caliente, punto de
+  «no visto», etiquetas, columnas que se esconden en pantallas angostas). Misma lógica Livewire (filtros, selección, convertir, poll).
+  Lección: `ui-chips` ya no desplaza de lado (un `overflow-x:auto` hacía que TODA la página midiera lo que la fila completa).
 - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
 

@@ -132,3 +132,37 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160'%3E%3Cpath d='M20 160 V80 L110 20 L200 80' fill='none' stroke='%232563eb' stroke-width='26' stroke-linejoin='miter' opacity='.16'/%3E%3C/svg%3E") right -30px bottom -40px / 260px auto no-repeat,
         linear-gradient(135deg, var(--ui-oscuro) 0%, var(--ui-oscuro) 55%, var(--ui-oscuro-2) 100%);
 }
+
+/* ── Fichas de filtro (bandejas) y renglón de bandeja con columnas (agregado con Leads, 2026-12-15) ─ */
+/* Las fichas bajan de línea (antes: desplazamiento horizontal, que obligaba a TODA la página a medir lo que la fila completa) */
+.ui-chips { display: flex; gap: .45rem; margin-bottom: .9rem; flex-wrap: wrap; }
+.ui-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .9rem; border-radius: 99px; font-size: .8rem; font-weight: 600;
+    border: 1px solid var(--ui-linea); background: var(--card, #fff); color: var(--ui-tenue-2); white-space: nowrap; cursor: pointer; text-decoration: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+.ui-chip:hover { border-color: var(--ui-indigo); color: var(--ui-texto); }
+.ui-chip .n { font-size: .7rem; background: var(--ui-fondo-suave); padding: 1px 7px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.ui-chip.activo { background: var(--ui-oscuro); border-color: var(--ui-oscuro); color: #fff; }
+.ui-chip.activo .n { background: rgba(255, 255, 255, .18); color: #fff; }
+.ui-chip.urgente:not(.activo) .n { background: var(--ui-rojo-suave); color: var(--ui-rojo); font-weight: 800; }
+.ui-filtros { display: flex; gap: .6rem; margin-bottom: .8rem; flex-wrap: wrap; align-items: center; }
+.ui-filtros .form-input, .ui-filtros .form-select { border-radius: 10px; border-color: var(--ui-linea); font-size: .84rem; }
+
+.ui-bandeja-cab, .ui-bandeja-fila { display: grid; align-items: center; gap: .8rem;
+    grid-template-columns: 22px 38px minmax(0, 1fr) 170px 140px 140px 130px auto; padding: .65rem 1.1rem; }
+.ui-bandeja-cab { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-tenue); border-bottom: 1px solid var(--ui-linea); }
+.ui-bandeja-fila { border-top: 1px solid #f3f5f8; cursor: pointer; }
+.ui-bandeja-fila:hover { background: #fafbfd; }
+.ui-bandeja-fila.sin-ver { background: rgba(245, 158, 11, .045); }
+.ui-bandeja-fila.elegida { background: rgba(37, 99, 235, .06); }
+.ui-avatar { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .8rem;
+    background: var(--ui-indigo-suave); color: var(--ui-indigo-fuerte); position: relative; }
+.ui-avatar.caliente { background: var(--ui-rojo-suave); color: var(--ui-rojo); }
+.ui-avatar .punto { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--ui-ambar); box-shadow: 0 0 0 2px #fff; }
+.ui-celda { font-size: .8rem; min-width: 0; }
+.ui-celda > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-etq { font-size: .6rem; font-weight: 800; letter-spacing: .04em; border-radius: 5px; padding: 1px 5px; white-space: nowrap; }
+@media (max-width: 1150px) { .ui-bandeja-cab, .ui-bandeja-fila { grid-template-columns: 22px 38px minmax(0, 1fr) 140px 130px auto; }
+    .ui-bandeja-cab .ui-col-origen, .ui-bandeja-fila .ui-col-origen, .ui-bandeja-cab .ui-col-estado, .ui-bandeja-fila .ui-col-estado { display: none; } }
+@media (max-width: 760px) { .ui-bandeja-cab { display: none; } .ui-bandeja-fila { grid-template-columns: 22px 38px minmax(0, 1fr) auto; }
+    .ui-bandeja-fila .ui-col-intento, .ui-bandeja-fila .ui-col-proximo { display: none; } }
+@keyframes ui-pulso { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
