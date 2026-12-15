@@ -26,6 +26,7 @@
 - Ingreso de comisión = solo la parte de Home del Valle. Lo del otro bróker nunca es ingreso.
 - Toda comisión pasa por `RegistroComision` (nunca crear Commission/Transaction de comisión a mano en otro lado).
 - Una renta ligada a una operación con comisión registrada no se cuenta dos veces.
+- En producción `commissions.percentage` y `transactions.user_id` son NOT NULL (2026-12-15: el primer registro de rentas tronó): porcentaje 0 si no hay, usuario = asesor o primer admin. El test usa el mismo esquema.
 
 ## Pendientes (pasos 2 y 3)
 - Gastos fijos mensuales; IA en una línea por mes y que recupere días faltantes.

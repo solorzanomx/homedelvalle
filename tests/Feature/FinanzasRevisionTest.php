@@ -17,9 +17,11 @@ class FinanzasRevisionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        foreach (['operations', 'rental_processes', 'commissions', 'transactions', 'properties'] as $t) {
+        foreach (['operations', 'rental_processes', 'commissions', 'transactions', 'properties', 'users'] as $t) {
             Schema::dropIfExists($t);
         }
+        Schema::create('users', fn (Blueprint $t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('role')->nullable(), $t->string('password')->nullable(), $t->timestamps()]);
+        \Illuminate\Support\Facades\DB::table('users')->insert(['id' => 3, 'name' => 'Admin', 'role' => 'admin']);
         Schema::create('properties', fn (Blueprint $t) => [$t->id(), $t->string('title')->nullable(), $t->timestamps()]);
         Schema::create('operations', fn (Blueprint $t) => [$t->id(), $t->string('type'), $t->string('stage')->nullable(), $t->string('status')->default('completed'),
             $t->decimal('amount', 14, 2)->nullable(), $t->decimal('commission_amount', 14, 2)->nullable(), $t->decimal('commission_percentage', 6, 2)->nullable(),
@@ -29,11 +31,11 @@ class FinanzasRevisionTest extends TestCase
             $t->decimal('commission_amount', 14, 2)->nullable(), $t->decimal('commission_percentage', 6, 2)->nullable(), $t->decimal('broker_commission_amount', 14, 2)->nullable(),
             $t->date('lease_start_date')->nullable(), $t->timestamp('completed_at')->nullable(), $t->timestamps()]);
         Schema::create('commissions', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('deal_id')->nullable(), $t->unsignedBigInteger('operation_id')->nullable(),
-            $t->unsignedBigInteger('broker_id')->nullable(), $t->decimal('amount', 14, 2), $t->decimal('percentage', 6, 2)->nullable(), $t->string('status')->default('pending'),
+            $t->unsignedBigInteger('broker_id')->nullable(), $t->decimal('amount', 14, 2), $t->decimal('percentage', 6, 2), $t->string('status')->default('pending'),   // NOT NULL, como en producción
             $t->timestamp('paid_at')->nullable(), $t->unsignedBigInteger('transaction_id')->nullable(), $t->text('notes')->nullable(), $t->timestamps()]);
         Schema::create('transactions', fn (Blueprint $t) => [$t->id(), $t->string('type'), $t->string('category')->nullable(), $t->string('description')->nullable(),
             $t->decimal('amount', 14, 2), $t->string('currency')->default('MXN'), $t->date('date'), $t->unsignedBigInteger('deal_id')->nullable(), $t->unsignedBigInteger('operation_id')->nullable(),
-            $t->unsignedBigInteger('property_id')->nullable(), $t->unsignedBigInteger('broker_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(),
+            $t->unsignedBigInteger('property_id')->nullable(), $t->unsignedBigInteger('broker_id')->nullable(), $t->unsignedBigInteger('user_id'),   // NOT NULL, como en producción
             $t->string('payment_method')->default('transfer'), $t->string('reference')->nullable(), $t->text('notes')->nullable(), $t->timestamps()]);
         (require database_path('migrations/2026_12_15_150000_comisiones_de_renta.php'))->up();
     }
@@ -71,13 +73,14 @@ class FinanzasRevisionTest extends TestCase
         $this->assertSame(1, Commission::where('rental_process_id', $r->id)->count());
         $this->assertEquals(22000, (float) Transaction::where('rental_process_id', $r->id)->value('amount'));
         $this->assertSame('2026-07-15', Transaction::first()->date->toDateString());
+        $this->assertSame(3, (int) Transaction::first()->user_id);   // sin asesor: el administrador
 
         $r->update(['stage' => 'renovacion']);
         $this->assertSame(1, Transaction::count());
 
         // Ligada a una venta/renta que ya registró su comisión por la operación: no se cuenta dos veces
         $op = Operation::withoutEvents(fn () => Operation::create(['type' => 'renta', 'amount' => 30000]));
-        Commission::create(['operation_id' => $op->id, 'amount' => 30000]);
+        Commission::create(['operation_id' => $op->id, 'amount' => 30000, 'percentage' => 0]);
         $this->assertFalse(RegistroComision::renta(new RentalProcess(['operation_id' => $op->id, 'stage' => 'activo', 'commission_amount' => 30000])));
     }
 }

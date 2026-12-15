@@ -62,7 +62,8 @@ class RegistroComision
     private static function guardar(array $llave, float $neto, ?int $brokerId, float $compartida, ?Carbon $cobradaEl, $fecha, array $tx, ?float $pct): void
     {
         $hdv = Commission::firstOrNew($llave + ['broker_id' => null]);
-        $hdv->fill(['amount' => $neto, 'percentage' => $pct]);
+        // commissions.percentage es NOT NULL en producción (2026-12-15: el primer registro de rentas tronó): 0 si no hay
+        $hdv->fill(['amount' => $neto, 'percentage' => $pct ?? 0]);
         if ($cobradaEl) {
             $hdv->fill(['status' => 'paid', 'paid_at' => $cobradaEl]);
         } elseif (! $hdv->exists) {
@@ -72,13 +73,16 @@ class RegistroComision
 
         if ($brokerId && $compartida > 0) {
             $ext = Commission::firstOrNew($llave + ['broker_id' => $brokerId]);
-            $ext->fill(['amount' => $compartida, 'notes' => 'Comisión compartida con otro bróker']);
+            $ext->fill(['amount' => $compartida, 'percentage' => $ext->percentage ?? 0, 'notes' => 'Comisión compartida con otro bróker']);
             if (! $ext->exists) {
                 $ext->status = 'pending';
             }
             $ext->save();
         }
 
+        // transactions.user_id es NOT NULL en producción: si el trato no tiene asesor, el primer administrador
+        $tx['user_id'] = $tx['user_id'] ?? \App\Models\User::whereIn('role', ['super_admin', 'admin'])->orderBy('id')->value('id')
+            ?? \App\Models\User::orderBy('id')->value('id');
         $t = Transaction::firstOrNew($llave + ['type' => 'income', 'category' => 'commission']);
         $t->fill($tx + ['amount' => $neto, 'currency' => 'MXN', 'date' => Carbon::parse($fecha)->toDateString()]);
         $t->save();
