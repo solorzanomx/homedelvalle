@@ -50,6 +50,10 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   nombre, correo/teléfono, temperatura y prioridad en píldoras, «← Clientes»; Qué es / Responsable / Trato activo / Último
   contacto / Próxima acción (mismos datos de `ClienteResumen`); botones de acción (WhatsApp, Pedir reseña, Llamar, Email,
   Editar, Captar en renta, Tarea) en la franja. El resto con `.ui-ficha`. `clients/_resumen` ya no se usa en la ficha.
+- - **Ficha de la propiedad** (`properties/show`, 2026-12-15): héroe `prop-hero ui-franja` con la galería arriba y, en azul marino,
+  precio, título, ubicación, tipo/operación/estado/EasyBroker, compartir y «← Propiedades»; cifras Estado / Propietario /
+  Operación activa / Visitas (PropiedadResumen) + recámaras, baños, m², cajones; los 14 botones de acción intactos dentro de
+  `.ui-acciones-franja` (píldoras que conservan el color de borde de cada una); «Le falta» como aviso ámbar; cuerpo con `.ui-ficha`.
 - - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
 

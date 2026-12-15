@@ -179,3 +179,12 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .ui-ficha .kv > span:first-child { color: var(--ui-tenue); }
 .ui-franja .ui-franja-cifra .ui-num.texto { font-size: .98rem; font-weight: 700; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-franja .ui-franja-cifra .ui-num.texto a { color: inherit; text-decoration: none; }
+
+/* Botones viejos (.btn) dentro de una franja: píldoras claras sobre el azul marino, conservando su color de acento (ficha de propiedad) */
+.ui-acciones-franja { display: flex; gap: .45rem; flex-wrap: wrap; padding: 0; border: 0; background: transparent; }
+.ui-acciones-franja .btn { border-radius: 99px; font-size: .78rem; padding: .42rem .85rem; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .14); color: #fff !important; min-width: 0; }
+.ui-acciones-franja .btn:hover { background: rgba(255, 255, 255, .18); }
+.ui-acciones-franja .btn-primary { background: var(--ui-acento); border-color: var(--ui-acento); }
+.ui-franja.prop-hero { overflow: hidden; }
+.ui-franja.prop-hero .prop-gallery { border-radius: 22px 22px 0 0; overflow: hidden; }
+.ui-acciones-franja .btn { flex: 0 0 auto; }

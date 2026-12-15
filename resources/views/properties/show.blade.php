@@ -19,7 +19,7 @@
 .prop-gallery-item { overflow: hidden; cursor: pointer; position: relative; }
 .prop-gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s; }
 .prop-gallery-item:hover img { transform: scale(1.03); }
-.gal-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea, #764ba2); color: rgba(255,255,255,0.4); font-size: 4rem; }
+.gal-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #172b4d, #1e3a8a); color: rgba(255,255,255,0.35); font-size: 4rem; }
 .gal-more {
     position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center;
     justify-content: center; color: #fff; font-size: 1.2rem; font-weight: 600;
@@ -252,13 +252,9 @@
     ];
 @endphp
 
-{{-- Breadcrumb --}}
-<div style="margin-bottom:1rem;">
-    <a href="{{ route('properties.index') }}" style="font-size:0.82rem; color:var(--text-muted);">&#8592; Propiedades</a>
-</div>
-
-{{-- Hero Card --}}
-<div class="prop-hero">
+{{-- Héroe con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15): galería arriba y, debajo, la franja
+     azul marino con precio, título, resumen (PropiedadResumen), datos y acciones. Mismos datos, formularios y ligas. --}}
+<div class="prop-hero ui-franja" style="padding:0">
     {{-- Gallery Grid --}}
     @php
         $photoCount = $photos->count();
@@ -302,71 +298,48 @@
         @endif
     </div>
 
-    {{-- Property Header --}}
-    <div class="prop-header">
-        <div class="prop-header-top">
-            <div>
-                <div class="prop-price">${{ number_format($property->price, 0) }}<span class="prop-currency">{{ $property->currency ?? 'MXN' }}</span></div>
+    <div style="padding:1.25rem 1.5rem 1.4rem">
+        <div class="ui-franja-top" style="margin-bottom:.8rem">
+            <div style="min-width:0">
+                <div style="font-size:1.9rem;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums">${{ number_format($property->price, 0) }} <span style="font-size:.85rem;font-weight:600;opacity:.6">{{ $property->currency ?? 'MXN' }}</span></div>
+                <div class="ui-franja-titulo" style="font-size:1.15rem;margin-top:.25rem">{{ $property->title }}</div>
+                <div class="ui-franja-sub">📍 {{ implode(', ', array_filter([$property->address, $property->colony, $property->city])) ?: 'Sin ubicación' }}@if($property->zipcode) · C.P. {{ $property->zipcode }}@endif</div>
             </div>
-            <div style="display:flex; gap:0.35rem;">
-                <button class="btn btn-sm btn-outline" onclick="shareWhatsApp()" title="WhatsApp" style="color:#25d366; border-color:#25d366;">&#128172;</button>
-                <button class="btn btn-sm btn-outline" onclick="shareEmail()" title="Email">&#9993;</button>
-                <button class="btn btn-sm btn-outline" onclick="copyPropertyLink(this)" title="Copiar enlace">&#128279;</button>
+            <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+                <span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(255,255,255,.12);color:#fff">{{ $types[$property->property_type] ?? $property->property_type }}</span>
+                @if($property->operation_type)<span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(37,99,235,.35);color:#fff">{{ $opLabels[$property->operation_type] ?? $property->operation_type }}</span>@endif
+                {{-- Estado real (antes todo lo que no fuera vendida/rentada/reservada/captación salía "Disponible": inactivas, archivadas…) --}}
+                <span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:#fff;color:{{ $resumen['estado_color'] }}">● {{ $resumen['estado'] }}</span>
+                @if($property->isPublishedToEasyBroker())<span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(16,185,129,.18);color:#6ee7b7">EasyBroker</span>@endif
+                <button class="ui-pildora" onclick="shareWhatsApp()" title="Compartir por WhatsApp" style="font-size:.8rem;padding:.3rem .6rem;border:0;cursor:pointer;background:#25d366;color:#fff">💬</button>
+                <button class="ui-pildora" onclick="shareEmail()" title="Compartir por correo" style="font-size:.8rem;padding:.3rem .6rem;border:0;cursor:pointer;background:rgba(255,255,255,.12);color:#fff">✉</button>
+                <button class="ui-pildora" onclick="copyPropertyLink(this)" title="Copiar enlace" style="font-size:.8rem;padding:.3rem .6rem;border:0;cursor:pointer;background:rgba(255,255,255,.12);color:#fff">🔗</button>
+                <a href="{{ route('properties.index') }}" class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(255,255,255,.08);color:#fff;text-decoration:none">← Propiedades</a>
             </div>
         </div>
-        <div class="prop-title">{{ $property->title }}</div>
-        <div class="prop-loc">{{ implode(', ', array_filter([$property->address, $property->colony, $property->city])) ?: 'Sin ubicacion' }}@if($property->zipcode) &middot; C.P. {{ $property->zipcode }}@endif</div>
-    </div>
 
-    <div class="prop-badges-row">
-        <span class="badge badge-blue">{{ $types[$property->property_type] ?? $property->property_type }}</span>
-        @if($property->operation_type)<span class="badge badge-purple">{{ $opLabels[$property->operation_type] ?? $property->operation_type }}</span>@endif
-        {{-- Estado real (antes todo lo que no fuera vendida/rentada/reservada/captación salía "Disponible": inactivas, archivadas…) --}}
-        <span class="badge" style="background:{{ $resumen['estado_color'] }}1a;color:{{ $resumen['estado_color'] }};">{{ $resumen['estado'] }}</span>
-        @if($property->isPublishedToEasyBroker())<span class="badge" style="background:#ecfdf5; color:#065f46;">EasyBroker</span>@endif
-    </div>
+        {{-- En qué va (App\Support\PropiedadResumen) + datos --}}
+        <div class="ui-franja-cifras" style="gap:.5rem 1.8rem;margin-bottom:1rem">
+            <x-ui.cifra etiqueta="Estado" :valor="$resumen['estado']" />
+            <div class="ui-franja-cifra">
+                <div class="ui-lbl">Propietario</div>
+                <div class="ui-num sm texto">@if($property->owner)<a href="{{ route('clients.show', $property->owner) }}">{{ $property->owner->name }}</a>@else<span style="color:rgba(255,255,255,.6)">Sin ligar</span>@endif</div>
+                @if($property->owner && $property->owner_relation === 'representante')<div class="ui-sub" style="color:rgba(255,255,255,.6)">representante</div>@endif
+            </div>
+            <div class="ui-franja-cifra">
+                <div class="ui-lbl">Operación activa</div>
+                <div class="ui-num sm texto">@if($resumen['operacion'])<a href="{{ $resumen['operacion']['url'] }}">{{ $resumen['operacion']['texto'] }}</a>@else<span style="color:rgba(255,255,255,.6)">Ninguna</span>@endif</div>
+                @if($resumen['operacion'] && $resumen['operacion']['mas'])<div class="ui-sub" style="color:rgba(255,255,255,.6)">+{{ $resumen['operacion']['mas'] }} más</div>@endif
+            </div>
+            <x-ui.cifra etiqueta="Visitas" :valor="(string) $resumen['visitas']" color="#93c5fd">@if($resumen['proxima_visita'])próxima {{ $resumen['proxima_visita']->translatedFormat('D d M') }}@elseif($resumen['ultima_opinion']){{ $resumen['ultima_opinion']['reaccion'] }}{{ $resumen['ultima_opinion']['precio'] ? ', ' . $resumen['ultima_opinion']['precio'] : '' }}@endif</x-ui.cifra>
+            @if($property->bedrooms !== null)<x-ui.cifra etiqueta="Recámaras" :valor="(string) $property->bedrooms" />@endif
+            @if($property->bathrooms !== null)<x-ui.cifra etiqueta="Baños" :valor="(string) $property->bathrooms" />@endif
+            @if($property->area)<x-ui.cifra etiqueta="m²" :valor="number_format($property->area, 0)" />@endif
+            @if($property->parking !== null)<x-ui.cifra etiqueta="Cajones" :valor="(string) $property->parking" />@endif
+        </div>
 
-    {{-- En qué va y qué le falta (App\Support\PropiedadResumen) --}}
-    <div class="pr-strip">
-        <div><div class="pr-lbl">Estado</div><div class="pr-val" style="color:{{ $resumen['estado_color'] }}">{{ $resumen['estado'] }}</div></div>
-        <div><div class="pr-lbl">Propietario</div><div class="pr-val">
-            @if($property->owner)<a href="{{ route('clients.show', $property->owner) }}">{{ $property->owner->name }}</a>@if($property->owner_relation === 'representante') <span class="pr-sub">(representante)</span>@endif
-            @else<span class="pr-sub">Sin ligar</span>@endif
-        </div></div>
-        <div><div class="pr-lbl">Operación activa</div><div class="pr-val">
-            @if($resumen['operacion'])<a href="{{ $resumen['operacion']['url'] }}" style="color:{{ $resumen['operacion']['color'] }}">{{ $resumen['operacion']['texto'] }}</a>@if($resumen['operacion']['mas']) <span class="pr-sub">+{{ $resumen['operacion']['mas'] }}</span>@endif
-            @else<span class="pr-sub">Ninguna</span>@endif
-        </div></div>
-        <div><div class="pr-lbl">Visitas</div><div class="pr-val">
-            {{ $resumen['visitas'] }} @if($resumen['proxima_visita'])<span class="pr-sub">· próxima {{ $resumen['proxima_visita']->translatedFormat('D d M') }}</span>
-            @elseif($resumen['ultima_opinion'])<span class="pr-sub">· {{ $resumen['ultima_opinion']['reaccion'] }}{{ $resumen['ultima_opinion']['precio'] ? ', ' . $resumen['ultima_opinion']['precio'] : '' }}</span>@endif
-        </div></div>
-    </div>
-    @if($resumen['falta'])
-    <div class="pr-falta"><span style="color:var(--text-muted);font-weight:600">Le falta:</span>
-        @foreach($resumen['falta'] as [$txt, $url])<a href="{{ $url }}">{{ $txt }}</a>@endforeach
-    </div>
-    @endif
-
-    {{-- Quick Specs --}}
-    @if($property->bedrooms !== null || $property->bathrooms !== null || $property->area || $property->parking !== null)
-    <div class="prop-specs-bar">
-        @if($property->bedrooms !== null)
-        <div class="prop-spec-item"><div class="prop-spec-val">{{ $property->bedrooms }}</div><div class="prop-spec-lbl">Recámaras</div></div>
-        @endif
-        @if($property->bathrooms !== null)
-        <div class="prop-spec-item"><div class="prop-spec-val">{{ $property->bathrooms }}</div><div class="prop-spec-lbl">Baños</div></div>
-        @endif
-        @if($property->area)
-        <div class="prop-spec-item"><div class="prop-spec-val">{{ number_format($property->area, 0) }}</div><div class="prop-spec-lbl">m&sup2;</div></div>
-        @endif
-        @if($property->parking !== null)
-        <div class="prop-spec-item"><div class="prop-spec-val">{{ $property->parking }}</div><div class="prop-spec-lbl">Estacionam.</div></div>
-        @endif
-    </div>
-    @endif
-
-    <div class="prop-actions">
+        {{-- Acciones: las mismas de antes, como píldoras sobre la franja (cada una conserva su color) --}}
+        <div class="prop-actions ui-acciones-franja">
         <a href="{{ route('properties.edit', $property) }}" class="btn btn-primary">&#9998; Editar</a>
         <a href="{{ route('properties.pdf', $property) }}" target="_blank" class="btn btn-outline">&#128196; Ficha PDF</a>
         <button type="button" onclick="document.getElementById('fichaModal').style.display='flex'" class="btn btn-outline">&#9993; Enviar ficha</button>
@@ -410,9 +383,15 @@
             </form>
         @endif
         <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="btn btn-outline" style="color:#f59e0b;border-color:#f59e0b;">&#128197; Agendar visita</button>
-        <a href="{{ route('properties.index') }}" class="btn btn-outline">Volver</a>
+        </div>
     </div>
 </div>
+
+@if($resumen['falta'])
+<x-ui.aviso color="ambar"><strong>Le falta:</strong>
+    @foreach($resumen['falta'] as [$txt, $url])<a href="{{ $url }}">{{ $txt }}</a>@if(! $loop->last) · @endif @endforeach
+</x-ui.aviso>
+@endif
 
 {{-- Flash message --}}
 @if(session('success'))
@@ -432,7 +411,7 @@
     <div class="lb-desc" id="lbDesc"></div>
 </div>
 
-<div class="prop-layout">
+<div class="prop-layout ui-ficha">
     {{-- LEFT: Details + CRM --}}
     <div>
         {{-- Features --}}
