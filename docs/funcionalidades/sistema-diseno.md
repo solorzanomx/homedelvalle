@@ -28,5 +28,11 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
 
 ## Hecho
 - Negocio (`admin/negocio/index`) armado con `<x-ui.*>`.
+- **Hoy** (`admin/dashboard`, 2026-12-15): franja con saludo, pendientes y 4 cifras que llevan a su lista (visitas, seguimientos,
+  tareas, por contactar), avisos (docs por revisar, cierre del Observatorio), «Este mes» en KPIs (contactados <24 h con raya de
+  meta 80 %), «Tu día» y demás listas con `ui-lista`/`ui-renglon`; las tareas con WhatsApp listo muestran su botón. Mismos datos
+  y acciones que antes (`DashboardController` sin cambios).
+- Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
+  `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
 
 Prueba: `php artisan test --filter=SistemaDisenoTest`.

@@ -88,3 +88,34 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 /* ── Movimiento: respeta «reducir movimiento» ─────────────── */
 @media (prefers-reduced-motion: reduce) { .ui-calor-item { transition: none; } }
 @media (max-width: 640px) { .ui-franja { padding: 1.1rem; border-radius: 18px; } .ui-num { font-size: 1.5rem; } }
+
+/* ── Listas: renglón con ícono, texto y acciones (agregado con Hoy, 2026-12-15) ─────────── */
+.ui-lista { background: var(--card, #fff); border: 1px solid var(--ui-linea); border-radius: var(--ui-radio); box-shadow: var(--ui-sombra); overflow: hidden; }
+.ui-lista-cab { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .95rem 1.1rem .45rem; }
+.ui-lista-cab h3 { font-size: .95rem; font-weight: 800; letter-spacing: -.01em; margin: 0; display: flex; align-items: center; gap: .4rem; }
+.ui-lista-cab a { font-size: .78rem; color: var(--ui-indigo); font-weight: 600; text-decoration: none; }
+.ui-subtitulo { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-tenue); padding: .7rem 1.1rem .25rem; }
+.ui-renglon { display: flex; align-items: center; gap: .75rem; padding: .62rem 1.1rem; border-top: 1px solid #f3f5f8; }
+.ui-renglon:hover { background: #fafbfd; }
+.ui-renglon.hecho { opacity: .55; }
+.ui-renglon-ico { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: .95rem; flex-shrink: 0; background: var(--ui-fondo-suave); }
+.ui-renglon-ico.verde { background: var(--ui-verde-suave); } .ui-renglon-ico.ambar { background: var(--ui-ambar-suave); }
+.ui-renglon-ico.indigo { background: var(--ui-indigo-suave); } .ui-renglon-ico.rojo { background: var(--ui-rojo-suave); }
+.ui-renglon-cuerpo { flex: 1; min-width: 0; }
+.ui-renglon-tit { font-size: .86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ui-texto); }
+.ui-renglon-tit a { color: inherit; text-decoration: none; }
+.ui-renglon-tit a:hover { color: var(--ui-indigo); }
+.ui-renglon-sub { font-size: .74rem; color: var(--ui-tenue-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-renglon-sub a { color: inherit; }
+.ui-acciones { display: flex; gap: .3rem; flex-shrink: 0; }
+.ui-btn-mini { min-width: 32px; height: 32px; padding: 0 .45rem; border-radius: 9px; border: 1px solid var(--ui-linea); background: var(--card, #fff); display: inline-flex; align-items: center; justify-content: center; font-size: .82rem; text-decoration: none; color: var(--ui-texto); cursor: pointer; }
+.ui-btn-mini:hover { border-color: var(--ui-indigo); }
+.ui-btn-mini.wa { border-color: #bbf7d0; background: #f0fdf4; }
+.ui-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; background: var(--card, #fff); cursor: pointer; padding: 0; flex-shrink: 0; }
+.ui-check:hover { border-color: var(--ui-verde); background: var(--ui-verde-suave); }
+.ui-vacio { padding: .9rem 1.1rem 1.1rem; font-size: .82rem; color: var(--ui-tenue); }
+.ui-franja a.ui-franja-cifra { text-decoration: none; padding: .55rem .8rem; border-radius: 14px; background: rgba(255, 255, 255, .07); min-width: 120px; transition: background .15s; }
+.ui-franja a.ui-franja-cifra:hover { background: rgba(255, 255, 255, .14); }
+.ui-dos { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 1.2rem; align-items: start; }
+@media (max-width: 1100px) { .ui-dos { grid-template-columns: 1fr; } }
+.ui-pila > * + * { margin-top: 1rem; }
