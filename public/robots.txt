@@ -4,5 +4,7 @@ Disallow: /portal/
 Disallow: /login
 Disallow: /register
 Disallow: /password/
+# Dirección del sitio anterior que ya no existe (404): los robots la seguían pidiendo miles de veces (2026-12-15)
+Disallow: /print-property
 
 Sitemap: https://homedelvalle.mx/sitemap.xml
