@@ -66,26 +66,6 @@
 </div>
 @endforeach
 @endif
-    <form method="POST" action="{{ route('admin.facebook.imagen-tema', $post) }}" onsubmit="this.querySelectorAll('button').forEach(b=>b.disabled=true);">
-        @csrf <input type="hidden" name="accion" value="generar">
-        <textarea id="prompt-tema" name="prompt" rows="3" style="width:100%;font-size:.82rem;border:1px solid var(--border);border-radius:8px;padding:.5rem;" placeholder="Escena (en inglés o español): piñata en el patio de un edificio de Del Valle al anochecer, luces cálidas…">{{ $promptTema }}</textarea>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;">
-            <button style="padding:.45rem .9rem;border-radius:8px;border:none;background:var(--primary);color:#fff;font-weight:600;cursor:pointer;">✨ Generar imagen (1 min)</button>
-            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('prompt-tema').value + ' Vertical 4:5, photorealistic, natural light, no faces, no text.'); this.innerText='✓ Copiado';" style="padding:.45rem .9rem;border-radius:8px;border:1px solid var(--border);background:#fff;font-weight:600;cursor:pointer;">Copiar prompt</button>
-        </div>
-    </form>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center;">
-        <form method="POST" action="{{ route('admin.facebook.imagen-tema', $post) }}" enctype="multipart/form-data" style="display:flex;gap:.4rem;align-items:center;">
-            @csrf <input type="hidden" name="accion" value="subir">
-            <input type="file" name="imagen" accept="image/*" required style="font-size:.8rem;">
-            <button style="padding:.4rem .8rem;border-radius:8px;border:1px solid var(--border);background:#fff;font-weight:600;cursor:pointer;">Subir imagen</button>
-        </form>
-        @if(!empty($s0['foto']))
-        <form method="POST" action="{{ route('admin.facebook.imagen-tema', $post) }}">@csrf <input type="hidden" name="accion" value="quitar"><button style="padding:.4rem .8rem;border-radius:8px;border:1px solid #fca5a5;background:#fef2f2;color:#dc2626;font-weight:600;cursor:pointer;">Quitar imagen</button></form>
-        @endif
-    </div>
-</div>
-@endif
 
 @if(! $post->esEditorial())
     <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:1.25rem;">⏳ Este día todavía se está preparando (se hace solo cada 5 minutos). Recarga en un rato.</div>

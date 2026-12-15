@@ -46,7 +46,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Email</th>
+                        <th>Correo o teléfono</th>
                         <th>IP</th>
                         <th>User Agent</th>
                         <th>Version</th>

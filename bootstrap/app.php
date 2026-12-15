@@ -25,6 +25,12 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // IP real del visitante detrás de Cloudflare (2026-12-15): solo los rangos oficiales (config/cloudflare.php)
+        // pueden dictarla. Antes request()->ip() era la de Cloudflare: aceptaciones legales, límites por IP y antispam.
+        $middleware->trustProxies(
+            at: (require __DIR__ . '/../config/cloudflare.php')['proxies'],
+            headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO,
+        );
         // 301 www.homedelvalle.mx → homedelvalle.mx (consolidación SEO);
         // va primero para cortar antes de cualquier otra lógica
         $middleware->prepend(\App\Http\Middleware\RedirectToCanonicalHost::class);

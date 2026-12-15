@@ -92,7 +92,9 @@ class DocumentosPorInmuebleTest extends TestCase
     {
         $c = file_get_contents(__DIR__ . '/../../app/Http/Controllers/RentalDocumentController.php');
         $this->assertStringContainsString('$rental->co_tenant_client_id, $rental->obligado_client_id', $c);
-        $this->assertStringContainsString("'client_id' => ['nullable', Rule::in(array_values(array_filter([\$operation->client_id, \$operation->secondary_client_id])))]", $c);
+        // 2026-12-14: además de cliente y comprador, en ventas las demás partes (PartesOperacion)
+        $this->assertStringContainsString("'client_id' => ['nullable', Rule::in(array_values(array_filter(array_merge([\$operation->client_id, \$operation->secondary_client_id],", $c);
+        $this->assertStringContainsString('PartesOperacion::vendedores($operation)', $c);
         $cc = file_get_contents(__DIR__ . '/../../app/Http/Controllers/ClientController.php');
         $this->assertStringContainsString('ClienteInmuebles::inmueblesPermitidos($client)', $cc);   // solo SUS inmuebles
     }

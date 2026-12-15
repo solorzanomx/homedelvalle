@@ -40,7 +40,7 @@ return [
 
     'opinion_valor' => [
         'nombre' => 'Opinión de Valor',
-        'descripcion' => 'Valuación formal del inmueble entregada durante la visita — rango de precio, comparables y consideraciones clave.',
+        'descripcion' => 'Opinión de valor del inmueble entregada durante la visita — rango de precio, comparables y consideraciones clave. (No es un avalúo: ese lo hace un perito valuador.)',
         'archivo_fuente' => 'resources/views/admin/valuations/pdf.blade.php',
         'donde_generarlo' => 'Ficha de la valuación → Ver PDF',
         'preview_route' => 'admin.documentos.preview.opinion-valor',

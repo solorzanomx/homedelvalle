@@ -82,7 +82,7 @@
                 <thead>
                     <tr>
                         <th>Documento</th>
-                        <th>Email</th>
+                        <th>Correo o teléfono</th>
                         <th>IP</th>
                         <th>Version</th>
                         <th>Contexto</th>
