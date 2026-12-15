@@ -53,3 +53,11 @@ Arreglos:
 INVARIANTE: nunca poner en un título un número que no sea publicable (estimado o de otra colonia sin decir "zona").
 
 Medir alrededor del 2027-01-06: CTR de /precios (base 0.9%) y clics de la calculadora desde /precios.
+
+## llms.txt y robots para IA (2026-12-15)
+- `public/llms.txt`: resumen para modelos de IA (quiénes somos, qué hacemos, zona, contacto, herramientas propias —Observatorio,
+  calculadora, Analiza tu predio—, servicios, colonias y guías clave del blog). Solo páginas que existen (verificadas 200) y
+  nada que no diga ya el sitio: sin comisión, sin cifras, sin nombrar portales. Al agregar o cambiar una página clave, actualízalo.
+- Cloudflare (AI Crawl Control): buscadores y asistentes de IA permitidos (OAI-SearchBot, ChatGPT-User, PerplexityBot,
+  Claude-SearchBot…), entrenamiento bloqueado (Disallow). `public/robots.txt` además no rastrea `/print-property` (URL vieja, 404).
+- Bing Webmaster Tools dado de alta (importado de Search Console), sitemap enviado.
