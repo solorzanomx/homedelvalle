@@ -26,6 +26,7 @@
 .badge-failed { background: #fee2e2; color: #991b1b; }
 .badge-queued { background: #fef3c7; color: #92400e; }
 .badge-skipped { background: #f3f4f6; color: #6b7280; }
+.badge-detenido { background: #e0e7ff; color: #3730a3; }
 .badge-replied { background: #ede9fe; color: #5b21b6; }
 
 .msg-subject { font-weight: 500; color: var(--text); }
@@ -66,6 +67,14 @@
         <div class="msg-stat-value">{{ number_format($stats['failed']) }}</div>
         <div class="msg-stat-label">Fallidos</div>
     </div>
+    <div class="msg-stat" title="Correos que el modo prueba (o la pausa de envíos del cliente) no dejó salir. No son errores.">
+        <div class="msg-stat-value">{{ number_format($stats['detenido']) }}</div>
+        <div class="msg-stat-label">Detenidos (modo prueba)</div>
+    </div>
+    <div class="msg-stat" title="Mensajes de WhatsApp automáticos: el CRM no tiene WhatsApp conectado, así que no salen.">
+        <div class="msg-stat-value">{{ number_format($stats['no_salio']) }}</div>
+        <div class="msg-stat-label">No salieron (sin WhatsApp)</div>
+    </div>
 </div>
 
 <div class="card">
@@ -84,7 +93,8 @@
                 <option value="opened" {{ request('status') === 'opened' ? 'selected' : '' }}>Abierto</option>
                 <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }}>Fallido</option>
                 <option value="queued" {{ request('status') === 'queued' ? 'selected' : '' }}>En cola</option>
-                <option value="skipped" {{ request('status') === 'skipped' ? 'selected' : '' }}>Omitido</option>
+                <option value="skipped" {{ request('status') === 'skipped' ? 'selected' : '' }}>No salió (sin WhatsApp)</option>
+                <option value="detenido" {{ request('status') === 'detenido' ? 'selected' : '' }}>Detenido (modo prueba)</option>
             </select>
         </div>
         <div class="form-group">
@@ -148,11 +158,14 @@
                             $statusClass = match($msg->status) {
                                 'sent' => 'sent', 'opened' => 'opened', 'failed' => 'failed',
                                 'queued' => 'queued', 'skipped' => 'skipped', 'replied' => 'replied',
+                                'detenido' => 'detenido',
                                 default => 'queued',
                             };
                             $statusLabel = match($msg->status) {
                                 'sent' => 'Enviado', 'opened' => 'Abierto', 'failed' => 'Fallido',
-                                'queued' => 'En cola', 'skipped' => 'Omitido', 'replied' => 'Respondido',
+                                'queued' => 'En cola', 'replied' => 'Respondido',
+                                'skipped' => $msg->channel === 'whatsapp' ? 'No salió (sin WhatsApp)' : 'Omitido',
+                                'detenido' => 'Detenido (' . mb_strtolower($msg->metadata['detenido'] ?? 'modo prueba') . ')',
                                 default => $msg->status,
                             };
                         @endphp

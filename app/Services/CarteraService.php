@@ -59,7 +59,10 @@ class CarteraService
             return false;   // ya decidió (o el correo no sirve)
         }
 
-        return ! CarteraInvitacion::where('email', $email)->where('created_at', '>=', now()->subDays(self::NO_REINVITAR_DIAS))->exists();
+        // Una invitación que el modo prueba DETUVO no cuenta como invitación (2026-12-15: antes cada intento
+        // detenido le cerraba 180 días al lead y, al activar los envíos, nadie se podía invitar).
+        return ! CarteraInvitacion::where('email', $email)->where('created_at', '>=', now()->subDays(self::NO_REINVITAR_DIAS))
+            ->where(fn ($q) => $q->whereNull('email_status')->orWhere('email_status', '!=', 'detenido'))->exists();
     }
 
     /** Crea la invitación (una vigente por persona) y, si $canal = email, manda el correo. */
@@ -108,7 +111,12 @@ class CarteraService
             'asesor' => $sender?->full_name ?? $sender?->name,
         ])->render();
         $ok = app(EmailService::class)->send($inv->email, $asunto, $html, $inv->lead?->full_name, null, $sender, [], $msg->id);
-        $msg->update(['status' => $ok ? 'sent' : 'failed', 'sent_at' => $ok ? now() : null]);
+        $msg->refresh();
+        if ($ok) {
+            $msg->update(['status' => 'sent', 'sent_at' => now()]);
+        } elseif ($msg->status !== 'detenido') {
+            $msg->update(['status' => 'failed']);
+        }
         if ($ok) {
             Interaction::create(['form_submission_id' => $inv->form_submission_id, 'client_id' => $inv->client_id, 'user_id' => $sender?->id ?? $this->responsable($inv),
                 'type' => 'email', 'description' => 'Le envié la invitación a la cartera ("¿Te aviso de opciones parecidas?")']);

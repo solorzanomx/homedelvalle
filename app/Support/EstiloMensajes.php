@@ -44,6 +44,14 @@ class EstiloMensajes
     }
 
     /** «Buenas tardes, Ana.» / «Buenas tardes.» (sin nombre). */
+    /** Solo el nombre de pila, en mayúscula inicial («CARLA VALERIE SMALLWOOD» → «Carla»). '' si no hay. */
+    public static function pila(?string $nombre): string
+    {
+        $n = trim(explode(' ', trim((string) $nombre))[0] ?? '');
+
+        return $n === '' ? '' : mb_convert_case(mb_strtolower($n), MB_CASE_TITLE);
+    }
+
     public static function saludo(?string $nombre, ?Carbon $hora = null): string
     {
         $n = trim(explode(' ', trim((string) $nombre))[0] ?? '');

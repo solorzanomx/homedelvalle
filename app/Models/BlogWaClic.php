@@ -10,7 +10,7 @@ class BlogWaClic extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['code', 'post_id', 'location', 'variant', 'referrer', 'utm_source', 'utm_campaign', 'form_submission_id'];
+    protected $fillable = ['code', 'post_id', 'location', 'variant', 'referrer', 'utm_source', 'utm_campaign', 'form_submission_id', 'ip_hash'];
 
     public function post(): BelongsTo
     {

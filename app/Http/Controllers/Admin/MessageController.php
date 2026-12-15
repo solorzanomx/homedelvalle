@@ -37,6 +37,10 @@ class MessageController extends Controller
             'sent' => Message::where('status', 'sent')->count(),
             'opened' => Message::whereNotNull('opened_at')->count(),
             'failed' => Message::where('status', 'failed')->count(),
+            // Lo que el candado no dejó salir (modo prueba / envíos pausados) y los WhatsApp sin proveedor
+            // conectado: no son errores, se cuentan aparte (2026-12-15).
+            'detenido' => Message::where('status', 'detenido')->count(),
+            'no_salio' => Message::where('status', 'skipped')->count(),
         ];
 
         return view('admin.marketing.messages', compact('messages', 'stats'));

@@ -251,6 +251,11 @@ class EnviarAInteresadosTest extends TestCase
         $svc->declinar($inv);
         $this->assertSame(['email' => 'optout', 'whatsapp' => 'optout'], ContactConsent::estado('laura@example.com', '5512341111'));
 
+        // 2026-12-15: una invitación que el modo prueba DETUVO no cierra los 180 días
+        $otro = $this->lead(['full_name' => 'Mara Ficticia', 'email' => 'mara@example.com', 'client_type' => 'buyer', 'contacted_at' => now()->subDays(2)]);
+        \App\Models\CarteraInvitacion::create(['token' => 'tok-detenido', 'form_submission_id' => $otro->id, 'email' => 'mara@example.com', 'canal' => 'email', 'email_status' => 'detenido']);
+        $this->assertContains($otro->id, $svc->pendientesAutomaticos()->pluck('id')->all());
+
         // Un GET nunca cambia nada (los antivirus abren las ligas)
         $c = file_get_contents(app_path('Http/Controllers/CarteraController.php'));
         $this->assertStringNotContainsString('confirmar', substr($c, strpos($c, 'public function show('), 300));

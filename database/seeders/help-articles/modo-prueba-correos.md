@@ -38,3 +38,11 @@ Muchos leads de portales no dejan teléfono. En su ficha (y en el teléfono, mar
 Si un cliente pide que no le lleguen mensajes, o quieres frenar todo con él por un momento, abre su ficha y toca **⏸ Pausar envíos**. Puedes escribir un motivo.
 
 Desde ese momento **no le sale ningún correo**: ni automático ni de los que mandas con un botón, aunque el modo prueba esté apagado. Además se cancelan sus automatizaciones. Para volver a la normalidad toca **▶ Reanudar envíos**.
+
+## Cómo se ven en Marketing → Mensajes
+Cada correo que el candado no deja salir aparece como **Detenido (modo prueba)** o **Detenido (cliente con envíos pausados)**, con su propio contador arriba. **No es un error**: es el candado haciendo su trabajo. **Fallido** queda solo para los correos que sí intentaron salir y el servidor de correo rechazó: esos sí hay que revisarlos.
+
+Los WhatsApp que mandan las automatizaciones aparecen como **No salió (sin WhatsApp)**: el CRM todavía no tiene WhatsApp conectado para enviar solo, así que esos avisos no le llegan al cliente. Los WhatsApp que mandas tú con un botón (desde la ficha o la app) sí salen, porque los mandas desde tu teléfono.
+
+## La invitación a la cartera espera
+Mientras el modo prueba esté prendido, la invitación automática «¿Te aviso de opciones parecidas?» **ni se intenta**: el lead queda en espera. Cuando actives los envíos, se invita normal (antes, cada intento detenido le cerraba 180 días al lead).

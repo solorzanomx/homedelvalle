@@ -20,9 +20,18 @@ class BlogWaController extends Controller
         $code = null;
         // Robots y vistas previas no cuentan como clic (y no se les da código)
         if (! preg_match(self::BOTS, (string) $request->userAgent())) {
+            // Mismo visitante + mismo artículo en 30 min = un clic (2026-12-15: un artículo marcaba 557 clics/mes).
+            // Huella anónima: hash de IP real (detrás de Cloudflare viene en CF-Connecting-IP) + navegador, nunca la IP.
+            $ip = (string) ($request->header('CF-Connecting-IP') ?: $request->ip());
+            $huella = hash_hmac('sha256', $ip . '|' . (string) $request->userAgent(), (string) config('app.key'));
+            $previo = BlogWaClic::where('post_id', $p?->id)->where('ip_hash', $huella)
+                ->where('created_at', '>=', now()->subMinutes(30))->latest('id')->first();
+            $code = $previo?->code;
+        }
+        if (! $code && ! preg_match(self::BOTS, (string) $request->userAgent())) {
             $code = BlogWhatsapp::codigo();
             BlogWaClic::create([
-                'code' => $code, 'post_id' => $p?->id, 'location' => Str::limit((string) $request->query('l'), 40, ''),
+                'code' => $code, 'post_id' => $p?->id, 'ip_hash' => $huella, 'location' => Str::limit((string) $request->query('l'), 40, ''),
                 'variant' => Str::limit((string) $request->query('v'), 40, '') ?: null,
                 'referrer' => Str::limit((string) $request->headers->get('referer'), 250, '') ?: null,
                 'utm_source' => Str::limit((string) session('utm_source', $request->query('utm_source')), 100, '') ?: null,

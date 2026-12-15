@@ -24,6 +24,11 @@ class InvitarCartera extends Command
                 $this->line("[dry-run] lead #{$l->id}");
                 continue;
             }
+            // Con el modo prueba prendido no se intenta (antes: un «detenido» diario por lead en Mensajes)
+            if (! \App\Support\ModoPrueba::permitido(\App\Models\ContactConsent::correo($l->email))) {
+                $this->line("lead #{$l->id}: en espera (modo prueba)");
+                continue;
+            }
             $inv = $svc->invitar($l, null, 'email');
             $this->line("lead #{$l->id}: {$inv->email_status}");
         }

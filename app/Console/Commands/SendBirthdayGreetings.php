@@ -46,7 +46,7 @@ class SendBirthdayGreetings extends Command
                 }
 
                 try {
-                    $template->send($recipient->email, ['nombre' => $recipient->name], $recipient);
+                    $template->send($recipient->email, ['nombre' => \App\Support\EstiloMensajes::pila($recipient->first_name ?? $recipient->name) ?: $recipient->name], $recipient);
 
                     BirthdayEmailLog::create([
                         'recipient_type' => $type,

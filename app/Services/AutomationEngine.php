@@ -761,7 +761,7 @@ class AutomationEngine
     {
         return str_replace(
             ['{{nombre}}', '{{email}}', '{{telefono}}', '{{ciudad}}', '{{temperatura}}'],
-            [$client->name, $client->email ?? '', $client->phone ?? '', $client->city ?? '', $client->lead_temperature ?? ''],
+            [\App\Support\EstiloMensajes::pila($client->first_name ?: $client->name) ?: $client->name, $client->email ?? '', $client->phone ?? '', $client->city ?? '', $client->lead_temperature ?? ''],
             $text
         );
     }

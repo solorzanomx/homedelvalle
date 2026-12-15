@@ -136,6 +136,7 @@ class ModoPrueba
         $pausados = array_values(array_filter($destinos, fn ($d) => \App\Models\Client::correoPausado($d)));
         if ($pausados) {
             self::registrar(implode(', ', $pausados), (string) $message->getSubject(), 'Cliente con envíos pausados');
+            self::marcarDetenido(self::rowId($message), 'Cliente con envíos pausados');
 
             return false;
         }
@@ -145,11 +146,37 @@ class ModoPrueba
         $externos = array_values(array_filter($destinos, fn ($d) => ! self::esDelEquipo($d)));
         if ($externos) {
             self::registrar(implode(', ', $externos), (string) $message->getSubject(), 'Laravel Mail');
+            self::marcarDetenido(self::rowId($message), 'Modo prueba');
 
             return false;
         }
 
         return true;
+    }
+
+    /**
+     * La fila de «Mensajes» de un correo que el candado no dejó salir queda «detenido» (2026-12-15).
+     * Antes quedaba «Fallido» o «En cola» para siempre y parecía un error de envío.
+     */
+    public static function marcarDetenido(?int $messageRowId, string $motivo): void
+    {
+        if (! $messageRowId) {
+            return;
+        }
+        try {
+            $m = \App\Models\Message::find($messageRowId);
+            if ($m && in_array($m->status, ['queued', 'failed', null], true)) {
+                $m->update(['status' => 'detenido', 'metadata' => array_merge((array) $m->metadata, ['detenido' => $motivo])]);
+            }
+        } catch (\Throwable) {
+        }
+    }
+
+    private static function rowId(Email $message): ?int
+    {
+        $h = $message->getHeaders()->get('X-Message-Row-Id');
+
+        return $h ? ((int) $h->getBodyAsString() ?: null) : null;
     }
 
     public static function registrar(string $para, string $asunto, string $via): void
