@@ -16,9 +16,11 @@
         :root {
             --primary: {{ $siteSettings->primary_color ?? '#667eea' }};
             --primary-dark: {{ $siteSettings->secondary_color ?? '#764ba2' }};
-            --sidebar-bg: #1e1b4b;
-            --sidebar-hover: #312e81;
-            --sidebar-text: #c7d2fe;
+            /* Azul institucional de la marca (carpeta HDV, 2026-12-15): azul marino + azul rey de acento */
+            --sidebar-bg: #0d1d35;
+            --sidebar-hover: #172b4d;
+            --sidebar-text: #b9c6dd;
+            --brand-accent: #2563eb;
             --bg: #f8fafc;
             --card: #ffffff;
             --text: #1e293b;
@@ -75,7 +77,7 @@
             transition: all 0.15s;
         }
         .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
-        .nav-item.active { background: rgba(255,255,255,0.08); color: #fff; border-left-color: var(--primary); font-weight: 500; }
+        .nav-item.active { background: rgba(37,99,235,0.16); color: #fff; border-left-color: var(--brand-accent); font-weight: 500; }
         .nav-icon { width: 18px; height: 18px; text-align: center; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
         .nav-icon svg { width: 16px; height: 16px; }
 

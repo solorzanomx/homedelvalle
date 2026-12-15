@@ -23,7 +23,7 @@
         </x-slot:derecha>
     @endif
     <div class="ui-franja-cifras" style="gap:.6rem">
-        <x-ui.cifra etiqueta="Visitas hoy" :valor="$visitasHoy" color="#c7d2fe" href="#tu-dia">{{ $visitas->count() - $visitasHoy > 0 ? '+ ' . ($visitas->count() - $visitasHoy) . ' mañana o hechas' : 'en tu día' }}</x-ui.cifra>
+        <x-ui.cifra etiqueta="Visitas hoy" :valor="$visitasHoy" color="#93c5fd" href="#tu-dia">{{ $visitas->count() - $visitasHoy > 0 ? '+ ' . ($visitas->count() - $visitasHoy) . ' mañana o hechas' : 'en tu día' }}</x-ui.cifra>
         <x-ui.cifra etiqueta="Seguimientos" :valor="$seguimientos->count()" :color="$vencidosSeg ? '#fca5a5' : '#fff'" :href="route('admin.form-submissions.index', ['bandeja' => 'hoy'])">{{ $vencidosSeg ? $vencidosSeg . ($vencidosSeg === 1 ? ' vencido' : ' vencidos') : 'de hoy' }}</x-ui.cifra>
         <x-ui.cifra etiqueta="Tareas" :valor="$tareas->count()" :color="$vencidasTar ? '#fca5a5' : '#fff'" :href="route('tasks.index')">{{ $vencidasTar ? $vencidasTar . ($vencidasTar === 1 ? ' vencida' : ' vencidas') : 'para hoy' }}</x-ui.cifra>
         <x-ui.cifra etiqueta="Por contactar" :valor="$porContactarTotal" :color="$porContactarTotal ? '#fcd34d' : '#6ee7b7'" :href="route('admin.form-submissions.index', ['bandeja' => 'por_contactar'])">leads sin ningún intento</x-ui.cifra>

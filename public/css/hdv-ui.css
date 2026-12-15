@@ -5,17 +5,17 @@
  *
  * Colores con significado FIJO en todo el CRM:
  *   verde = entró / bien · ámbar = pendiente / vigilar · índigo = en camino / acción · rojo = alerta
- * Color de la franja y superficies oscuras = EL DEL MENÚ LATERAL (decisión de Alejandro, 2026-12-15: «el sidebar sería
- * el color que quiero respetar»). Se lee de --sidebar-bg / --sidebar-hover del layout: si cambia el menú, cambia todo.
- * El azul marino de la marca (#0E304B) es para lo que ve el cliente (PDFs, sitio público), no para el CRM.
+ * Color institucional (carpeta de la marca, decisión de Alejandro 2026-12-15): azul marino #0d1d35 (menú lateral y franja)
+ * + azul rey #2563eb de acento. La franja lee --sidebar-bg / --sidebar-hover / --brand-accent del layout: un solo lugar.
  */
 :root {
     --ui-verde: #059669;  --ui-verde-suave: #d1fae5;  --ui-verde-claro: #a7f3d0;
     --ui-ambar: #f59e0b;  --ui-ambar-texto: #b45309;  --ui-ambar-suave: #fef3c7;
-    --ui-indigo: #6366f1; --ui-indigo-fuerte: #4f46e5; --ui-indigo-suave: #e0e7ff;
+    /* «índigo» = acción / en camino: hoy es el azul rey de la marca (se conserva el nombre para no romper vistas) */
+    --ui-indigo: #2563eb; --ui-indigo-fuerte: #1d4ed8; --ui-indigo-suave: #dbeafe;
     --ui-rojo: #dc2626;   --ui-rojo-suave: #fee2e2;
     --ui-cian: #0e7490;
-    --ui-oscuro: var(--sidebar-bg, #1e1b4b);   --ui-oscuro-2: var(--sidebar-hover, #312e81); --ui-oscuro-3: #3730a3;
+    --ui-oscuro: var(--sidebar-bg, #0d1d35);   --ui-oscuro-2: var(--sidebar-hover, #172b4d); --ui-acento: var(--brand-accent, #2563eb);
     --ui-texto: #0f172a;  --ui-tenue: #8a94a6;  --ui-tenue-2: #64748b;
     --ui-linea: #eef1f5;  --ui-fondo-suave: #f1f5f9;
     --ui-radio: 18px;     --ui-radio-sm: 12px;
@@ -24,9 +24,12 @@
 
 /* ── Franja héroe ─────────────────────────────────────────── */
 .ui-franja {
-    background: linear-gradient(135deg, var(--ui-oscuro) 0%, var(--ui-oscuro) 45%, var(--ui-oscuro-2) 100%);
-    border-radius: 22px; padding: 1.4rem 1.5rem; color: #fff; margin-bottom: 1.2rem;
-    box-shadow: 0 20px 40px -24px rgba(30, 27, 75, .55);
+    /* el chevron azul de la carpeta institucional, abajo a la derecha */
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160'%3E%3Cpath d='M20 160 V80 L110 20 L200 80' fill='none' stroke='%232563eb' stroke-width='26' stroke-linejoin='miter' opacity='.55'/%3E%3C/svg%3E") right -30px bottom -40px / 260px auto no-repeat,
+        linear-gradient(135deg, var(--ui-oscuro) 0%, var(--ui-oscuro) 55%, var(--ui-oscuro-2) 100%);
+    border-radius: 22px; padding: 1.4rem 1.5rem; color: #fff; margin-bottom: 1.2rem; overflow: hidden;
+    box-shadow: 0 20px 40px -24px rgba(13, 29, 53, .6);
 }
 .ui-franja-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: baseline; margin-bottom: 1rem; }
 .ui-franja-titulo { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
@@ -122,3 +125,10 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .ui-dos { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 1.2rem; align-items: start; }
 @media (max-width: 1100px) { .ui-dos { grid-template-columns: 1fr; } }
 .ui-pila > * + * { margin-top: 1rem; }
+
+/* Franja con gráfica: chevron tono sobre tono (como el interior de la carpeta) para no tapar la gráfica */
+.ui-franja.ui-franja-sutil {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160'%3E%3Cpath d='M20 160 V80 L110 20 L200 80' fill='none' stroke='%232563eb' stroke-width='26' stroke-linejoin='miter' opacity='.16'/%3E%3C/svg%3E") right -30px bottom -40px / 260px auto no-repeat,
+        linear-gradient(135deg, var(--ui-oscuro) 0%, var(--ui-oscuro) 55%, var(--ui-oscuro-2) 100%);
+}

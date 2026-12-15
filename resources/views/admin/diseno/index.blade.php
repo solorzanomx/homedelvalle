@@ -12,7 +12,7 @@
     <div class="ui-franja-cifras">
         <x-ui.cifra etiqueta="Entró / bien" :valor="1" color="#34d399">verde</x-ui.cifra>
         <x-ui.cifra etiqueta="Pendiente / vigilar" :valor="2" color="#fcd34d">ámbar</x-ui.cifra>
-        <x-ui.cifra etiqueta="En camino / acción" :valor="3" color="#c7d2fe">índigo</x-ui.cifra>
+        <x-ui.cifra etiqueta="En camino / acción" :valor="3" color="#93c5fd">índigo</x-ui.cifra>
         <x-ui.cifra etiqueta="Alerta" :valor="4" color="#fca5a5">rojo</x-ui.cifra>
     </div>
 </x-ui.franja>
@@ -26,7 +26,7 @@
     <x-ui.kpi etiqueta="Cobrado" :valor="236000" prefijo="$" color="verde" sub="por mes"><x-ui.meses :valores="[0,0,0,0,0,0,120000,80000,0,0,0,36000]" formato="$" /></x-ui.kpi>
     <x-ui.kpi etiqueta="Por cobrar" :valor="31794" prefijo="$" color="ambar" sub="ganado, no pagado" href="#" liga="Ver y marcar →" />
     <x-ui.kpi etiqueta="En camino" :valor="481228" prefijo="$" color="indigo" sub="ponderado por etapa">
-        <div style="margin-top:.6rem"><x-ui.barra :partes="[['nombre' => 'Contrato', 'valor' => 300000, 'color' => '#312e81'], ['nombre' => 'Oferta aceptada', 'valor' => 140000, 'color' => '#4338ca'], ['nombre' => 'Publicación', 'valor' => 41000, 'color' => '#818cf8']]" formato="$" /></div>
+        <div style="margin-top:.6rem"><x-ui.barra :partes="[['nombre' => 'Contrato', 'valor' => 300000, 'color' => '#1e3a8a'], ['nombre' => 'Oferta aceptada', 'valor' => 140000, 'color' => '#1d4ed8'], ['nombre' => 'Publicación', 'valor' => 41000, 'color' => '#60a5fa']]" formato="$" /></div>
     </x-ui.kpi>
     <x-ui.kpi etiqueta="Por contactar hoy" :valor="5" color="rojo" href="#" liga="Abrir la bandeja →" />
 </x-ui.rejilla>

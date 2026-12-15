@@ -7,11 +7,11 @@
 @php
     $m = fn ($v) => '$' . number_format((float) $v, 0);
     $pctAnio = round(now()->dayOfYear / (now()->isLeapYear() ? 366 : 365) * 100);
-    $paletaEtapas = ['#312e81', '#4338ca', '#6366f1', '#818cf8', '#a5b4fc', '#c7d2fe', '#e0e7ff'];
+    $paletaEtapas = ['#0d1d35', '#1e3a8a', '#1d4ed8', '#2563eb', '#60a5fa', '#93c5fd', '#dbeafe'];
 @endphp
 
 {{-- ══ Franja: meta, curva del año y cifras ══ --}}
-<x-ui.franja titulo="Negocio" :sub="ucfirst(now()->locale('es')->isoFormat('dddd D [de] MMMM, YYYY')) . ' · toca cualquier número para ver de qué está hecho'">
+<x-ui.franja class="ui-franja-sutil" titulo="Negocio" :sub="ucfirst(now()->locale('es')->isoFormat('dddd D [de] MMMM, YYYY')) . ' · toca cualquier número para ver de qué está hecho'">
     @if($dinero['meta'])
         <x-slot:derecha>
             <span class="ui-pildora" style="background:{{ $dinero['ritmo'] >= 0 ? 'rgba(16,185,129,.18)' : 'rgba(248,113,113,.18)' }};color:{{ $dinero['ritmo'] >= 0 ? '#6ee7b7' : '#fca5a5' }};font-size:.82rem;padding:.35rem .8rem">
@@ -30,7 +30,7 @@
                 <x-ui.anillo :pct="0" texto="sin meta todavía" />
             @endif
             <details style="margin-top:.3rem" @if(! $dinero['meta']) open @endif>
-                <summary class="ui-liga" style="color:#a5b4fc">{{ $dinero['meta'] ? 'Cambiar meta' : '🎯 Fijar meta del año' }}</summary>
+                <summary class="ui-liga" style="color:#93c5fd">{{ $dinero['meta'] ? 'Cambiar meta' : '🎯 Fijar meta del año' }}</summary>
                 <form method="POST" action="{{ route('admin.negocio.meta') }}" style="display:flex;gap:.35rem;justify-content:center;margin-top:.4rem">
                     @csrf
                     <input name="meta" inputmode="decimal" value="{{ $dinero['meta'] ? number_format($dinero['meta'], 0, '.', ',') : '' }}" placeholder="1,800,000" style="border:0;border-radius:8px;padding:.35rem .5rem;width:120px;color:#0f172a">
@@ -43,12 +43,12 @@
             <x-ui.grafica id="curvaAnio" :alto="190" />
             <div style="display:flex;gap:1.6rem;flex-wrap:wrap;margin-top:.7rem;align-items:flex-end">
                 <x-ui.cifra etiqueta="Por cobrar" :valor="$dinero['por_cobrar']" prefijo="$" color="#fcd34d" />
-                <x-ui.cifra etiqueta="En camino" :valor="$dinero['camino_total']" prefijo="$" color="#c7d2fe" />
+                <x-ui.cifra etiqueta="En camino" :valor="$dinero['camino_total']" prefijo="$" color="#93c5fd" />
                 @if($dinero['meta'])<x-ui.cifra etiqueta="Te faltan" :valor="$dinero['falta']" prefijo="$" />@endif
                 <div class="ui-leyenda" style="margin-left:auto;opacity:.75">
                     <span style="color:rgba(255,255,255,.8)"><i style="background:#34d399;height:3px;width:14px"></i>cobrado</span>
                     <span style="color:rgba(255,255,255,.8)"><i style="border-top:2px dashed rgba(255,255,255,.6);height:0;width:14px;background:none"></i>ritmo de la meta</span>
-                    <span style="color:rgba(255,255,255,.8)"><i style="background:rgba(165,180,252,.6);width:14px"></i>con lo que viene</span>
+                    <span style="color:rgba(255,255,255,.8)"><i style="background:rgba(147,197,253,.6);width:14px"></i>con lo que viene</span>
                 </div>
             </div>
         </div>
@@ -121,7 +121,7 @@
         @if($demanda['embudo'])
             @php $e = $demanda['embudo']; @endphp
             <x-ui.embudo :pasos="[['Leads', (int) $e['leads']], ['Contestaron', (int) $e['contesto']], ['Visita u opinión', (int) $e['visita']], ['Trato', (int) $e['trato']], ['Cerrados', (int) $e['cierre']]]" />
-            @php $pal = ['#4f46e5', '#0891b2', '#f59e0b', '#10b981', '#ec4899']; $canales = $demanda['canales']->values(); @endphp
+            @php $pal = ['#2563eb', '#0891b2', '#f59e0b', '#10b981', '#ec4899']; $canales = $demanda['canales']->values(); @endphp
             @if($canales->isNotEmpty())
                 <div class="ui-lbl" style="margin-top:.9rem;margin-bottom:.35rem">De dónde vienen</div>
                 <x-ui.barra :alto="12" :partes="$canales->map(fn ($c, $i) => ['nombre' => \Illuminate\Support\Str::limit($c['nombre'], 22), 'valor' => $c['leads'], 'color' => $pal[$i % 5], 'mostrar' => $c['leads']])->all()" />
@@ -191,7 +191,7 @@
         type: 'line',
         data: { labels: meses, datasets: [
             { label: 'Cobrado', data: cobrado, borderColor: '#34d399', backgroundColor: g, fill: true, tension: .35, borderWidth: 3, pointRadius: 0, pointHoverRadius: 5 },
-            { label: 'Con lo que viene', data: prono, borderColor: 'rgba(165,180,252,.9)', fill: false, borderDash: [4, 4], tension: .35, borderWidth: 2, pointRadius: c => c.dataIndex === 11 ? 4 : 0 },
+            { label: 'Con lo que viene', data: prono, borderColor: 'rgba(147,197,253,.95)', fill: false, borderDash: [4, 4], tension: .35, borderWidth: 2, pointRadius: c => c.dataIndex === 11 ? 4 : 0 },
             ...(meta ? [{ label: 'Ritmo de la meta', data: ritmo, borderColor: 'rgba(255,255,255,.55)', borderDash: [6, 6], borderWidth: 1.5, pointRadius: 0, fill: false }] : []),
         ]},
         options: {

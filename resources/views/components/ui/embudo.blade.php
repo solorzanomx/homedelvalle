@@ -1,6 +1,6 @@
 {{-- Embudo que se angosta: % que pasa entre pasos y el más débil en rojo.
-     <x-ui.embudo :pasos="[['Leads', 309], ['Contestaron', 22], …]" desde="#4f46e5" hasta="#6366f1" /> --}}
-@props(['pasos' => [], 'desde' => '#4f46e5', 'hasta' => '#6366f1'])
+     <x-ui.embudo :pasos="[['Leads', 309], ['Contestaron', 22], …]" desde="#1d4ed8" hasta="#2563eb" /> --}}
+@props(['pasos' => [], 'desde' => '#1d4ed8', 'hasta' => '#2563eb'])
 @php
     $tope = max(1, (int) ($pasos[0][1] ?? 0));
     $tasas = [];
