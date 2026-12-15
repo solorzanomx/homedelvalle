@@ -133,4 +133,29 @@ class MarketingArreglosTest extends TestCase
             $this->assertArrayHasKey($k, \App\Support\AvisoDeEtapa::CORREO);
         }
     }
+
+    public function test_menu_marketing_en_orden_y_clics_sin_registrar(): void
+    {
+        $menu = file_get_contents(resource_path('views/layouts/app-sidebar.blade.php'));
+        $bloque = substr($menu, strpos($menu, '5: MARKETING'), 6000);
+        $orden = ['Embudo por canal', 'Blog → Leads', 'Redes', 'Cartera y nutrición', 'Envíos', 'Avisos automáticos', 'Herramientas anteriores'];
+        $pos = array_map(fn ($t) => strpos($bloque, '> ' . $t), $orden);
+        $this->assertNotContains(false, $pos);
+        $this->assertSame($pos, collect($pos)->sort()->values()->all());
+        foreach (['> Analytics', '> Lead Scoring', '> Newsletter', '> Leads histórico', '> Segmentos'] as $fuera) {
+            $this->assertStringNotContainsString($fuera, $bloque);   // siguen en «Herramientas anteriores», no en el menú
+        }
+
+        Schema::dropIfExists('blog_wa_clics');
+        Schema::dropIfExists('contacto_clics');
+        Schema::create('blog_wa_clics', fn (Blueprint $t) => [$t->id(), $t->string('code'), $t->unsignedBigInteger('form_submission_id')->nullable(), $t->timestamp('created_at')->nullable()]);
+        Schema::create('contacto_clics', fn (Blueprint $t) => [$t->id(), $t->string('code'), $t->string('canal'), $t->unsignedBigInteger('form_submission_id')->nullable(), $t->timestamps()]);
+        DB::table('blog_wa_clics')->insert([['code' => 'A', 'form_submission_id' => null, 'created_at' => now()], ['code' => 'B', 'form_submission_id' => 5, 'created_at' => now()],
+            ['code' => 'C', 'form_submission_id' => null, 'created_at' => now()->subDays(60)]]);
+        DB::table('contacto_clics')->insert([['code' => 'D', 'canal' => 'whatsapp', 'created_at' => now()], ['code' => 'E', 'canal' => 'llamar', 'created_at' => now()]]);
+
+        $w = \App\Support\MarketingPanel::whatsappSinRegistrar(now()->subDays(30));
+        $this->assertSame(3, $w['clics']);   // 2 del blog en el periodo + 1 WhatsApp de ficha (la llamada no cuenta)
+        $this->assertSame(2, $w['sin']);
+    }
 }

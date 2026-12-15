@@ -45,7 +45,9 @@ También en orden:
 
 ## Lo demás
 
-**Valuación**, **Marketing**, **Sitio web**, **Finanzas** y **Configuración** son herramientas de apoyo. En **Configuración** también están la vista con **todas las operaciones mezcladas**, los **planes de póliza** y las **propiedades de interés** de cada cliente.
+**Valuación**, **Marketing**, **Sitio web**, **Finanzas** y **Configuración** son herramientas de apoyo.
+
+**Marketing** está en el orden de una pregunta: *¿qué me trae dinero?* — **Embudo por canal** (de dónde llegan los leads y cuáles terminan en trato, cierre y comisión; también avisa de clics a WhatsApp sin registrar y cierres sin comisión), **Blog → Leads** (qué artículo convierte), **Redes**, **Cartera y nutrición** (quién dio permiso, quién está recibiendo artículos, quién volvió a contestar, material de apoyo y Enviar a interesados), **Envíos** (cada correo y WhatsApp con su estado real) y **Avisos automáticos** (avisos al cliente cuando su trato avanza). Las pantallas viejas (Analytics, Campañas, Canales, Segmentos, Lead Scoring, Newsletter…) siguen en **Herramientas anteriores**, al final. En **Configuración** también están la vista con **todas las operaciones mezcladas**, los **planes de póliza** y las **propiedades de interés** de cada cliente.
 
 ## ¿Te perdiste?
 

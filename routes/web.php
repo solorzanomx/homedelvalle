@@ -1002,6 +1002,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
 
         // Messages
         Route::get('/marketing/messages', [MessageController::class, 'index'])->name('messages.index');
+        // Menú Marketing reorganizado (2026-12-15, docs/funcionalidades/marketing-revision.md)
+        Route::get('/marketing/cartera', [\App\Http\Controllers\Admin\MarketingPanelController::class, 'cartera'])->name('marketing.cartera');
+        Route::get('/marketing/anteriores', [\App\Http\Controllers\Admin\MarketingPanelController::class, 'anteriores'])->name('marketing.anteriores');
 
         // Newsletter
         Route::get('/newsletters/subscribers', [NewsletterController::class, 'index'])->name('newsletters.subscribers');

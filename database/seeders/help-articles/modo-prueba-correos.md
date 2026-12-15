@@ -39,7 +39,7 @@ Si un cliente pide que no le lleguen mensajes, o quieres frenar todo con él por
 
 Desde ese momento **no le sale ningún correo**: ni automático ni de los que mandas con un botón, aunque el modo prueba esté apagado. Además se cancelan sus automatizaciones. Para volver a la normalidad toca **▶ Reanudar envíos**.
 
-## Cómo se ven en Marketing → Mensajes
+## Cómo se ven en Marketing → Envíos
 Cada correo que el candado no deja salir aparece como **Detenido (modo prueba)** o **Detenido (cliente con envíos pausados)**, con su propio contador arriba. **No es un error**: es el candado haciendo su trabajo. **Fallido** queda solo para los correos que sí intentaron salir y el servidor de correo rechazó: esos sí hay que revisarlos.
 
 ## Avisos de etapa: correo + una tarea para ti
@@ -47,7 +47,7 @@ Cuando un trato avanza (captación a opinión de valor, Acuerdo de Representaci�
 - al cliente le llega un **correo** con el aviso (si tiene correo y no apagó los avisos en su Portal; en modo prueba se detiene como cualquier correo);
 - a ti te llega una **tarea para hoy**: «📲 Avisar a Carla: …», con el mensaje ya escrito y la liga para abrir WhatsApp. La abres, mandas y la marcas hecha.
 
-En **Marketing → Mensajes** esos avisos aparecen como **Lo manda el asesor** (y «· correo enviado» si salió el correo). Si aparece **No salió (sin WhatsApp)** es que no había a quién asignarle la tarea: revisa que el cliente tenga responsable.
+En **Marketing → Envíos** esos avisos aparecen como **Lo manda el asesor** (y «· correo enviado» si salió el correo). Si aparece **No salió (sin WhatsApp)** es que no había a quién asignarle la tarea: revisa que el cliente tenga responsable.
 
 ## La invitación a la cartera espera
 Mientras el modo prueba esté prendido, la invitación automática «¿Te aviso de opciones parecidas?» **ni se intenta**: el lead queda en espera. Cuando actives los envíos, se invita normal (antes, cada intento detenido le cerraba 180 días al lead).

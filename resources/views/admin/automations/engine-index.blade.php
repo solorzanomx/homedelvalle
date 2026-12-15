@@ -1,5 +1,5 @@
 @extends('layouts.app-sidebar')
-@section('title', 'Automatizaciones')
+@section('title', 'Avisos automáticos')
 
 @section('styles')
 <style>
@@ -37,8 +37,8 @@
 @section('content')
 <div class="auto-header">
     <div>
-        <h2>&#9889; Automatizaciones</h2>
-        <p style="font-size:0.82rem; color:var(--text-muted);">Flujos automaticos para nutrir leads y moverlos al pipeline.</p>
+        <h2>&#9889; Avisos automáticos</h2>
+        <p style="font-size:0.82rem; color:var(--text-muted);">Avisos al cliente cuando su trato avanza. Mientras el CRM no tenga WhatsApp conectado, cada aviso sale por correo y te deja una tarea con el WhatsApp listo.</p>
     </div>
     <a href="{{ route('admin.automations-engine.create') }}" class="btn btn-primary">+ Nueva Automatizacion</a>
 </div>

@@ -35,6 +35,24 @@
     </div>
 </div>
 
+{{-- Revisión de Marketing 2026-12-15: lo que el embudo no ve todavía --}}
+@if($whatsapp['sin'] || ($total['cierre'] && ! $total['comision']))
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.75rem;margin-bottom:1rem">
+    @if($whatsapp['sin'])
+    <div class="card" style="padding:.8rem 1rem;border-left:4px solid #f59e0b">
+        <div style="font-weight:700;font-size:.9rem">💬 {{ number_format($whatsapp['sin']) }} clics a WhatsApp sin registrar</div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem">De {{ number_format($whatsapp['clics']) }} clics en artículos y fichas de inmuebles. Si te escribieron, su mensaje trae «ref: …»: pégalo en la app → 📥 Me escribieron por WhatsApp y entra a este embudo.@if(Route::has('admin.marketing.cartera')) <a href="{{ route('admin.marketing.cartera') }}">Ver detalle</a>@endif</div>
+    </div>
+    @endif
+    @if($total['cierre'] && ! $total['comision'])
+    <div class="card" style="padding:.8rem 1rem;border-left:4px solid #ef4444">
+        <div style="font-weight:700;font-size:.9rem">💰 {{ $total['cierre'] }} {{ $total['cierre'] === 1 ? 'cierre' : 'cierres' }} sin comisión capturada</div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem">Captura la comisión en la operación cerrada para ver qué canal te deja dinero.</div>
+    </div>
+    @endif
+</div>
+@endif
+
 <div class="card" style="overflow-x:auto">
     @if($filas->isEmpty())
         <div class="empty" style="padding:2rem;text-align:center;color:var(--text-muted)">No hay leads en este periodo.</div>
@@ -65,6 +83,13 @@
         </tbody>
     </table>
     @endif
+</div>
+
+<div style="margin-top:1rem;font-size:.82rem;color:var(--text-muted)">
+    Más detalle:
+    @if(Route::has('admin.blog-leads.index'))<a href="{{ route('admin.blog-leads.index') }}">qué artículo del blog convierte</a> · @endif
+    @if(Route::has('admin.attribution'))<a href="{{ route('admin.attribution') }}">por página de entrada y fuente</a> · @endif
+    @if(Route::has('admin.marketing.cartera'))<a href="{{ route('admin.marketing.cartera') }}">cartera y nutrición</a>@endif
 </div>
 
 <details class="card" style="margin-top:1rem;padding:.8rem 1rem;font-size:.8rem;color:var(--text-muted)">

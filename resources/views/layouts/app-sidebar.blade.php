@@ -500,59 +500,43 @@
                 <div class="nav-section" data-section="marketing">
                     <span class="nav-label" onclick="toggleSection(this)">Marketing <span class="nav-chevron"><x-icon name="chevron-down" class="w-3 h-3" /></span></span>
                     <div class="nav-items">
-                        @if(Route::has('admin.analytics'))
-                        <a href="{{ route('admin.analytics') }}" class="nav-item {{ request()->routeIs('admin.analytics') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="bar-chart-3" class="w-4 h-4" /></span> Analytics
+                        {{-- Revisión de Marketing 2026-12-15: en el orden de «¿qué me trae dinero?» (docs/funcionalidades/marketing-revision.md).
+                             Analytics, Campañas, Canales, Segmentos, Lead Scoring, Suscriptores, Newsletter y Leads histórico
+                             siguen existiendo en «Herramientas anteriores». --}}
+                        @php $mkAdmin = in_array(auth()->user()?->role, ['super_admin', 'admin'], true); @endphp
+                        @if($mkAdmin && Route::has('admin.embudo'))
+                        <a href="{{ route('admin.embudo') }}" class="nav-item {{ request()->routeIs('admin.embudo') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="bar-chart-3" class="w-4 h-4" /></span> Embudo por canal
                         </a>
                         @endif
-                        @if(Route::has('admin.attribution'))
-                        <a href="{{ route('admin.attribution') }}" class="nav-item {{ request()->routeIs('admin.attribution') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Atribución de Origen
+                        @if($mkAdmin && Route::has('admin.blog-leads.index'))
+                        <a href="{{ route('admin.blog-leads.index') }}" class="nav-item {{ request()->routeIs('admin.blog-leads.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="trending-up" class="w-4 h-4" /></span> Blog → Leads
                         </a>
                         @endif
-                        @if(Route::has('admin.marketing.campaigns'))
-                        <a href="{{ route('admin.marketing.campaigns') }}" class="nav-item {{ request()->routeIs('admin.marketing.campaigns*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Campañas
+                        @if(Route::has('admin.facebook.index'))
+                        <a href="{{ route('admin.facebook.index') }}" class="nav-item {{ request()->routeIs('admin.facebook.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="share-2" class="w-4 h-4" /></span> Redes
                         </a>
                         @endif
-                        @if(Route::has('admin.marketing.channels'))
-                        <a href="{{ route('admin.marketing.channels') }}" class="nav-item {{ request()->routeIs('admin.marketing.channels*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="megaphone" class="w-4 h-4" /></span> Canales
-                        </a>
-                        @endif
-                        @if(Route::has('admin.segments.index'))
-                        <a href="{{ route('admin.segments.index') }}" class="nav-item {{ request()->routeIs('admin.segments.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="settings" class="w-4 h-4" /></span> Segmentos
-                        </a>
-                        @endif
-                        @if(Route::has('admin.automations-engine.index'))
-                        <a href="{{ route('admin.automations-engine.index') }}" class="nav-item {{ request()->routeIs('admin.automations-engine.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="zap" class="w-4 h-4" /></span> Automatizaciones
-                        </a>
-                        @endif
-                        @if(Route::has('admin.scoring.index'))
-                        <a href="{{ route('admin.scoring.index') }}" class="nav-item {{ request()->routeIs('admin.scoring.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="trophy" class="w-4 h-4" /></span> Lead Scoring
+                        @if(Route::has('admin.marketing.cartera'))
+                        <a href="{{ route('admin.marketing.cartera') }}" class="nav-item {{ request()->routeIs('admin.marketing.cartera') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Cartera y nutrición
                         </a>
                         @endif
                         @if(Route::has('admin.messages.index'))
                         <a href="{{ route('admin.messages.index') }}" class="nav-item {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="message-circle" class="w-4 h-4" /></span> Mensajes
+                            <span class="nav-icon"><x-icon name="message-circle" class="w-4 h-4" /></span> Envíos
                         </a>
                         @endif
-                        @if(Route::has('admin.newsletters.subscribers'))
-                        <a href="{{ route('admin.newsletters.subscribers') }}" class="nav-item {{ request()->routeIs('admin.newsletters.subscribers*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="mail" class="w-4 h-4" /></span> Suscriptores
+                        @if(Route::has('admin.automations-engine.index'))
+                        <a href="{{ route('admin.automations-engine.index') }}" class="nav-item {{ request()->routeIs('admin.automations-engine.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="zap" class="w-4 h-4" /></span> Avisos automáticos
                         </a>
                         @endif
-                        @if(Route::has('admin.newsletters.campaigns'))
-                        <a href="{{ route('admin.newsletters.campaigns') }}" class="nav-item {{ request()->routeIs('admin.newsletters.campaigns*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="send" class="w-4 h-4" /></span> Newsletter
-                        </a>
-                        @endif
-                        @if(Route::has('admin.submissions.index'))
-                        <a href="{{ route('admin.submissions.index') }}" class="nav-item {{ request()->routeIs('admin.submissions.*') ? 'active' : '' }}">
-                            <span class="nav-icon"><x-icon name="mail" class="w-4 h-4" /></span> Leads histórico
+                        @if(Route::has('admin.marketing.anteriores'))
+                        <a href="{{ route('admin.marketing.anteriores') }}" class="nav-item {{ request()->routeIs('admin.marketing.anteriores', 'admin.analytics', 'admin.attribution', 'admin.marketing.campaigns*', 'admin.marketing.channels*', 'admin.segments.*', 'admin.scoring.*', 'admin.newsletters.*', 'admin.submissions.*') ? 'active' : '' }}" style="opacity:.7;font-size:.85em">
+                            <span class="nav-icon"><x-icon name="settings" class="w-4 h-4" /></span> Herramientas anteriores
                         </a>
                         @endif
                     </div>

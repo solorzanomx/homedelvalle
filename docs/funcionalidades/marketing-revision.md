@@ -36,6 +36,17 @@ Alejandro pidió revisar las 11 pantallas de Marketing: qué funciona, qué se u
   persona del asesor, «opinión de valor»; solo reemplaza los que siguen iguales al original).
 - `AvisoDuenoMail` acepta `botonTexto` (null = sin botón) y `botonRuta`; los avisos de visitas quedan igual.
 
+## Paso 3 — hecho (2026-12-15): menú por «¿qué me trae dinero?»
+- Menú Marketing (`layouts/app-sidebar`): **Embudo por canal** y **Blog → Leads** (solo admins), **Redes** (`admin.facebook.index`),
+  **Cartera y nutrición** (nuevo, `admin.marketing.cartera`), **Envíos** (antes Mensajes), **Avisos automáticos** (antes
+  Automatizaciones) y **Herramientas anteriores** (`admin.marketing.anteriores`: Atribución, Analytics, Campañas, Canales,
+  Segmentos, Lead Scoring, Suscriptores, Newsletter, Leads histórico, cada una con por qué salió). No se borró ninguna ruta ni dato.
+- `App\Support\MarketingPanel`: `whatsappSinRegistrar` (clics de `blog_wa_clics` + `contacto_clics` canal whatsapp sin
+  `form_submission_id`), `cartera`, `nutricion` (activos/entraron/volvieron a contestar/bajas por las notas de `LeadNutricion`),
+  `material` (`MaterialApoyo::uso`), `interesados` (`property_send_recipients`).
+- Embudo: tarjeta «💬 N clics a WhatsApp sin registrar», tarjeta «💰 cierres sin comisión capturada» y ligas al detalle.
+- Títulos de pantalla = rubro del menú (Envíos, Avisos automáticos). Manual: `como-esta-organizado-el-crm` resincronizado.
+
 ## INVARIANTES
 - Un correo detenido por el candado **nunca** es «failed»: `failed` = intentó salir y el proveedor lo rechazó.
 - Nada del candado consume ventanas de «no repetir» (cartera 180 días). Si agregas otra regla de «no repetir», ignora lo detenido.
@@ -46,9 +57,7 @@ Alejandro pidió revisar las 11 pantallas de Marketing: qué funciona, qué se u
 - Texto nuevo de un aviso automático: pasa `EstiloMensajes::prohibida` y dice «opinión de valor» (test `MarketingArreglosTest`).
 
 ## Pendientes (pasos 2 y 3 del reporte)
-- Menú Marketing por «¿qué me trae dinero?»: Embudo (con Atribución adentro y «clics a WhatsApp sin registrar»), Blog → Leads,
-  Redes, Cartera y nutrición, Envíos, Avisos automáticos; fuera del menú (sin borrar): Analytics, Campañas, Canales, Segmentos,
-  Lead Scoring, Suscriptores, Newsletter, Leads histórico.
+- Si en unos meses nadie abrió «Herramientas anteriores», retirar esas rutas y tablas (con respaldo).
 - Registrar la comisión de las operaciones cerradas (el Embudo muestra cierres con $0).
 
 ## Cómo probarlo

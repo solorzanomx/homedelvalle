@@ -49,7 +49,7 @@
 
 @section('content')
 <div style="margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;">
-    <a href="{{ route('admin.automations-engine.index') }}" style="font-size:0.82rem; color:var(--text-muted);">Automatizaciones</a>
+    <a href="{{ route('admin.automations-engine.index') }}" style="font-size:0.82rem; color:var(--text-muted);">Avisos automáticos</a>
     <span style="font-size:0.72rem; color:var(--text-muted);">/</span>
     <span style="font-size:0.82rem;">{{ $automation->name }}</span>
 </div>

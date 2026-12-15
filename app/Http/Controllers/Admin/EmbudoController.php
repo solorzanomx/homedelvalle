@@ -17,6 +17,7 @@ class EmbudoController extends Controller
         $periodo = array_key_exists((string) $request->input('periodo'), self::PERIODOS) ? (string) $request->input('periodo') : '365';
         $desde = $periodo === 'todo' ? now()->subYears(20) : now()->subDays((int) $periodo)->startOfDay();
 
-        return view('admin.embudo.index', EmbudoCanales::calcular($desde) + ['periodo' => $periodo, 'periodos' => self::PERIODOS]);
+        return view('admin.embudo.index', EmbudoCanales::calcular($desde) + ['periodo' => $periodo, 'periodos' => self::PERIODOS,
+            'whatsapp' => \App\Support\MarketingPanel::whatsappSinRegistrar($desde)]);
     }
 }

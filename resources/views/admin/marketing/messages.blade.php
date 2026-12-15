@@ -1,5 +1,5 @@
 @extends('layouts.app-sidebar')
-@section('title', 'Mensajes')
+@section('title', 'Envíos')
 
 @section('styles')
 <style>
@@ -46,8 +46,8 @@
 @section('content')
 <div class="page-header">
     <div>
-        <h1>Mensajes</h1>
-        <p class="page-subtitle">Todos los correos y mensajes enviados desde el CRM y automatizaciones</p>
+        <h1>Envíos</h1>
+        <p class="page-subtitle">Cada correo y WhatsApp que sale del CRM (o que el candado detuvo), con su estado real</p>
     </div>
 </div>
 
