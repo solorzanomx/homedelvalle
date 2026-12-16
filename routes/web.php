@@ -148,6 +148,8 @@ Route::get('/newsletter/unsubscribe/{token}', [PublicController::class, 'newslet
 Route::get('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'show'])->middleware('throttle:60,1')->name('cartera.show');
 Route::post('/cartera/{token}', [\App\Http\Controllers\CarteraController::class, 'guardar'])->middleware('throttle:20,1')->name('cartera.guardar');
 // Guía "Herencia sin testamento" para leads de herencias; con liga firmada registra la apertura (docs/funcionalidades/nutricion-leads.md)
+// Opinión de Valor por WhatsApp: liga firmada (60 días) que abre el PDF guardado (docs/funcionalidades/opinion-valor-entrega.md)
+Route::get('/opinion-de-valor/{valuation}', [\App\Http\Controllers\Admin\ValuationEntregaController::class, 'descargar'])->middleware('throttle:30,1')->name('opinion-valor.descargar');
 Route::get('/guias/desglose-sucesion', [\App\Http\Controllers\GuiaController::class, 'desglose'])->middleware('throttle:30,1')->name('guias.desglose');
 Route::get('/guias/herencia-sin-testamento', [\App\Http\Controllers\GuiaController::class, 'intestado'])->middleware('throttle:30,1')->name('guias.intestado');
 Route::get('/guias/{slug}', [\App\Http\Controllers\GuiaController::class, 'ver'])->whereIn('slug', ['herencia-con-testamento', 'documentos-sucesion', 'vender-casa-heredada'])->middleware('throttle:30,1')->name('guias.ver');
@@ -607,6 +609,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::resource('tasks', TaskController::class);
     Route::patch('tasks/{task}/toggle-complete', [TaskController::class, 'toggleComplete'])->name('tasks.toggleComplete');
     Route::patch('tasks/{task}/posponer', [TaskController::class, 'posponer'])->name('tasks.posponer');
+    Route::patch('tasks/{task}/mover', [TaskController::class, 'mover'])->name('tasks.mover');
 
     // Perfil del usuario
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
@@ -1195,6 +1198,10 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::patch('/{valuation}/authorize',       [\App\Http\Controllers\Admin\ValuationController::class, 'authorizePrice'])->name('authorize');
         Route::get('/{valuation}/pdf',           [\App\Http\Controllers\Admin\ValuationController::class, 'pdf'])->name('pdf');
         Route::post('/{valuation}/record-sale',  [\App\Http\Controllers\Admin\ValuationController::class, 'recordSale'])->name('record-sale');
+        // Ligar a cliente/inmueble y entregar (docs/funcionalidades/opinion-valor-entrega.md)
+        Route::post('/{valuation}/ligar',        [\App\Http\Controllers\Admin\ValuationEntregaController::class, 'ligar'])->name('ligar');
+        Route::post('/{valuation}/correo',       [\App\Http\Controllers\Admin\ValuationEntregaController::class, 'correo'])->name('correo');
+        Route::post('/{valuation}/whatsapp',     [\App\Http\Controllers\Admin\ValuationEntregaController::class, 'whatsapp'])->name('whatsapp');
         Route::delete('/{valuation}',                [\App\Http\Controllers\Admin\ValuationController::class, 'destroy'])->name('destroy');
     });
 

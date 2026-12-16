@@ -259,7 +259,12 @@ class ValuationController extends Controller
         // Captación que referencia esta valuación (si existe)
         $captacion = \App\Models\Captacion::where('etapa3_valuation_id', $valuation->id)->first();
 
-        return view('admin.valuations.show', compact('valuation', 'captacion'));
+        // Ligar a cliente/inmueble y entregar (2026-12-15): lista de clientes (los más nuevos primero) y, ya elegido, sus inmuebles
+        $dueno = $valuation->property?->owner;
+        $clientes = $dueno ? collect() : \App\Models\Client::orderByDesc('created_at')->limit(500)->get(['id', 'name', 'phone']);
+        $elegido = (! $dueno && request('cliente')) ? \App\Models\Client::with('ownedProperties:id,client_id,title,address,status')->find((int) request('cliente')) : null;
+
+        return view('admin.valuations.show', compact('valuation', 'captacion', 'dueno', 'clientes', 'elegido'));
     }
 
     public function edit(PropertyValuation $valuation): View
@@ -427,17 +432,11 @@ class ValuationController extends Controller
     {
         $valuation->load(['property', 'colonia.zone', 'adjustments']);
 
-        // Portada + cuerpo con encabezado y pie en cada hoja (rediseño 2026-12-15)
-        $pdf = \App\Support\OpinionValorPdf::generar($valuation);
-
-        $slug     = Str::slug($valuation->colonia?->name ?? $valuation->input_colonia_raw ?? 'inmueble');
-        $filename = 'Opinion-de-Valor-' . $slug . '-' . now()->format('Y-m-d') . '.pdf';
-
-        // Save path for future reference
-        $valuation->update(['pdf_path' => 'valuations/' . $filename]);
-
-        // Registrar documento en el perfil del cliente/propiedad
-        $this->recordValuationDocument($valuation, $filename);
+        // Portada + cuerpo (rediseño 2026-12-15). Se GUARDA en el disco privado y queda como documento del cliente
+        // (antes solo se anotaba la ruta: el documento apuntaba a un archivo que no existía).
+        $ruta = \App\Support\EntregaOpinionValor::guardarPdf($valuation, auth()->user());
+        $pdf = \App\Support\SecureFiles::get($ruta);
+        $filename = basename($ruta);
 
         // Registrar actividad de descarga en el timeline del cliente
         $this->recordValuationActivity($valuation, 'pdf_generated');

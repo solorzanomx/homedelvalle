@@ -52,7 +52,18 @@ class TaskController extends Controller
 
         $equipo = User::asignables()->orderBy('name')->get(['id', 'name']);
 
-        return view('tasks.index', compact('grupos', 'hechas', 'equipo', 'quien'));
+        // «Tu día» y ritmo de la semana (2026-12-15): hechas por día de lunes a domingo, para la franja.
+        $hechasHoy = Task::where('status', 'completed')->where($filtroQuien)->whereDate('completed_at', $hoy)->count();
+        $porDia = Task::where('status', 'completed')->where($filtroQuien)
+            ->whereBetween('completed_at', [$hoy->copy()->startOfWeek(), $hoy->copy()->endOfWeek()])
+            ->get(['completed_at'])->groupBy(fn ($t) => $t->completed_at->dayOfWeekIso)->map->count();
+        $semana = collect(range(1, 7))->map(fn ($d) => [
+            'dia' => ['', 'L', 'M', 'M', 'J', 'V', 'S', 'D'][$d],
+            'n' => (int) ($porDia[$d] ?? 0),
+            'hoy' => $hoy->dayOfWeekIso === $d,
+        ]);
+
+        return view('tasks.index', compact('grupos', 'hechas', 'equipo', 'quien', 'pendientes', 'hechasHoy', 'semana'));
     }
 
     public function create(Request $request)
@@ -139,7 +150,23 @@ class TaskController extends Controller
         $base = ($task->due_date && $task->due_date->gte(today())) ? $task->due_date->copy() : today();
         $task->update(['due_date' => $base->addDays($dias)]);
 
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'fecha' => $task->due_date->toDateString()]);
+        }
+
         return back()->with('success', 'Tarea pospuesta al ' . $task->due_date->translatedFormat('l d M') . '.');
+    }
+
+    /**
+     * Mover una tarea a otro día desde la semana en tablero (arrastrar y soltar). fecha vacía = «Sin fecha».
+     * Nunca a un día pasado: lo vencido se reprograma, no se fecha hacia atrás.
+     */
+    public function mover(Request $request, Task $task)
+    {
+        $data = $request->validate(['fecha' => 'nullable|date|after_or_equal:today']);
+        $task->update(['due_date' => $data['fecha'] ?? null]);
+
+        return response()->json(['ok' => true, 'fecha' => $task->due_date?->toDateString()]);
     }
 
     public function update(Request $request, string $id)
@@ -174,7 +201,7 @@ class TaskController extends Controller
         return redirect()->route('tasks.index')->with('success', 'Tarea actualizada.');
     }
 
-    public function toggleComplete(string $id)
+    public function toggleComplete(Request $request, string $id)
     {
         $task = Task::findOrFail($id);
 
@@ -193,6 +220,10 @@ class TaskController extends Controller
             if ($task->client_id) {
                 app(LeadScoringService::class)->processEvent($task->client_id, 'task_completed', ['source' => 'task_toggle']);
             }
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'hecha' => $task->status === 'completed']);
         }
 
         return redirect()->back()->with('success', 'Estado de tarea actualizado.');

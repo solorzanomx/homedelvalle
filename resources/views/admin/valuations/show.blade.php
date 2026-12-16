@@ -571,6 +571,58 @@
     {{-- ══ SIDEBAR ══ --}}
     <div style="display:flex;flex-direction:column;gap:1.5rem;position:sticky;top:72px;">
 
+        {{-- Cliente e inmueble + Enviar (2026-12-15, docs/funcionalidades/opinion-valor-entrega.md) --}}
+        <div class="card" id="entrega" style="border:2px solid {{ $dueno ? '#bfdbfe' : '#fcd34d' }}">
+            <div class="card-header"><h3 class="card-title">{{ $dueno ? '📤 Entregar al cliente' : '👤 ¿De quién es?' }}</h3></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:.6rem;font-size:.84rem">
+            @if($dueno)
+                <div>
+                    <a href="{{ route('clients.show', $dueno) }}" style="font-weight:700;color:var(--text)">{{ $dueno->name }}</a>
+                    <div style="color:var(--text-muted);font-size:.78rem">{{ \Illuminate\Support\Str::limit($valuation->property->address ?: $valuation->property->title, 48) }}</div>
+                </div>
+                @if($valuation->status === 'draft')
+                    <div style="background:#fffbeb;color:#92400e;border-radius:8px;padding:.45rem .6rem;font-size:.76rem">Está en <b>borrador</b>. Al enviarla queda como <b>Entregada</b> y la ve en su Portal.</div>
+                @elseif($valuation->delivered_at)
+                    <div style="color:#047857;font-size:.78rem">✓ Entregada el {{ $valuation->delivered_at->translatedFormat('d M Y') }}</div>
+                @endif
+                <form method="POST" action="{{ route('admin.valuations.correo', $valuation) }}" style="display:flex;flex-direction:column;gap:.35rem">
+                    @csrf
+                    <input type="email" name="email" class="form-input" value="{{ $dueno->email }}" placeholder="correo del cliente" required style="font-size:.82rem">
+                    <button class="btn btn-primary" style="width:100%">✉️ Enviar por correo (PDF adjunto)</button>
+                </form>
+                @if($dueno->whatsapp ?? $dueno->phone)
+                <form method="POST" action="{{ route('admin.valuations.whatsapp', $valuation) }}" target="_blank">
+                    @csrf
+                    <button class="btn btn-outline" style="width:100%;color:#15803d;border-color:#86efac">💬 Enviar por WhatsApp (con liga al PDF)</button>
+                </form>
+                @else
+                    <div style="color:var(--text-muted);font-size:.76rem">Sin teléfono: agrégalo en su ficha para mandarla por WhatsApp.</div>
+                @endif
+            @else
+                <p style="margin:0;color:var(--text-muted);font-size:.8rem">Esta opinión de valor no está ligada a ningún cliente: lígala para enviarla y que aparezca en su ficha y su Portal.</p>
+                <form method="GET" action="{{ route('admin.valuations.show', $valuation) }}#entrega">
+                    <label style="font-size:.75rem;font-weight:600">1. Cliente</label>
+                    <select name="cliente" class="form-select" onchange="this.form.submit()" style="font-size:.82rem">
+                        <option value="">— Elige (los más nuevos arriba) —</option>
+                        @foreach($clientes as $c)<option value="{{ $c->id }}" @selected($elegido?->id === $c->id)>{{ $c->name }}{{ $c->phone ? ' · ' . $c->phone : '' }}</option>@endforeach
+                    </select>
+                </form>
+                @if($elegido)
+                <form method="POST" action="{{ route('admin.valuations.ligar', $valuation) }}" style="display:flex;flex-direction:column;gap:.35rem">
+                    @csrf
+                    <input type="hidden" name="client_id" value="{{ $elegido->id }}">
+                    <label style="font-size:.75rem;font-weight:600">2. Inmueble</label>
+                    @foreach($elegido->ownedProperties as $p)
+                        <label style="display:flex;gap:.4rem;align-items:flex-start;font-size:.8rem"><input type="radio" name="property_id" value="{{ $p->id }}" @checked($loop->first) required> {{ \Illuminate\Support\Str::limit($p->address ?: $p->title, 46) }}</label>
+                    @endforeach
+                    <label style="display:flex;gap:.4rem;align-items:flex-start;font-size:.8rem"><input type="radio" name="property_id" value="nuevo" @checked($elegido->ownedProperties->isEmpty()) required> <span><b>Crear el inmueble</b> con los datos de esta valuación{{ $valuation->input_address ? ' (' . \Illuminate\Support\Str::limit($valuation->input_address, 30) . ')' : '' }}</span></label>
+                    <button class="btn btn-primary" style="width:100%">Ligar a {{ \Illuminate\Support\Str::limit($elegido->name, 22) }}</button>
+                </form>
+                @endif
+            @endif
+            </div>
+        </div>
+
         {{-- Acciones --}}
         <div class="card">
             <div class="card-header"><h3 class="card-title">Acciones</h3></div>
