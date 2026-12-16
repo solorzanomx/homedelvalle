@@ -9,8 +9,9 @@
 @if(!$widgetMode || !$result)
 <div class="card" style="margin-bottom:1.5rem;">
     <div class="card-header">
+        {{-- En su pantalla el título ya está en la franja; dentro de una captación se conserva --}}
         <h3 class="card-title">
-            📊 Calculadora de Valor de Mercado
+            {{ $widgetMode ? '📊 Calculadora de Valor de Mercado' : 'Datos del inmueble' }}
         </h3>
         <p class="text-muted" style="font-size:.82rem;margin:0;">
             Estima los 4 escenarios de valor en segundos usando datos del Observatorio

@@ -19,7 +19,7 @@ class QuickQuote extends Component
     public ?float  $m2Construction  = null;
     public ?float  $m2Land          = null;
     public string  $ageCategory     = 'mid';
-    public int     $exactAge        = 0;
+    public ?int    $exactAge        = null;   // vacío = no se sabe (antes se veía un 0)
     public int     $bedrooms        = 0;
     public int     $bathrooms       = 0;
     public int     $parking         = -1;
@@ -45,7 +45,7 @@ class QuickQuote extends Component
         $this->coloniaId      = $coloniaId;
         $this->propertyType   = $propertyType;
         $this->m2Construction = $m2Construction;
-        $this->m2Land         = $m2Land ?? 0;
+        $this->m2Land         = $m2Land ?: null;   // vacío en vez de 0
         $this->bedrooms       = $bedrooms  ?? 0;
         $this->bathrooms      = $bathrooms ?? 0;
         $this->parking        = $parking   ?? -1;
@@ -76,7 +76,7 @@ class QuickQuote extends Component
         if ($ficha['es_condominio'] && $unidad) {
             $this->propertyType   = $this->propertyType === 'office' ? 'office' : 'apartment';
             $this->m2Construction = $unidad['construccion'] ? round((float) $unidad['construccion'], 1) : $this->m2Construction;
-            $this->m2Land         = 0;
+            $this->m2Land         = null;
             $anio = $unidad['anio'] ?? $ficha['anio'];
         } else {
             if ($this->propertyType === 'apartment' && !$ficha['es_condominio']) $this->propertyType = 'house';
@@ -113,7 +113,7 @@ class QuickQuote extends Component
             m2Construction: (float) $this->m2Construction,
             m2Land:         (float) ($this->m2Land ?? 0),
             ageCategory:    $this->ageCategory,
-            exactAge:       (int) $this->exactAge,
+            exactAge:       (int) ($this->exactAge ?? 0),
             bedrooms:       (int) $this->bedrooms,
             bathrooms:      (int) $this->bathrooms,
             parking:        (int) $this->parking,
