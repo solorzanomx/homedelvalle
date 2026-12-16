@@ -230,6 +230,53 @@
 .pr-falta a { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 2px 9px; border-radius: 12px; text-decoration: none; }
 .pr-falta a:hover { border-color: #f59e0b; }
 @media (max-width: 900px) { .pr-strip { grid-template-columns: 1fr 1fr; } .pr-strip > div { border-bottom: 1px solid var(--border); } }
+
+/* ── Ficha en claro (piloto versión 2 de colores, 2026-12-15) ── */
+.pf { margin-bottom: 1.1rem; }
+.pf-volver { display: inline-block; font-size: .8rem; color: var(--ui-tenue-2, #64748b); text-decoration: none; margin-bottom: .6rem; font-weight: 600; }
+.pf-volver:hover { color: var(--ui-acento, #2563eb); }
+.pf-galeria { position: relative; border: 0; border-radius: 18px; background: #e2e8f0; margin-bottom: 1.1rem; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+.pf-galeria .prop-gallery { grid-template-rows: 230px 230px; }
+.pf-galeria .prop-gallery.single, .pf-galeria .prop-gallery.two { grid-template-rows: 420px; }
+.pf-estado { position: absolute; top: 14px; right: 14px; background: #fff; border-radius: 99px; padding: .35rem .85rem; font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; gap: .4rem; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+.pf-estado i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.pf-info { display: flex; gap: 1.5rem; align-items: stretch; justify-content: space-between; flex-wrap: wrap; padding: 0 .3rem 1rem; border-bottom: 1px solid #e8ecf2; }
+.pf-principal { min-width: 0; flex: 1; }
+.pf-precio { font-size: 2.6rem; font-weight: 800; color: #0f172a; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.pf-precio span { font-size: .95rem; font-weight: 600; color: #64748b; letter-spacing: 0; }
+.pf-titulo { font-size: 1.2rem; font-weight: 700; color: #1e293b; margin: .35rem 0 .2rem; line-height: 1.3; }
+.pf-dir { font-size: .9rem; color: #64748b; }
+.pf-chips { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin-top: .75rem; }
+.pf-chip { font-size: .8rem; font-weight: 700; padding: .35rem .85rem; border-radius: 99px; }
+.pf-chip.azul { background: #eef2ff; color: #1d4ed8; } .pf-chip.verde { background: #e8f5ee; color: #15803d; } .pf-chip.gris { background: #f1f5f9; color: #475569; }
+.pf-compartir { display: inline-flex; gap: .3rem; margin-left: .3rem; }
+.pf-compartir button { border: 1px solid #e2e8f0; background: #fff; border-radius: 99px; width: 32px; height: 32px; cursor: pointer; font-size: .85rem; }
+.pf-compartir button:hover { border-color: #2563eb; }
+.pf-specs { display: flex; align-items: stretch; }
+.pf-specs > div { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .2rem 1.4rem; border-left: 1px solid #e8ecf2; min-width: 92px; }
+.pf-specs svg { width: 28px; height: 28px; fill: none; stroke: #1e293b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: .3rem; }
+.pf-specs b { font-size: 1.35rem; color: #0f172a; line-height: 1.1; }
+.pf-specs span { font-size: .8rem; color: #64748b; }
+.pf-barra { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; padding: 1rem .3rem; border-bottom: 1px solid #e8ecf2; }
+.pf-dato { display: flex; gap: .6rem; align-items: center; }
+.pf-dato .ic { width: 36px; height: 36px; border-radius: 10px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+.pf-dato small { display: block; font-size: .74rem; color: #64748b; }
+.pf-dato b, .pf-dato a { font-size: .95rem; font-weight: 700; color: #0f172a; text-decoration: none; }
+.pf-dato a:hover { color: #2563eb; }
+.pf-dato b.tenue { color: #94a3b8; font-weight: 600; }
+.pf-dato em { display: block; font-style: normal; font-size: .74rem; color: #64748b; }
+.pf-acciones { margin-left: auto; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.pf-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .55rem 1rem; border-radius: 12px; border: 1px solid #dbe1ea; background: #fff; color: #1e293b; font-size: .86rem; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; list-style: none; }
+.pf-btn::-webkit-details-marker { display: none; }
+.pf-btn:hover { border-color: #2563eb; color: #1d4ed8; }
+.pf-btn-primario { background: #2563eb; border-color: #2563eb; color: #fff; }
+.pf-btn-primario:hover { background: #1d4ed8; color: #fff; }
+.pf-mas { position: relative; }
+.pf-mas-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 18px 40px -12px rgba(15,23,42,.25); padding: .35rem; min-width: 260px; display: flex; flex-direction: column; }
+.pf-mas-item { display: block; width: 100%; text-align: left; padding: .55rem .75rem; border: 0; background: none; border-radius: 9px; font-size: .86rem; color: #1e293b; text-decoration: none; cursor: pointer; font-family: inherit; }
+.pf-mas-item:hover { background: #f1f5f9; color: #1d4ed8; }
+.pf-mas-menu form { display: block !important; margin: 0; }
+@media (max-width: 900px) { .pf-specs { width: 100%; } .pf-specs > div:first-child { border-left: 0; } .pf-acciones { margin-left: 0; } .pf-precio { font-size: 2rem; } }
 @endsection
 
 @section('content')
@@ -252,9 +299,12 @@
     ];
 @endphp
 
-{{-- Héroe con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15): galería arriba y, debajo, la franja
-     azul marino con precio, título, resumen (PropiedadResumen), datos y acciones. Mismos datos, formularios y ligas. --}}
-<div class="prop-hero ui-franja" style="padding:0">
+{{-- Ficha de la propiedad en CLARO (piloto «versión 2 de colores», 2026-12-15, docs/funcionalidades/sistema-diseno.md):
+     las fotos y los datos mandan; el azul marino queda solo en el menú. Un botón principal (Editar), tres secundarios y el
+     resto en «Más acciones». Mismos datos, formularios y ligas que antes. --}}
+<div class="pf">
+    <a href="{{ route('properties.index') }}" class="pf-volver">← Propiedades</a>
+    <div class="prop-hero pf-galeria">
     {{-- Gallery Grid --}}
     @php
         $photoCount = $photos->count();
@@ -298,91 +348,91 @@
         @endif
     </div>
 
-    <div style="padding:1.25rem 1.5rem 1.4rem">
-        <div class="ui-franja-top" style="margin-bottom:.8rem">
-            <div style="min-width:0">
-                <div style="font-size:1.9rem;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums">${{ number_format($property->price, 0) }} <span style="font-size:.85rem;font-weight:600;opacity:.6">{{ $property->currency ?? 'MXN' }}</span></div>
-                <div class="ui-franja-titulo" style="font-size:1.15rem;margin-top:.25rem">{{ $property->title }}</div>
-                <div class="ui-franja-sub">📍 {{ implode(', ', array_filter([$property->address, $property->colony, $property->city])) ?: 'Sin ubicación' }}@if($property->zipcode) · C.P. {{ $property->zipcode }}@endif</div>
-            </div>
-            <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:center">
-                <span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(255,255,255,.12);color:#fff">{{ $types[$property->property_type] ?? $property->property_type }}</span>
-                @if($property->operation_type)<span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(37,99,235,.35);color:#fff">{{ $opLabels[$property->operation_type] ?? $property->operation_type }}</span>@endif
-                {{-- Estado real (antes todo lo que no fuera vendida/rentada/reservada/captación salía "Disponible": inactivas, archivadas…) --}}
-                <span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:#fff;color:{{ $resumen['estado_color'] }}">● {{ $resumen['estado'] }}</span>
-                @if($property->isPublishedToEasyBroker())<span class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(16,185,129,.18);color:#6ee7b7">EasyBroker</span>@endif
-                <button class="ui-pildora" onclick="shareWhatsApp()" title="Compartir por WhatsApp" style="font-size:.8rem;padding:.3rem .6rem;border:0;cursor:pointer;background:#25d366;color:#fff">💬</button>
-                <button class="ui-pildora" onclick="shareEmail()" title="Compartir por correo" style="font-size:.8rem;padding:.3rem .6rem;border:0;cursor:pointer;background:rgba(255,255,255,.12);color:#fff">✉</button>
-                <button class="ui-pildora" onclick="copyPropertyLink(this)" title="Copiar enlace" style="font-size:.8rem;padding:.3rem .6rem;border:0;cursor:pointer;background:rgba(255,255,255,.12);color:#fff">🔗</button>
-                <a href="{{ route('properties.index') }}" class="ui-pildora" style="font-size:.76rem;padding:.3rem .7rem;background:rgba(255,255,255,.08);color:#fff;text-decoration:none">← Propiedades</a>
+        <span class="pf-estado" style="color:{{ $resumen['estado_color'] }}"><i style="background:{{ $resumen['estado_color'] }}"></i>{{ $resumen['estado'] }}</span>
+    </div>
+
+    <div class="pf-info">
+        <div class="pf-principal">
+            <div class="pf-precio">${{ number_format($property->price, 0) }} <span>{{ $property->currency ?? 'MXN' }}{{ in_array($property->operation_type, ['rental', 'temporary_rental']) ? ' / mes' : '' }}</span></div>
+            <h1 class="pf-titulo">{{ $property->title }}</h1>
+            <div class="pf-dir">📍 {{ implode(', ', array_filter([$property->address, $property->colony, $property->city])) ?: 'Sin ubicación' }}@if($property->zipcode) · C.P. {{ $property->zipcode }}@endif</div>
+            <div class="pf-chips">
+                <span class="pf-chip azul">{{ $types[$property->property_type] ?? $property->property_type }}</span>
+                @if($property->operation_type)<span class="pf-chip verde">{{ $opLabels[$property->operation_type] ?? $property->operation_type }}</span>@endif
+                @if($property->furnished)<span class="pf-chip gris">Amueblado</span>@endif
+                @if($property->isPublishedToEasyBroker())<span class="pf-chip gris">EasyBroker</span>@endif
+                <span class="pf-compartir">
+                    <button type="button" onclick="shareWhatsApp()" title="Compartir por WhatsApp">💬</button>
+                    <button type="button" onclick="shareEmail()" title="Compartir por correo">✉</button>
+                    <button type="button" onclick="copyPropertyLink(this)" title="Copiar enlace">🔗</button>
+                </span>
             </div>
         </div>
-
-        {{-- En qué va (App\Support\PropiedadResumen) + datos --}}
-        <div class="ui-franja-cifras" style="gap:.5rem 1.8rem;margin-bottom:1rem">
-            <x-ui.cifra etiqueta="Estado" :valor="$resumen['estado']" />
-            <div class="ui-franja-cifra">
-                <div class="ui-lbl">Propietario</div>
-                <div class="ui-num sm texto">@if($property->owner)<a href="{{ route('clients.show', $property->owner) }}">{{ $property->owner->name }}</a>@else<span style="color:rgba(255,255,255,.6)">Sin ligar</span>@endif</div>
-                @if($property->owner && $property->owner_relation === 'representante')<div class="ui-sub" style="color:rgba(255,255,255,.6)">representante</div>@endif
-            </div>
-            <div class="ui-franja-cifra">
-                <div class="ui-lbl">Operación activa</div>
-                <div class="ui-num sm texto">@if($resumen['operacion'])<a href="{{ $resumen['operacion']['url'] }}">{{ $resumen['operacion']['texto'] }}</a>@else<span style="color:rgba(255,255,255,.6)">Ninguna</span>@endif</div>
-                @if($resumen['operacion'] && $resumen['operacion']['mas'])<div class="ui-sub" style="color:rgba(255,255,255,.6)">+{{ $resumen['operacion']['mas'] }} más</div>@endif
-            </div>
-            <x-ui.cifra etiqueta="Visitas" :valor="(string) $resumen['visitas']" color="#93c5fd">@if($resumen['proxima_visita'])próxima {{ $resumen['proxima_visita']->translatedFormat('D d M') }}@elseif($resumen['ultima_opinion']){{ $resumen['ultima_opinion']['reaccion'] }}{{ $resumen['ultima_opinion']['precio'] ? ', ' . $resumen['ultima_opinion']['precio'] : '' }}@endif</x-ui.cifra>
-            @if($property->bedrooms !== null)<x-ui.cifra etiqueta="Recámaras" :valor="(string) $property->bedrooms" />@endif
-            @if($property->bathrooms !== null)<x-ui.cifra etiqueta="Baños" :valor="(string) $property->bathrooms" />@endif
-            @if($property->area)<x-ui.cifra etiqueta="m²" :valor="number_format($property->area, 0)" />@endif
-            @if($property->parking !== null)<x-ui.cifra etiqueta="Cajones" :valor="(string) $property->parking" />@endif
+        <div class="pf-specs">
+            @if($property->bedrooms !== null)<div><svg viewBox="0 0 24 24"><path d="M3 18V8m0 6h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6M7 11a1.5 1.5 0 1 0 0-.01"/></svg><b>{{ $property->bedrooms }}</b><span>Recámaras</span></div>@endif
+            @if($property->bathrooms !== null)<div><svg viewBox="0 0 24 24"><path d="M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-3zM6 12V6a2 2 0 0 1 4 0M7 20l-1 2m11-2 1 2"/></svg><b>{{ $property->bathrooms }}</b><span>Baños</span></div>@endif
+            @if($property->area)<div><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><b>{{ number_format($property->area, 0) }}</b><span>m²</span></div>@endif
+            @if($property->parking !== null)<div><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2m14-2v2M7.5 13h.01M16.5 13h.01"/></svg><b>{{ $property->parking }}</b><span>Cajones</span></div>@endif
         </div>
+    </div>
 
-        {{-- Acciones: las mismas de antes, como píldoras sobre la franja (cada una conserva su color) --}}
-        <div class="prop-actions ui-acciones-franja">
-        <a href="{{ route('properties.edit', $property) }}" class="btn btn-primary">&#9998; Editar</a>
-        <a href="{{ route('properties.pdf', $property) }}" target="_blank" class="btn btn-outline">&#128196; Ficha PDF</a>
-        <button type="button" onclick="document.getElementById('fichaModal').style.display='flex'" class="btn btn-outline">&#9993; Enviar ficha</button>
+    <div class="pf-barra">
+        <div class="pf-dato"><span class="ic">👤</span><div><small>Propietario</small>@if($property->owner)<a href="{{ route('clients.show', $property->owner) }}">{{ $property->owner->name }}</a>@if($property->owner_relation === 'representante')<em> · representante</em>@endif @else<b class="tenue">Sin ligar</b>@endif</div></div>
+        <div class="pf-dato"><span class="ic">🤝</span><div><small>Operación activa</small>@if($resumen['operacion'])<a href="{{ $resumen['operacion']['url'] }}">{{ $resumen['operacion']['texto'] }}</a>@if($resumen['operacion']['mas'])<em> +{{ $resumen['operacion']['mas'] }}</em>@endif @else<b class="tenue">Ninguna</b>@endif</div></div>
+        <div class="pf-dato"><span class="ic">👁</span><div><small>Visitas</small><b>{{ $resumen['visitas'] }} {{ $resumen['visitas'] === 1 ? 'registrada' : 'registradas' }}</b>@if($resumen['proxima_visita'])<em>próxima {{ $resumen['proxima_visita']->translatedFormat('D d M') }}</em>@elseif($resumen['ultima_opinion'])<em>{{ $resumen['ultima_opinion']['reaccion'] }}</em>@endif</div></div>
+        <div class="pf-acciones">
+            <a href="{{ route('properties.edit', $property) }}" class="pf-btn pf-btn-primario">&#9998; Editar</a>
+            <a href="{{ route('properties.pdf', $property) }}" target="_blank" class="pf-btn">&#128196; Ficha PDF</a>
+            <button type="button" onclick="document.getElementById('fichaModal').style.display='flex'" class="pf-btn">&#9993; Enviar ficha</button>
+            <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="pf-btn">&#128197; Agendar visita</button>
+            <details class="pf-mas">
+                <summary class="pf-btn">Más acciones ▾</summary>
+                <div class="pf-mas-menu">
+        
+        
+        
         {{-- Leads y clientes que cuadran (docs/funcionalidades/enviar-a-interesados.md) --}}
-        <a href="{{ route('properties.interesados', $property) }}" class="btn btn-outline" style="color:#0f766e;border-color:#0f766e;">&#128227; Enviar a interesados</a>
+        <a href="{{ route('properties.interesados', $property) }}" class="pf-mas-item">&#128227; Enviar a interesados</a>
         {{-- Publicar en redes (docs/funcionalidades/redes-publicar.md): post con sus fotos; si está reservada/vendida lleva letrero --}}
         @if(Route::has('admin.facebook.desde-propiedad') && $property->photos->isNotEmpty())
         <form method="POST" action="{{ route('admin.facebook.desde-propiedad', $property) }}" style="display:contents;">@csrf
-            <button type="submit" class="btn btn-outline" style="color:#1877F2;border-color:#1877F2;" title="Crea el post para Facebook e Instagram con la galería del inmueble">&#128241; Publicar en redes</button>
+            <button type="submit" class="pf-mas-item" title="Crea el post para Facebook e Instagram con la galería del inmueble">&#128241; Publicar en redes</button>
         </form>
         @endif
         {{-- Toggle Destacada --}}
         <form method="POST" action="{{ route('properties.toggle-featured', $property) }}" style="display:contents;">
             @csrf @method('PATCH')
-            <button type="submit" class="btn btn-outline" style="{{ $property->is_featured ? 'color:#f59e0b; border-color:#f59e0b; background:#fef3c7;' : '' }}"
+            <button type="submit" class="pf-mas-item" style="{{ $property->is_featured ? 'color:#f59e0b; border-color:#f59e0b; background:#fef3c7;' : '' }}"
                 title="{{ $property->is_featured ? 'Quitar de destacadas' : 'Marcar como destacada en el home' }}">
                 &#9733; {{ $property->is_featured ? 'Destacada' : 'Destacar' }}
             </button>
         </form>
         @if(in_array($property->operation_type, ['rental', 'temporary_rental']))
             {{-- El trato nace cuando el inquilino quiere apartar (docs/funcionalidades/trato-de-renta.md) --}}
-            <a href="{{ route('rentals.create', array_filter(['property' => $property->id, 'owner' => $property->client_id])) }}" class="btn btn-outline" title="Cuando el inquilino quiere formalizar o apartar">&#9997;&#65039; Iniciar trato con inquilino</a>
+            <a href="{{ route('rentals.create', array_filter(['property' => $property->id, 'owner' => $property->client_id])) }}" class="pf-mas-item" title="Cuando el inquilino quiere formalizar o apartar">&#9997;&#65039; Iniciar trato con inquilino</a>
         @endif
         @if(in_array($property->property_type, ['Land', 'House']) && $property->operation_type === 'sale')
-            <a href="{{ route('properties.development-profile.edit', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127959; Perfil técnico</a>
-            <a href="{{ route('properties.ficha-tecnica.send-form', $property) }}" class="btn btn-outline" style="color:#7c3aed;border-color:#7c3aed;">&#127981; Ficha técnica a constructoras</a>
+            <a href="{{ route('properties.development-profile.edit', $property) }}" class="pf-mas-item">&#127959; Perfil técnico</a>
+            <a href="{{ route('properties.ficha-tecnica.send-form', $property) }}" class="pf-mas-item">&#127981; Ficha técnica a constructoras</a>
         @endif
         {{-- Para el DUEÑO, se entrega impreso en la visita 2 (docs/funcionalidades/paquete-entrega.md). También casa en
              condominio (2026-12-09, Sánchez Azcona): el valor por terreno sale como su parte, con el aviso de condóminos. --}}
         {{-- Departamentos y demás (2026-12-09): versión depto (valor, posición en su colonia, 3 precios, vender o rentar, neto) --}}
         @if($property->operation_type === 'sale')
-            <a href="{{ route('properties.paquete-entrega.pdf', $property) }}" target="_blank" class="btn btn-outline" style="color:#047857;border-color:#047857;" title="{{ \App\Support\PaqueteEntrega::tipo($property) === 'predio' ? 'Lo que permite su predio, valor como casa vs. terreno, sus 3 opciones y lo que le quedaría. Requiere Opinión de Valor finalizada y SEDUVI.' : 'Valor, dónde queda en su colonia, 3 precios de salida, vender o rentar y lo que le quedaría. Requiere Opinión de Valor finalizada.' }}">&#128209; Paquete de entrega al dueño</a>
+            <a href="{{ route('properties.paquete-entrega.pdf', $property) }}" target="_blank" class="pf-mas-item" title="{{ \App\Support\PaqueteEntrega::tipo($property) === 'predio' ? 'Lo que permite su predio, valor como casa vs. terreno, sus 3 opciones y lo que le quedaría. Requiere Opinión de Valor finalizada y SEDUVI.' : 'Valor, dónde queda en su colonia, 3 precios de salida, vender o rentar y lo que le quedaría. Requiere Opinión de Valor finalizada.' }}">&#128209; Paquete de entrega al dueño</a>
         @endif
         @if($property->assignedUser?->phone)
-            <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($property->assignedUser->phone) }}" target="_blank" class="btn btn-outline" style="color:#25d366; border-color:#25d366;">&#128172; Responsable</a>
+            <a href="https://wa.me/{{ \App\Models\SiteSetting::waDigitos($property->assignedUser->phone) }}" target="_blank" class="pf-mas-item">&#128172; Responsable</a>
         @endif
         {{-- Inmueble en venta sin operación (nunca pasó por captación): crearla para habilitar compradores y ofertas (2026-12-07) --}}
         @if($property->operation_type === 'sale' && $property->client_id && ! \App\Models\Operation::where('type', 'venta')->where('property_id', $property->id)->where('status', 'active')->exists())
             <form method="POST" action="{{ route('properties.operacion-venta.store', $property) }}" style="display:inline;">@csrf
-                <button type="submit" class="btn btn-outline" style="color:#16a34a;border-color:#16a34a;" title="Para generar Cartas Oferta y habilitar compradores en el Portal">&#10133; Crear operación de venta</button>
+                <button type="submit" class="pf-mas-item" title="Para generar Cartas Oferta y habilitar compradores en el Portal">&#10133; Crear operación de venta</button>
             </form>
         @endif
-        <button type="button" onclick="document.getElementById('visitModal').style.display='flex'" class="btn btn-outline" style="color:#f59e0b;border-color:#f59e0b;">&#128197; Agendar visita</button>
+        
+</div>
+            </details>
         </div>
     </div>
 </div>
