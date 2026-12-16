@@ -51,6 +51,14 @@
         </div>
     @endif
 
+    @if(\App\Support\DesgloseSucesion::disponible($lead))
+        {{-- ¿Cuánto cuesta? → el desglose con SUS números (cifras validadas con el notario; ISR sin cifra), liga personal --}}
+        <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;background:#eef2ff;border-radius:8px;padding:.4rem .6rem;margin-bottom:.5rem;color:#3730a3;">
+            <span>📄 <strong>Desglose de su sucesión</strong> — sus números de la calculadora; para cuando pregunte cuánto cuesta.</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode(\App\Support\DesgloseSucesion::url($lead)) }});this.textContent='✓ Liga copiada'">Copiar liga</button>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('admin.form-submissions.conversacion', $lead) }}" style="display:flex;flex-direction:column;gap:.35rem;"
           onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Leyendo lo que contestó…'">
         @csrf

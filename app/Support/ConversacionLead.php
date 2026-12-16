@@ -96,6 +96,9 @@ class ConversacionLead
         foreach ($m as $x) {
             $l[] = ($x['quien'] === 'el' ? 'ÉL/ELLA' : 'NOSOTROS') . ' (' . $x['fecha']->format('d/m H:i') . '): ' . $x['texto'];
         }
+        if (DesgloseSucesion::disponible($lead)) {
+            $l[] = 'Si pregunta CUÁNTO CUESTA la sucesión: no des cifras en el texto; dile que le compartes el desglose con los números de su caso (el asesor pega la liga aparte) y que el monto exacto lo cotiza el notario. Lo que cobremos nosotros por coordinarlo nunca va en el mensaje.';
+        }
         $l[] = 'Si en su mensaje cuenta algo difícil (un fallecimiento, una enfermedad, un problema familiar), empieza reconociéndolo con una frase sencilla y humana, sin dramatizar.';
 
         return implode("\n", $l);
