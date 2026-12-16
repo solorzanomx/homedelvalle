@@ -267,7 +267,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         @unless($client->esTercero())
             <a href="{{ route('admin.captaciones.create-from-call', ['client_id' => $client->id, 'tipo' => 'renta']) }}" class="ui-pildora" style="{{ $bf }}" title="Captación de renta con este propietario: termina al firmar la exclusiva">🏠 Captar en renta</a>
         @endunless
-        <button type="button" class="ui-pildora" style="{{ $bf }}" onclick="document.getElementById('quick-task-form').style.display = (document.getElementById('quick-task-form').style.display === 'none' ? 'block' : 'none');">📋 Tarea</button>
+        <button type="button" class="ui-pildora" style="{{ $bf }}" onclick="var r=document.getElementById('quick-rec');r.style.display='block';r.scrollIntoView({behavior:'smooth',block:'center'});r.querySelector('details').open=true;">📅 Recordatorio</button>
     </div>
 </div>
 
@@ -291,31 +291,11 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
     </div>
     @endif
 
-    <form id="quick-task-form" action="{{ route('tasks.store') }}" method="POST" style="display:none;margin-top:12px;padding:16px;background:var(--bg,#F6F8FB);border-radius:10px;border:1px solid var(--border,#E6EAF1);">
-        @csrf
-        <input type="hidden" name="client_id" value="{{ $client->id }}">
-        <input type="hidden" name="status" value="pending">
-        <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:10px;">
-            <div>
-                <label style="display:block;font-size:12px;font-weight:700;color:var(--text-muted,#7A8594);margin-bottom:4px;">Titulo de la tarea</label>
-                <input type="text" name="title" class="form-input" style="width:100%;" placeholder="Ej: Dar seguimiento sobre la presentacion" required>
-            </div>
-            <div>
-                <label style="display:block;font-size:12px;font-weight:700;color:var(--text-muted,#7A8594);margin-bottom:4px;">Fecha de vencimiento</label>
-                <input type="date" name="due_date" class="form-input" style="width:100%;">
-            </div>
-            <div>
-                <label style="display:block;font-size:12px;font-weight:700;color:var(--text-muted,#7A8594);margin-bottom:4px;">Prioridad</label>
-                <select name="priority" class="form-select" style="width:100%;">
-                    <option value="low">Baja</option>
-                    <option value="medium" selected>Media</option>
-                    <option value="high">Alta</option>
-                    <option value="urgent">Urgente</option>
-                </select>
-            </div>
-        </div>
-        <button type="submit" class="btn btn-primary">Crear tarea</button>
-    </form>
+    {{-- 📅 Recordatorios: misma tarjeta que en la ficha del lead (docs/funcionalidades/recordatorios.md). Antes: «📋 Tarea»
+         escondida con título/fecha/prioridad. Visible si ya tiene recordatorios pendientes. --}}
+    <div id="quick-rec" style="margin-top:12px;max-width:560px;{{ \App\Support\Recordatorios::pendientes($client)->isEmpty() ? 'display:none' : '' }}">
+        @include('partials._recordatorio', ['para' => $client])
+    </div>
 </div>
 
 <div class="cli-layout ui-ficha">

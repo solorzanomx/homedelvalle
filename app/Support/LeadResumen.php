@@ -278,9 +278,14 @@ class LeadResumen
     }
 
     /** Lo próximo: visita futura o seguimiento programado (lo que llegue antes). [texto, fecha, alerta] */
-    public static function proximo(FormSubmission $s, Collection $visitas): ?array
+    public static function proximo(FormSubmission $s, Collection $visitas, ?Collection $recordatorios = null): ?array
     {
         $op = collect();
+        // Recordatorio con motivo (docs/funcionalidades/recordatorios.md): «📅 15 ene · su depa se desocupa»
+        $r = ($recordatorios ?? \App\Support\Recordatorios::pendientes($s))->sortBy('due_date')->first();
+        if ($r && $r->due_date) {
+            $op->push(['texto' => '📅 ' . \App\Support\Recordatorios::motivo($r), 'fecha' => $r->due_date->copy()->setTime(10, 0), 'alerta' => $r->due_date->lt(today()->addDay())]);
+        }
         if ($s->next_follow_up_at && ! in_array($s->status, ['lost', 'won'], true)) {
             $op->push(['texto' => 'Seguimiento', 'fecha' => $s->next_follow_up_at, 'alerta' => $s->next_follow_up_at->lt(now()->startOfDay()->addDay())]);
         }

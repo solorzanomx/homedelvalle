@@ -202,12 +202,14 @@ class FormSubmissionsTable extends Component
         $pagina = $submissions->getCollection();
         $visitas = \App\Models\Interaction::whereIn('form_submission_id', $pagina->pluck('id'))->where('type', 'visit')
             ->get(['form_submission_id', 'scheduled_at', 'confirmed_at'])->groupBy('form_submission_id');
+        $recs = \App\Models\Task::where('tipo', \App\Support\Recordatorios::TIPO)->whereNotIn('status', ['completed', 'cancelled'])
+            ->whereIn('form_submission_id', $pagina->pluck('id'))->get()->groupBy('form_submission_id');
         $filas = [];
         foreach ($pagina as $sub) {
             $filas[$sub->id] = [
                 'que_quiere' => \App\Support\LeadResumen::queQuiere($sub),
                 'origen' => \App\Support\LeadResumen::origen($sub)[0],
-                'proximo' => \App\Support\LeadResumen::proximo($sub, $visitas->get($sub->id, collect())),
+                'proximo' => \App\Support\LeadResumen::proximo($sub, $visitas->get($sub->id, collect()), $recs->get($sub->id, collect())),
             ];
         }
         $dups = \App\Support\LeadResumen::duplicadosDe($pagina);

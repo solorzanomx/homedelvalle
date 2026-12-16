@@ -142,6 +142,8 @@ class LeadDuplicado
 
         FormSubmission::withoutEvents(fn () => $repetido->update(['duplicate_of_id' => $principal->id, 'status' => 'lost', 'lost_reason' => 'repetido',
             'assigned_to' => $principal->assigned_to ?? $repetido->assigned_to, 'next_follow_up_at' => null]));
+        // Sus recordatorios siguen vivos en el lead principal (docs/funcionalidades/recordatorios.md)
+        \App\Models\Task::where('form_submission_id', $repetido->id)->update(['form_submission_id' => $principal->id]);
 
         LeadSeguimiento::nota($principal, '🔥 Volvió a escribir (' . self::canal($repetido) . ')'
             . (($m = LeadMovil::mensaje($repetido)) ? ': «' . Str::limit($m, 200) . '»' : '') . ' · lead #' . $repetido->id, $user);

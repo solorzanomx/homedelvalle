@@ -27,7 +27,7 @@ class TaskController extends Controller
             ctype_digit($quien) => $q->where('user_id', (int) $quien),
             default => $q->where('user_id', auth()->id()),
         };
-        $con = ['user:id,name', 'client:id,name', 'property:id,title,address', 'operation:id,type,property_id,client_id',
+        $con = ['user:id,name', 'client:id,name', 'formSubmission:id,full_name', 'property:id,title,address', 'operation:id,type,property_id,client_id',
             'operation.property:id,title,address,colony', 'rentalProcess:id,property_id', 'rentalProcess.property:id,title,address'];
 
         $pendientes = Task::with($con)->whereNotIn('status', ['completed', 'cancelled'])->where($filtroQuien)

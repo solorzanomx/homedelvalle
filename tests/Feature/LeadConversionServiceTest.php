@@ -94,6 +94,9 @@ class LeadConversionServiceTest extends TestCase
         // Crear un FormSubmission dispara el evento FormSubmitted -> listeners que consultan
         // email_settings (SendAcuseMail, SendLeadInternoMail) — igual que en los tests del blog.
         Schema::create('email_settings', fn (Blueprint $t) => $t->id());
+        // Recordatorios del lead que pasan al cliente al convertir (docs/funcionalidades/recordatorios.md)
+        Schema::create('tasks', fn (Blueprint $t) => [$t->id(), $t->string('title')->nullable(), $t->unsignedBigInteger('client_id')->nullable(),
+            $t->unsignedBigInteger('form_submission_id')->nullable(), $t->string('tipo')->nullable(), $t->string('status')->default('pending'), $t->date('due_date')->nullable(), $t->timestamps()]);
         Schema::create('interactions', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('client_id')->nullable();

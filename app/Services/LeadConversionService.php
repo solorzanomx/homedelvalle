@@ -34,6 +34,7 @@ class LeadConversionService
 
         $siblingIds = $this->adoptSiblingLeads($lead, $client);
         $reparentedInteractions = $this->reparentInteractions($siblingIds, $client);
+        \App\Support\Recordatorios::pasarACliente($siblingIds, $client);   // recordatorios del lead → ficha del cliente (2026-12-15)
 
         $propertyId = $this->findInterestedPropertyId($siblingIds);
         $ownerClientId = $propertyId ? Property::find($propertyId)?->client_id : null;

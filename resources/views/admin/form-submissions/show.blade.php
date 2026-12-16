@@ -570,14 +570,15 @@
                 </div>
                 @endif
 
-                <form method="POST" action="{{ route('admin.form-submissions.seguimiento', $submission) }}" style="margin-top:.75rem;display:flex;gap:.4rem;align-items:flex-end">
-                    @csrf @method('PATCH')
-                    <div style="flex:1">
-                        <label class="form-label" style="font-size:.72rem">Próximo seguimiento</label>
-                        <input type="date" name="next_follow_up_at" class="form-input" min="{{ now()->toDateString() }}" value="{{ $submission->next_follow_up_at?->toDateString() }}" style="font-size:.8rem">
-                    </div>
-                    <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
-                </form>
+                {{-- La fecha del siguiente toque de la cadencia; para «háblame en enero» usa 📅 Recordatorios (con motivo) --}}
+                <details style="margin-top:.75rem">
+                    <summary style="cursor:pointer;font-size:.76rem;color:var(--text-muted)">Siguiente toque automático: {{ $submission->next_follow_up_at ? $submission->next_follow_up_at->locale('es')->isoFormat('ddd D MMM') : 'ninguno' }} · cambiar</summary>
+                    <form method="POST" action="{{ route('admin.form-submissions.seguimiento', $submission) }}" style="margin-top:.4rem;display:flex;gap:.4rem;align-items:flex-end">
+                        @csrf @method('PATCH')
+                        <input type="date" name="next_follow_up_at" class="form-input" min="{{ now()->toDateString() }}" value="{{ $submission->next_follow_up_at?->toDateString() }}" style="font-size:.8rem;flex:1">
+                        <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
+                    </form>
+                </details>
                 @endif
 
                 @if(\App\Support\LeadNutricion::puede($submission) && ! ($sug && $sug[1] === 'nutrir'))
@@ -588,6 +589,9 @@
                 @endif
             </div>
         </div>
+
+        {{-- 📅 Recordatorios: misma tarjeta que en la ficha del cliente (docs/funcionalidades/recordatorios.md) --}}
+        @include('partials._recordatorio', ['para' => $submission])
 
         {{-- Visitas: agendar manualmente (sin auto-agendado público, decisión 2026-09-21),
              confirmación, y calificación de la visita — el lead no necesita convertirse a

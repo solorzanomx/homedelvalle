@@ -607,6 +607,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
 
     // Tareas
     Route::resource('tasks', TaskController::class);
+    Route::post('recordatorios', [\App\Http\Controllers\RecordatorioController::class, 'store'])->name('recordatorios.store');   // docs/funcionalidades/recordatorios.md
     Route::patch('tasks/{task}/toggle-complete', [TaskController::class, 'toggleComplete'])->name('tasks.toggleComplete');
     Route::patch('tasks/{task}/posponer', [TaskController::class, 'posponer'])->name('tasks.posponer');
     Route::patch('tasks/{task}/mover', [TaskController::class, 'mover'])->name('tasks.mover');

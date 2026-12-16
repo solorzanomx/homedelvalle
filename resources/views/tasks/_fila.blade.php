@@ -17,10 +17,12 @@
         <div class="tk-title">
             <a href="{{ route('tasks.edit', $t) }}">{{ $t->title }}</a>
             @if($alta)<span class="tk-tag rojo">{{ $prioLabel[$t->priority] }}</span>@endif
+            @if($t->es_recordatorio)<span class="tk-tag" style="background:#eff6ff;color:#1d4ed8">Recordatorio</span>@endif
             @if($t->source)<span class="tk-tag" title="Creada por {{ \App\Models\Task::SOURCES[$t->source] ?? $t->source }}">Auto</span>@endif
         </div>
         <div class="tk-sub">
-            @if($t->client)<a href="{{ route('clients.show', $t->client) }}">👤 {{ $t->client->name }}</a>@endif
+            @if($t->client)<a href="{{ route('clients.show', $t->client) }}">👤 {{ $t->client->name }}</a>
+            @elseif($t->formSubmission)<a href="{{ route('admin.form-submissions.show', $t->formSubmission) }}">🎯 Lead · {{ $t->formSubmission->full_name ?: 'sin nombre' }}</a>@endif
             @if($op)<a href="{{ route('operations.show', $op) }}">🏠 {{ $tipoOp[$op->type] ?? ucfirst($op->type) }}@if($inmuebleOp) · {{ \Illuminate\Support\Str::limit($inmuebleOp, 30) }}@endif</a>
             @elseif($renta)<a href="{{ route('rentals.show', $renta) }}">🔑 Renta · {{ \Illuminate\Support\Str::limit($renta->property?->address ?: ($renta->property?->title ?? '#' . $renta->id), 30) }}</a>
             @elseif($t->property)<a href="{{ route('properties.show', $t->property) }}">🏠 {{ \Illuminate\Support\Str::limit($t->property->address ?: $t->property->title, 30) }}</a>@endif

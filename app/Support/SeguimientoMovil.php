@@ -65,11 +65,18 @@ class SeguimientoMovil
         }
 
         // 5) Pendientes (tareas) de hoy o atrasados
-        foreach (Task::with('client')->where('user_id', $u->id)->whereNotIn('status', ['completed', 'cancelled'])->whereNotNull('due_date')
+        foreach (Task::with(['client', 'formSubmission'])->where('user_id', $u->id)->whereNotIn('status', ['completed', 'cancelled'])->whereNotNull('due_date')
             ->whereDate('due_date', '<=', today())->orderBy('due_date')->limit(20)->get() as $t) {
-            $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : 'Pendiente', 'linea' => $t->title,
+            $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : ($t->formSubmission ? self::nombre($t->formSubmission->full_name) : 'Pendiente'), 'linea' => $t->title,
                 'cuando' => $t->due_date->isToday() ? 'Para hoy' : 'Atrasado desde ' . $t->due_date->locale('es')->isoFormat('D [de] MMMM'),
                 'accion' => $t->wa_url ? 'Mándale el WhatsApp (ya está escrito) y márcalo' : 'Hazlo y márcalo como hecho', 'orden' => 4, 'urgente' => $t->due_date->lt(today()), 'url' => route('movil.tarea', $t), 'sin_responsable' => false]);
+        }
+
+        // 6) Recordatorios de MAÑANA puestos con un mes o más de anticipación: aviso un día antes (docs/funcionalidades/recordatorios.md)
+        foreach (\App\Support\Recordatorios::paraAvisarManana($u->id) as $t) {
+            $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : ($t->formSubmission ? self::nombre($t->formSubmission->full_name) : 'Pendiente'),
+                'linea' => $t->title, 'cuando' => 'Mañana le hablas (lo agendaste el ' . $t->created_at->locale('es')->isoFormat('D [de] MMMM') . ')',
+                'accion' => 'Repasa su ficha hoy para llegar con contexto', 'orden' => 5, 'urgente' => false, 'url' => route('movil.tarea', $t), 'sin_responsable' => false]);
         }
 
         // Los nuevos, el más reciente PRIMERO (antes los de +2 h iban arriba y el que acababa de llegar quedaba al final)

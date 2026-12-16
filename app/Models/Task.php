@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Task extends Model
 {
-    protected $fillable = ['user_id', 'deal_id', 'rental_process_id', 'operation_id', 'client_id', 'property_id', 'title', 'description', 'priority', 'status', 'due_date', 'completed_at', 'source'];
+    protected $fillable = ['user_id', 'deal_id', 'rental_process_id', 'operation_id', 'client_id', 'form_submission_id', 'property_id', 'title', 'description', 'priority', 'status', 'due_date', 'completed_at', 'source', 'tipo'];
     protected function casts(): array
     {
         return [
@@ -21,6 +21,13 @@ class Task extends Model
     public function operation() { return $this->belongsTo(Operation::class); }
     public function client() { return $this->belongsTo(Client::class); }
     public function property() { return $this->belongsTo(Property::class); }
+    /** Lead del recordatorio (tipo = recordatorio). docs/funcionalidades/recordatorios.md */
+    public function formSubmission() { return $this->belongsTo(FormSubmission::class); }
+
+    public function getEsRecordatorioAttribute(): bool
+    {
+        return $this->tipo === \App\Support\Recordatorios::TIPO;
+    }
 
     /** Origen (null = manual). Ver docs/funcionalidades/tareas.md */
     public const SOURCES = ['automatizacion' => 'Automatización', 'portal' => 'Portal', 'sistema' => 'Sistema'];
