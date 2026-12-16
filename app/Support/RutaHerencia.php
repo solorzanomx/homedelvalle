@@ -29,7 +29,7 @@ class RutaHerencia
 {
     public const PASOS = [
         1 => ['titulo' => 'Qué quieren hacer con la propiedad', 'objetivo' => 'Saber si la quieren conservar, solo resolver la sucesión o vender. Una sola pregunta, con tres caminos.'],
-        2 => ['titulo' => 'Su situación familiar y de papeles', 'objetivo' => 'Entender si pueden ir ante notario: si están de acuerdo, si todos son mayores de edad, quién tiene la escritura y si hay albacea. Una pregunta por mensaje.'],
+        2 => ['titulo' => 'Su situación familiar y de papeles', 'objetivo' => 'Entender si pueden ir ante notario: si hay testamento, si están de acuerdo, si todos son mayores de edad, quién tiene la escritura y si hay albacea. Una pregunta por mensaje; lo de la familia (👪) se anota cuando lo cuenta.'],
         3 => ['titulo' => 'Orientación', 'objetivo' => 'Explicarle su camino en una frase, mandarle la guía de su caso y, si les sirve, conectarlos con el notario.'],
         4 => ['titulo' => 'Oportunidad inmobiliaria', 'objetivo' => 'Solo si quieren vender o aún no deciden: ofrecer la opinión de valor sin costo (cuánto vale hoy y cuánto le quedaría a cada heredero).'],
         5 => ['titulo' => 'Reunión y Acuerdo', 'objetivo' => 'Conocer el inmueble con TODOS los que deciden, entregar la opinión de valor y proponer el Acuerdo de Representación.'],
@@ -49,8 +49,17 @@ class RutaHerencia
         'no_sabemos' => 'Aún no saben',
     ];
 
-    /** Paso 2, en el orden en que se preguntan (lo que más cambia el camino primero). */
+    /**
+     * Paso 2, en el orden en que se preguntan (lo que más cambia el camino primero). `pregunta = false`: se anota cuando
+     * sale en la plática, pero no se le pregunta como interrogatorio (2026-12-16, caso real: «mi papá falleció hace 18 años,
+     * somos mi mamá, 2 hermanas —una con síndrome de Down—, un hermano y yo»; Alejandro: «no hay en dónde poner esos datos»).
+     */
     public const DATOS = [
+        'testamento' => ['dato' => '¿Dejó testamento?', 'opciones' => ['si' => 'Sí', 'no' => 'No', 'no_se' => 'No saben']],
+        'herederos' => ['dato' => '¿Cuántos herederos son?', 'pregunta' => false, 'opciones' => ['1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5', '6' => '6 o más']],
+        'conyuge' => ['dato' => '¿Vive su esposa o esposo?', 'pregunta' => false, 'opciones' => ['si' => 'Sí, es heredera(o)', 'no' => 'No / ya falleció', 'no_casado' => 'No estaba casado(a)']],
+        'discapacidad' => ['dato' => '¿Algún heredero con discapacidad?', 'pregunta' => false, 'opciones' => ['si' => 'Sí (puede necesitar apoyo para firmar)', 'no' => 'No']],
+        'fallecio' => ['dato' => '¿Hace cuánto falleció?', 'pregunta' => false, 'opciones' => ['menos_1' => 'Menos de 1 año', '1_5' => '1 a 5 años', '5_10' => '5 a 10 años', 'mas_10' => 'Más de 10 años']],
         'de_acuerdo' => ['dato' => '¿Están de acuerdo entre herederos?', 'opciones' => ['si' => 'Sí, de acuerdo', 'no' => 'Hay diferencias', 'no_han_hablado' => 'No lo han platicado']],
         'mayores' => ['dato' => '¿Todos son mayores de edad?', 'opciones' => ['si' => 'Sí, todos', 'no' => 'Hay menores']],
         'escritura' => ['dato' => '¿Quién tiene la escritura?', 'opciones' => ['familia' => 'La tiene la familia', 'otro' => 'La tiene alguien más', 'no_hay' => 'No hay o no aparece']],
@@ -122,6 +131,12 @@ class RutaHerencia
     {
         $p = $l->payload ?? [];
         $d = array_intersect_key((array) ($p['ruta_herencia']['datos'] ?? []), self::DATOS);
+        if (! isset($d['testamento']) && in_array($p['con_testamento'] ?? null, ['si', 'no'], true)) {
+            $d['testamento'] = $p['con_testamento'];   // lo que contestó en la calculadora
+        }
+        if (! isset($d['herederos']) && (int) ($p['num_herederos'] ?? 0) > 0) {
+            $d['herederos'] = (string) min(6, (int) $p['num_herederos']);
+        }
         if (! isset($d['escritura']) && ($p['tiene_escrituras'] ?? null) === 'no') {
             $d['escritura'] = 'no_hay';
         }
@@ -134,7 +149,9 @@ class RutaHerencia
 
     public static function faltantes(FormSubmission $l): array
     {
-        return array_values(array_diff(array_keys(self::DATOS), array_keys(self::datos($l))));
+        $preguntables = array_keys(array_filter(self::DATOS, fn ($def) => $def['pregunta'] ?? true));
+
+        return array_values(array_diff($preguntables, array_keys(self::datos($l))));
     }
 
     public static function marca(FormSubmission $l, string $m): ?string
@@ -171,9 +188,10 @@ class RutaHerencia
     {
         $p = $l->payload ?? [];
         $d = self::datos($l);
-        $testamento = ($p['con_testamento'] ?? '') === 'si';
+        $testamento = ($d['testamento'] ?? $p['con_testamento'] ?? '') === 'si';
         $juicio = ($d['mayores'] ?? null) === 'no' || ($d['de_acuerdo'] ?? null) === 'no';
         $c = match (true) {
+            ($d['discapacidad'] ?? null) === 'si' && ! $juicio => 'como uno de los herederos tiene una discapacidad, el notario les dirá si basta con nombrarle apoyos ante un juez para que firme o si conviene llevar la sucesión por juicio; en cualquier caso su parte queda protegida',
             $juicio => 'como hay ' . (($d['mayores'] ?? null) === 'no' ? 'un menor de edad' : 'diferencias entre herederos') . ', la sucesión va ante un juez; es más largo, pero tiene salida',
             $testamento => (($d['de_acuerdo'] ?? null) === 'si' ? 'como hay testamento y están de acuerdo' : 'con testamento y todos de acuerdo') . ', se resuelve ante notario: falta la adjudicación',
             ($d['de_acuerdo'] ?? null) === 'si' && ($d['mayores'] ?? null) === 'si' => 'aunque no hay testamento, como todos son mayores y están de acuerdo, se puede resolver ante notario, sin juicio',
@@ -184,6 +202,12 @@ class RutaHerencia
         } elseif (($d['albacea'] ?? null) !== 'si') {
             $c .= '; el primer paso es nombrar albacea, quien lleva el trámite por la familia';
         }
+        if (($d['conyuge'] ?? null) === 'si') {
+            $c .= '; la parte de la esposa o esposo depende de cómo estaban casados, y eso lo define el notario';
+        }
+        if (in_array($d['fallecio'] ?? null, ['5_10', 'mas_10'], true)) {
+            $c .= '; como han pasado años, conviene revisar si hay predial o agua atrasados';
+        }
 
         return $c;
     }
@@ -191,10 +215,15 @@ class RutaHerencia
     /** Mensaje de WhatsApp para el paso en que va (lo usa LeadWhatsAppMessage en el 1.er toque y cuando ya contestó). */
     public static function mensaje(FormSubmission $l, ?User $asesor = null): string
     {
+        // Aún no contesta y llegó por el blog: la presentación tranquila (PresentacionBlog, 2026-12-16), la misma del botón de WhatsApp
+        if (! $l->responded_at && (int) $l->unanswered_attempts === 0 && PresentacionBlog::aplica($l)) {
+            return PresentacionBlog::mensaje($l, $asesor);
+        }
         $nombre = explode(' ', (string) LeadSituacion::nombreReal($l))[0] ?: '';
         $contesto = (bool) $l->responded_at;
         // Saludo de persona, no de plantilla (EstiloMensajes, 2026-12-14): sin «Hola, soy…» ni «vi que…»
-        $inicio = $contesto ? EstiloMensajes::saludo($nombre) : EstiloMensajes::inicio($nombre, $asesor ? ($asesor->full_name ?: $asesor->name) : null);
+        // Ya contestó y nos contó de su familia: primero agradecerlo (2026-12-16)
+        $inicio = $contesto ? EstiloMensajes::saludo($nombre) . (self::paso($l) <= 2 ? ' Gracias por contarme.' : '') : EstiloMensajes::inicio($nombre, $asesor ? ($asesor->full_name ?: $asesor->name) : null);
         // De dónde llegó de verdad (2026-12-14: decía «calculadora» a quien llegó por un artículo o un formulario)
         $vi = $contesto ? '' : ((($l->payload ?? [])['origen'] ?? '') === 'blog_calculadora_sucesion' ? ' Me llegó tu consulta desde nuestra calculadora de sucesión.' : ' ' . EstiloMensajes::origen($l, str_starts_with((string) $l->source_page, '/blog') ? '' : null) . '.')
             . (self::intencion($l) === 'vender' ? ' Por lo que indicaste ahí, piensan venderla: eso se puede ir preparando mientras avanza la sucesión.' : '');
@@ -229,6 +258,9 @@ class RutaHerencia
         if (($d['albacea'] ?? null) !== 'si') {
             $t[] = 'nombrar albacea';
         }
+        if (($d['discapacidad'] ?? null) === 'si') {
+            $t[] = 'nombrar apoyos para quien lo necesite';
+        }
         $t[] = (($d['mayores'] ?? null) === 'no' || ($d['de_acuerdo'] ?? null) === 'no') ? 'la sucesión ante el juez' : 'la sucesión ante notario';
         if (($d['escritura'] ?? null) !== 'familia') {
             $t[] = 'ubicar o reponer la escritura';
@@ -260,6 +292,7 @@ class RutaHerencia
         $testamento = (($l->payload ?? [])['con_testamento'] ?? '') === 'si';
 
         return match ($dato) {
+            'testamento' => 'Para orientarte bien, porque cambia todo el camino: ¿dejó testamento o no llegó a hacerlo?',
             'de_acuerdo' => 'Si todos los herederos están de acuerdo, casi siempre se resuelve ante notario, sin juicio. ¿En qué punto van: ya lo platicaron entre ustedes o todavía lo están viendo?',
             'mayores' => 'Una pregunta más, porque cambia el trámite: ¿todos los herederos son mayores de edad?',
             'escritura' => 'Con una copia de la escritura basta para empezar, y si no aparece también hay forma. ¿Saben quién la tiene?',

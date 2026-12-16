@@ -14,6 +14,7 @@
     $alBroker = array_filter([
         $intencionRuta === 'vender' ? 'quieren vender' : null,
         ($datosRuta['de_acuerdo'] ?? null) === 'no' ? 'hay diferencias entre herederos' : null,
+        ($datosRuta['discapacidad'] ?? null) === 'si' ? 'hay un heredero con discapacidad (cuidar cómo se protege su parte)' : null,
     ]);
 @endphp
 <div style="background:#fff;border:1px solid #c7d2fe;border-radius:10px;padding:{{ $movil ? '12px' : '.65rem .8rem' }};font-size:{{ $fs }};color:#1e3a5f;{{ $movil ? 'margin-bottom:10px;' : 'flex-basis:100%;order:2;' }}">
@@ -51,7 +52,7 @@
             </select>
         </label>
         @foreach($R::DATOS as $k => $def)
-            <label style="display:block;">2. {{ $def['dato'] }}
+            <label style="display:block;">{{ ($def['pregunta'] ?? true) ? '2.' : '👪' }} {{ $def['dato'] }}
                 <select name="datos[{{ $k }}]" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
                     <option value="">— sin saber —</option>
                     @foreach($def['opciones'] as $v => $t)<option value="{{ $v }}" @selected(($datosRuta[$k] ?? null) === $v)>{{ $t }}</option>@endforeach

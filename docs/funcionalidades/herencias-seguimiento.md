@@ -78,3 +78,16 @@ Caso real: heredero que llegó por Vende a desarrolladora y Analiza tu predio; l
   llaves `ANALISIS_PREDIO`) con lectura corta (`AnalisisPredio::lectura`: unidades, niveles, terreno, veces, antigüedad,
   cuentas; nunca pesos).
 - Material de apoyo solo cuando el lead ya contestó (o es cliente).
+
+## Datos de la familia en la ruta (2026-12-16)
+Caso real (respondió la presentación del blog): «mi papá falleció hace 18 años y no realizó el cambio de propietario; somos mi
+mamá, 2 hermanas —una con síndrome de Down—, un hermano y yo». Alejandro: «no hay en dónde poner esos datos».
+- `RutaHerencia::DATOS` suma `testamento` (se pregunta primero si la calculadora no lo dijo; `datos()` toma `con_testamento`) y,
+  con `pregunta => false` (se anotan cuando lo cuenta, nunca interrogatorio; `faltantes()` los ignora): `herederos` (toma
+  `num_herederos`), `conyuge`, `discapacidad`, `fallecio`.
+- `camino()`: heredero con discapacidad → el notario dirá si basta nombrar apoyos ante un juez o si va por juicio, «su parte queda
+  protegida»; cónyuge vivo → su parte depende de cómo estaban casados (lo define el notario); 5+ años → revisar predial/agua
+  atrasados. `tramites()` suma «nombrar apoyos». Ficha: «Pásalo al broker» si hay discapacidad; campos 👪 en el formulario.
+- Mensajes: antes de que conteste, la ruta muestra la presentación tranquila (`PresentacionBlog`); ya que contestó y va en el
+  paso 1–2, empieza con «Gracias por contarme.». Sin cifras ni afirmaciones legales cerradas: lo confirma el notario.
+- Prueba: `RutaHerenciaFamiliaTest`.

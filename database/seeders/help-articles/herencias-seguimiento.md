@@ -24,12 +24,21 @@ El botón 💬 WhatsApp de siempre usa ese mismo mensaje en el primer contacto y
 La pregunta abre tres caminos sin presionar. Si ya lo contestó en la calculadora, el mensaje se la salta y pasa al paso 2.
 
 ### Paso 2 · Su situación familiar y de papeles (una pregunta por mensaje)
+0. Si no lo dijo en la calculadora: «Para orientarte bien, porque cambia todo el camino: ¿dejó testamento o no llegó a hacerlo?»
 1. «Para decirte qué camino les conviene: ¿ya lo platicaron entre los herederos y están de acuerdo? Si lo están, casi siempre se resuelve ante notario, sin juicio.»
 2. «Una pregunta más, porque cambia el trámite: ¿todos los herederos son mayores de edad?»
 3. «¿Saben quién tiene la escritura de la casa? Con una copia basta para empezar, y si no aparece también hay forma.»
 4. «¿Ya pensaron quién sería el albacea, es decir, quien lleva el trámite por la familia?»
 
 Lo que ya dijo en la calculadora no se vuelve a preguntar. Por ejemplo, si no hay escrituras o si es un solo heredero.
+
+**👪 Lo que cuenta de su familia se anota, no se pregunta.** Muchas veces lo cuentan solos («mi papá falleció hace 18 años; somos mi mamá, mis dos hermanas y mi hermano»). Anótalo en la ruta, en los campos con 👪:
+- **¿Cuántos herederos son?**
+- **¿Vive su esposa o esposo?** La parte de la viuda o el viudo depende de cómo estaban casados, y eso lo define el notario.
+- **¿Algún heredero con discapacidad?** El notario les dirá si basta con nombrarle apoyos ante un juez para que firme o si conviene llevar la sucesión por juicio. Su parte queda protegida en cualquier caso. Este caso se pasa al broker.
+- **¿Hace cuánto falleció?** Si pasaron años, conviene revisar si hay predial o agua atrasados.
+
+Con eso, la orientación del paso 3 y la lista de trámites de la regularización ya lo incluyen.
 
 ### Paso 3 · Orientación
 - Explícale **su camino en una frase**:
