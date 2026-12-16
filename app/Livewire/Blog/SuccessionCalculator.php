@@ -39,6 +39,11 @@ class SuccessionCalculator extends Component
     public string $conTestamento = '';   // 'si' | 'no'
     public int $numHerederos = 1;
     public string $tieneEscrituras = 'si';   // 'si' | 'no'
+    /** Valor bajo que la persona ya confirmó (2026-12-16: llegó un lead con $180,000 → desglose absurdo; casi siempre falta un cero). */
+    public string $valorConfirmado = '';
+
+    /** Debajo de esto se pregunta «¿falta un cero?» antes de calcular (no se bloquea: fuera de la CDMX puede ser real). */
+    public const VALOR_DUDOSO = 600000;
 
     // Contacto — WhatsApp obligatorio, nombre y correo opcionales, en el mismo paso.
     public string $website_url = '';   // honeypot
@@ -113,6 +118,12 @@ class SuccessionCalculator extends Component
         // En celular se escribe "3,500,000" (teclado numérico + separador de miles): solo dígitos.
         $this->valorInmueble = preg_replace('/\D/', '', $this->valorInmueble);
         $data = $this->validate();
+        if ((float) $data['valorInmueble'] < self::VALOR_DUDOSO && $this->valorConfirmado !== $this->valorInmueble) {
+            $this->valorConfirmado = $this->valorInmueble;   // el segundo clic con el mismo valor sí calcula
+            $this->addError('valorInmueble', '¿Es correcto $' . number_format((float) $data['valorInmueble']) . '? Muchas veces falta un cero. Si es correcto, vuelve a pulsar el botón.');
+
+            return;
+        }
         if ($this->isProcessing) {
             return;
         }

@@ -24,6 +24,18 @@ class ConversacionLeadTest extends TestCase
         $this->assertNull(ConversacionLead::sugerenciaVigente(new FormSubmission(['payload' => ['ai_respuesta' => 'Hola']])));
     }
 
+    /** 2026-12-16: un lead puso $180,000 → el desglose salía absurdo. La calculadora pregunta «¿falta un cero?» y la ficha avisa. */
+    public function test_valor_incompleto(): void
+    {
+        $this->assertTrue(\App\Support\DesgloseSucesion::valorDudoso(new FormSubmission(['payload' => ['valor_inmueble' => 180000]])));
+        $this->assertFalse(\App\Support\DesgloseSucesion::valorDudoso(new FormSubmission(['payload' => ['valor_inmueble' => 1800000]])));
+        $c = file_get_contents(app_path('Livewire/Blog/SuccessionCalculator.php'));
+        $this->assertStringContainsString('Muchas veces falta un cero', $c);
+        $this->assertStringContainsString('$this->valorConfirmado !== $this->valorInmueble', $c);   // el 2.º clic sí calcula
+        $this->assertStringContainsString('valorDudoso($lead)', file_get_contents(resource_path('views/admin/form-submissions/_conversacion.blade.php')));
+        $this->assertStringContainsString('valorDudoso($lead)', file_get_contents(app_path('Http/Controllers/MovilController.php')));
+    }
+
     public function test_cableado(): void
     {
         $this->assertTrue(Route::has('admin.form-submissions.conversacion'));

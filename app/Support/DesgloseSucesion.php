@@ -43,6 +43,14 @@ class DesgloseSucesion
         ];
     }
 
+    /** El valor que puso se ve incompleto (le falta un cero, casi siempre): revisarlo antes de mandar el desglose. */
+    public static function valorDudoso(FormSubmission $l): bool
+    {
+        $v = (float) (($l->payload ?? [])['valor_inmueble'] ?? 0);
+
+        return $v > 0 && $v < \App\Livewire\Blog\SuccessionCalculator::VALOR_DUDOSO;
+    }
+
     public static function disponible(FormSubmission $l): bool
     {
         return self::datos($l) !== null;

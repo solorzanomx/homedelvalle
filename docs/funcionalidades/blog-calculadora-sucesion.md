@@ -81,3 +81,11 @@ tal como pide el prompt: cualquier post puede activarla desde el admin, no hay l
 2. Registra `calculator_start`/`calculator_complete` en GA4 si quieres verlos en el funnel (Admin →
    Definiciones personalizadas → Eventos, se procesan solos tras la primera ejecución real).
 3. Decide si quieres activar la calculadora en más posts del cluster herencias además de los 4 actuales.
+
+## Valor incompleto (2026-12-16)
+Llegó un lead con valor de $180,000 (seguramente le faltó un cero): el desglose salía absurdo. Ahora:
+- La calculadora, debajo de `SuccessionCalculator::VALOR_DUDOSO` ($600,000), pregunta «¿Es correcto $…? Muchas veces falta un
+  cero» y calcula al segundo clic con el mismo valor (no bloquea: fuera de la CDMX puede ser real).
+- `DesgloseSucesion::valorDudoso`: la ficha del lead (💬 Conversación) avisa y oculta «Copiar liga»; «Corregir valor» guarda
+  `payload.valor_inmueble` con nota en el historial y el PDF se rehace solo (la firma del archivo incluye el valor). La app no
+  ofrece el PDF mientras el valor sea dudoso.

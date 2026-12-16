@@ -13,7 +13,23 @@ class ConversacionLeadController extends Controller
 {
     public function store(Request $request, FormSubmission $formSubmission)
     {
-        $d = $request->validate(['texto' => 'nullable|string|max:4000', 'otra' => 'nullable|boolean']);
+        $d = $request->validate(['texto' => 'nullable|string|max:4000', 'otra' => 'nullable|boolean', 'valor_inmueble' => 'nullable|string|max:20']);
+
+        // Corregir el valor del inmueble que puso en la calculadora (el desglose se rehace solo con el nuevo valor)
+        if ($request->filled('valor_inmueble')) {
+            $v = (float) preg_replace('/\D/', '', (string) $d['valor_inmueble']);
+            if ($v < 50000 || $v > 500000000) {
+                return back()->with('error', 'Escribe el valor completo, por ejemplo 1,800,000.')->withFragment('conversacion');
+            }
+            $p = $formSubmission->payload ?? [];
+            $antes = (float) ($p['valor_inmueble'] ?? 0);
+            $p['valor_inmueble'] = $v;
+            $formSubmission->payload = $p;
+            $formSubmission->saveQuietly();
+            \App\Support\LeadSeguimiento::nota($formSubmission, '📄 Valor del inmueble corregido: $' . number_format($antes) . ' → $' . number_format($v) . ' (el desglose ya usa el nuevo).', $request->user());
+
+            return back()->with('success', 'Valor guardado: $' . number_format($v) . '. El desglose ya sale con ese valor.')->withFragment('conversacion');
+        }
 
         // «Otra versión» de la sugerencia (no registra nada nuevo)
         if ($request->boolean('otra')) {

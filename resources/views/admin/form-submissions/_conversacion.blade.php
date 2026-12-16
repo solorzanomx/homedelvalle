@@ -52,10 +52,22 @@
     @endif
 
     @if(\App\Support\DesgloseSucesion::disponible($lead))
-        {{-- ¿Cuánto cuesta? → el desglose con SUS números (cifras validadas con el notario; ISR sin cifra), liga personal --}}
-        <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;background:#eef2ff;border-radius:8px;padding:.4rem .6rem;margin-bottom:.5rem;color:#3730a3;">
-            <span>📄 <strong>Desglose de su sucesión</strong> — sus números de la calculadora; para cuando pregunte cuánto cuesta.</span>
-            <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode(\App\Support\DesgloseSucesion::url($lead)) }});this.textContent='✓ Liga copiada'">Copiar liga</button>
+        {{-- ¿Cuánto cuesta? → el desglose con SUS números (cifras validadas con el notario; ISR sin cifra), liga personal.
+             Valor dudoso (2026-12-16: llegó uno con $180,000) → avisar y dejar corregirlo antes de mandarlo --}}
+        @php $valorDes = (float) (($lead->payload ?? [])['valor_inmueble'] ?? 0); $dudoso = \App\Support\DesgloseSucesion::valorDudoso($lead); @endphp
+        <div style="background:{{ $dudoso ? '#fffbeb' : '#eef2ff' }};border-radius:8px;padding:.4rem .6rem;margin-bottom:.5rem;color:{{ $dudoso ? '#92400e' : '#3730a3' }};">
+            <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;">
+                <span>📄 <strong>Desglose de su sucesión</strong> con el valor que puso: <strong>${{ number_format($valorDes) }}</strong>.</span>
+                @unless($dudoso)
+                    <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode(\App\Support\DesgloseSucesion::url($lead)) }});this.textContent='✓ Liga copiada'">Copiar liga</button>
+                @endunless
+            </div>
+            @if($dudoso)<div style="margin-top:.2rem;">⚠ Ese valor parece incompleto (¿le falta un cero?). Pregúntale cuánto vale y corrígelo aquí; después mándale el desglose.</div>@endif
+            <form method="POST" action="{{ route('admin.form-submissions.conversacion', $lead) }}" style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;margin-top:.3rem;">@csrf
+                <label style="font-size:.9em;">Corregir valor:</label>
+                <input type="text" inputmode="numeric" name="valor_inmueble" placeholder="Ej. 1,800,000" style="width:9rem;font-size:{{ $movil ? '16px' : '.8rem' }};padding:.2rem .4rem;border:1px solid #cbd5e1;border-radius:6px;">
+                <button class="btn btn-sm btn-outline">Guardar valor</button>
+            </form>
         </div>
     @endif
 

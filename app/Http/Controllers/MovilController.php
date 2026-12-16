@@ -345,7 +345,7 @@ class MovilController extends Controller
         $inm = \App\Support\LeadMovil::inmueble($lead);
 
         return view('movil.responder', ['lead' => $lead, 'texto' => $texto, 'extras' => \App\Support\LeadMovil::extras($lead),
-            'desglose' => \App\Support\DesgloseSucesion::disponible($lead),
+            'desglose' => \App\Support\DesgloseSucesion::disponible($lead) && ! \App\Support\DesgloseSucesion::valorDudoso($lead),   // valor incompleto: no mandar el PDF
             'inm' => $inm && in_array($inm->status, ['available', 'reserved'], true) ? $inm : null,
             'tel' => LeadResumen::tel10($lead->phone), 'correo' => $correo,
             'correoDetenido' => $correo && ! \App\Support\ModoPrueba::permitidoManual($correo)]);
