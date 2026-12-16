@@ -103,6 +103,7 @@
     'creator'     => ['@type' => 'Organization', 'name' => 'Home del Valle', 'url' => url('/')],
     'creditText'  => 'Observatorio de Precios de Home del Valle',
     'isAccessibleForFree' => true,
+    'license'     => url('/legal/terminos-y-condiciones'),   // Search Console 2026-12-16: «Falta el campo license» (igual que /precios)
     'spatialCoverage'  => ['@type' => 'Place', 'name' => $zone->name . ', Benito Juárez, Ciudad de México, México'],
     'temporalCoverage' => $saleMeta['last_period'] ? \Carbon\Carbon::parse($saleMeta['last_period'])->format('Y-m') : date('Y'),
     'variableMeasured' => 'Precio por metro cuadrado de construcción (MXN)',
