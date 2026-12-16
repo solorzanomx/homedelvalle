@@ -49,8 +49,10 @@ class ValuationEntregaController extends Controller
 
         $user = $request->user();
         $ruta = EntregaOpinionValor::guardarPdf($valuation, $user);
-        $texto = EntregaOpinionValor::mensaje($valuation, $client, $user, false);
-        $html = $this->html($texto, $user, EntregaOpinionValor::liga($valuation));
+        $articulo = $request->boolean('articulo') ? EntregaOpinionValor::articulo() : null;
+        $texto = EntregaOpinionValor::mensaje($valuation, $client, $user, false, $articulo);
+        $html = $this->html($texto, $user, EntregaOpinionValor::liga($valuation),
+            $articulo ? [$articulo->title, \App\Support\MaterialApoyo::url($articulo, $client)] : null);
 
         $ok = ModoPrueba::manual(fn () => $emailService->send($correo, 'Tu opinión de valor — Home del Valle', $html, $client->name, $texto, $user,
             [SecureFiles::locate($ruta)]));
@@ -58,6 +60,9 @@ class ValuationEntregaController extends Controller
             return back()->with('error', 'No salió el correo: revisa el modo prueba (Correo → Configuración) o la configuración de correo.');
         }
         EntregaOpinionValor::registrarEnvio($valuation, $client, $user, 'correo');
+        if ($articulo) {
+            \App\Support\MaterialApoyo::registrarEnvio($articulo, $client, $user, 'correo');
+        }
 
         return back()->with('success', "Opinión de Valor enviada a {$correo} con el PDF adjunto.");
     }
@@ -73,8 +78,12 @@ class ValuationEntregaController extends Controller
         }
         EntregaOpinionValor::guardarPdf($valuation, $request->user());
         EntregaOpinionValor::registrarEnvio($valuation, $client, $request->user(), 'WhatsApp');
+        $articulo = $request->boolean('articulo') ? EntregaOpinionValor::articulo() : null;
+        if ($articulo) {
+            \App\Support\MaterialApoyo::registrarEnvio($articulo, $client, $request->user());
+        }
 
-        return redirect()->away('https://wa.me/' . $tel . '?text=' . rawurlencode(EntregaOpinionValor::mensaje($valuation, $client, $request->user(), true)));
+        return redirect()->away('https://wa.me/' . $tel . '?text=' . rawurlencode(EntregaOpinionValor::mensaje($valuation, $client, $request->user(), true, $articulo)));
     }
 
     /** Liga pública firmada (60 días) que abre el PDF guardado. Sin firma válida: 403. */
@@ -89,7 +98,8 @@ class ValuationEntregaController extends Controller
         return SecureFiles::response($ruta, 'Opinion-de-Valor-' . EntregaOpinionValor::folio($valuation) . '.pdf', 'application/pdf', true);
     }
 
-    private function html(string $texto, $user, string $liga): string
+    /** @param ?array{0:string,1:string} $articulo  [título, liga personal] del artículo que acompaña (material de apoyo) */
+    private function html(string $texto, $user, string $liga, ?array $articulo = null): string
     {
         $p = collect(preg_split("/\n{2,}/", $texto))->map(fn ($x) => '<p style="margin:0 0 14px;line-height:1.6">' . nl2br(e($x)) . '</p>')->implode('');
         $firma = e($user?->name ?? 'Home del Valle') . ($user?->phone ? ' · ' . e($user->phone) : '');
@@ -100,7 +110,9 @@ class ValuationEntregaController extends Controller
             . '<div style="padding:28px 30px;font-size:15px">' . $p
             // Botón con la liga firmada (60 días): se abre en cualquier celular y registra «👀 Abrió» en su ficha
             . '<p style="margin:22px 0 8px"><a href="' . e($liga) . '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:13px 24px;border-radius:8px">Ver mi opinión de valor</a></p>'
-            . '<p style="margin:10px 0 0;font-size:13px;color:#64748b">También va adjunta en PDF. Si el botón no abre, copia esta liga: <br><a href="' . e($liga) . '" style="color:#2563eb;word-break:break-all">' . e($liga) . '</a></p></div>'
+            . '<p style="margin:10px 0 0;font-size:13px;color:#64748b">También va adjunta en PDF. Si el botón no abre, copia esta liga: <br><a href="' . e($liga) . '" style="color:#2563eb;word-break:break-all">' . e($liga) . '</a></p>'
+            . ($articulo ? '<p style="margin:22px 0 0;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:14px">📖 <a href="' . e($articulo[1]) . '" style="color:#2563eb;font-weight:bold;text-decoration:none">' . e($articulo[0]) . '</a><br><span style="color:#64748b;font-size:13px">Lectura de 5 minutos</span></p>' : '')
+            . '</div>'
             . '<div style="padding:18px 30px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">' . $firma . '<br>homedelvalle.mx</div>'
             . '</div></body></html>';
     }

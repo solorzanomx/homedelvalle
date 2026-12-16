@@ -28,6 +28,8 @@ se guardaba**: el documento que aparecía en la ficha del cliente apuntaba a un 
 - El correo sale por `EmailService` dentro de `ModoPrueba::manual()` (uno a uno): con envíos manuales apagados, no sale.
 - La liga pública exige firma (`hasValidRelativeSignature`) y sirve el archivo con `SecureFiles` (nunca disco público).
 - `interactions.user_id` es NOT NULL: la apertura se registra a nombre del asesor del inmueble / quien hizo la valuación.
+- El artículo que acompaña la entrega solo se ofrece si está **publicado** y marcado material de apoyo
+  (`EntregaOpinionValor::articulo()`); su liga es la personal firmada de `MaterialApoyo::url` (registra «Abrió el artículo…»).
 
 ## Cómo probar
 Valuación sin inmueble → elegir cliente → «Crear el inmueble» → Ligar → Enviar por WhatsApp → abrir la liga en incógnito
@@ -35,6 +37,23 @@ Valuación sin inmueble → elegir cliente → «Crear el inmueble» → Ligar �
 
 ## Pendientes
 - Selector de cliente es una lista (500 más nuevos); si crece mucho, cambiar a buscador.
+- Publicar el artículo `por-que-tu-opinion-de-valor-sale-mas-baja-que-los-anuncios` (borrador, falta imágenes): hasta
+  entonces la casilla 📖 no aparece.
+
+## Artículo para sensibilizar el precio (2026-12-16)
+Alejandro: los dueños «traen precios en la cabeza muy altos contra la valuación»; quiere entregar siempre la opinión de valor
+con una lectura del blog. Partió de un borrador externo «¿Cuánto vale realmente mi casa?»; salieron dos borradores
+(migración `2026_12_16_120000_seed_posts_cuanto_vale_realmente`, nunca pisa un slug):
+- **Corto, material de apoyo** (`database/seeders/blog-posts/material/por-que-tu-opinion-de-valor-sale-mas-baja-que-los-anuncios.html`,
+  ~700 palabras): anuncio ≠ venta, por qué nos cuesta (anclaje con agentes expertos, dotación, lo invertido), Zillow, 5 preguntas,
+  tres precios de salida. Es el que viaja con la entrega.
+- **Largo, SEO «cuánto vale mi casa»** (`database/seeders/blog-posts/cuanto-vale-realmente-mi-casa-precio-mercado.html`), con referencias.
+- Correcciones al original: sin nombres de portales; el método real (−6% oferta → cierre, `PrecioMercado::NEGOCIACION`) en vez
+  de «ventas cerradas» que el PDF no muestra; citas verificadas (Kiel y Zabel 5.1% / 8.4%; Zillow 1/5/12%; Bucchianeri y Minson
+  dicho como es: salir alto suma unos 117–163 USD); ejemplo en índices (100/115), no en pesos; prompts sin rostros.
+- **Entrega:** casilla «📖 Incluir el artículo» (marcada) en la tarjeta `#entrega`. WhatsApp: párrafo + liga personal; correo:
+  recuadro aparte con la liga. Se registra «📎 Le mandaste … por WhatsApp/correo» (`MaterialApoyo::registrarEnvio($canal)`).
+  Encuadre: «le pasa a todos los dueños», nunca «estás equivocado».
 
 ## Presentación Inicial: mismo valor y mismo diseño (2026-12-15)
 - **Valores:** `PresentationGeneratorService::valorVenta()` — en venta, la Opinión de Valor del inmueble (`valuacionDe`: la de

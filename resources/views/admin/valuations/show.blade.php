@@ -586,14 +586,24 @@
                 @elseif($valuation->delivered_at)
                     <div style="color:#047857;font-size:.78rem">✓ Entregada el {{ $valuation->delivered_at->translatedFormat('d M Y') }}</div>
                 @endif
+                @php $articuloEntrega = \App\Support\EntregaOpinionValor::articulo(); @endphp
+                @if($articuloEntrega)
+                    {{-- Va con la entrega (2026-12-16): sensibiliza el precio sin regañar; su apertura queda en la ficha --}}
+                    <label style="display:flex;gap:.4rem;align-items:flex-start;font-size:.78rem;background:#f8fafc;border:1px solid #e8ecf2;border-radius:8px;padding:.45rem .55rem">
+                        <input type="checkbox" id="entrega-articulo" checked style="margin-top:.15rem" onchange="document.querySelectorAll('.entrega-articulo').forEach(i=>i.value=this.checked?1:0)">
+                        <span>📖 Incluir el artículo <a href="{{ \App\Services\InteresadosService::urlPublica('/blog/' . $articuloEntrega->slug) }}" target="_blank" rel="noopener">«{{ $articuloEntrega->title }}»</a><br><span style="color:var(--text-muted)">Te avisa en su ficha cuando lo abra.</span></span>
+                    </label>
+                @endif
                 <form method="POST" action="{{ route('admin.valuations.correo', $valuation) }}" style="display:flex;flex-direction:column;gap:.35rem">
                     @csrf
+                    @if($articuloEntrega)<input type="hidden" name="articulo" value="1" class="entrega-articulo">@endif
                     <input type="email" name="email" class="form-input" value="{{ $dueno->email }}" placeholder="correo del cliente" required style="font-size:.82rem">
                     <button class="btn btn-primary" style="width:100%">✉️ Enviar por correo (PDF adjunto)</button>
                 </form>
                 @if($dueno->whatsapp ?? $dueno->phone)
                 <form method="POST" action="{{ route('admin.valuations.whatsapp', $valuation) }}" target="_blank">
                     @csrf
+                    @if($articuloEntrega)<input type="hidden" name="articulo" value="1" class="entrega-articulo">@endif
                     <button class="btn btn-outline" style="width:100%;color:#15803d;border-color:#86efac">💬 Enviar por WhatsApp (con liga al PDF)</button>
                 </form>
                 @else

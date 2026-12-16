@@ -37,6 +37,9 @@ entre sí y con documentos/ISR: publicarlos juntos. El artículo del Acuerdo (po
 tabla sin párrafos en celdas, FAQ sin comisión, alt de imágenes, meta). «Master Broker» se queda (término interno).
 `BlogBodyEnhancer::stripImageSlots` quita cualquier `{{IMGn}}` suelto al mostrar (en la BD se queda).
 
+**2026-12-16:** 9.º material «¿Por qué tu opinión de valor sale más baja que los anuncios de tu colonia?» (migración
+`2026_12_16_120000`), que además viaja con la entrega de la Opinión de Valor (docs/funcionalidades/opinion-valor-entrega.md).
+
 ## Pendientes
 - Imágenes de la serie (y cambiar las 2 del artículo del Acuerdo, que muestran rostros).
 - Fuera a propósito: documentos (ya existe), herencia + venta y casa vs constructora (canibalización), «si yo encuentro

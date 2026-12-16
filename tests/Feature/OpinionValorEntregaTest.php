@@ -26,6 +26,37 @@ class OpinionValorEntregaTest extends TestCase
         $this->assertStringContainsString('EntregaOpinionValor::guardarPdf', file_get_contents(app_path('Http/Controllers/Admin/ValuationController.php')));
     }
 
+    /** La entrega invita a leer el artículo «¿Por qué tu opinión de valor sale más baja…?» con liga personal (2026-12-16). */
+    public function test_entrega_con_articulo_de_precio(): void
+    {
+        $post = new \App\Models\Post(['title' => 'Artículo', 'slug' => \App\Support\EntregaOpinionValor::ARTICULO]);
+        $post->id = 7;
+        $client = new \App\Models\Client(['name' => 'Ana Pérez']);
+        $client->id = 3;
+        $v = new \App\Models\PropertyValuation(['input_address' => 'Calle 1']);
+        $v->id = 5;
+
+        $sin = \App\Support\EntregaOpinionValor::mensaje($v, $client, null, false);
+        $this->assertStringNotContainsString('lectura corta', $sin);
+        $wa = \App\Support\EntregaOpinionValor::mensaje($v, $client, null, true, $post);
+        $this->assertStringContainsString('lectura corta', $wa);
+        $this->assertStringContainsString('/blog/' . \App\Support\EntregaOpinionValor::ARTICULO, $wa);
+        $this->assertStringContainsString('c=3', $wa);                                  // liga personal: registra «Abrió el artículo»
+        $this->assertStringContainsString('signature=', $wa);
+        $correo = \App\Support\EntregaOpinionValor::mensaje($v, $client, null, false, $post);
+        $this->assertStringNotContainsString('/blog/', $correo);                        // en el correo va como botón aparte
+
+        // El artículo existe como borrador de material de apoyo, sin portales nombrados
+        $m = file_get_contents(database_path('migrations/2026_12_16_120000_seed_posts_cuanto_vale_realmente.php'));
+        $this->assertStringContainsString("'" . \App\Support\EntregaOpinionValor::ARTICULO . "'", $m);
+        $this->assertStringContainsString("'status' => 'draft'", $m);
+        foreach (['material/' . \App\Support\EntregaOpinionValor::ARTICULO . '.html', 'cuanto-vale-realmente-mi-casa-precio-mercado.html'] as $f) {
+            $t = file_get_contents(database_path('seeders/blog-posts/' . $f));
+            $this->assertDoesNotMatchRegularExpression('/inmuebles24|propiedades\.com|lamudi|vivanuncios|casas y terrenos/i', $t, $f);
+            $this->assertStringNotContainsString('valuación formal', $t);
+        }
+    }
+
     public function test_liga_sin_firma_da_403(): void
     {
         \Illuminate\Support\Facades\Schema::dropIfExists('property_valuations');

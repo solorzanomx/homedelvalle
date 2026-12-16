@@ -115,13 +115,31 @@ class EntregaOpinionValor
             URL::temporarySignedRoute('opinion-valor.descargar', now()->addDays(60), ['valuation' => $v->id], false));
     }
 
-    public static function mensaje(PropertyValuation $v, Client $client, ?User $user, bool $conLiga): string
+    /**
+     * Artículo que acompaña la entrega (2026-12-16): Alejandro: «comúnmente traen precios en la cabeza muy altos contra la
+     * valuación… me gustaría siempre entregar la opinión de valor e invitarlos a leer un tema de blog». Es material de
+     * apoyo (liga personal firmada: «Abrió el artículo…» en su ficha). Solo se ofrece si ya está publicado.
+     */
+    public const ARTICULO = 'por-que-tu-opinion-de-valor-sale-mas-baja-que-los-anuncios';
+
+    public static function articulo(): ?\App\Models\Post
+    {
+        return \App\Models\Post::published()->where('slug', self::ARTICULO)->where('material_apoyo', true)->first();
+    }
+
+    /** @param ?Post $articulo  si viene, el mensaje lo invita a leerlo; con $conLiga además pega su liga personal. */
+    public static function mensaje(PropertyValuation $v, Client $client, ?User $user, bool $conLiga, ?\App\Models\Post $articulo = null): string
     {
         $donde = $v->property?->address ?: ($v->input_address ?: 'tu inmueble');
         $texto = EstiloMensajes::inicio($client->name, $user?->name)
             . "\n\nTe comparto la opinión de valor de {$donde}: ahí vienen el precio que te recomendamos para salir al mercado, el rango en que normalmente cerraría y con qué inmuebles lo comparamos.";
         if ($conLiga) {
             $texto .= "\n\n" . self::liga($v);
+        }
+        if ($articulo) {
+            // Encuadre acordado: le pasa a todos, no «estás equivocado»
+            $texto .= "\n\nTe dejo también una lectura corta que nos ayuda a todos los dueños: por qué los anuncios de la colonia casi siempre se ven más caros que una opinión de valor."
+                . ($conLiga ? "\n" . MaterialApoyo::url($articulo, $client) : '');
         }
 
         return $texto . "\n\nCuando la revises, platicamos la estrategia; si te surge cualquier duda, aquí estoy.";

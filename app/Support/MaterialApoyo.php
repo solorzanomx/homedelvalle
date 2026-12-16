@@ -80,13 +80,13 @@ class MaterialApoyo
     }
 
     /** Se lo mandaste (desde la ficha): queda en su historial. */
-    public static function registrarEnvio(Post $post, FormSubmission|Client $para, $user): void
+    public static function registrarEnvio(Post $post, FormSubmission|Client $para, $user, string $canal = 'WhatsApp'): void
     {
         Interaction::create([
             'form_submission_id' => $para instanceof FormSubmission ? $para->id : null,
             'client_id' => $para instanceof Client ? $para->id : $para->client_id,
             'user_id' => $user?->id, 'type' => 'note',
-            'description' => '📎 Le mandaste «' . $post->title . '» por WhatsApp',
+            'description' => '📎 Le mandaste «' . $post->title . '» por ' . $canal,
         ]);
     }
 
