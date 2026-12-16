@@ -49,13 +49,17 @@
     })->map(fn ($g) => $g->sortBy(fn ($a) => array_search($clave($a), $orden) === false ? 99 : array_search($clave($a), $orden))->values());
     $ejemplo = fn (?string $m) => str_replace('{{nombre}}', 'Carla', (string) $m);
 @endphp
-<div class="auto-header">
-    <div>
-        <h2>⚡ Avisos automáticos</h2>
-        <p style="font-size:0.82rem; color:var(--text-muted); max-width:760px">Cuando un trato avanza, el cliente se entera solo. Mientras el CRM no tenga WhatsApp conectado, cada aviso le llega <strong>por correo</strong> y a ti te deja <strong>una tarea con el WhatsApp ya escrito</strong>: un toque y lo mandas desde tu teléfono.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="⚡ Avisos automáticos" sub="Cuando un trato avanza, el cliente se entera solo. Mientras el CRM no tenga WhatsApp conectado, cada aviso le llega por correo y a ti te deja una tarea con el WhatsApp ya escrito.">
+    <x-slot:derecha>
+        <a href="{{ route('admin.automations-engine.create') }}" class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem">+ Nueva automatización</a>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Activos</div><div class="ui-num sm" style="color:#6ee7b7">{{ $automations->where('is_active', true)->count() }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Pausados</div><div class="ui-num sm">{{ $automations->where('is_active', false)->count() }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Veces que se han mandado</div><div class="ui-num sm" style="color:#93c5fd">{{ number_format($automations->sum('enrollments_count')) }}</div></div>
     </div>
-    <a href="{{ route('admin.automations-engine.create') }}" class="btn btn-sm btn-outline">+ Nueva automatización</a>
-</div>
+</x-ui.franja>
 
 @if(session('success'))
 <div class="alert alert-success" style="margin-bottom:1rem;">{{ session('success') }}</div>
@@ -67,7 +71,7 @@
         <div style="font-weight:700;font-size:1rem">{{ $titulo }}</div>
         <div style="font-size:.8rem;color:var(--text-muted)">{{ $sub }}</div>
     </div>
-    <div class="card" style="padding:0;overflow:hidden">
+    <div class="card ui-tarjeta" style="padding:0;overflow:hidden">
     @foreach($porGrupo[$g] as $auto)
         @php
             $k = $clave($auto);

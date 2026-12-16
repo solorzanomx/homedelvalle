@@ -42,41 +42,19 @@
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Envíos</h1>
-        <p class="page-subtitle">Cada correo y WhatsApp que sale del CRM (o que el candado detuvo), con su estado real</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Envíos" sub="Cada correo y WhatsApp que sale del CRM (o que el candado detuvo), con su estado real.">
+    <div class="ui-franja-cifras" style="gap:.5rem 1.6rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Total</div><div class="ui-num sm">{{ number_format($stats['total']) }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Enviados</div><div class="ui-num sm" style="color:#6ee7b7">{{ number_format($stats['sent']) }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Abiertos</div><div class="ui-num sm" style="color:#93c5fd">{{ number_format($stats['opened']) }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Fallidos</div><div class="ui-num sm" style="color:{{ $stats['failed'] ? '#fca5a5' : '#fff' }}">{{ number_format($stats['failed']) }}</div></div>
+        <div class="ui-franja-cifra" title="Correos que el modo prueba (o la pausa de envíos del cliente) no dejó salir. No son errores."><div class="ui-lbl">Detenidos</div><div class="ui-num sm">{{ number_format($stats['detenido']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">modo prueba</div></div>
+        <div class="ui-franja-cifra" title="Mensajes de WhatsApp automáticos: el CRM no tiene WhatsApp conectado, así que no salen."><div class="ui-lbl">No salieron</div><div class="ui-num sm">{{ number_format($stats['no_salio']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">sin WhatsApp conectado</div></div>
     </div>
-</div>
+</x-ui.franja>
 
-<div class="msg-stats">
-    <div class="msg-stat">
-        <div class="msg-stat-value">{{ number_format($stats['total']) }}</div>
-        <div class="msg-stat-label">Total</div>
-    </div>
-    <div class="msg-stat">
-        <div class="msg-stat-value">{{ number_format($stats['sent']) }}</div>
-        <div class="msg-stat-label">Enviados</div>
-    </div>
-    <div class="msg-stat">
-        <div class="msg-stat-value">{{ number_format($stats['opened']) }}</div>
-        <div class="msg-stat-label">Abiertos</div>
-    </div>
-    <div class="msg-stat">
-        <div class="msg-stat-value">{{ number_format($stats['failed']) }}</div>
-        <div class="msg-stat-label">Fallidos</div>
-    </div>
-    <div class="msg-stat" title="Correos que el modo prueba (o la pausa de envíos del cliente) no dejó salir. No son errores.">
-        <div class="msg-stat-value">{{ number_format($stats['detenido']) }}</div>
-        <div class="msg-stat-label">Detenidos (modo prueba)</div>
-    </div>
-    <div class="msg-stat" title="Mensajes de WhatsApp automáticos: el CRM no tiene WhatsApp conectado, así que no salen.">
-        <div class="msg-stat-value">{{ number_format($stats['no_salio']) }}</div>
-        <div class="msg-stat-label">No salieron (sin WhatsApp)</div>
-    </div>
-</div>
-
-<div class="card">
+<div class="card ui-tarjeta" style="padding:0">
     <form method="GET" class="msg-filters">
         <div class="form-group">
             <select name="channel" class="form-select" onchange="this.form.submit()">

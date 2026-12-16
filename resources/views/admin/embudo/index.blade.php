@@ -7,33 +7,29 @@
     $money = fn ($v) => '$' . number_format((float) $v);
     $maxLeads = max(1, $filas->max('leads') ?? 1);
 @endphp
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Embudo por canal</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">De dónde llegan los leads y cuáles terminan en dinero.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Embudo por canal" sub="De dónde llegan los leads y cuáles terminan en dinero.">
+    <x-slot:derecha>
+        <form method="GET" style="margin:0">
+            <select name="periodo" onchange="this.form.submit()" style="background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:99px;padding:.4rem .8rem;font-size:.8rem">
+                @foreach($periodos as $k => $v)<option value="{{ $k }}" style="color:#0f172a" @selected($periodo === (string) $k)>{{ $v }}</option>@endforeach
+            </select>
+        </form>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        @foreach(['leads' => 'Leads', 'contesto' => 'Contestaron', 'visita' => 'Visita u opinión', 'trato' => 'Trato', 'cierre' => 'Cerrados'] as $k => $lbl)
+            <div class="ui-franja-cifra"><div class="ui-lbl">{{ $lbl }}</div><div class="ui-num sm">{{ number_format($total[$k]) }}</div>@if($k !== 'leads')<div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $pct($total[$k], $total['leads']) ?? '—' }} % de los leads</div>@endif</div>
+        @endforeach
+        <div class="ui-franja-cifra"><div class="ui-lbl">Comisión</div><div class="ui-num sm" style="color:#6ee7b7">{{ $money($total['comision']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $total['leads'] ? $money($total['comision'] / $total['leads']) : '—' }} por lead</div></div>
     </div>
-    <form method="GET" style="display:flex;gap:.5rem;align-items:center">
-        <select name="periodo" onchange="this.form.submit()" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .6rem;font-size:.85rem">
-            @foreach($periodos as $k => $v)<option value="{{ $k }}" @selected($periodo === (string) $k)>{{ $v }}</option>@endforeach
-        </select>
-    </form>
-</div>
+</x-ui.franja>
 
-{{-- Totales --}}
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin-bottom:1rem">
-    @foreach(['leads' => 'Leads', 'contesto' => 'Contestaron', 'visita' => 'Visita u opinión de valor', 'trato' => 'Trato', 'cierre' => 'Cerrados'] as $k => $lbl)
-        <div class="card" style="padding:.8rem 1rem">
-            <div style="font-size:.75rem;color:var(--text-muted)">{{ $lbl }}</div>
-            <div style="font-size:1.5rem;font-weight:800">{{ number_format($total[$k]) }}</div>
-            @if($k !== 'leads')<div style="font-size:.72rem;color:var(--text-muted)">{{ $pct($total[$k], $total['leads']) ?? '—' }} % de los leads</div>@endif
-        </div>
-    @endforeach
-    <div class="card" style="padding:.8rem 1rem;border-left:4px solid #059669">
-        <div style="font-size:.75rem;color:var(--text-muted)">Comisión</div>
-        <div style="font-size:1.5rem;font-weight:800;color:#047857">{{ $money($total['comision']) }}</div>
-        <div style="font-size:.72rem;color:var(--text-muted)">{{ $total['leads'] ? $money($total['comision'] / $total['leads']) : '—' }} por lead</div>
-    </div>
+@if($total['leads'])
+<div class="ui-tarjeta" style="margin-bottom:1rem">
+    <div class="ui-lbl" style="margin-bottom:.5rem">El embudo completo</div>
+    <x-ui.embudo :pasos="[['Leads', $total['leads']], ['Contestaron', $total['contesto']], ['Visita u opinión', $total['visita']], ['Trato', $total['trato']], ['Cerrados', $total['cierre']]]" />
 </div>
+@endif
 
 {{-- Revisión de Marketing 2026-12-15: lo que el embudo no ve todavía --}}
 @if($whatsapp['sin'] || ($total['cierre'] && ! $total['comision']))

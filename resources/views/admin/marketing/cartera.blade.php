@@ -9,18 +9,23 @@
     $big = 'font-size:1.5rem;font-weight:800';
     $sub = 'font-size:.72rem;color:var(--text-muted)';
 @endphp
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Cartera y nutrición</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">Lo que trae de vuelta a quien ya dejó sus datos: permiso para avisarle, artículos de su tema, material de apoyo e inmuebles que le cuadran.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Cartera y nutrición" sub="Lo que trae de vuelta a quien ya dejó sus datos: permiso para avisarle, artículos de su tema, material de apoyo e inmuebles que le cuadran.">
+    <x-slot:derecha>
+        <form method="GET" style="margin:0">
+            <select name="periodo" onchange="this.form.submit()" style="background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:99px;padding:.4rem .8rem;font-size:.8rem">
+                @foreach($periodos as $k => $v)<option value="{{ $k }}" style="color:#0f172a" @selected($periodo === (string) $k)>{{ $v }}</option>@endforeach
+            </select>
+        </form>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Con permiso para avisarles</div><div class="ui-num sm" style="color:#6ee7b7">{{ $n($cartera['con_permiso']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $n($cartera['aceptaron']) }} aceptaron en el periodo</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">En nutrición hoy</div><div class="ui-num sm" style="color:#93c5fd">{{ $n($nutricion['activos']) }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">WhatsApp sin registrar</div><div class="ui-num sm" style="color:{{ $whatsapp['sin'] ? '#fcd34d' : '#fff' }}">{{ $n($whatsapp['sin']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">de {{ $n($whatsapp['clics']) }} clics</div></div>
     </div>
-    <form method="GET">
-        <select name="periodo" onchange="this.form.submit()" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .6rem;font-size:.85rem">
-            @foreach($periodos as $k => $v)<option value="{{ $k }}" @selected($periodo === (string) $k)>{{ $v }}</option>@endforeach
-        </select>
-    </form>
-</div>
+</x-ui.franja>
 
+<div class="ui-ficha">
 @if($modoPrueba)
 <div class="card" style="padding:.75rem 1rem;margin-bottom:1rem;border-left:4px solid #6366f1;font-size:.85rem">
     <strong>Modo prueba prendido:</strong> los correos automáticos a leads y clientes se detienen (invitaciones a la cartera, artículos de nutrición, enviar a interesados). Lo que ves aquí por correo es lo que <em>saldría</em>; se activa en Correo → Configuración.
@@ -88,5 +93,6 @@
         </tbody>
     </table>
     @endif
+</div>
 </div>
 @endsection

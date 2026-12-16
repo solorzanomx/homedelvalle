@@ -2,18 +2,24 @@
 @section('title', 'Blog → Leads')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Blog → Leads</h2>
-        <p class="text-muted">{{ $totalLeads }} leads atribuidos al blog en los últimos {{ $rangeDays }} días.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+@php $waTot = collect($waClics)->sum('clics'); $waLeads = collect($waClics)->sum('leads'); @endphp
+<x-ui.franja titulo="Blog → Leads" :sub="'Qué artículos traen gente que deja sus datos · últimos ' . $rangeDays . ' días'">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.35rem">
+            @foreach([7, 30, 90] as $r)
+                <a href="{{ route('admin.blog-leads.index', ['range' => $r]) }}" class="ui-pildora" style="text-decoration:none;padding:.4rem .8rem;font-size:.78rem;color:#fff;background:{{ $rangeDays === $r ? 'var(--ui-acento)' : 'rgba(255,255,255,.1)' }}">{{ $r }} días</a>
+            @endforeach
+        </div>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Leads del blog</div><div class="ui-num sm" style="color:#6ee7b7">{{ $totalLeads }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Artículos que dieron leads</div><div class="ui-num sm">{{ collect($byPost)->where('conversions', '>', 0)->count() }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Clics a WhatsApp</div><div class="ui-num sm" style="color:#93c5fd">{{ $waTot }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $waLeads }} ya registrados como lead</div></div>
     </div>
-    <div style="display:flex;gap:.4rem;">
-        @foreach([7,30,90] as $r)
-        <a href="{{ route('admin.blog-leads.index', ['range' => $r]) }}" class="btn btn-sm {{ $rangeDays === $r ? 'btn-primary' : 'btn-outline' }}">{{ $r }} días</a>
-        @endforeach
-    </div>
-</div>
+</x-ui.franja>
 
+<div class="ui-ficha">
 <div class="card" style="margin-bottom:1rem;">
     <div class="card-header"><h3>Leads por post</h3></div>
     <div class="card-body" style="padding:0;">
@@ -148,5 +154,6 @@
             <p style="font-size:.72rem;color:var(--text-muted);padding:.6rem 1rem;">Si uno de estos se repite mucho, créale un redirect manual en <a href="{{ route('admin.blog-redirects.index') }}">Redirects</a>.</p>
         </div>
     </div>
+</div>
 </div>
 @endsection
