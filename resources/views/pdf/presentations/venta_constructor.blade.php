@@ -11,7 +11,7 @@ $proposicion = '
 <ul class="blist">
     <li><strong>Análisis de potencial de desarrollo</strong> — zonificación, CUS, COS, densidades permitidas y restricciones de la zona.</li>
     <li><strong>Brief técnico para desarrolladores</strong> — documento con toda la información que necesitan para decidir rápido: área, FOS, NIS, nivel de aguas, restricciones.</li>
-    <li><strong>Presentación directa a 30+ desarrolladores activos en BJ</strong> — contacto confidencial, sin portales públicos que alertan a vecinos o deprimen el precio.</li>
+    <li><strong>' . e(\App\Support\PresentacionDatos::fraseConstructoras()) . '</strong> — contacto confidencial, sin portales públicos que alertan a vecinos o deprimen el precio.</li>
     <li><strong>Negociación de precio por m² construible</strong> — maximizamos el valor real del predio, no el precio por m² de terreno.</li>
     <li><strong>Múltiples ofertas simultáneas</strong> — la competencia entre desarrolladores es el mejor mecanismo de precio que existe.</li>
     <li><strong>Due diligence técnico y legal acompañado</strong> — cobertura completa desde la primera oferta hasta escrituración.</li>

@@ -384,240 +384,71 @@ strong { color: #1e293b; }
       @endphp
 
       {{-- ═══ RENTA COMERCIAL ═══════════════════════════════════════ --}}
-      @if($isRentaComercial)
-        <p>El <strong>arrendamiento comercial en Benito Juárez</strong> opera con lógica distinta al residencial: contratos más largos, arrendatarios más solventes y rentas más estables. La demanda de locales, oficinas y bodegas de calidad sigue superando la oferta.</p>
+      {{-- Datos REALES (2026-12-15, App\Support\PresentacionDatos): cada cifra sale del Observatorio o del CRM y dice
+           su fuente. Antes: porcentajes y tendencias escritos a mano (35 % menos oferta, +8.5 % anual, cap rate 6–8 %…). --}}
+      @php
+        $zm         = $zonaMercado ?? null;
+        $zoneLabel  = $zonaNombre ?? ($inmuebleColonia ?: 'Benito Juárez');
+        $filasZona  = \App\Support\PresentacionDatos::renglonesZona($zm);
+        $hlBracket  = \App\Support\PresentacionDatos::categoriaInmueble($captacion) ?? 'seminuevo';
+        $maxAlto    = collect($filasZona)->max('alto') ?: 1;
+        $posZona    = $isRenta ? null : \App\Support\PresentacionDatos::posicion($captacion);
+        $esComercial = $isRentaComercial || $isVentaComercial;
+        $unidadM2   = $isRenta ? '/m²/mes' : '/m²';
+      @endphp
 
-        <div class="chart-title">Renta comercial promedio por m²/mes — Benito Juárez (2025)</div>
-        <div class="bar-chart">
-          <div class="bar-row">
-            <div class="bar-lbl hl">Local prime BJ</div>
-            <div class="bar-track"><div class="bar-fill hdv" style="width:100%;">$350 – $600 /m²/mes</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Oficina clase A</div>
-            <div class="bar-track"><div class="bar-fill avg" style="width:82%;">$280 – $480 /m²/mes</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Local secundario</div>
-            <div class="bar-track"><div class="bar-fill avg" style="width:65%;">$200 – $350 /m²/mes</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Oficina clase B/C</div>
-            <div class="bar-track"><div class="bar-fill avg" style="width:52%;">$160 – $280 /m²/mes</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Bodega / uso mixto</div>
-            <div class="bar-track"><div class="bar-fill hi" style="width:40%;">$120 – $200 /m²/mes</div></div>
-          </div>
-        </div>
-        <p class="chart-note">* Rangos para inmuebles en buenas condiciones en Benito Juárez. Fuente: Observatorio de Precios HDV 2025.</p>
-
+      @if($isConstructor)
+        <p>Para una constructora, tu predio vale por <strong>lo que permite construir</strong>: niveles, área libre y número de viviendas que marca su zonificación. Por eso no lo presentamos con un precio por m² de terreno, sino con los <strong>datos oficiales de SEDUVI y del catastro</strong> de tu predio y lo que se puede desarrollar ahí.</p>
+        @php $prediosAnalizados = rescue(fn () => \App\Models\PredioProspecto::count(), 0, false); $nConstr = \App\Support\PresentacionDatos::constructoras(); @endphp
+        @if($prediosAnalizados || $nConstr >= 3)
         <div class="insight-box">
-          <p><strong>Estabilidad del comercial:</strong> Un contrato comercial de 5 años con ajuste INPC + spread anual garantiza ingresos predecibles y crecientes. Un arrendatario corporativo con garantía afianzadora <strong>elimina virtualmente el riesgo de impago</strong>.</p>
+          <p>
+            @if($prediosAnalizados)Tenemos analizados <strong>{{ number_format($prediosAnalizados) }} predios de Benito Juárez</strong> con su zonificación y catastro.@endif
+            @if($nConstr >= 3) Y trabajamos con <strong>{{ $nConstr }} constructoras y desarrolladoras</strong> que compran en la alcaldía.@endif
+          </p>
         </div>
-
-        <div class="chart-title" style="margin-top:14px;margin-bottom:8px;">Ventajas del arrendamiento comercial vs. residencial</div>
-        <div class="bar-chart">
-          <div class="bar-row"><div class="bar-lbl">Plazo contractual</div><div class="bar-track"><div class="bar-fill hdv" style="width:90%;">Comercial 3–10 años vs residencial 1–2 años</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Tipo de garantía</div><div class="bar-track"><div class="bar-fill hi" style="width:80%;">Fianza corporativa de primer nivel</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Ajuste anual</div><div class="bar-track"><div class="bar-fill avg" style="width:65%;">INPC + spread pactado en contrato</div></div></div>
-        </div>
-
-      {{-- ═══ RENTA RESIDENCIAL ══════════════════════════════════════ --}}
+        @endif
+      @elseif($esComercial)
+        <p>Un inmueble comercial se valúa por su <strong>rentabilidad</strong>: la renta que genera o puede generar, el tipo de arrendatario y el plazo del contrato. Esos números son los que revisa un inversionista, y son los que preparamos contigo en la visita, con comparables reales de la zona.</p>
       @elseif($isRenta)
-        @php
-          $zm        = $zonaMercado ?? null;
-          $zoneLabel = $zonaNombre ?? 'Benito Juárez';
-          $propYear  = $captacion->property?->year_built;
-          $propAgeCat = null;
-          if ($propYear) {
-              $ageYears   = now()->year - (int) $propYear;
-              $propAgeCat = $ageYears <= 10 ? 'nuevo' : ($ageYears <= 30 ? 'seminuevo' : 'antiguo');
-          }
-          $hlBracket = $propAgeCat ?? 'seminuevo';
-          $maxHigh   = $zm ? max(
-              (float) ($zm['nuevo']->price_m2_high ?? 0),
-              (float) ($zm['seminuevo']->price_m2_high ?? 0),
-              (float) ($zm['antiguo']->price_m2_high ?? 0)
-          ) ?: 1 : 1;
-        @endphp
-        <p>La <strong>demanda de renta residencial en Benito Juárez</strong> supera la oferta disponible. Las rentas en {{ $zoneLabel }} y colonias aledañas han crecido <strong>11% anual</strong> en los últimos tres años, con una tasa de vacancia histórica de apenas ~4%.</p>
-
-        @if($zm)
-        <div class="chart-title">Renta por m²/mes — {{ $zoneLabel }} ({{ now()->year }})</div>
-        <div class="bar-chart">
-          @foreach(['nuevo' => 'Nuevo (0–5 años)', 'seminuevo' => 'Seminuevo (6–20 años)', 'antiguo' => 'Antiguo (+20 años)'] as $key => $label)
-            @php $snap = $zm[$key] ?? null; @endphp
-            @if($snap)
-            @php
-              $pct  = max(15, round(((float) $snap->price_m2_high / $maxHigh) * 100));
-              $isHl = $key === $hlBracket;
-            @endphp
-            <div class="bar-row">
-              <div class="bar-lbl {{ $isHl ? 'hl' : '' }}">{{ $label }}</div>
-              <div class="bar-track"><div class="bar-fill {{ $isHl ? 'hdv' : 'avg' }}" style="width:{{ $pct }}%;">${{ number_format($snap->price_m2_low) }} – ${{ number_format($snap->price_m2_high) }} /m²/mes</div></div>
-            </div>
-            @endif
-          @endforeach
-        </div>
-        <p class="chart-note">* Renta mensual por m², departamentos y casas en {{ $zoneLabel }}. Fuente: Observatorio de Precios HDV — actualizado {{ now()->locale('es')->isoFormat('MMMM YYYY') }}.</p>
-        @else
-        <div class="chart-title">Renta mensual por tipo de inmueble — Benito Juárez (referencia general)</div>
-        <div class="bar-chart">
-          <div class="bar-row">
-            <div class="bar-lbl hl">Benito Juárez</div>
-            <div class="bar-track"><div class="bar-fill hdv" style="width:85%;">$150 – $260 /m²/mes</div></div>
-          </div>
-        </div>
-        <p class="chart-note">* Rango general de la alcaldía — todavía no tenemos suficientes datos del Observatorio para esta colonia en particular.</p>
-        @endif
-
-        <div class="insight-box">
-          <p><strong>Momento ideal:</strong> Con vacancia ~4% y candidatos registrados activos, los inmuebles bien presentados con precio competitivo se colocan en <strong>15–30 días</strong>. El precio de renta tiene margen al alza si el inmueble se prepara correctamente. Este plazo es solo para <strong>colocar al inquilino calificado</strong>; el proceso completo — desde la firma de exclusiva hasta la firma del contrato de arrendamiento — toma <strong>30–45 días</strong>, e incluye la preparación del inmueble y la calificación final del candidato.</p>
-        </div>
-
-        <div class="chart-title" style="margin-top:14px;margin-bottom:8px;">Tendencia del mercado de renta BJ ({{ now()->subYears(2)->year }} → {{ now()->year }})</div>
-        <div class="bar-chart">
-          <div class="bar-row"><div class="bar-lbl">Precio de renta</div><div class="bar-track"><div class="bar-fill hi" style="width:60%;">+11% anual promedio</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Demanda activa</div><div class="bar-track"><div class="bar-fill hdv" style="width:80%;">+22% más candidatos registrados</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Oferta disponible</div><div class="bar-track"><div class="bar-fill avg" style="width:36%;">-28% menos inmuebles en renta</div></div></div>
-        </div>
-
-      {{-- ═══ VENTA A CONSTRUCTOR ════════════════════════════════════ --}}
-      @elseif($isConstructor)
-        <p>Los predios en Benito Juárez con zonificación <strong>H5 y H6</strong> se han revalorizado <strong>22% en 3 años</strong>. La presión de desarrolladores sigue creciendo ante la escasez de predios disponibles con ZP favorable.</p>
-
-        <div class="chart-title">Valor de predio por m² de terreno — Benito Juárez (referencia general, 2025)</div>
-        <div class="bar-chart">
-          <div class="bar-row">
-            <div class="bar-lbl hl">Zona premium H5/H6</div>
-            <div class="bar-track"><div class="bar-fill hdv" style="width:100%;">$50,000 – $80,000 /m²</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Zona consolidada</div>
-            <div class="bar-track"><div class="bar-fill avg" style="width:86%;">$44,000 – $68,000 /m²</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Zona intermedia</div>
-            <div class="bar-track"><div class="bar-fill avg" style="width:73%;">$36,000 – $57,000 /m²</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Zona en desarrollo</div>
-            <div class="bar-track"><div class="bar-fill hi" style="width:60%;">$30,000 – $48,000 /m²</div></div>
-          </div>
-        </div>
-        <p class="chart-note">* Rangos generales de la alcaldía para predios con H5/H6 sin construcción relevante — el Observatorio aún no mide precio de terreno por colonia. Fuente: Observatorio HDV 2025.</p>
-
-        <div class="insight-box">
-          <p><strong>Por qué ahora:</strong> Hay <strong>30+ desarrolladores activos</strong> buscando predios en BJ con poco inventario disponible. Las múltiples ofertas simultáneas que generamos elevan el precio final. La escasez de predios con ZP favorable en BJ es <em>estructural</em> — no coyuntural.</p>
-        </div>
-
-        <div class="chart-title" style="margin-top:14px;margin-bottom:8px;">Tendencia del valor de predios H5/H6 en BJ (2023 → 2025)</div>
-        <div class="bar-chart">
-          <div class="bar-row"><div class="bar-lbl">Valor predio</div><div class="bar-track"><div class="bar-fill hi" style="width:65%;">+22% en 3 años</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Desarrolladores activos</div><div class="bar-track"><div class="bar-fill hdv" style="width:85%;">30+ buscando en BJ hoy</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Predios H5/H6 disponibles</div><div class="bar-track"><div class="bar-fill avg" style="width:30%;">-45% vs 2022</div></div></div>
-        </div>
-
-      {{-- ═══ VENTA COMERCIAL ════════════════════════════════════════ --}}
-      @elseif($isVentaComercial)
-        <p>Los <strong>inmuebles comerciales en Benito Juárez</strong> se valúan por rentabilidad: cap rate, NOI y flujo proyectado. El comprador es el inversionista que entiende estos números — y en BJ la demanda de activos comerciales de calidad es alta.</p>
-
-        <div class="chart-title">Precio de venta comercial por m² — Benito Juárez (2025)</div>
-        <div class="bar-chart">
-          <div class="bar-row">
-            <div class="bar-lbl hl">Local prime BJ</div>
-            <div class="bar-track"><div class="bar-fill hdv" style="width:100%;">$85,000 – $150,000 /m²</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Oficina clase A</div>
-            <div class="bar-track"><div class="bar-fill avg" style="width:78%;">$70,000 – $115,000 /m²</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Local secundario</div>
-            <div class="bar-track"><div class="bar-fill avg" style="width:60%;">$50,000 – $82,000 /m²</div></div>
-          </div>
-          <div class="bar-row">
-            <div class="bar-lbl">Bodega / uso mixto</div>
-            <div class="bar-track"><div class="bar-fill hi" style="width:44%;">$36,000 – $60,000 /m²</div></div>
-          </div>
-        </div>
-        <p class="chart-note">* Rangos para inmuebles en buenas condiciones, con contrato de arrendamiento vigente ideal. Fuente: Observatorio HDV 2025.</p>
-
-        <div class="insight-box">
-          <p><strong>Factor determinante:</strong> Un inmueble comercial con arrendatario solvente y contrato vigente puede alcanzar un <strong>cap rate de 6–8%</strong> atractivo para inversionistas. La presentación con datos de rentabilidad real es lo que define el precio de cierre.</p>
-        </div>
-
-        <div class="chart-title" style="margin-top:14px;margin-bottom:8px;">Métricas de inversión comercial en BJ (referencia 2025)</div>
-        <div class="bar-chart">
-          <div class="bar-row"><div class="bar-lbl">Cap rate objetivo</div><div class="bar-track"><div class="bar-fill hi" style="width:68%;">6–8% en inmuebles de calidad BJ</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Inversionistas activos</div><div class="bar-track"><div class="bar-fill hdv" style="width:85%;">40+ en nuestra red hoy</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Plusvalía comercial BJ</div><div class="bar-track"><div class="bar-fill avg" style="width:55%;">+8% anual 2022–2025</div></div></div>
-        </div>
-
-      {{-- ═══ VENTA RESIDENCIAL (default) ═══════════════════════════ --}}
+        <p>La renta de tu inmueble la fijamos con <strong>lo que de verdad se está pidiendo hoy en {{ $zoneLabel }}</strong> por inmuebles como el tuyo, no con promedios de toda la alcaldía.</p>
       @else
-        @php
-          $zm        = $zonaMercado ?? null;
-          $zoneLabel = $zonaNombre ?? 'Benito Juárez';
-          $propYear  = $captacion->property?->year_built;
-          $propAgeCat = null;
-          if ($propYear) {
-              $ageYears   = now()->year - (int) $propYear;
-              $propAgeCat = $ageYears <= 10 ? 'nuevo' : ($ageYears <= 30 ? 'seminuevo' : 'antiguo');
-          }
-          $hlBracket = $propAgeCat ?? 'seminuevo';
-          $maxHigh   = $zm ? max(
-              (float) ($zm['nuevo']->price_m2_high ?? 0),
-              (float) ($zm['seminuevo']->price_m2_high ?? 0),
-              (float) ($zm['antiguo']->price_m2_high ?? 0)
-          ) ?: 1 : 1;
-        @endphp
-        <p>Los inmuebles residenciales en <strong>Benito Juárez</strong> tienen la demanda activa más alta de la CDMX. {{ $zoneLabel }} mantiene precios con tendencia alcista sólida, impulsados por la escasez de oferta nueva y la demanda sostenida de compradores calificados.</p>
+        <p>El precio de tu inmueble lo fijamos con <strong>lo que de verdad se está pidiendo hoy en {{ $zoneLabel }}</strong> por inmuebles como el tuyo, de su misma antigüedad, no con promedios de toda la alcaldía.</p>
+      @endif
 
-        @if($zm)
-        <div class="chart-title">Precio de venta por m² — {{ $zoneLabel }} ({{ now()->year }})</div>
+      @if(! $isConstructor)
+        @if($filasZona)
+        <div class="chart-title">Precio {{ $isRenta ? 'de renta' : 'de venta' }} publicado por m² — {{ $zoneLabel }}</div>
         <div class="bar-chart">
-          @foreach(['nuevo' => 'Nuevo (0–5 años)', 'seminuevo' => 'Seminuevo (6–20 años)', 'antiguo' => 'Antiguo (+20 años)'] as $key => $label)
-            @php $snap = $zm[$key] ?? null; @endphp
-            @if($snap)
-            @php
-              $pct  = max(15, round(((float) $snap->price_m2_high / $maxHigh) * 100));
-              $isHl = $key === $hlBracket;
-            @endphp
+          @foreach($filasZona as $f)
+            @php $isHl = $f['clave'] === $hlBracket; @endphp
             <div class="bar-row">
-              <div class="bar-lbl {{ $isHl ? 'hl' : '' }}">{{ $label }}</div>
-              <div class="bar-track"><div class="bar-fill {{ $isHl ? 'hdv' : 'avg' }}" style="width:{{ $pct }}%;">${{ number_format($snap->price_m2_low) }} – ${{ number_format($snap->price_m2_high) }} /m²</div></div>
+              <div class="bar-lbl {{ $isHl ? 'hl' : '' }}">{{ $f['etiqueta'] }}</div>
+              <div class="bar-track"><div class="bar-fill {{ $isHl ? 'hdv' : 'avg' }}" style="width:{{ max(30, round($f['alto'] / $maxAlto * 100)) }}%;">${{ number_format($f['bajo']) }} – ${{ number_format($f['alto']) }} {{ $unidadM2 }}</div></div>
             </div>
-            @endif
+            <div style="margin:-4px 0 6px 108px;font-size:8.5px;color:#94a3b8">{{ $f['real'] && $f['n'] ? $f['n'] . ' anuncios' : 'estimado' }}{{ $f['mes'] ? ' · ' . $f['mes'] : '' }}</div>
           @endforeach
         </div>
-        <p class="chart-note">* Precio de venta por m², departamentos y casas en {{ $zoneLabel }}. Fuente: Observatorio de Precios HDV — actualizado {{ now()->locale('es')->isoFormat('MMMM YYYY') }}.</p>
+        <p class="chart-note">Fuente: Observatorio de Precios de Home del Valle — anuncios reales de la zona, verificados uno por uno, sin repetidos ni valores atípicos. La franja es la mitad central del mercado (del 25 % al 75 %). Metodología: homedelvalle.mx/precios/metodologia</p>
         @else
-        <div class="chart-title">Precio de venta promedio por m² — Benito Juárez (referencia general)</div>
-        <div class="bar-chart">
-          <div class="bar-row">
-            <div class="bar-lbl hl">Benito Juárez</div>
-            <div class="bar-track"><div class="bar-fill hdv" style="width:85%;">$45,000 – $90,000 /m²</div></div>
-          </div>
-        </div>
-        <p class="chart-note">* Rango general de la alcaldía — todavía no tenemos suficientes datos del Observatorio para esta colonia en particular.</p>
+        <p class="chart-note">Todavía no publicamos un dato confiable de tu zona para este tipo de inmueble (pedimos al menos 5 anuncios comparables). En la visita armamos tu opinión de valor con comparables revisados uno por uno.</p>
         @endif
+      @endif
 
-        <div class="insight-box">
-          <p><strong>Momento favorable:</strong> El mercado de BJ tiene <strong>35% menos oferta disponible</strong> que hace 2 años. Las propiedades bien posicionadas con precio correcto reciben <strong>3–6 propuestas serias en los primeros 30 días</strong>.</p>
-        </div>
+      @if($posZona)
+      <div class="insight-box">
+        <p><strong>Tu inmueble en su colonia:</strong> {{ $posZona['frase'] }}. Lo comparamos con {{ $posZona['n'] }} inmuebles de su misma antigüedad en venta hoy en {{ $posZona['donde'] }} (de tu opinión de valor).</p>
+      </div>
+      @endif
 
-        <div class="chart-title" style="margin-top:14px;margin-bottom:8px;">Tendencia del mercado residencial BJ (2023 → 2025)</div>
-        <div class="bar-chart">
-          <div class="bar-row"><div class="bar-lbl">Precio m²</div><div class="bar-track"><div class="bar-fill hi" style="width:55%;">+8.5% anual promedio</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Demanda activa</div><div class="bar-track"><div class="bar-fill hdv" style="width:78%;">+15% más compradores calificados</div></div></div>
-          <div class="bar-row"><div class="bar-lbl">Oferta disponible</div><div class="bar-track"><div class="bar-fill avg" style="width:35%;">-35% menos inmuebles activos</div></div></div>
-        </div>
+      @if($isRenta)
+      <div class="insight-box">
+        <p><strong>Nuestro objetivo de tiempos:</strong> encontrar al inquilino calificado en 15–30 días; el proceso completo, de la firma de exclusiva a la firma del contrato de arrendamiento, toma 30–45 días e incluye preparar el inmueble y calificar al candidato.</p>
+      </div>
       @endif
 
       {{-- Observatorio HDV — Precio real de tu colonia (si disponible) --}}
-      @if(!empty($precioMercadoZona))
+      @if(!empty($precioMercadoZona) && empty($filasZona) && ! $isConstructor)
       <p style="margin-top:10px;">Para tu zona específica, <strong>{{ $inmuebleColonia ?: 'tu colonia' }}</strong>, el rango {{ $isRenta ? 'de renta' : 'de venta' }} asciende a lo siguiente:</p>
       <div class="obs-badge">
         <div style="flex:1;">
@@ -671,18 +502,34 @@ strong { color: #1e293b; }
 
       <p>{{ $saludoPropietario ?? 'Hola,' }} <strong>{{ $nombrePropietario }}</strong>, gracias por considerar a Home del Valle para su propiedad. Llevamos <strong>más de 30 años</strong> trabajando en Benito Juárez. No somos una agencia de volumen: seleccionamos cada caso para trabajarlo con el nivel de atención que merece.</p>
 
+      @php
+        $nPromo = \App\Support\PresentacionDatos::enPromocion();
+        $nConstrS = \App\Support\PresentacionDatos::constructoras();
+      @endphp
+      {{-- Cifras reales u oficiales (2026-12-15): 30+ años es la cifra oficial; inmuebles en promoción y constructoras
+           salen del CRM; los días son nuestro OBJETIVO de proceso (no un promedio); $0 anticipos es política. --}}
       <div class="stats-row">
         <div class="stat-box">
-          <div class="stat-num">30<span class="accent">+</span></div>
-          <div class="stat-lbl">Años en<br>el mercado BJ</div>
+          <div class="stat-num">{{ \App\Support\PresentacionDatos::ANIOS }}<span class="accent">+</span></div>
+          <div class="stat-lbl">Años en<br>Benito Juárez</div>
         </div>
+        @if($nPromo > 0)
         <div class="stat-box">
-          <div class="stat-num"><span class="accent">&lt;</span>20</div>
-          <div class="stat-lbl">Inmuebles activos<br>simultáneamente</div>
+          <div class="stat-num">{{ $nPromo }}</div>
+          <div class="stat-lbl">Inmuebles en<br>promoción hoy</div>
         </div>
+        @endif
         <div class="stat-box">
-          <div class="stat-num">95<span class="accent">%</span></div>
-          <div class="stat-lbl">Clientes que<br>nos recomiendan</div>
+          @if($isConstructor && $nConstrS >= 3)
+          <div class="stat-num">{{ $nConstrS }}</div>
+          <div class="stat-lbl">Constructoras en<br>nuestra cartera</div>
+          @elseif($isRenta)
+          <div class="stat-num">15–30</div>
+          <div class="stat-lbl">Días, nuestro objetivo<br>para colocar</div>
+          @else
+          <div class="stat-num">45–60</div>
+          <div class="stat-lbl">Días, nuestro objetivo<br>de venta con precio correcto</div>
+          @endif
         </div>
         <div class="stat-box">
           <div class="stat-num"><span class="accent">$</span>0</div>
@@ -699,12 +546,12 @@ strong { color: #1e293b; }
         </thead>
         <tbody>
           <tr>
-            <td>100+ inmuebles activos, poca atención por caso</td>
-            <td>Máximo 20 activos — atención real a tu inmueble</td>
+            <td>Muchos inmuebles a la vez, poca atención por caso</td>
+            <td>Pocos inmuebles a la vez{{ $nPromo > 0 ? ' (' . $nPromo . ' en promoción hoy)' : '' }} — atención real al tuyo</td>
           </tr>
           <tr>
             <td>Asesor de nivel junior asignado</td>
-            <td>Dirección General involucrada en cada caso</td>
+            <td>El broker titular atiende tu caso directamente</td>
           </tr>
           <tr>
             <td>Proceso estándar para todos los inmuebles</td>
@@ -712,7 +559,7 @@ strong { color: #1e293b; }
           </tr>
           <tr>
             <td>Legal tercerizado o sin cobertura</td>
-            <td>Área jurídica interna — blindaje desde el día 1</td>
+            <td>Contratos y documentos legales revisados en cada paso</td>
           </tr>
           <tr>
             <td>Sin seguimiento post-cierre</td>
@@ -721,39 +568,20 @@ strong { color: #1e293b; }
         </tbody>
       </table>
 
-      {{-- Testimonial — real de la tabla testimonials si hay uno aplicable a
-           la zona/tipo de operación; si no, el texto genérico de respaldo
-           (nunca se inventa un dato específico nuevo). Ver docs/07-FLUJO-
-           CAPTACION-Y-MEJORAS.md sección 4. --}}
+      {{-- Testimonio: SOLO uno real publicado (Contenido → Testimonios), primero de su colonia y operación, luego de su
+           operación, luego el destacado. Sin testimonio real no se muestra ninguno (2026-12-15: se quitaron los
+           tres de respaldo escritos a mano — «42 días», «18 días», «4 ofertas en 3 semanas»). --}}
       @php
-        $testimonioReal = null;
-        if (!empty($inmuebleColonia)) {
-          $testimonioReal = \App\Models\Testimonial::active()
-            ->where('operation_type', $isRenta ? 'Renta' : 'Venta')
-            ->where('location', 'like', '%' . trim(explode(',', $inmuebleColonia)[0]) . '%')
-            ->inRandomOrder()
-            ->first();
-        }
+        $opT = $isRenta ? 'Renta' : 'Venta';
+        $colT = trim(explode(',', (string) ($inmuebleColonia ?? ''))[0]);
+        $testimonioReal = rescue(fn () => ($colT !== '' ? \App\Models\Testimonial::active()->where('operation_type', $opT)->where('location', 'like', '%' . $colT . '%')->first() : null)
+            ?? \App\Models\Testimonial::active()->where('operation_type', $opT)->orderByDesc('is_featured')->first()
+            ?? \App\Support\PresentacionDatos::testimonio(), null, false);
       @endphp
       @if($testimonioReal)
       <div class="testimonial">
         <div class="quote">{{ $testimonioReal->content }}</div>
         <div class="quote-author">— {{ $testimonioReal->name }}{{ $testimonioReal->location ? ', ' . $testimonioReal->location : '' }}</div>
-      </div>
-      @elseif($isRenta)
-      <div class="testimonial">
-        <div class="quote">HDV nos encontró un inquilino excelente en 18 días. La póliza jurídica nos dio mucha tranquilidad y el proceso fue completamente transparente.</div>
-        <div class="quote-author">— Propietaria de departamento, Colonia del Valle (2024)</div>
-      </div>
-      @elseif($isConstructor)
-      <div class="testimonial">
-        <div class="quote">Recibimos 4 ofertas en 3 semanas y cerramos 12% por encima del precio que teníamos en mente. La red de desarrolladores de HDV es real y activa.</div>
-        <div class="quote-author">— Propietario de predio, Colonia Narvarte (2024)</div>
-      </div>
-      @else
-      <div class="testimonial">
-        <div class="quote">Vendimos en 42 días al precio que queríamos. El equipo de HDV estuvo con nosotros en cada paso — y sin sorpresas legales ni de último minuto.</div>
-        <div class="quote-author">— Propietaria de casa, Colonia del Valle (2024)</div>
       </div>
       @endif
 
@@ -961,8 +789,8 @@ strong { color: #1e293b; }
       <div class="svc-grid">
         <div class="svc-card">
           <span class="svc-icon">📊</span>
-          <h4>Valuación profesional</h4>
-          <p>Precio óptimo basado en datos reales del Observatorio HDV.</p>
+          <h4>Opinión de valor</h4>
+          <p>Precio sugerido con comparables reales del Observatorio HDV.</p>
         </div>
         <div class="svc-card">
           <span class="svc-icon">⚖️</span>

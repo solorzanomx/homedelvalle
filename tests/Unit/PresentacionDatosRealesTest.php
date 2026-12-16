@@ -1,0 +1,26 @@
+<?php
+
+namespace Tests\Unit;
+
+use Tests\TestCase;
+
+/** Presentación Inicial solo con datos reales (2026-12-15, docs/funcionalidades/presentacion-datos-reales.md). */
+class PresentacionDatosRealesTest extends TestCase
+{
+    public function test_no_vuelven_las_cifras_inventadas(): void
+    {
+        $vistas = ['_layout', 'general', 'venta_residencial', 'venta_constructor', 'venta_comercial', 'renta_residencial', 'renta_comercial'];
+        $prohibidas = ['35% menos oferta', '+8.5% anual', '95<span', 'Clientes que<br>nos recomiendan', '30+ desarrolladores', 'cap rate de 6–8%',
+            'Cap rate típico', '40+ en nuestra red', '+11% anual', 'vacancia histórica', '+22% en 3 años', 'Vendimos en 42 días',
+            'inquilino excelente en 18 días', 'Recibimos 4 ofertas', '$45,000 – $90,000', 'Máximo 20 activos', 'Valuación profesional', 'Área jurídica interna'];
+        foreach ($vistas as $v) {
+            $html = file_get_contents(resource_path("views/pdf/presentations/{$v}.blade.php"));
+            foreach ($prohibidas as $p) {
+                $this->assertStringNotContainsString($p, $html, "{$v} trae «{$p}» sin fuente");
+            }
+        }
+        $layout = file_get_contents(resource_path('views/pdf/presentations/_layout.blade.php'));
+        $this->assertStringContainsString('PresentacionDatos::renglonesZona(', $layout);   // la zona sale del Observatorio publicado
+        $this->assertStringContainsString('PresentacionDatos::enPromocion()', $layout);   // inmuebles en promoción, del CRM
+    }
+}

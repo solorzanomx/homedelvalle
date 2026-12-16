@@ -12,27 +12,6 @@ $proposicion = '
     <li><strong>Inspección fotográfica de entrega y devolución</strong> — documentación completa que protege tu patrimonio al final del contrato.</li>
 </ul>
 
-<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px 18px;margin:12px 0;">
-    <div style="font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#166534;margin-bottom:10px;">Rendimiento estimado de tu inversión en renta</div>
-    <div style="display:flex;gap:8px;">
-        <div style="flex:1;text-align:center;padding:10px 8px;background:#fff;border-radius:8px;border:1px solid #bbf7d0;">
-            <div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Rendimiento bruto</div>
-            <div style="font-size:22px;font-weight:800;color:#065f46;line-height:1;">5–8%</div>
-            <div style="font-size:9px;color:#64748b;margin-top:2px;">Anual sobre valor del inmueble</div>
-        </div>
-        <div style="flex:1;text-align:center;padding:10px 8px;background:#fff;border-radius:8px;border:1px solid #bbf7d0;">
-            <div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Vacancia HDV</div>
-            <div style="font-size:22px;font-weight:800;color:#065f46;line-height:1;">&lt;30 días</div>
-            <div style="font-size:9px;color:#64748b;margin-top:2px;">Promedio entre inquilinos</div>
-        </div>
-        <div style="flex:1;text-align:center;padding:10px 8px;background:#fff;border-radius:8px;border:1px solid #bbf7d0;">
-            <div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Colocación BJ</div>
-            <div style="font-size:22px;font-weight:800;color:#065f46;line-height:1;">15–30</div>
-            <div style="font-size:9px;color:#64748b;margin-top:2px;">Días promedio en BJ</div>
-        </div>
-    </div>
-    <div style="font-size:9px;color:#64748b;margin-top:8px;text-align:center;">Colocación = encontrar al inquilino calificado. El proceso completo, de la firma de exclusiva a la firma del contrato, toma 30–45 días.</div>
-</div>
 ';
 @endphp
 @include('pdf.presentations._layout')
