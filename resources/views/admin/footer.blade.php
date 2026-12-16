@@ -2,10 +2,13 @@
 @section('title', 'Editor de Footer')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Editor de Footer</h2>
-        <p class="text-muted">Personaliza el pie de pagina del sitio publico</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Editor de Footer</div>
+            <div class="ui-franja-sub">Personaliza el pie de pagina del sitio publico</div>
+        </div>
     </div>
 </div>
 

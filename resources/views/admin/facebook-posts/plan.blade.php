@@ -14,20 +14,16 @@
     $etiqueta = RedesEditorial::FORMATOS + ['fb-foto' => 'Foto (piloto)', 'fb-split-dark' => 'Dividido (piloto)'];
 @endphp
 
-<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem;">
-    <div>
-        <h2 style="margin:0;">📅 Redes: plan de {{ $nombreMes }}</h2>
-        <p style="font-size:.83rem;color:var(--text-muted);margin-top:.25rem;max-width:720px;">
-            Un post al día para Instagram y Facebook, con diseño editorial de la marca. Revisa el mes, corrige o quita lo que no te guste y
-            pulsa <strong>Aprobar todo</strong>. Nada del plan se publica sin tu aprobación.
-        </p>
-    </div>
-    <div style="display:flex;gap:.5rem;align-items:center;">
-        <a href="{{ route('admin.facebook.plan', ['mes' => $antes]) }}" class="btn btn-outline" style="padding:.45rem .8rem;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);">←</a>
-        <a href="{{ route('admin.facebook.plan', ['mes' => $despues]) }}" style="padding:.45rem .8rem;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);">→</a>
-        <a href="{{ route('admin.facebook.index') }}" style="padding:.45rem .8rem;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);font-size:.85rem;">Todos los posts</a>
-    </div>
-</div>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="📅 Redes: plan de {{ $nombreMes }}" sub="Un post al día para Instagram y Facebook, con diseño editorial de la marca. Revisa el mes, corrige o quita lo que no te guste y pulsa «Aprobar todo». Nada del plan se publica sin tu aprobación.">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end">
+            <a href="{{ route('admin.facebook.plan', ['mes' => $antes]) }}" class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem" title="Mes anterior">←</a>
+            <a href="{{ route('admin.facebook.plan', ['mes' => $despues]) }}" class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem" title="Mes siguiente">→</a>
+            <a href="{{ route('admin.facebook.index') }}" class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem">Todos los posts</a>
+        </div>
+    </x-slot:derecha>
+</x-ui.franja>
 
 @if(session('error'))<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#b91c1c;">{{ session('error') }}</div>@endif
 @if(session('success'))<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#15803d;">{{ session('success') }}</div>@endif

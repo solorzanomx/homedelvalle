@@ -33,15 +33,16 @@ tbody tr:last-child td { border-bottom:none; }
 .filter-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
 </style>
 
-<div class="page-header">
-    <div>
-        <h2 style="margin:0;display:flex;align-items:center;gap:.5rem;">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.514c-1.491 0-1.956.93-1.956 1.887v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
-            Posts Facebook
-        </h2>
-        <p style="font-size:.83rem;color:var(--text-muted);margin-top:.2rem;">Del artículo a Facebook e Instagram: imagen vertical con la foto del artículo, texto con la liga y programación</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo"><svg width="22" height="22" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.514c-1.491 0-1.956.93-1.956 1.887v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
+            Posts Facebook</div>
+            <div class="ui-franja-sub">Del artículo a Facebook e Instagram: imagen vertical con la foto del artículo, texto con la liga y programación</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.5rem;"><a href="{{ route('admin.facebook.plan') }}" class="btn btn-outline">📅 Plan del mes</a><a href="{{ route('admin.facebook.create') }}" class="btn btn-primary">+ Nuevo post</a></div></div>
     </div>
-    <div style="display:flex;gap:.5rem;"><a href="{{ route('admin.facebook.plan') }}" class="btn btn-outline">📅 Plan del mes</a><a href="{{ route('admin.facebook.create') }}" class="btn btn-primary">+ Nuevo post</a></div>
 </div>
 
 @if(session('error'))

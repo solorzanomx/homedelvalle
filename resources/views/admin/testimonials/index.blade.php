@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Testimonios')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .t-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
 @media (max-width: 900px) { .t-grid { grid-template-columns: 1fr; } }
 .t-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -25,16 +24,18 @@
 .t-badge-feat { background: rgba(245,158,11,0.1); color: #d97706; }
 .t-badge-off { background: rgba(100,116,139,0.08); color: #64748b; }
 .t-badge-loc { background: rgba(59,130,246,0.08); color: #3b82f6; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Testimonios</h2>
-        <p class="text-muted">{{ $testimonials->count() }} testimonios</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Testimonios</div>
+            <div class="ui-franja-sub">{{ $testimonials->count() }} testimonios</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.testimonials.create') }}" class="btn btn-primary">+ Nuevo</a></div>
     </div>
-    <a href="{{ route('admin.testimonials.create') }}" class="btn btn-primary">+ Nuevo</a>
 </div>
 
 @if($testimonials->isEmpty())

@@ -2,15 +2,18 @@
 @section('title', 'Pagina Nosotros')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Pagina Nosotros</h2>
-        <p class="text-muted">Administra el contenido de la pagina publica /nosotros</p>
-    </div>
-    <a href="{{ url('/nosotros') }}" target="_blank" class="btn btn-outline" style="display:inline-flex;align-items:center;gap:.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Página Nosotros</div>
+            <div class="ui-franja-sub">Administra el contenido de la pagina publica /nosotros</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ url('/nosotros') }}" target="_blank" class="btn btn-outline" style="display:inline-flex;align-items:center;gap:.5rem;">
         <x-icon name="external-link" class="w-4 h-4" />
         Ver pagina
-    </a>
+    </a></div>
+    </div>
 </div>
 
 <form method="POST" action="{{ route('admin.nosotros-page.update') }}">

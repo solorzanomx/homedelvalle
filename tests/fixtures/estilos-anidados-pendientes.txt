@@ -1,14 +1,12 @@
 admin/analytics/index
 admin/attribution/index
 admin/automations/engine-form
-admin/blog-redirects/index
 admin/captaciones/presentation
 admin/captaciones/show
 admin/checklists/create
 admin/checklists/edit
 admin/checklists/index
 admin/collaborators/form
-admin/collaborators/index
 admin/contract-templates/create
 admin/contract-templates/edit
 admin/documentos/acuerdo-representacion-renta-imprimible-form
@@ -32,8 +30,6 @@ admin/menus/edit
 admin/newsletters/campaign-show
 admin/newsletters/campaigns
 admin/newsletters/subscribers
-admin/posts/calendar
-admin/posts/categories
 admin/posts/create
 admin/posts/edit
 admin/posts/tags
@@ -43,7 +39,6 @@ admin/segments/index
 admin/submissions/index
 admin/submissions/show
 admin/testimonials/form
-admin/testimonials/index
 admin/users/create
 admin/users/edit
 admin/users/index

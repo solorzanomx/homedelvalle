@@ -2,17 +2,20 @@
 @section('title', 'Blog Posts')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Blog Posts</h2>
-        <p class="text-muted">Gestiona los articulos del blog</p>
-    </div>
-    <div style="display: flex; gap: 0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Artículos del blog</div>
+            <div class="ui-franja-sub">Gestiona los articulos del blog</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display: flex; gap: 0.5rem;">
         @if(Route::has('admin.content-calendar'))
         <a href="{{ route('admin.content-calendar') }}" class="btn btn-outline"><x-icon name="calendar" class="w-4 h-4" style="margin-right:0.3rem;vertical-align:-2px;" /> Calendario</a>
         @endif
         <a href="{{ route('admin.posts.create') }}" class="btn btn-primary">+ Nuevo Post</a>
         <a href="{{ route('admin.blog.generator') }}" class="btn btn-outline" style="background:linear-gradient(90deg,#6366f1,#8b5cf6);color:#fff;border:none;">&#9997; Generar con IA</a>
+    </div></div>
     </div>
 </div>
 

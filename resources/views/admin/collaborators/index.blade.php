@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Colaboradores')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .c-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
 @media (max-width: 900px) { .c-grid { grid-template-columns: 1fr; } }
 .c-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -23,16 +22,18 @@
 .c-link-sent { font-size: 0.68rem; color: var(--text-muted); }
 .c-btn-whatsapp { display: inline-flex; align-items: center; gap: 0.3rem; background: #25D366; color: #fff; border: none; border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.7rem; font-weight: 600; cursor: pointer; text-decoration: none; }
 .c-btn-whatsapp:hover { opacity: 0.9; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Colaboradores</h2>
-        <p class="text-muted">{{ $collaborators->count() }} colaboradores &middot; se muestran en /nosotros solo los autorizados y activos</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Colaboradores</div>
+            <div class="ui-franja-sub">{{ $collaborators->count() }} colaboradores &middot; se muestran en /nosotros solo los autorizados y activos</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.collaborators.create') }}" class="btn btn-primary">+ Nuevo colaborador</a></div>
     </div>
-    <a href="{{ route('admin.collaborators.create') }}" class="btn btn-primary">+ Nuevo colaborador</a>
 </div>
 
 @if(session('success'))

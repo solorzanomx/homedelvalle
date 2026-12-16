@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Calendario de Contenido')
 
-@section('styles')
-<style>
-    .cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
     .cal-nav { display: flex; align-items: center; gap: 0.5rem; }
     .cal-nav-btn { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; color: var(--text); }
     .cal-nav-btn:hover { border-color: var(--primary); color: var(--primary); }
@@ -76,18 +75,20 @@
         .cal-cell { min-height: 60px; }
         .cal-post { font-size: 0.6rem; padding: 0.15rem 0.25rem; }
     }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Calendario de Contenido</h2>
-        <p class="text-muted">Programa y organiza tus publicaciones del blog</p>
-    </div>
-    <div style="display: flex; gap: 0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Calendario de Contenido</div>
+            <div class="ui-franja-sub">Programa y organiza tus publicaciones del blog</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display: flex; gap: 0.5rem;">
         <a href="{{ route('admin.posts.index') }}" class="btn btn-outline">Lista de Posts</a>
         <a href="{{ route('admin.posts.create') }}" class="btn btn-primary">+ Nuevo Post</a>
+    </div></div>
     </div>
 </div>
 

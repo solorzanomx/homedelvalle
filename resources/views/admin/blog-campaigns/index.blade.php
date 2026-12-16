@@ -2,12 +2,15 @@
 @section('title', 'Campañas de Blog')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Campañas de Blog</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">Brief → mapa de temas → borradores con IA → tu OK → publicación automática</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Campañas de Blog</div>
+            <div class="ui-franja-sub">Brief → mapa de temas → borradores con IA → tu OK → publicación automática</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.blog-campaigns.create') }}" class="btn btn-primary">+ Nueva campaña</a></div>
     </div>
-    <a href="{{ route('admin.blog-campaigns.create') }}" class="btn btn-primary">+ Nueva campaña</a>
 </div>
 
 @if(session('success'))<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:1rem;color:#065f46;font-size:0.85rem">{{ session('success') }}</div>@endif

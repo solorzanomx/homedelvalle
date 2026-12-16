@@ -1,21 +1,22 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Redirects del Blog')
 
-@section('styles')
-<style>
-    .redir-grid { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.redir-grid { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
     @media (max-width: 1024px) { .redir-grid { grid-template-columns: 1fr; } }
     .redir-inactive { opacity: .5; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Redirects del Blog</h2>
-        <p class="text-muted">Slugs que ya no existen → 301 (o 410 si se fueron a propósito). "auto" en notas = lo creó el sistema solo.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Redirects del Blog</div>
+            <div class="ui-franja-sub">Slugs que ya no existen → 301 (o 410 si se fueron a propósito). "auto" en notas = lo creó el sistema solo.</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Blog Posts</a></div>
     </div>
-    <a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Blog Posts</a>
 </div>
 
 <div class="redir-grid">

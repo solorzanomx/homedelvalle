@@ -1,25 +1,30 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Categorias del Blog')
 
-@section('styles')
-<style>
-    .categories-grid { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.categories-grid { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
     @media (max-width: 1024px) { .categories-grid { grid-template-columns: 1fr; } }
     .color-options { display: flex; gap: 0.4rem; flex-wrap: wrap; }
     .color-option { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; }
     .color-option:hover, .color-option.selected { border-color: var(--text); transform: scale(1.15); }
     .color-option input { display: none; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Categorías del Blog</h2>
-        <p style="font-size:.82rem;color:var(--text-muted);margin-top:.2rem">La categoría decide el formulario que sale al final del artículo y el tipo de lead. Herencias y renta se detectan además por el slug.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Categorías del Blog</div>
+            <div class="ui-franja-sub">La categoría decide el formulario que sale al final del artículo y el tipo de lead. Herencias y renta se detectan además por el slug.</div>
+        </div>
+        <div class="ui-acciones-franja"><div>
+        
+        
         <p class="text-muted">{{ $categories->count() }} categorias</p>
     </div>
-    <div style="display:flex;gap:.4rem"><a href="{{ route('admin.tags.index') }}" class="btn btn-outline">Etiquetas →</a><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Artículos</a></div>
+    <div style="display:flex;gap:.4rem"><a href="{{ route('admin.tags.index') }}" class="btn btn-outline">Etiquetas →</a><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Artículos</a></div></div>
+    </div>
 </div>
 
 <div class="categories-grid">
