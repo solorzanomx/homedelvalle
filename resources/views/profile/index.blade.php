@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Mi Perfil')
 
-@section('styles')
-<style>
-    .profile-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.profile-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
     .profile-sidebar { position: sticky; top: 80px; }
     .bio-counter { font-size: 0.75rem; color: var(--text-muted); text-align: right; margin-top: 0.2rem; transition: color 0.2s; }
     .bio-counter.warning { color: var(--danger); font-weight: 500; }
@@ -35,14 +34,16 @@
         .profile-layout { grid-template-columns: 1fr; }
         .profile-sidebar { position: static; order: -1; }
     }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Mi Perfil</h2>
-        <p class="text-muted">Configura tu informacion personal y profesional</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Mi Perfil</div>
+            <div class="ui-franja-sub">Configura tu informacion personal y profesional</div>
+        </div>
     </div>
 </div>
 

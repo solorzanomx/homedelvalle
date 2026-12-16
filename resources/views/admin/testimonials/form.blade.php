@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $testimonial ? 'Editar testimonio' : 'Nuevo testimonio')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .preview-avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--border); }
 .type-selector { display: flex; gap: 0.75rem; margin-bottom: 1rem; }
 .type-opt { flex: 1; display: flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.85rem; border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all 0.15s; font-size: 0.85rem; }
@@ -12,13 +11,17 @@
 .rating-selector { display: flex; gap: 0.25rem; }
 .rating-star { font-size: 1.5rem; cursor: pointer; color: #d1d5db; transition: color 0.1s; }
 .rating-star.active { color: #f59e0b; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <h2>{{ $testimonial ? 'Editar testimonio' : 'Nuevo testimonio' }}</h2>
-    <a href="{{ route('admin.testimonials.index') }}" class="btn btn-outline">Volver</a>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $testimonial ? 'Editar testimonio' : 'Nuevo testimonio' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.testimonials.index') }}" class="btn btn-outline">Volver</a></div>
+    </div>
 </div>
 
 <div class="card">

@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar Post')
 
-@section('styles')
-<style>
-    .post-editor { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.post-editor { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
     .editor-sidebar { position: sticky; top: 72px; }
     .seo-section { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 0.5rem; }
     .tags-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; max-height: 200px; overflow-y: auto; padding: 0.5rem 0; }
@@ -16,13 +15,17 @@
     .meta-info { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--text-muted); padding: 0.5rem 0; }
     .meta-info span { display: flex; align-items: center; gap: 0.3rem; }
     @media (max-width: 1024px) { .post-editor { grid-template-columns: 1fr; } .editor-sidebar { position: static; } }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Editar Post</h2>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Editar Post</div>
+        </div>
+        <div class="ui-acciones-franja"><div>
+        
         <div class="meta-info">
             <span>&#128065; {{ number_format($post->views_count ?? 0) }} vistas</span>
             <span>&#128197; Creado: {{ $post->created_at->format('d/m/Y H:i') }}</span>
@@ -32,7 +35,8 @@
     <a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Volver</a>
     @if($post->ai_generated)
     <a href="{{ route('admin.blog.images', $post) }}" class="btn btn-outline" style="font-size:.82rem;">&#128444; Re-generar imágenes</a>
-    @endif
+    @endif</div>
+    </div>
 </div>
 
 @if($errors->any())

@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Contactos de Constructoras')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .filter-bar {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 1rem 1.25rem; margin-bottom: 1.25rem;
@@ -12,18 +11,20 @@
 }
 .filter-bar .filter-actions { display: flex; gap: 0.5rem; align-items: end; margin-top: 0.75rem; }
 .zone-tag { display: inline-block; font-size: 0.68rem; padding: 0.1rem 0.45rem; border-radius: 10px; background: rgba(102,126,234,0.1); color: var(--primary); margin: 0.1rem 0.2rem 0 0; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Contactos de Constructoras</h2>
-        <p class="text-muted">A quién le mandamos las fichas técnicas de predios</p>
-    </div>
-    <div class="action-btns">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Contactos de Constructoras</div>
+            <div class="ui-franja-sub">A quién le mandamos las fichas técnicas de predios</div>
+        </div>
+        <div class="ui-acciones-franja"><div class="action-btns">
         <a href="{{ route('developers.index') }}" class="btn btn-outline">Ver constructoras</a>
         <a href="{{ route('developer-contacts.create') }}" class="btn btn-primary">+ Nuevo contacto</a>
+    </div></div>
     </div>
 </div>
 

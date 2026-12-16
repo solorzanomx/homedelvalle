@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nueva Operacion')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .section-title {
     font-size: 0.9rem; font-weight: 600; color: var(--text);
     margin: 1.5rem 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
@@ -22,13 +21,17 @@
 .type-card .type-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
 .conditional-field { display: none; }
 .conditional-field.visible { display: block; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div><h2>Nueva Operacion</h2></div>
-    <a href="{{ route('operations.index') }}" class="btn btn-outline">Volver</a>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Nueva operación</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('operations.index') }}" class="btn btn-outline">Volver</a></div>
+    </div>
 </div>
 
 <div class="card" style="max-width:800px;">

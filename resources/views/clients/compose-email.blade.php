@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Enviar Correo a ' . $client->name)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .compose-layout { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; }
 .prop-selector { max-height: 400px; overflow-y: auto; }
 .prop-check { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.5rem; cursor: pointer; transition: all 0.15s; }
@@ -19,16 +18,18 @@
 .search-props { width: 100%; padding: 0.45rem 0.7rem; font-size: 0.82rem; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.75rem; background: var(--card); outline: none; }
 .search-props:focus { border-color: var(--primary); }
 @media (max-width: 1024px) { .compose-layout { grid-template-columns: 1fr; } }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Enviar Correo</h2>
-        <p class="text-muted">Para: {{ $client->name }} &lt;{{ $client->email }}&gt;</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Enviar Correo</div>
+            <div class="ui-franja-sub">Para: {{ $client->name }} &lt;{{ $client->email }}&gt;</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('clients.show', $client) }}" class="btn btn-outline">&#8592; Volver al perfil</a></div>
     </div>
-    <a href="{{ route('clients.show', $client) }}" class="btn btn-outline">&#8592; Volver al perfil</a>
 </div>
 
 @if(!$hasSmtp)

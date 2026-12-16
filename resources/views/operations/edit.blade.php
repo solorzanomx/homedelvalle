@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar Operacion')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .section-title {
     font-size: 0.9rem; font-weight: 600; color: var(--text);
     margin: 1.5rem 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
@@ -31,16 +30,18 @@
     border: 1px solid rgba(239,68,68,0.15); border-radius: var(--radius);
 }
 .delete-section p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Editar Operacion</h2>
-        <p class="text-muted">{{ $operation->type_label }} #{{ $operation->id }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Editar operación</div>
+            <div class="ui-franja-sub">{{ $operation->type_label }} #{{ $operation->id }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('operations.index') }}" class="btn btn-outline">Volver</a></div>
     </div>
-    <a href="{{ route('operations.index') }}" class="btn btn-outline">Volver</a>
 </div>
 
 <div class="card" style="max-width:800px;">

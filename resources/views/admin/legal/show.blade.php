@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $document->title)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .legal-tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 0; }
 .legal-tab {
     padding: 0.7rem 1.2rem; font-size: 0.85rem; font-weight: 500; cursor: pointer;
@@ -27,14 +26,14 @@
 .legal-preview table { border-collapse: collapse; width: 100%; margin-bottom: 1rem; }
 .legal-preview table th, .legal-preview table td { border: 1px solid var(--border); padding: 0.5rem 0.75rem; font-size: 0.85rem; }
 .legal-preview table th { background: var(--bg); font-weight: 600; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2 style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
-            {{ $document->title }}
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $document->title }}
             @php
                 $typeBadges = [
                     'aviso_privacidad' => 'badge-blue',
@@ -54,10 +53,13 @@
                 <span class="badge badge-blue">Publico</span>
             @else
                 <span class="badge badge-red">Privado</span>
-            @endif
-        </h2>
+            @endif</div>
+            <div class="ui-franja-sub">{{ $document->meta_description }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div>
+        
         @if($document->meta_description)
-            <p class="text-muted" style="margin-top:0.25rem;">{{ $document->meta_description }}</p>
+            
         @endif
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
@@ -66,6 +68,7 @@
             <a href="{{ route('legal.public', $document->slug) }}" class="btn btn-outline" target="_blank">Ver pagina publica</a>
         @endif
         <a href="{{ route('admin.legal.index') }}" class="btn btn-outline">&#8592; Volver</a>
+    </div></div>
     </div>
 </div>
 

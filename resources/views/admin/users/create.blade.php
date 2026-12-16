@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nuevo Usuario')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .user-form-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
     max-width: 720px; overflow: hidden;
@@ -59,7 +58,6 @@
 .avatar-upload-info span { display: block; font-size: 0.82rem; font-weight: 600; color: var(--primary); cursor: pointer; }
 
 @media (max-width: 640px) { .role-cards { grid-template-columns: repeat(2, 1fr); } }
-</style>
 @endsection
 
 @section('content')

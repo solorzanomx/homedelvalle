@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Biblioteca de Medios')
 
-@section('styles')
-<style>
-    .media-toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.media-toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
     .media-toolbar .form-input, .media-toolbar .form-select { max-width: 220px; }
     .upload-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 2.5rem; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--card); margin-bottom: 1.5rem; }
     .upload-zone:hover, .upload-zone.dragover { border-color: var(--primary); background: rgba(102,126,234,0.04); }
@@ -25,14 +24,16 @@
     .upload-progress { margin-top: 0.5rem; }
     .upload-progress .bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
     .upload-progress .bar-fill { height: 100%; background: var(--primary); transition: width 0.3s; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Biblioteca de Medios</h2>
-        <p class="text-muted">{{ $media->total() }} archivos</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Biblioteca de Medios</div>
+            <div class="ui-franja-sub">{{ $media->total() }} archivos</div>
+        </div>
     </div>
 </div>
 

@@ -14,8 +14,7 @@
     $firma = $contract->clauses->firstWhere('section', 'firma');
 @endphp
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 @include('pdf._contract_style')
 
 .doc-toolbar { display:flex; align-items:center; gap:0.6rem; margin-bottom:1rem; flex-wrap:wrap; }
@@ -37,7 +36,6 @@
 .insert-bar:hover .insert-btn { display:inline-block; }
 .insert-form { display:none; margin: 4px 0 10px; padding: 10px; border:1px dashed var(--primary); border-radius: 8px; background: rgba(37,99,235,0.03); }
 .insert-form input[type=text] { width:100%; margin-bottom:6px; padding:6px 8px; border:1px solid var(--border); border-radius:6px; font-size:0.85rem; }
-</style>
 @endsection
 
 @section('content')

@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nuevo Post')
 
-@section('styles')
-<style>
-    .post-editor { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.post-editor { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
     .editor-sidebar { position: sticky; top: 72px; }
     .seo-section { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 0.5rem; }
     .tags-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; max-height: 200px; overflow-y: auto; padding: 0.5rem 0; }
@@ -14,16 +13,18 @@
     .image-upload-area:hover { border-color: var(--primary); background: rgba(102,126,234,0.03); }
     .image-upload-area img { max-width: 100%; max-height: 160px; object-fit: cover; border-radius: 4px; }
     @media (max-width: 1024px) { .post-editor { grid-template-columns: 1fr; } .editor-sidebar { position: static; } }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Nuevo Post</h2>
-        <p class="text-muted">Crear un nuevo articulo para el blog</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Nuevo Post</div>
+            <div class="ui-franja-sub">Crear un nuevo articulo para el blog</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Volver</a></div>
     </div>
-    <a href="{{ route('admin.posts.index') }}" class="btn btn-outline">&#8592; Volver</a>
 </div>
 
 @if($errors->any())

@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', ($captacion->client->name ?? 'Captación') . ' — Evaluación de Propiedad')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== HERO CARD ===== */
 .hero-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:1.25rem; }
 .hero-top  { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; position:relative; }
@@ -170,7 +169,6 @@
 .split-columns { display:flex; gap:1.25rem; flex-wrap:wrap; margin-top:.5rem; }
 .split-col { flex:1; min-width:240px; }
 .split-col-title { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); margin-bottom:.5rem; }
-</style>
 @endsection
 
 @section('content')

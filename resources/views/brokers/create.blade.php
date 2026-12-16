@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nuevo Broker Externo')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .user-form-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
     max-width: 720px; overflow: hidden;
@@ -43,7 +42,6 @@
 .avatar-circle:hover .avatar-circle-overlay { opacity: 1; }
 .avatar-upload-info { font-size: 0.75rem; color: var(--text-muted); }
 .avatar-upload-info span { display: block; font-size: 0.82rem; font-weight: 600; color: var(--primary); cursor: pointer; }
-</style>
 @endsection
 
 @section('content')

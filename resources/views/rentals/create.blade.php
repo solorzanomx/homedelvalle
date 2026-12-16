@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nueva Renta')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .rform-section { margin-bottom: 1.5rem; }
 .rform-section h4 {
     font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
@@ -32,16 +31,18 @@
     background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px;
     padding: 0.2rem 0.75rem; font-size: 0.75rem; color: #1d4ed8; font-weight: 600;
 }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Nueva Renta</h2>
-        <p class="text-muted">Iniciar un nuevo proceso de arrendamiento</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Nueva Renta</div>
+            <div class="ui-franja-sub">Iniciar un nuevo proceso de arrendamiento</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('rentals.index') }}" class="btn btn-outline">&#8592; Volver a Rentas</a></div>
     </div>
-    <a href="{{ route('rentals.index') }}" class="btn btn-outline">&#8592; Volver a Rentas</a>
 </div>
 
 <div style="max-width:760px;"

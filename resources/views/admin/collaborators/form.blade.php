@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $collaborator ? 'Editar colaborador' : 'Nuevo colaborador')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .consent-status-box { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); margin-bottom: 1.25rem; flex-wrap: wrap; }
 .consent-status-box .label { font-size: 0.8rem; color: var(--text-muted); }
 .consent-link-input { font-size: 0.78rem; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.6rem; flex: 1; min-width: 220px; }
@@ -33,13 +32,17 @@
 .consent-link-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .btn-whatsapp { display: inline-flex; align-items: center; gap: 0.35rem; background: #25D366; color: #fff; border: none; border-radius: 6px; padding: 0.45rem 0.8rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-decoration: none; }
 .btn-whatsapp:hover { opacity: 0.9; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <h2>{{ $collaborator ? 'Editar colaborador' : 'Nuevo colaborador' }}</h2>
-    <a href="{{ route('admin.collaborators.index') }}" class="btn btn-outline">Volver</a>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $collaborator ? 'Editar colaborador' : 'Nuevo colaborador' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.collaborators.index') }}" class="btn btn-outline">Volver</a></div>
+    </div>
 </div>
 
 @if($collaborator)

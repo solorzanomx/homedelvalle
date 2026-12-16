@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Centro de Ayuda')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .help-header { margin-bottom: 1.5rem; }
 .help-header h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.25rem; }
 .help-header p { color: var(--text-muted); font-size: 0.88rem; }
@@ -53,7 +52,6 @@
 }
 .article-link:hover { color: var(--primary); }
 .article-link::before { content: '→'; color: var(--text-muted); font-size: 0.75rem; }
-</style>
 @endsection
 
 @section('content')

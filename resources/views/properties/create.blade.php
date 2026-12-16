@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nueva Propiedad')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== STEPPER NAV ===== */
 .step-nav {
     display: flex;
@@ -340,7 +339,6 @@
     .step-nav-item:last-child { border-bottom: none; }
     .step-nav-item.active::after { bottom: auto; top: 0; left: 0; right: auto; width: 3px; height: 100%; border-radius: 0 2px 2px 0; }
 }
-</style>
 @endsection
 
 @section('content')

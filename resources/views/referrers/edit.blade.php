@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar: ' . $referrer->name)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== Profile Header ===== */
 .profile-header {
     background: var(--card); border: 1px solid var(--border); border-radius: 16px;
@@ -89,7 +88,6 @@
     .p-save { padding: 0.75rem 1rem; flex-direction: column; gap: 0.5rem; }
     .type-cards { grid-template-columns: repeat(2, 1fr); }
 }
-</style>
 @endsection
 
 @section('content')

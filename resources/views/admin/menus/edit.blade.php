@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar: ' . $menu->name)
 
-@section('styles')
-<style>
-    .menu-builder { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.menu-builder { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; align-items: start; }
     .menu-item-card { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 0.5rem; background: var(--card); }
     .menu-item-header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.75rem; cursor: grab; }
     .menu-item-header:active { cursor: grabbing; }
@@ -12,16 +11,18 @@
     .add-item-card { border: 1px dashed var(--border); border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem; cursor: pointer; text-align: center; color: var(--text-muted); transition: all 0.15s; }
     .add-item-card:hover { border-color: var(--primary); color: var(--primary); }
     @media (max-width: 1024px) { .menu-builder { grid-template-columns: 1fr; } }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>{{ $menu->name }}</h2>
-        <p class="text-muted">{{ $menu->location === 'header' ? 'Navegacion principal del sitio' : 'Links en el footer' }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $menu->name }}</div>
+            <div class="ui-franja-sub">{{ $menu->location === 'header' ? 'Navegacion principal del sitio' : 'Links en el footer' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.menus.index') }}" class="btn btn-outline">&#8592; Volver</a></div>
     </div>
-    <a href="{{ route('admin.menus.index') }}" class="btn btn-outline">&#8592; Volver</a>
 </div>
 
 <div x-data="menuBuilder()" class="menu-builder">

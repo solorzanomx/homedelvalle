@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Lead Scoring')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .score-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
 .score-header h2 { font-size: 1.15rem; font-weight: 700; }
 
@@ -42,7 +41,6 @@
 .rule-table tr:last-child td { border-bottom: none; }
 .rule-pts { font-weight: 700; color: var(--primary); }
 .rule-event { font-weight: 500; }
-</style>
 @endsection
 
 @section('content')

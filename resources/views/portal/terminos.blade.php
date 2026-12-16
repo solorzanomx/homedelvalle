@@ -1,8 +1,7 @@
 @extends('layouts.portal')
 @section('title', 'Documentos legales')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .terminos-wrap {
     max-width: 720px;
     margin: 2rem auto;
@@ -64,7 +63,6 @@
     cursor: pointer;
     accent-color: var(--primary);
 }
-</style>
 @endsection
 
 @section('content')

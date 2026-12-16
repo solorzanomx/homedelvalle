@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Enviar ficha técnica')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .contact-pick { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.5rem; cursor: pointer; }
 .contact-pick:hover { border-color: var(--primary); }
 .contact-pick input { margin-top: 0.2rem; }
@@ -10,18 +9,20 @@
 .contact-pick-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.1rem; }
 .zone-tag { display: inline-block; font-size: 0.66rem; padding: 0.08rem 0.4rem; border-radius: 10px; background: rgba(102,126,234,0.1); color: var(--primary); margin: 0.15rem 0.2rem 0 0; }
 .no-email-warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.82rem; color: #92400e; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Enviar ficha técnica</h2>
-        <p class="text-muted">{{ $property->title }} — se envía como: <strong>{{ $d['titulo_publico'] }}</strong>{{ $d['ocultar_numero'] ? ' · sin número exterior' : '' }}</p>
-    </div>
-    <div class="action-btns">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Enviar ficha técnica</div>
+            <div class="ui-franja-sub">{{ $property->title }} — se envía como: <strong>{{ $d['titulo_publico'] }}</strong>{{ $d['ocultar_numero'] ? ' · sin número exterior' : '' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div class="action-btns">
         <a href="{{ route('properties.ficha-tecnica.pdf', $property) }}" target="_blank" class="btn btn-outline">Ver ficha PDF</a>
         <a href="{{ route('properties.show', $property) }}" class="btn btn-outline">Volver</a>
+    </div></div>
     </div>
 </div>
 

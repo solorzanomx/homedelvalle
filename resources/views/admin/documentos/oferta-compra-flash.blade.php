@@ -1,12 +1,10 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Oferta Flash — Carta Oferta de Compra')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .flash-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
 .flash-card label { display: block; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.35rem; }
 .flash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-</style>
 @endsection
 
 @section('content')

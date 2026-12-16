@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nuevo Comisionista')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .user-form-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
     max-width: 720px; overflow: hidden;
@@ -42,7 +41,6 @@
 .commission-hint strong { color: var(--primary); }
 
 @media (max-width: 640px) { .type-cards { grid-template-columns: repeat(2, 1fr); } }
-</style>
 @endsection
 
 @section('content')

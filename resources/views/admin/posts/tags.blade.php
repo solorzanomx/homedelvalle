@@ -1,20 +1,21 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Etiquetas del Blog')
 
-@section('styles')
-<style>
-    .tags-layout { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.tags-layout { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
     @media (max-width: 1024px) { .tags-layout { grid-template-columns: 1fr; } }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Etiquetas del Blog</h2>
-        <p class="text-muted">{{ $tags->count() }} etiquetas</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Etiquetas del Blog</div>
+            <div class="ui-franja-sub">{{ $tags->count() }} etiquetas</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.4rem"><a href="{{ route('admin.post-categories.index') }}" class="btn btn-outline">&#8592; Categorías</a><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">Artículos</a></div></div>
     </div>
-    <div style="display:flex;gap:.4rem"><a href="{{ route('admin.post-categories.index') }}" class="btn btn-outline">&#8592; Categorías</a><a href="{{ route('admin.posts.index') }}" class="btn btn-outline">Artículos</a></div>
 </div>
 
 <div class="tags-layout">

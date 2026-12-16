@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $automation ? 'Editar Automatizacion' : 'Nueva Automatizacion')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .af-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; max-width: 820px; overflow: hidden; }
 .af-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); font-weight: 700; }
 .af-body { padding: 1.5rem; }
@@ -40,7 +39,6 @@
 .step-item[data-type="add_score"] { border-left-color: #8b5cf6; }
 
 .connector { text-align: center; color: var(--text-muted); font-size: 0.75rem; margin: -0.15rem 0; padding-left: 36px; }
-</style>
 @endsection
 
 @section('content')

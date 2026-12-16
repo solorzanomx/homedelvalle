@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Segmentos')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .seg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
 .seg-header h2 { font-size: 1.15rem; font-weight: 700; }
 .seg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
@@ -34,7 +33,6 @@
 }
 
 .seg-actions { display: flex; gap: 0.4rem; }
-</style>
 @endsection
 
 @section('content')

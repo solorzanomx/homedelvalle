@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar: ' . $broker->name)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== Profile Header ===== */
 .profile-header {
     background: var(--card); border: 1px solid var(--border); border-radius: 16px;
@@ -80,7 +79,6 @@
     .p-panel { padding: 1.25rem 1rem; }
     .p-save { padding: 0.75rem 1rem; flex-direction: column; gap: 0.5rem; }
 }
-</style>
 @endsection
 
 @section('content')

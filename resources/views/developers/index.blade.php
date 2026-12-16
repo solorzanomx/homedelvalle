@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Constructoras')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .stat-cards { display: flex; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: nowrap; }
 .stat-card {
     flex: 1; background: var(--card); border: 1px solid var(--border);
@@ -31,18 +30,20 @@
     display: flex; align-items: center; justify-content: center;
     color: #fff; font-weight: 600; font-size: 0.8rem;
 }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Constructoras</h2>
-        <p class="text-muted">Cartera de desarrolladoras e inversionistas — a quién le mandamos los predios</p>
-    </div>
-    <div class="action-btns">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Constructoras</div>
+            <div class="ui-franja-sub">Cartera de desarrolladoras e inversionistas — a quién le mandamos los predios</div>
+        </div>
+        <div class="ui-acciones-franja"><div class="action-btns">
         <a href="{{ route('developer-contacts.index') }}" class="btn btn-outline">Ver todos los contactos</a>
         <a href="{{ route('developers.create') }}" class="btn btn-primary">+ Nueva Constructora</a>
+    </div></div>
     </div>
 </div>
 

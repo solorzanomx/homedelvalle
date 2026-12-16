@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar Renta #' . $rental->id)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .rform-section { margin-bottom: 1.5rem; }
 .rform-section h4 {
     font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
@@ -31,18 +30,20 @@
     background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px;
     padding: 0.2rem 0.75rem; font-size: 0.75rem; color: #1d4ed8; font-weight: 600;
 }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Editar Renta #{{ $rental->id }}</h2>
-        <p class="text-muted">{{ $rental->property->title ?? 'Sin propiedad' }} &mdash; {{ $rental->ownerClient->name ?? '' }}</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Editar Renta #{{ $rental->id }}</div>
+            <div class="ui-franja-sub">{{ $rental->property->title ?? 'Sin propiedad' }} &mdash; {{ $rental->ownerClient->name ?? '' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('rentals.show', $rental) }}" class="btn btn-outline">Ver Detalle</a>
         <a href="{{ route('rentals.index') }}" class="btn btn-outline">&#8592; Rentas</a>
+    </div></div>
     </div>
 </div>
 

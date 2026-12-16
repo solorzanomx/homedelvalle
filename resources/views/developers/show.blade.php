@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $company->name)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .section-title { font-size: 0.9rem; font-weight: 600; color: var(--text); margin: 0 0 0.75rem; }
 .contact-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
 .contact-item:last-child { border-bottom: none; }
@@ -14,18 +13,20 @@
 .contact-name { font-size: 0.85rem; font-weight: 500; }
 .contact-meta { font-size: 0.72rem; color: var(--text-muted); }
 .zone-tag { display: inline-block; font-size: 0.68rem; padding: 0.1rem 0.45rem; border-radius: 10px; background: rgba(102,126,234,0.1); color: var(--primary); margin: 0.15rem 0.2rem 0 0; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>{{ $company->name }}</h2>
-        <p class="text-muted">{{ $company->type_label }}</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $company->name }}</div>
+            <div class="ui-franja-sub">{{ $company->type_label }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('developers.edit', $company) }}" class="btn btn-outline">Editar</a>
         <a href="{{ route('developers.index') }}" class="btn btn-outline">Volver</a>
+    </div></div>
     </div>
 </div>
 

@@ -296,8 +296,7 @@
 
 @endsection
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .decision-card:hover {
     border-color: var(--primary) !important;
     background: #f5f3ff;
@@ -305,7 +304,6 @@
 .decision-card.selected-approved  { border-color:#10b981 !important; background:#dcfce7; }
 .decision-card.selected-declined  { border-color:#ef4444 !important; background:#fee2e2; }
 .decision-card.selected-more_info { border-color:#f59e0b !important; background:#fef3c7; }
-</style>
 @endsection
 
 @push('scripts')

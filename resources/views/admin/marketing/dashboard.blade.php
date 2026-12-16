@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Marketing')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* Nav pills */
 .mkt-pills { display: flex; gap: 0.4rem; margin-bottom: 1.25rem; overflow-x: auto; padding-bottom: 2px; }
 .mkt-pill {
@@ -94,7 +93,6 @@
 
 @media (max-width: 1024px) { .mkt-grid { grid-template-columns: 1fr; } }
 @media (max-width: 768px) { .h-chart-row { grid-template-columns: 80px 1fr 45px; } }
-</style>
 @endsection
 
 @section('content')
@@ -119,9 +117,14 @@
 </div>
 
 {{-- Header --}}
-<div class="page-header">
-    <h2>Marketing</h2>
-    <a href="{{ route('admin.marketing.campaigns.create') }}" class="btn btn-primary" style="white-space:nowrap;">+ Nueva Campana</a>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Marketing</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.marketing.campaigns.create') }}" class="btn btn-primary" style="white-space:nowrap;">+ Nueva Campana</a></div>
+    </div>
 </div>
 
 {{-- Nav pills --}}

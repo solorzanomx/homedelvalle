@@ -1,13 +1,11 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar cláusulas — ' . $documentTitle)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .clause-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
 .clause-card label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; }
 .clause-card textarea { width: 100%; min-height: 110px; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.85rem; line-height: 1.5; background: var(--bg,#fff); color: var(--text); resize: vertical; }
 .clause-hint { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.4rem; }
-</style>
 @endsection
 
 @section('content')

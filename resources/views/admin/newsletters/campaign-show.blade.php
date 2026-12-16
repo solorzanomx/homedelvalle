@@ -1,15 +1,13 @@
 @extends('layouts.app-sidebar')
 @section('title', $campaign->subject)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .show-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
 @media (max-width: 768px) { .show-stats { grid-template-columns: repeat(2, 1fr); } }
 .show-stat { text-align: center; padding: 1rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
 .show-stat-val { font-size: 1.3rem; font-weight: 700; }
 .show-stat-lbl { font-size: 0.72rem; color: var(--text-muted); }
 .preview-frame { width: 100%; border: 1px solid var(--border); border-radius: var(--radius); min-height: 400px; background: #fff; }
-</style>
 @endsection
 
 @section('content')

@@ -7,8 +7,8 @@ use Tests\TestCase;
 /**
  * Sistema de diseño (docs/funcionalidades/sistema-diseno.md).
  * Un <style> dentro de @section('styles') rompe la primera regla CSS (el layout ya abre <style>): pasó en Envíos,
- * Finanzas y Marketing. Las pantallas que todavía lo tienen están en tests/fixtures/estilos-anidados-pendientes.txt;
- * esa lista solo puede achicarse (al migrar una pantalla al sistema de diseño, quítala de la lista).
+ * Finanzas y Marketing. 2026-12-15: la barrida dejó en CERO las pantallas con ese error; la lista
+ * tests/fixtures/estilos-anidados-pendientes.txt quedó vacía y ninguna pantalla nueva puede volver a anidarlo.
  */
 class SistemaDisenoTest extends TestCase
 {

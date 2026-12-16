@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar Propiedad')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* Layout */
 .edit-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; align-items: start; }
 @media (max-width: 1024px) { .edit-layout { grid-template-columns: 1fr; } }
@@ -245,7 +244,6 @@
     background: none; border: none; padding: 0 0.25rem;
 }
 .owner-selected .remove-owner:hover { color: var(--danger); }
-</style>
 @endsection
 
 @section('content')

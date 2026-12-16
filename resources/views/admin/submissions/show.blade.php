@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Lead: ' . $submission->name)
 
-@section('styles')
-<style>
-    .lead-detail { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.lead-detail { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
     .lead-field { margin-bottom: 1.25rem; }
     .lead-field label { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 0.25rem; }
     .lead-field p { font-size: 0.92rem; color: var(--text); line-height: 1.5; }
@@ -12,21 +11,23 @@
     .meta-card .meta-row:last-child { border-bottom: none; }
     .meta-card .meta-label { color: var(--text-muted); }
     @media (max-width: 1024px) { .lead-detail { grid-template-columns: 1fr; } }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>{{ $submission->name }}</h2>
-        <p class="text-muted">Lead recibido el {{ $submission->created_at->format('d/m/Y H:i') }}</p>
-    </div>
-    <div style="display: flex; gap: 0.75rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $submission->name }}</div>
+            <div class="ui-franja-sub">Lead recibido el {{ $submission->created_at->format('d/m/Y H:i') }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display: flex; gap: 0.75rem;">
         <a href="{{ route('admin.submissions.index') }}" class="btn btn-outline">&#8592; Volver</a>
         <form method="POST" action="{{ route('admin.submissions.destroy', $submission) }}" onsubmit="return confirm('Eliminar este lead?')">
             @csrf @method('DELETE')
             <button type="submit" class="btn" style="color: var(--danger); border: 1px solid var(--danger); background: transparent;">Eliminar</button>
         </form>
+    </div></div>
     </div>
 </div>
 

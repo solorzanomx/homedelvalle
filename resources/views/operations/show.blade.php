@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $operation->client->name ?? 'Operacion #' . $operation->id)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== HERO CARD ===== */
 .hero-card {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
@@ -224,7 +223,6 @@
     .tab-bar { gap: 0; }
     .tab-btn { padding: 0.45rem 0.6rem; font-size: 0.78rem; }
 }
-</style>
 @endsection
 
 @section('content')

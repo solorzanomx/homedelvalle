@@ -1,24 +1,25 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Perfil técnico — ' . $property->title)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .section-title {
     font-size: 0.9rem; font-weight: 600; color: var(--text);
     margin: 1.5rem 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
 }
 .section-title:first-child { margin-top: 0; }
 .zon-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.3rem; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Perfil técnico de desarrollo</h2>
-        <p class="text-muted">{{ $property->title }} — {{ $property->address }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Perfil técnico de desarrollo</div>
+            <div class="ui-franja-sub">{{ $property->title }} — {{ $property->address }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('properties.show', $property) }}" class="btn btn-outline">Volver</a></div>
     </div>
-    <a href="{{ route('properties.show', $property) }}" class="btn btn-outline">Volver</a>
 </div>
 
 @if($errors->any())

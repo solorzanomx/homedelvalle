@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $segment ? 'Editar Segmento' : 'Nuevo Segmento')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .seg-form-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; max-width: 780px; overflow: hidden; }
 .seg-form-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 1rem; }
 .seg-form-body { padding: 1.5rem; }
@@ -33,7 +32,6 @@
 .preview-item { font-size: 0.82rem; padding: 0.2rem 0; }
 
 @media(max-width:640px) { .rule-row { grid-template-columns: 1fr; } }
-</style>
 @endsection
 
 @section('content')

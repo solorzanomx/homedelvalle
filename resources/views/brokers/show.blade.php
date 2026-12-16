@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $broker->name . ' - Broker Externo')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== Profile Header ===== */
 .profile-header {
     background: var(--card); border: 1px solid var(--border); border-radius: 16px;
@@ -82,7 +81,6 @@
     .info-grid { grid-template-columns: 1fr; }
     .quick-actions { padding: 0.75rem 1rem; flex-wrap: wrap; }
 }
-</style>
 @endsection
 
 @section('content')

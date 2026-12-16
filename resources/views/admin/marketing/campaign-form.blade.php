@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $campaign ? 'Editar Campana' : 'Nueva Campana')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .camp-form-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
     max-width: 720px; overflow: hidden;
@@ -34,7 +33,6 @@
 .status-card input { position: absolute; opacity: 0; pointer-events: none; }
 .status-card-icon { font-size: 1.1rem; margin-bottom: 0.1rem; }
 .status-card-label { font-size: 0.78rem; font-weight: 500; }
-</style>
 @endsection
 
 @section('content')

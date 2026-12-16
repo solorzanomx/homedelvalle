@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Canales de Marketing')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* Nav pills */
 .mkt-pills { display: flex; gap: 0.4rem; margin-bottom: 1.25rem; overflow-x: auto; padding-bottom: 2px; }
 .mkt-pill {
@@ -46,14 +45,16 @@
 
 /* Empty */
 .ch-empty { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.85rem; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Canales de Marketing</h2>
-        <p class="text-muted">{{ $channels->count() }} canal{{ $channels->count() !== 1 ? 'es' : '' }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Canales de Marketing</div>
+            <div class="ui-franja-sub">{{ $channels->count() }} canal{{ $channels->count() !== 1 ? 'es' : '' }}</div>
+        </div>
     </div>
 </div>
 

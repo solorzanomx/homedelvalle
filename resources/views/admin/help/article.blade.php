@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $article->title)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .art-layout { display: grid; grid-template-columns: 1fr 260px; gap: 1.5rem; align-items: start; max-width: 960px; }
 @media (max-width: 900px) { .art-layout { grid-template-columns: 1fr; } }
 
@@ -32,7 +31,6 @@
     color: var(--text); text-decoration: none; transition: color 0.15s;
 }
 .related-link:hover { color: var(--primary); }
-</style>
 @endsection
 
 @section('content')

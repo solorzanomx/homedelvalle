@@ -1,9 +1,8 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Analytics')
 
-@section('styles')
-<style>
-    /* ===== Chart Bars ===== */
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+/* ===== Chart Bars ===== */
     .chart-bar {
         height: 22px;
         border-radius: 4px;
@@ -97,15 +96,19 @@
         .task-grid { grid-template-columns: 1fr 1fr; }
         .stage-row { grid-template-columns: 80px 1fr 30px; }
     }
-</style>
 @endsection
 
 @section('content')
 
 {{-- Page Header --}}
-<div class="page-header">
-    <h2>&#128202; Analytics</h2>
-    <span class="text-muted">{{ now()->translatedFormat('l, d F Y') }}</span>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">&#128202; Analytics</div>
+        </div>
+        <div class="ui-acciones-franja"><span class="text-muted">{{ now()->translatedFormat('l, d F Y') }}</span></div>
+    </div>
 </div>
 
 {{-- ===== KPI Stats Grid ===== --}}

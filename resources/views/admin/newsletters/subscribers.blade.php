@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Suscriptores Newsletter')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .nl-stats { display: flex; gap: 1rem; margin-bottom: 1.25rem; }
 .nl-stat { padding: 0.75rem 1.25rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
 .nl-stat-val { font-size: 1.2rem; font-weight: 700; }
@@ -10,18 +9,20 @@
 .filters-bar { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.25rem; }
 .source-badge { display: inline-block; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 10px; background: rgba(102,126,234,0.08); color: var(--primary); }
 .add-form { display: flex; gap: 0.5rem; align-items: end; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 1.25rem; flex-wrap: wrap; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Suscriptores Newsletter</h2>
-        <p class="text-muted">{{ $activeCount }} activos &middot; {{ $totalCount }} total</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Suscriptores Newsletter</div>
+            <div class="ui-franja-sub">{{ $activeCount }} activos &middot; {{ $totalCount }} total</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('admin.newsletters.subscribers.export', request()->query()) }}" class="btn btn-outline">Exportar CSV</a>
         <a href="{{ route('admin.newsletters.campaigns') }}" class="btn btn-primary">Campanas</a>
+    </div></div>
     </div>
 </div>
 

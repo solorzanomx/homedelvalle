@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Atribución de Origen')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .an-stats { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; }
 .an-stat {
     flex: 1; min-width: 160px; background: var(--card); border: 1px solid var(--border);
@@ -24,7 +23,6 @@
 .an-table tr:last-child td { border-bottom: none; }
 .an-bar-track { background: var(--bg,#f1f5f9); border-radius: 4px; height: 8px; overflow: hidden; width: 100%; margin-top: 4px; }
 .an-bar-fill { background: var(--primary); height: 100%; border-radius: 4px; }
-</style>
 @endsection
 
 @section('content')

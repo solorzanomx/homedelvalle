@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', isset($property) ? 'Analítica · ' . $property->title : 'Analítica de Vistas')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .an-stats { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; }
 .an-stat {
     flex: 1; min-width: 160px; background: var(--card); border: 1px solid var(--border);
@@ -23,7 +22,6 @@
 .an-table td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
 .an-table tr:last-child td { border-bottom: none; }
 .an-rank { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg,#f1f5f9); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-</style>
 @endsection
 
 @section('content')

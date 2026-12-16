@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $company->name)
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .section-title {
     font-size: 0.9rem; font-weight: 600; color: var(--text);
     margin: 0 0 0.75rem;
@@ -22,18 +21,20 @@
 .total-box { text-align: center; padding: 0.85rem; background: var(--bg); border-radius: var(--radius); }
 .total-box-val { font-size: 1.15rem; font-weight: 700; }
 .total-box-lbl { font-size: 0.72rem; color: var(--text-muted); }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>{{ $company->name }}</h2>
-        <p class="text-muted">{{ $company->type_label }}</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $company->name }}</div>
+            <div class="ui-franja-sub">{{ $company->type_label }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('providers.edit', $company) }}" class="btn btn-outline">Editar</a>
         <a href="{{ route('providers.index') }}" class="btn btn-outline">Volver</a>
+    </div></div>
     </div>
 </div>
 

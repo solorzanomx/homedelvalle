@@ -2,8 +2,7 @@
 @section('title', 'Presentación — ' . $captacion->client->name)
 
 @section('styles')
-{{-- @yield('styles') ya está DENTRO del <style> global del layout.
-     NO agregar tags <style> aquí — rompe el CSS parser del browser. --}}
+{{-- @yield('styles') ya está DENTRO de la etiqueta de estilos del layout: aquí solo CSS crudo, sin etiquetas. --}}
 /* ── Fix: forzar el offset correcto del sidebar ───────────────────────────
    En producción var(--sidebar-w) puede no resolverse correctamente.
    Aplicar margin-left explícito con !important desde la página. */

@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Campanas Newsletter')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .camp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1rem; }
 .camp-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; transition: border-color 0.15s; }
 .camp-card:hover { border-color: var(--primary); }
@@ -17,18 +16,20 @@
 .camp-stats { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; }
 .camp-stat-val { font-size: 1.1rem; font-weight: 700; }
 .camp-stat-lbl { font-size: 0.68rem; color: var(--text-muted); }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Campanas Newsletter</h2>
-        <p class="text-muted">Crea y envia newsletters a tus suscriptores.</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Campañas de newsletter</div>
+            <div class="ui-franja-sub">Crea y envia newsletters a tus suscriptores.</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('admin.newsletters.subscribers') }}" class="btn btn-outline">Suscriptores</a>
         <a href="{{ route('admin.newsletters.campaigns.create') }}" class="btn btn-primary">+ Nueva Campana</a>
+    </div></div>
     </div>
 </div>
 

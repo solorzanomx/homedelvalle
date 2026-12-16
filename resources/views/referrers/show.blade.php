@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', $referrer->name . ' - Comisionista')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== Profile Header ===== */
 .profile-header {
     background: var(--card); border: 1px solid var(--border); border-radius: 16px;
@@ -136,7 +135,6 @@
     .ref-type-selector { flex-direction: column; }
     .ref-form-body { padding: 1rem; }
 }
-</style>
 @endsection
 
 @section('content')

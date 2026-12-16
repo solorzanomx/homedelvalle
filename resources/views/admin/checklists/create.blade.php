@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Nuevo Item de Checklist')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .section-title {
     font-size: 0.9rem; font-weight: 600; color: var(--text);
     margin: 1.5rem 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
@@ -15,13 +14,17 @@
     width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer;
 }
 .checkbox-group label { font-size: 0.88rem; cursor: pointer; }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div><h2>Nuevo Item de Checklist</h2></div>
-    <a href="{{ route('admin.checklists.index') }}" class="btn btn-outline">Volver</a>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Nuevo Item de Checklist</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.checklists.index') }}" class="btn btn-outline">Volver</a></div>
+    </div>
 </div>
 
 <div class="card" style="max-width:650px;">

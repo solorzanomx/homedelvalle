@@ -1,22 +1,23 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Leads / Contactos')
 
-@section('styles')
-<style>
-    .filters-bar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
+.filters-bar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
     .filters-bar .form-input, .filters-bar .form-select { max-width: 240px; }
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.4rem; }
     .status-dot.unread { background: var(--primary); }
     .status-dot.read { background: var(--border); }
     .utm-badge { display: inline-block; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 10px; background: rgba(102,126,234,0.08); color: var(--primary); }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Leads / Contactos</h2>
-        <p class="text-muted">{{ $unreadCount }} sin leer &middot; {{ $submissions->total() }} total</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Leads / Contactos</div>
+            <div class="ui-franja-sub">{{ $unreadCount }} sin leer &middot; {{ $submissions->total() }} total</div>
+        </div>
     </div>
 </div>
 

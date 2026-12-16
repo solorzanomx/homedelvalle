@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Gestionar Centro de Ayuda')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .manage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.75rem; }
 .manage-header h2 { font-size: 1.3rem; font-weight: 700; }
 
@@ -72,7 +71,6 @@
 
 /* Actions */
 .action-btns { display: flex; gap: 0.35rem; }
-</style>
 @endsection
 
 @section('content')
