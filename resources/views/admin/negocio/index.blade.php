@@ -47,7 +47,7 @@
                 @if($dinero['meta'])<x-ui.cifra etiqueta="Te faltan" :valor="$dinero['falta']" prefijo="$" />@endif
                 <div class="ui-leyenda" style="margin-left:auto;opacity:.75">
                     <span style="color:rgba(255,255,255,.8)"><i style="background:#34d399;height:3px;width:14px"></i>cobrado</span>
-                    <span style="color:rgba(255,255,255,.8)"><i style="border-top:2px dashed rgba(255,255,255,.6);height:0;width:14px;background:none"></i>ritmo de la meta</span>
+                    <span style="color:rgba(255,255,255,.8)"><i style="border-top:2px dashed #94a3b8;height:0;width:14px;background:none"></i>ritmo de la meta</span>
                     <span style="color:rgba(255,255,255,.8)"><i style="background:rgba(147,197,253,.6);width:14px"></i>con lo que viene</span>
                 </div>
             </div>
@@ -192,14 +192,14 @@
         data: { labels: meses, datasets: [
             { label: 'Cobrado', data: cobrado, borderColor: '#34d399', backgroundColor: g, fill: true, tension: .35, borderWidth: 3, pointRadius: 0, pointHoverRadius: 5 },
             { label: 'Con lo que viene', data: prono, borderColor: 'rgba(147,197,253,.95)', fill: false, borderDash: [4, 4], tension: .35, borderWidth: 2, pointRadius: c => c.dataIndex === 11 ? 4 : 0 },
-            ...(meta ? [{ label: 'Ritmo de la meta', data: ritmo, borderColor: 'rgba(255,255,255,.55)', borderDash: [6, 6], borderWidth: 1.5, pointRadius: 0, fill: false }] : []),
+            ...(meta ? [{ label: 'Ritmo de la meta', data: ritmo, borderColor: '#94a3b8', borderDash: [6, 6], borderWidth: 1.5, pointRadius: 0, fill: false }] : []),
         ]},
         options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             plugins: { legend: { display: false }, tooltip: { filter: i => i.raw !== null, callbacks: { label: c => c.dataset.label + ': ' + fmt(c.raw) } } },
             scales: {
-                x: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,.6)', font: { size: 11 } }, border: { display: false } },
-                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.08)' }, border: { display: false }, ticks: { color: 'rgba(255,255,255,.55)', font: { size: 11 }, callback: v => v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : '$' + Math.round(v / 1000) + 'k' } },
+                x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } }, border: { display: false } },
+                y: { beginAtZero: true, grid: { color: '#eef1f5' }, border: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : '$' + Math.round(v / 1000) + 'k' } },
             },
         },
     });

@@ -64,9 +64,9 @@
 .tk-toast.ver { transform: translate(-50%, 0); }
 .tk-toast button { background: none; border: 0; color: #93c5fd; font-weight: 800; cursor: pointer; font-size: .85rem; }
 .tk-semanita { display: flex; gap: 5px; align-items: flex-end; height: 46px; }
-.tk-semanita div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .6rem; color: rgba(255, 255, 255, .55); }
-.tk-semanita span { width: 12px; border-radius: 4px 4px 2px 2px; background: rgba(255, 255, 255, .22); display: block; }
-.tk-semanita .hoy span { background: #34d399; } .tk-semanita .hoy { color: #fff; font-weight: 800; }
+.tk-semanita div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .6rem; color: #94a3b8; }
+.tk-semanita span { width: 12px; border-radius: 4px 4px 2px 2px; background: #dbe1ea; display: block; }
+.tk-semanita .hoy span { background: #10b981; } .tk-semanita .hoy { color: #0f172a; font-weight: 800; }
 @endsection
 
 @section('content')
@@ -113,8 +113,8 @@
             </div>
             <div style="position:relative;width:92px;height:92px" title="De lo que tocaba hoy, cuánto llevas">
                 <svg viewBox="0 0 100 100" width="92" height="92" style="transform:rotate(-90deg)">
-                    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/>
-                    <circle id="tkAnillo" cx="50" cy="50" r="40" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ $circ }}" stroke-dashoffset="{{ $circ * (1 - $diaPct / 100) }}" style="transition:stroke-dashoffset .6s"/>
+                    <circle cx="50" cy="50" r="40" fill="none" stroke="#e8ecf2" stroke-width="10"/>
+                    <circle id="tkAnillo" cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ $circ }}" stroke-dashoffset="{{ $circ * (1 - $diaPct / 100) }}" style="transition:stroke-dashoffset .6s"/>
                 </svg>
                 <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff">
                     <b id="tkDiaNum" style="font-size:1.25rem;line-height:1">{{ $hechasHoy }}/{{ $diaTotal }}</b>

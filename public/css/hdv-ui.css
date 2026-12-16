@@ -223,3 +223,56 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .ui-franja .ui-vt { background: transparent; padding: 0; gap: .35rem; }
 .ui-franja .ui-vt .vt-btn { border: 0; border-radius: 99px; padding: .4rem .8rem; font-size: .78rem; font-weight: 700; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
 .ui-franja .ui-vt .vt-btn.active { background: var(--ui-acento); color: #fff; box-shadow: none; }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════
+   VERSIÓN 2 DE COLORES — «Premium claro» (2026-12-15, aprobada por Alejandro sobre el piloto de la ficha de propiedad).
+   El azul marino queda SOLO en el menú lateral; las franjas son superficies claras donde mandan los datos.
+   Las franjas se escribieron para fondo oscuro: aquí se traducen sus colores en línea a sus equivalentes en claro
+   (verde claro → verde, rojo claro → rojo, ámbar claro → ámbar, azul claro → azul, blanco → carbón). Nada de HTML cambió.
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+.ui-franja, .ui-franja.ui-franja-sutil {
+    background: #fff; color: #0f172a; border: 1px solid #e8ecf2;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px -18px rgba(15, 23, 42, .12);
+    border-radius: 18px; position: relative;
+}
+.ui-franja::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--ui-acento); }
+.ui-franja-titulo { color: #0f172a; }
+.ui-franja-sub { color: #64748b; opacity: 1; }
+.ui-franja .ui-lbl, .ui-franja-cifra .ui-lbl { color: #64748b; }
+.ui-franja .ui-num, .ui-franja-cifra .ui-num { color: #0f172a; }
+.ui-franja .ui-sub { color: #64748b; }
+.ui-franja a.ui-franja-cifra { background: #f6f8fb; border: 1px solid #eef1f5; }
+.ui-franja a.ui-franja-cifra:hover { background: #eef4ff; border-color: #bfdbfe; }
+.ui-franja a { color: inherit; }
+
+/* Colores en línea pensados para fondo oscuro → equivalentes en claro */
+.ui-franja [style*="color:#6ee7b7"], .ui-franja [style*="color:#a7f3d0"], .ui-franja [style*="color:#34d399"] { color: #047857 !important; }
+.ui-franja [style*="color:#fca5a5"] { color: #b91c1c !important; }
+.ui-franja [style*="color:#fcd34d"] { color: #b45309 !important; }
+.ui-franja [style*="color:#93c5fd"] { color: #1d4ed8 !important; }
+.ui-franja [style*="color:rgba(255,255,255"], .ui-franja [style*="color: rgba(255, 255, 255"] { color: #64748b !important; }
+/* «color:#fff» sin fondo propio = texto → carbón. Con fondo (botón azul, verde de WhatsApp…) se queda blanco. */
+.ui-franja [style*="color:#fff"]:not([style*="background"]), .ui-franja [style*="color: #fff"]:not([style*="background"]) { color: #0f172a !important; }
+/* Píldoras translúcidas (botones secundarios) → blancas con borde */
+.ui-franja [style*="background:rgba(255,255,255"], .ui-franja [style*="background: rgba(255, 255, 255"] {
+    background: #fff !important; border: 1px solid #dbe1ea !important; color: #1e293b !important;
+}
+.ui-franja [style*="background:rgba(255,255,255"]:hover { border-color: var(--ui-acento) !important; color: #1d4ed8 !important; }
+.ui-franja select[style*="background:rgba(255,255,255"] { color: #1e293b !important; }
+.ui-franja [style*="background:rgba(16,185,129"] { background: #e8f5ee !important; }
+.ui-franja [style*="background:rgba(248,113,113"] { background: #fdecec !important; }
+.ui-franja [style*="background:rgba(37,99,235"] { background: #eef2ff !important; color: #1d4ed8 !important; }
+/* SVG (anillos de la franja) */
+.ui-franja [stroke="rgba(255,255,255,.12)"] { stroke: #e8ecf2; }
+
+/* Botones viejos dentro de la franja: secundarios blancos con borde, el principal azul */
+.ui-acciones-franja .btn { background: #fff; border: 1px solid #dbe1ea; color: #1e293b !important; border-radius: 12px; }
+.ui-acciones-franja .btn:hover { background: #fff; border-color: var(--ui-acento); color: #1d4ed8 !important; }
+.ui-acciones-franja .btn-primary { background: var(--ui-acento); border-color: var(--ui-acento); color: #fff !important; }
+.ui-acciones-franja .btn-primary:hover { background: #1d4ed8; color: #fff !important; }
+.ui-franja .ui-vt .vt-btn { background: #fff; border: 1px solid #dbe1ea; color: #1e293b; }
+.ui-franja .ui-vt .vt-btn.active { background: var(--ui-acento); border-color: var(--ui-acento); color: #fff; }
+
+/* Fichas activas y etiquetas: azul rey en vez de azul marino; estados en pastel */
+.ui-chip.activo { background: var(--ui-acento); border-color: var(--ui-acento); color: #fff; }
+.ui-ficha .tl-filtro.active { background: var(--ui-acento); border-color: var(--ui-acento); }
