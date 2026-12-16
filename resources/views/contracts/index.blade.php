@@ -2,12 +2,15 @@
 @section('title', 'Contratos')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Contratos</h2>
-        <p class="text-muted">{{ $contracts->total() }} contrato{{ $contracts->total() !== 1 ? 's' : '' }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Contratos</div>
+            <div class="ui-franja-sub">{{ $contracts->total() }} contrato{{ $contracts->total() !== 1 ? 's' : '' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('contracts.create') }}" class="btn btn-primary" style="white-space:nowrap;">+ Nuevo Contrato</a></div>
     </div>
-    <a href="{{ route('contracts.create') }}" class="btn btn-primary" style="white-space:nowrap;">+ Nuevo Contrato</a>
 </div>
 
 <form method="GET" action="{{ route('contracts.index') }}" class="card" style="margin-bottom:1rem;">

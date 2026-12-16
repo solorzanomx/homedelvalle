@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Brokers Externos')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== Stats ===== */
 .u-stats { display: flex !important; flex-direction: row !important; flex-wrap: nowrap; gap: 0.75rem; margin-bottom: 1.5rem; }
 .u-stat {
@@ -108,7 +107,6 @@
     .u-fab { display: flex; }
     .u-toolbar { flex-direction: column; align-items: stretch; }
 }
-</style>
 @endsection
 
 @section('content')
@@ -117,24 +115,15 @@
 @endphp
 
 {{-- Stats --}}
-<div class="u-stats" style="display:flex; flex-direction:row; flex-wrap:nowrap; gap:0.75rem; margin-bottom:1.5rem;">
-    <div class="u-stat" style="flex:1;">
-        <div class="u-stat-icon" style="background:rgba(102,126,234,0.1); color:var(--primary);">&#9734;</div>
-        <div><div class="u-stat-val">{{ $stats['total'] }}</div><div class="u-stat-label">Total</div></div>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Brokers Externos" sub="Brókers externos con los que compartes operaciones.">
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Total</div><div class="ui-num sm">{{ $stats['total'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Activos</div><div class="ui-num sm">{{ $stats['active'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Operaciones</div><div class="ui-num sm">{{ $stats['operations'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Comision Pagada</div><div class="ui-num sm">${{ number_format($stats['commission'], 0) }}</div></div>
     </div>
-    <div class="u-stat" style="flex:1;">
-        <div class="u-stat-icon" style="background:rgba(16,185,129,0.1); color:#10b981;">&#10003;</div>
-        <div><div class="u-stat-val">{{ $stats['active'] }}</div><div class="u-stat-label">Activos</div></div>
-    </div>
-    <div class="u-stat" style="flex:1;">
-        <div class="u-stat-icon" style="background:rgba(168,85,247,0.1); color:#a855f7;">&#128188;</div>
-        <div><div class="u-stat-val">{{ $stats['operations'] }}</div><div class="u-stat-label">Operaciones</div></div>
-    </div>
-    <div class="u-stat" style="flex:1;">
-        <div class="u-stat-icon" style="background:rgba(234,179,8,0.1); color:#ca8a04;">&#128176;</div>
-        <div><div class="u-stat-val">${{ number_format($stats['commission'], 0) }}</div><div class="u-stat-label">Comision Pagada</div></div>
-    </div>
-</div>
+</x-ui.franja>
 
 {{-- Toolbar --}}
 <div class="u-toolbar">

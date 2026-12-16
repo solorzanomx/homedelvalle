@@ -2,14 +2,17 @@
 @section('title', 'Configuracion EasyBroker')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>EasyBroker</h2>
-        <p class="text-muted">Configura la integracion con EasyBroker para publicar propiedades automaticamente</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">EasyBroker</div>
+            <div class="ui-franja-sub">Configura la integracion con EasyBroker para publicar propiedades automaticamente</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('admin.easybroker.properties') }}" class="btn btn-outline">&#128203; Publicadas en EasyBroker</a>
         <a href="{{ route('properties.index') }}" class="btn btn-outline">&#127968; Propiedades</a>
+    </div></div>
     </div>
 </div>
 

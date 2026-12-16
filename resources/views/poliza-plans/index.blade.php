@@ -2,12 +2,15 @@
 @section('title', 'Planes de póliza')
 
 @section('content')
-<div style="margin-bottom:1rem;">
-    <h1 style="font-size:1.25rem;font-weight:700;margin:0;">Planes de póliza jurídica</h1>
-    <div style="font-size:.82rem;color:var(--text-muted);max-width:720px;">
-        Los esquemas que ofrece el proveedor (hoy Previsión Legal). El inquilino que <strong>no tiene aval en CDMX</strong> ve en su Portal los planes
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Planes de póliza jurídica</div>
+            <div class="ui-franja-sub" style="max-width:820px">Los esquemas que ofrece el proveedor (hoy Previsión Legal). El inquilino que <strong>no tiene aval en CDMX</strong> ve en su Portal los planes
         <strong>activos</strong>; el <strong>propietario</strong> elige uno en su Portal (con el precio según la renta de su trato) y decide si lo paga el inquilino o mitad y mitad.
-        Los <strong>precios por rango de renta</strong> y la <strong>matriz de cobertura</strong> se editan en el <a href="{{ route('poliza-plans.tarifario') }}"><strong>Tarifario y cobertura →</strong></a>
+        Los <strong>precios por rango de renta</strong> y la <strong>matriz de cobertura</strong> se editan en el <a href="{{ route('poliza-plans.tarifario') }}"><strong>Tarifario y cobertura →</strong></a></div>
+        </div>
     </div>
 </div>
 

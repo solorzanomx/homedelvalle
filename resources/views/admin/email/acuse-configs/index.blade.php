@@ -1,10 +1,13 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Acuses de Recibo')
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Acuses de Recibo</h2>
-        <p class="text-muted">Correo de confirmación que le llega al lead al registrarse</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Acuses de Recibo</div>
+            <div class="ui-franja-sub">Correo de confirmación que le llega al lead al registrarse</div>
+        </div>
     </div>
 </div>
 

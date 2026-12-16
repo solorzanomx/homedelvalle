@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Proveedores')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .stat-cards { display: flex; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: nowrap; }
 .stat-card {
     flex: 1; background: var(--card); border: 1px solid var(--border);
@@ -31,16 +30,18 @@
     display: flex; align-items: center; justify-content: center;
     color: #fff; font-weight: 600; font-size: 0.8rem;
 }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Proveedores</h2>
-        <p class="text-muted">Empresas externas que dan servicio (notarías, aseguradoras, limpieza, etc.)</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Proveedores</div>
+            <div class="ui-franja-sub">Empresas externas que dan servicio (notarías, aseguradoras, limpieza, etc.)</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('providers.create') }}" class="btn btn-primary">+ Nuevo Proveedor</a></div>
     </div>
-    <a href="{{ route('providers.create') }}" class="btn btn-primary">+ Nuevo Proveedor</a>
 </div>
 
 <div class="stat-cards">

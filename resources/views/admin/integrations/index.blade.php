@@ -21,10 +21,13 @@
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Integraciones</h2>
-        <p class="text-muted">Configura codigos de seguimiento y conexiones con servicios externos</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Integraciones</div>
+            <div class="ui-franja-sub">Configura codigos de seguimiento y conexiones con servicios externos</div>
+        </div>
     </div>
 </div>
 

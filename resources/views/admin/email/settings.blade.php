@@ -2,12 +2,15 @@
 @section('title', 'Configuracion de Correo')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Correo del Sistema</h2>
-        <p class="text-muted">Configura el servidor SMTP para enviar correos desde la plataforma</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Correo del Sistema</div>
+            <div class="ui-franja-sub">Configura el servidor SMTP para enviar correos desde la plataforma</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.email.templates.index') }}" class="btn btn-outline">&#9993; Templates</a></div>
     </div>
-    <a href="{{ route('admin.email.templates.index') }}" class="btn btn-outline">&#9993; Templates</a>
 </div>
 
 {{-- Modo prueba (App\Support\ModoPrueba): ningún correo a leads/clientes hasta activarlo --}}

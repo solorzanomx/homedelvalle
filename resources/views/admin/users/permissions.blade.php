@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Permisos de Usuarios')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* Nav pills */
 .perm-pills { display: flex; gap: 0.4rem; margin-bottom: 1.25rem; overflow-x: auto; padding-bottom: 2px; }
 .perm-pill {
@@ -110,16 +109,18 @@
     .perm-layout { grid-template-columns: 1fr; }
     .perm-panel { position: static; }
 }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Permisos y Roles</h2>
-        <p class="text-muted">Gestiona los permisos de cada usuario</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Permisos y Roles</div>
+            <div class="ui-franja-sub">Gestiona los permisos de cada usuario</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.users.index') }}" class="btn btn-outline">&#8592; Usuarios</a></div>
     </div>
-    <a href="{{ route('admin.users.index') }}" class="btn btn-outline">&#8592; Usuarios</a>
 </div>
 
 <div class="perm-layout">

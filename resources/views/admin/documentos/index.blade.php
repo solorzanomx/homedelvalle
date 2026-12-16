@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Documentos')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .doc-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
 .doc-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
 .doc-card h3 { font-size: 1rem; font-weight: 700; margin: 0; }
@@ -16,13 +15,17 @@
 .doc-changelog-list li { font-size: .8rem; padding: .4rem 0; border-top: 1px solid var(--border); color: var(--text-muted); }
 .doc-changelog-list li:first-child { border-top: none; }
 .doc-changelog-list .fecha { font-weight: 700; color: var(--text); margin-right: .4rem; }
-</style>
 @endsection
 
 @section('content')
-<div style="margin-bottom:1.25rem;">
-    <h2 style="margin:0;font-size:1.3rem;">&#128220; Documentos</h2>
-    <p style="margin:0.2rem 0 0;color:var(--text-muted);font-size:0.85rem;">Los documentos con identidad de marca de Home del Valle — dónde se generan y qué ha cambiado en cada uno.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">&#128220; Documentos</div>
+            <div class="ui-franja-sub" style="max-width:820px">Los documentos con identidad de marca de Home del Valle — dónde se generan y qué ha cambiado en cada uno.</div>
+        </div>
+    </div>
 </div>
 
 @foreach($documents as $doc)

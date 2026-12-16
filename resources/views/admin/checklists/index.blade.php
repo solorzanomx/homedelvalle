@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Checklists por Etapa')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .stage-section { margin-bottom: 1rem; }
 .stage-header {
     display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1.25rem;
@@ -28,16 +27,18 @@
 .empty-stage {
     padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;
 }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Checklists por Etapa</h2>
-        <p class="text-muted">Plantillas de checklist para cada etapa de operacion</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Checklists por Etapa</div>
+            <div class="ui-franja-sub">Plantillas de checklist para cada etapa de operacion</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.checklists.create') }}" class="btn btn-primary">+ Nuevo Item</a></div>
     </div>
-    <a href="{{ route('admin.checklists.create') }}" class="btn btn-primary">+ Nuevo Item</a>
 </div>
 
 @foreach($stages as $stageKey => $stageLabel)

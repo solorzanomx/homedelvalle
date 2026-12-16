@@ -2,10 +2,13 @@
 @section('title', 'Configuracion del Sitio')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Configuracion del Sitio</h2>
-        <p class="text-muted">Personaliza la apariencia y datos de la plataforma</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Configuración del sitio</div>
+            <div class="ui-franja-sub">Personaliza la apariencia y datos de la plataforma</div>
+        </div>
     </div>
 </div>
 

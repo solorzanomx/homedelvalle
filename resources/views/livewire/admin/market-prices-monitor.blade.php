@@ -57,22 +57,23 @@
 @endif
 
 {{-- ═══ PAGE HEADER ═══════════════════════════════════════════════════════════ --}}
-<div class="page-header" style="align-items:flex-start;flex-wrap:wrap;gap:0.75rem;">
-    <div>
-        <h2>Observatorio de Precios · Benito Juárez</h2>
-        <p class="text-muted" style="margin:0;">
-            @if($lastPeriod)
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Observatorio de Precios · Benito Juárez</div>
+            <div class="ui-franja-sub">@if($lastPeriod)
                 Última actualización: <strong>{{ \Carbon\Carbon::parse($lastPeriod)->translatedFormat('F Y') }}</strong> ·
             @else
                 <strong>Sin datos aún.</strong> ·
             @endif
             <strong style="color:var(--text);">{{ $zones->count() }}</strong> zonas ·
-            <strong style="color:var(--text);">{{ $zones->sum(fn($z) => $z->colonias->count()) }}</strong> colonias
-        </p>
-    </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-left:auto;">
+            <strong style="color:var(--text);">{{ $zones->sum(fn($z) => $z->colonias->count()) }}</strong> colonias</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-left:auto;">
         {{-- v3 (2026-12-02): ya no se piden búsquedas a Perplexity; el cierre mensual corre solo --}}
         <a href="{{ route('admin.market.cierre') }}" class="btn btn-primary">Cierre del mes y revisión →</a>
+    </div></div>
     </div>
 </div>
 

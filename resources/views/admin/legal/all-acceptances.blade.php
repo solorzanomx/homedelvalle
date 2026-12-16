@@ -2,12 +2,15 @@
 @section('title', 'Todas las Aceptaciones')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Todas las Aceptaciones</h2>
-        <p class="text-muted">Registro global de aceptaciones legales</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Todas las Aceptaciones</div>
+            <div class="ui-franja-sub">Registro global de aceptaciones legales</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.legal.index') }}" class="btn btn-outline">&#8592; Documentos Legales</a></div>
     </div>
-    <a href="{{ route('admin.legal.index') }}" class="btn btn-outline">&#8592; Documentos Legales</a>
 </div>
 
 {{-- Stats --}}

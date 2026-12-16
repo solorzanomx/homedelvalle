@@ -64,10 +64,13 @@ textarea.prompt-input:focus { outline:2px solid var(--primary); border-color:tra
 
 @section('content')
 
-<div class="page-header" style="margin-bottom:0;">
-    <div>
-        <h2>Configuración de Inteligencia Artificial</h2>
-        <p class="text-muted">Modelos, proveedores y prompts de búsqueda del observatorio.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Configuración de Inteligencia Artificial</div>
+            <div class="ui-franja-sub">Modelos, proveedores y prompts de búsqueda del observatorio.</div>
+        </div>
     </div>
 </div>
 

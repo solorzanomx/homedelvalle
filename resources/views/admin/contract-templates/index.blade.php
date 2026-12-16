@@ -2,12 +2,15 @@
 @section('title', 'Plantillas de Contrato')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Plantillas de Contrato</h2>
-        <p class="text-muted">Plantillas para generar contratos de arrendamiento</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Plantillas de Contrato</div>
+            <div class="ui-franja-sub">Plantillas para generar contratos de arrendamiento</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.contract-templates.create') }}" class="btn btn-primary">+ Nueva Plantilla</a></div>
     </div>
-    <a href="{{ route('admin.contract-templates.create') }}" class="btn btn-primary">+ Nueva Plantilla</a>
 </div>
 
 <div class="card">

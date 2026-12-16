@@ -1,8 +1,7 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Deals')
 
-@section('styles')
-<style>
+@section('styles'){{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 .view-toggle {
     display: flex;
     gap: 0.25rem;
@@ -126,21 +125,23 @@
 @media (max-width: 768px) {
     .kanban-col { min-width: 220px; }
 }
-</style>
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Propiedades de interés</h2>
-        <p class="text-muted">Qué propiedad le interesa a cada cliente (también se ve en su ficha, pestaña Propiedades)</p>
-    </div>
-    <div style="display:flex; gap:0.75rem; align-items:center;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Propiedades de interés</div>
+            <div class="ui-franja-sub">Qué propiedad le interesa a cada cliente (también se ve en su ficha, pestaña Propiedades)</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.75rem; align-items:center;">
         <div class="view-toggle">
             <button type="button" class="btn btn-sm" id="btnKanban" onclick="setDealView('kanban')" title="Kanban">&#9638;</button>
             <button type="button" class="btn btn-sm" id="btnTable" onclick="setDealView('table')" title="Lista">&#9776;</button>
         </div>
         <a href="{{ route('deals.create') }}" class="btn btn-primary">+ Nuevo Deal</a>
+    </div></div>
     </div>
 </div>
 
