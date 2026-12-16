@@ -276,3 +276,28 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 /* Fichas activas y etiquetas: azul rey en vez de azul marino; estados en pastel */
 .ui-chip.activo { background: var(--ui-acento); border-color: var(--ui-acento); color: #fff; }
 .ui-ficha .tl-filtro.active { background: var(--ui-acento); border-color: var(--ui-acento); }
+
+/* ── Fichas de trato (venta/renta/comprador y captación, 2026-12-16): mismo lenguaje que la ficha de la propiedad ──
+   Tarjeta blanca con acento azul rey, acciones compactas a la izquierda y navegación + «Más acciones ▾» a la derecha;
+   el único botón azul es el de avanzar de etapa. Solo cambia cómo se ve. */
+.main-content .hero-card { overflow: visible; border-color: #e8ecf2; border-left: 4px solid var(--ui-acento); border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+.main-content .hero-card .hero-top-bar, .main-content .hero-card .hero-temp-bar { border-top-right-radius: 16px; }
+.main-content .hero-card .hero-name { font-size: 1.25rem; color: #0f172a; letter-spacing: -.01em; }
+.main-content .hero-actions { align-items: center; flex-wrap: wrap; gap: .4rem; }
+.main-content .hero-actions .action-btn { flex: 0 0 auto; padding: .42rem .8rem; font-size: .8rem; border-radius: 10px; border-width: 1px; }
+.main-content .hero-actions .action-btn-icon { font-size: .95rem; }
+.main-content .hero-actions .action-btn.wa { color: #15803d; border-color: #86efac; background: #f0fdf4; }
+.main-content .hero-actions .action-btn.wa:hover { background: #dcfce7; color: #166534; }
+.main-content .hero-actions .action-btn.phone { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+.main-content .hero-actions .action-btn.phone:hover { background: #dbeafe; color: #1e40af; }
+.main-content .hero-actions .action-btn.suggested { box-shadow: 0 0 0 2px rgba(37,99,235,.15); }
+.hero-nav { margin-left: auto; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.hero-nav > a, .hero-mas > summary { display: inline-flex; align-items: center; gap: .3rem; padding: .42rem .8rem; font-size: .8rem; font-weight: 600;
+    border: 1px solid #dbe1ea; border-radius: 10px; background: #fff; color: #1e293b; text-decoration: none; cursor: pointer; list-style: none; }
+.hero-nav > a:hover, .hero-mas > summary:hover { border-color: var(--ui-acento); color: #1d4ed8; }
+.hero-mas { position: relative; }
+.hero-mas > summary::-webkit-details-marker { display: none; }
+.hero-mas-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; background: #fff; border: 1px solid #e8ecf2; border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(15,23,42,.12); padding: .6rem; width: 270px; }
+.main-content .step.current { background: var(--ui-acento); box-shadow: 0 2px 8px rgba(37,99,235,.25); }
+.main-content .advance-btn { background: var(--ui-acento); }

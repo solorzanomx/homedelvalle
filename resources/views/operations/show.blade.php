@@ -244,31 +244,6 @@
     $clPct = $clTotal > 0 ? round(($clCompleted / $clTotal) * 100) : 0;
 @endphp
 
-<div class="page-header">
-    <div></div>
-    <div style="display:flex; gap:0.5rem;">
-        <a href="{{ route('operations.edit', $operation) }}" class="btn btn-outline btn-sm">&#9998; Editar</a>
-        <a href="{{ route('operations.index', in_array($operation->type, ['venta', 'comprador', 'inquilino', 'renta']) ? ['type' => $operation->type] : []) }}" class="btn btn-outline btn-sm">&#8592; Tablero</a>
-        {{-- Cerrar con motivo (nunca borra) — Vender Fase 2 --}}
-        @if($operation->status === 'active' && in_array($operation->type, ['venta', 'comprador']))
-        @php $motivosCierre = $operation->type === 'comprador' ? \App\Http\Controllers\OperationController::MOTIVOS_CIERRE_COMPRADOR : \App\Http\Controllers\OperationController::MOTIVOS_CIERRE; @endphp
-        <details style="position:relative;">
-            <summary class="btn btn-outline btn-sm" style="color:#dc2626; list-style:none;">Cerrar…</summary>
-            <form method="POST" action="{{ route('operations.cerrar', $operation->id) }}" style="position:absolute; right:0; top:110%; z-index:20; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:.75rem; width:260px; box-shadow:0 8px 24px rgba(0,0,0,.12);"
-                  onsubmit="return confirm('¿Cerrar? Sale del tablero; no se borra.');">
-                @csrf
-                <label class="form-label" style="font-size:.75rem;">¿Por qué se cierra?</label>
-                <select name="motivo" class="form-select" style="width:100%; margin-bottom:.4rem;">
-                    @foreach($motivosCierre as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
-                </select>
-                <input type="text" name="nota" class="form-input" maxlength="500" placeholder="Nota (opcional)" style="width:100%; margin-bottom:.5rem;">
-                <button class="btn btn-sm" style="background:#dc2626; color:#fff; width:100%;">Cerrar {{ $operation->type === 'comprador' ? 'búsqueda' : 'operación' }}</button>
-            </form>
-        </details>
-        @endif
-    </div>
-</div>
-
 {{-- ===== HERO CARD ===== --}}
 <div class="hero-card">
     <div class="hero-top">
@@ -329,6 +304,28 @@
             <span class="action-btn-icon">&#127968;</span> Propiedad
         </a>
         @endif
+        {{-- Navegación y «Más acciones» dentro de la tarjeta (antes, fila suelta arriba) --}}
+        <div class="hero-nav">
+            <a href="{{ route('operations.edit', $operation) }}">&#9998; Editar</a>
+            <a href="{{ route('operations.index', in_array($operation->type, ['venta', 'comprador', 'inquilino', 'renta']) ? ['type' => $operation->type] : []) }}">&#8592; Tablero</a>
+            {{-- Cerrar con motivo (nunca borra) — Vender Fase 2 --}}
+            @if($operation->status === 'active' && in_array($operation->type, ['venta', 'comprador']))
+            @php $motivosCierre = $operation->type === 'comprador' ? \App\Http\Controllers\OperationController::MOTIVOS_CIERRE_COMPRADOR : \App\Http\Controllers\OperationController::MOTIVOS_CIERRE; @endphp
+            <details class="hero-mas">
+                <summary>Más acciones ▾</summary>
+                <form method="POST" action="{{ route('operations.cerrar', $operation->id) }}" class="hero-mas-menu"
+                      onsubmit="return confirm('¿Cerrar? Sale del tablero; no se borra.');">
+                    @csrf
+                    <label class="form-label" style="font-size:.75rem;">¿Por qué se cierra?</label>
+                    <select name="motivo" class="form-select" style="width:100%; margin-bottom:.4rem;">
+                        @foreach($motivosCierre as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
+                    </select>
+                    <input type="text" name="nota" class="form-input" maxlength="500" placeholder="Nota (opcional)" style="width:100%; margin-bottom:.5rem;">
+                    <button class="btn btn-sm" style="background:#dc2626; color:#fff; width:100%;">Cerrar {{ $operation->type === 'comprador' ? 'búsqueda' : 'operación' }}</button>
+                </form>
+            </details>
+            @endif
+        </div>
     </div>
 
     {{-- Stage Stepper --}}

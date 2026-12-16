@@ -84,3 +84,11 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.
 
 Prueba: `php artisan test --filter=SistemaDisenoTest`.
+
+## Fichas de trato (2026-12-16)
+`operations/show` (venta, renta, comprador) y `admin/captaciones/show` ya no tienen la fila suelta `.page-header` arriba:
+Editar / ← Tablero (o ← Pipeline) y **«Más acciones ▾»** (Cerrar con motivo; Declinar captación) viven dentro de la tarjeta
+(`.hero-nav`, `.hero-mas`, `.hero-mas-menu`, capa «Fichas de trato» al final de `hdv-ui.css`, con prefijo `.main-content`
+para no tocar el Portal, que también usa `.hero-card`). Tarjeta blanca con acento azul rey, WhatsApp/Llamar/Perfil/Propiedad
+compactos en pastel, etapa actual y «Avanzar» en azul rey (antes índigo). El botón «Cliente» de captación se quitó porque
+repetía «Perfil». Mismo comportamiento: mismas rutas, mismo formulario de cierre, mismo modal de declinar.

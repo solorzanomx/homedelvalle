@@ -82,7 +82,7 @@
               style="width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:.5rem .75rem;font-size:.82rem;resize:vertical;margin-bottom:.75rem;"></textarea>
     @error('notaText')<p style="font-size:.72rem;color:#ef4444;margin-bottom:.5rem;">{{ $message }}</p>@enderror
     <button wire:click="addNota"
-            style="padding:.4rem 1rem;font-size:.82rem;font-weight:600;background:#0f172a;color:#fff;border:none;border-radius:7px;cursor:pointer;">
+            style="padding:.4rem 1rem;font-size:.82rem;font-weight:600;background:#2563eb;color:#fff;border:none;border-radius:7px;cursor:pointer;">
         Guardar nota
     </button>
 </div>

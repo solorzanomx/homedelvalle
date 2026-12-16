@@ -199,14 +199,6 @@
     $opStageLabel  = $opStage ? (\App\Models\Operation::STAGES[$opStage] ?? $opStage) : $etapaLabels[$etapa];
 @endphp
 
-<div class="page-header">
-    <div></div>
-    <div style="display:flex;gap:.5rem;">
-        <a href="{{ route('clients.show', $client->id) }}" class="btn btn-outline btn-sm">&#128100; Cliente</a>
-        <a href="{{ route('admin.captaciones.pipeline') }}" class="btn btn-outline btn-sm">&#8592; Pipeline</a>
-    </div>
-</div>
-
 @if(session('success'))
 <div class="alert alert-success" style="margin-bottom:1rem;">{{ session('success') }}</div>
 @endif
@@ -264,9 +256,18 @@
             @if($waLink)<a href="{{ $waLink }}" target="_blank" class="action-btn {{ $waHtml }}">&#128172; WhatsApp</a>@endif
         @endif
         <a href="{{ route('clients.show', $client->id) }}" class="action-btn">&#128100; Perfil</a>
-        @if($captacion->status !== 'declinado' && $captacion->status !== 'completado')
-        <button type="button" onclick="openDecline()" class="action-btn" style="border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,.04);">&#10005; Declinar</button>
-        @endif
+        {{-- Navegación y «Más acciones» dentro de la tarjeta (2026-12-16): Declinar ya no pesa igual que llamar --}}
+        <div class="hero-nav">
+            <a href="{{ route('admin.captaciones.pipeline') }}">&#8592; Pipeline</a>
+            @if($captacion->status !== 'declinado' && $captacion->status !== 'completado')
+            <details class="hero-mas">
+                <summary>Más acciones ▾</summary>
+                <div class="hero-mas-menu">
+                    <button type="button" onclick="this.closest('details').open=false; openDecline()" class="btn btn-sm btn-outline" style="width:100%;border-color:#fecaca;color:#b91c1c;">&#10005; Declinar captación</button>
+                </div>
+            </details>
+            @endif
+        </div>
     </div>
 
     {{-- Stage Stepper — las 6 etapas reales de Operation.stage --}}
