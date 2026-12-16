@@ -3,12 +3,15 @@
 {{-- Inmuebles24: reportes de Rendimiento (2026-12-03, docs/funcionalidades/inmuebles24-reportes.md). La tabla lleva
      data-* estables para el skill "Actualizar Inmuebles24" de Claude Desktop (no cambiar sin actualizar el skill). --}}
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Inmuebles24</h2>
-        <p class="text-muted" style="font-size:.85rem;">Rendimiento de cada anuncio (exposición, visualizaciones, consultas). Alimenta "La promoción de tu inmueble" del dueño y su resumen semanal.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Inmuebles24</div>
+            <div class="ui-franja-sub">Rendimiento de cada anuncio (exposición, visualizaciones, consultas). Alimenta "La promoción de tu inmueble" del dueño y su resumen semanal.</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('properties.index') }}" class="btn btn-outline">← Propiedades</a></div>
     </div>
-    <a href="{{ route('properties.index') }}" class="btn btn-outline">← Propiedades</a>
 </div>
 
 @if($errors->any())

@@ -29,14 +29,17 @@
 .filter-select { padding:.4rem .75rem; border:1px solid #d1d5db; border-radius:8px; font-size:.85rem; background:#fff; }
 </style>
 
-<div class="page-header">
-    <div>
-        <h2 style="font-size:1.35rem;font-weight:800;color:#0C1A2E;margin:0;">&#127775; Historias</h2>
-        <p style="font-size:.83rem;color:#6b7280;margin:.25rem 0 0;">Gestión de Stories para Instagram y Facebook</p>
-    </div>
-    <div style="display:flex;gap:.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">&#127775; Historias</div>
+            <div class="ui-franja-sub">Gestión de Stories para Instagram y Facebook</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.5rem;">
         <a href="{{ route('admin.social.calendar') }}" class="btn btn-outline btn-sm">&#128197; Calendario</a>
         <a href="{{ route('admin.social.stories.create') }}" class="btn btn-primary">+ Nueva Historia</a>
+    </div></div>
     </div>
 </div>
 

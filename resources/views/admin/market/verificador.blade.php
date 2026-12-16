@@ -3,12 +3,15 @@
 {{-- Verificador externo del Observatorio (2026-12-03, docs/funcionalidades/observatorio-verificador-externo.md).
      Los data-* y #ver-payload / #ver-resultados los usa el skill revisar-precios-inmuebles24: no cambiarlos sin actualizarlo. --}}
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Verificador externo de precios</h2>
-        <p class="text-muted" style="font-size:.85rem;">Una vez al mes Claude lee un portal grande que el servidor no puede leer y compara su mediana con la nuestra. Si se separan más de 8%, el Cierre del mes lo marca. Para casillas flacas (casas en condominio, con uso comercial, locales) suma comparables con antigüedad.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Verificador externo de precios</div>
+            <div class="ui-franja-sub">Una vez al mes Claude lee un portal grande que el servidor no puede leer y compara su mediana con la nuestra. Si se separan más de 8%, el Cierre del mes lo marca. Para casillas flacas (casas en condominio, con uso comercial, locales) suma comparables con antigüedad.</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.market.cierre') }}" class="btn btn-outline">Cierre del mes →</a></div>
     </div>
-    <a href="{{ route('admin.market.cierre') }}" class="btn btn-outline">Cierre del mes →</a>
 </div>
 
 @if($errors->any())<div class="card" style="margin-bottom:1rem;border-color:#fecaca;"><div class="card-body" style="color:#b91c1c;">@foreach($errors->all() as $e)<div>⚠️ {{ $e }}</div>@endforeach</div></div>@endif

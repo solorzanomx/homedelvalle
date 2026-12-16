@@ -2,14 +2,17 @@
 @section('title', 'Plantillas de Carrusel')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Plantillas de Carrusel</h2>
-        <p class="text-muted">Gestiona las plantillas visuales para los carruseles de Instagram</p>
-    </div>
-    <div style="display: flex; gap: 0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Plantillas de Carrusel</div>
+            <div class="ui-franja-sub">Gestiona las plantillas visuales para los carruseles de Instagram</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display: flex; gap: 0.5rem;">
         <a href="{{ route('admin.carousels.index') }}" class="btn btn-outline">← Carruseles</a>
         <a href="{{ route('admin.carousels.templates.create') }}" class="btn btn-primary">+ Nueva plantilla</a>
+    </div></div>
     </div>
 </div>
 

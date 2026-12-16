@@ -8,14 +8,15 @@
     $C = \App\Http\Controllers\Admin\FormSubmissionController::class;
     $canalOld = old('como_llego', 'llamada');
 @endphp
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Nuevo Lead</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">
-            Para leads que llegan por llamada, WhatsApp, un portal sin integración, un referido o la calle.
-        </p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Nuevo Lead</div>
+            <div class="ui-franja-sub">Para leads que llegan por llamada, WhatsApp, un portal sin integración, un referido o la calle.</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.form-submissions.index') }}" class="btn btn-outline">← Volver</a></div>
     </div>
-    <a href="{{ route('admin.form-submissions.index') }}" class="btn btn-outline">← Volver</a>
 </div>
 
 @if($errors->any())

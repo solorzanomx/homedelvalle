@@ -2,12 +2,15 @@
 @section('title', 'Editar Deal')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Editar Deal #{{ $deal->id }}</h2>
-        <p class="text-muted">{{ $deal->client->name ?? '' }} &mdash; {{ $deal->property->title ?? '' }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Editar Deal #{{ $deal->id }}</div>
+            <div class="ui-franja-sub">{{ $deal->client->name ?? '' }} &mdash; {{ $deal->property->title ?? '' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('deals.index') }}" class="btn btn-outline">&#8592; Volver a Deals</a></div>
     </div>
-    <a href="{{ route('deals.index') }}" class="btn btn-outline">&#8592; Volver a Deals</a>
 </div>
 
 <div style="max-width:700px;">

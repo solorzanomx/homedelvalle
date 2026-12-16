@@ -88,22 +88,21 @@
 @section('content')
 <div class="content-body">
 
-  <div class="page-header">
-    <div>
-      <h2 style="display:flex;align-items:center;gap:.5rem;">
-        <x-icon name="file-text" class="w-5 h-5" style="color:var(--primary);" />
-        Presentación inicial
-      </h2>
-      <p style="font-size:.83rem;color:var(--text-muted);margin-top:.2rem;">
-        {{ $captacion->client->name }} · {{ $captacion->property_address_display }}
-        <span style="background:var(--border);color:var(--text-muted);padding:1px 8px;border-radius:4px;font-size:.75rem;margin-left:.5rem;">{{ $captacion->intent_label }}</span>
-      </p>
-    </div>
-    <a href="{{ route('admin.captaciones.show', $captacion) }}" class="btn btn-outline btn-sm">
+  {{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo"><x-icon name="file-text" class="w-5 h-5" style="color:#93c5fd;" />
+        Presentación inicial</div>
+            <div class="ui-franja-sub">{{ $captacion->client->name }} · {{ $captacion->property_address_display }}
+        <span style="background:var(--border);color:var(--text-muted);padding:1px 8px;border-radius:4px;font-size:.75rem;margin-left:.5rem;">{{ $captacion->intent_label }}</span></div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.captaciones.show', $captacion) }}" class="btn btn-outline btn-sm">
       <x-icon name="arrow-left" class="w-4 h-4" />
       Volver
-    </a>
-  </div>
+    </a></div>
+    </div>
+</div>
 
   @if(session('success'))
   <div class="alert alert-success"><x-icon name="check" class="w-4 h-4" />{{ session('success') }}<button onclick="this.parentElement.remove()" class="alert-close">×</button></div>

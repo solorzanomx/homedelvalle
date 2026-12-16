@@ -2,14 +2,17 @@
 @section('title', 'Editar: ' . $document->title)
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Editar: {{ $document->title }}</h2>
-        <p class="text-muted">Version actual: v{{ $document->currentVersion?->version_number ?? '1' }}</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Editar: {{ $document->title }}</div>
+            <div class="ui-franja-sub">Version actual: v{{ $document->currentVersion?->version_number ?? '1' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('admin.legal.show', $document) }}" class="btn btn-outline">Ver Documento</a>
         <a href="{{ route('admin.legal.index') }}" class="btn btn-outline">&#8592; Volver</a>
+    </div></div>
     </div>
 </div>
 

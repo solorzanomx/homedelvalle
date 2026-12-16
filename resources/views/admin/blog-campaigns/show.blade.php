@@ -7,16 +7,16 @@
     $drafts = $posts->where('status', 'draft')->where('ai_generation_status', 'done');
 @endphp
 
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">{{ $campaign->name }}</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">
-            <span class="badge {{ ['active'=>'badge-green','draft'=>'badge-yellow','paused'=>'','done'=>'badge-blue'][$campaign->status] ?? '' }}">{{ ['active'=>'Activa','draft'=>'Borrador','paused'=>'Pausada','done'=>'Terminada'][$campaign->status] ?? $campaign->status }}</span>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $campaign->name }}</div>
+            <div class="ui-franja-sub"><span class="badge {{ ['active'=>'badge-green','draft'=>'badge-yellow','paused'=>'','done'=>'badge-blue'][$campaign->status] ?? '' }}">{{ ['active'=>'Activa','draft'=>'Borrador','paused'=>'Pausada','done'=>'Terminada'][$campaign->status] ?? $campaign->status }}</span>
             · {{ \App\Models\BlogCampaign::CADENCIAS[$campaign->posts_per_week] ?? $campaign->posts_per_week.'/semana' }} desde las {{ $campaign->publish_hour }}
-            · {{ $topics->where('status','pending')->count() }} temas pendientes · colchón {{ $campaign->buffer }}
-        </p>
-    </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            · {{ $topics->where('status','pending')->count() }} temas pendientes · colchón {{ $campaign->buffer }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:0.5rem;flex-wrap:wrap">
         <a href="{{ route('admin.blog-campaigns.index') }}" class="btn btn-outline">← Campañas</a>
         @if($campaign->status === 'draft')
         <form method="POST" action="{{ route('admin.blog-campaigns.activate', $campaign) }}">@csrf<button class="btn btn-primary">▶ Activar campaña</button></form>
@@ -26,6 +26,7 @@
         @if(!$campaign->produce_requested_at)
         <form method="POST" action="{{ route('admin.blog-campaigns.produce', $campaign) }}">@csrf<button class="btn btn-outline">⚡ Producir siguiente</button></form>
         @endif
+    </div></div>
     </div>
 </div>
 

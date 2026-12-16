@@ -2,16 +2,17 @@
 @section('title', 'Seleccionar temas')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Temas sugeridos</h2>
-        <p class="text-muted">
-            Fuentes: {{ $sourcesUsed->map(fn($s) => ['web'=>'Web','blog'=>'Blog','manual'=>'Manual'][$s] ?? $s)->implode(', ') }}
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Temas sugeridos</div>
+            <div class="ui-franja-sub">Fuentes: {{ $sourcesUsed->map(fn($s) => ['web'=>'Web','blog'=>'Blog','manual'=>'Manual'][$s] ?? $s)->implode(', ') }}
             &nbsp;·&nbsp; {{ $createdAt->format('d/m/Y H:i') }}
-            &nbsp;·&nbsp; {{ $suggestions->count() }} sugerencias
-        </p>
+            &nbsp;·&nbsp; {{ $suggestions->count() }} sugerencias</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.carousels.discovery.form') }}" class="btn btn-outline">+ Nueva búsqueda</a></div>
     </div>
-    <a href="{{ route('admin.carousels.discovery.form') }}" class="btn btn-outline">+ Nueva búsqueda</a>
 </div>
 
 @if(session('success'))

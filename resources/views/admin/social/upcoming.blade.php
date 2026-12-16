@@ -21,13 +21,16 @@
 .type-dot { width:7px; height:7px; border-radius:50%; }
 </style>
 
-<div class="page-header">
-    <div>
-        <h2 style="font-size:1.35rem;font-weight:800;color:#0C1A2E;margin:0;">&#128337; Próximas Publicaciones</h2>
-        <p style="font-size:.83rem;color:#6b7280;margin:.25rem 0 0;">Contenido programado pendiente de publicación</p>
-    </div>
-    <div style="display:flex;gap:.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">&#128337; Próximas Publicaciones</div>
+            <div class="ui-franja-sub">Contenido programado pendiente de publicación</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.5rem;">
         <a href="{{ route('admin.social.calendar') }}" class="btn btn-sm">&#128197; Ver Calendario</a>
+    </div></div>
     </div>
 </div>
 

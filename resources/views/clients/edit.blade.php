@@ -47,12 +47,15 @@
     $lc = $client->legal_completeness;
     $financing = old('financing_type', $client->financing_type);
 @endphp
-<div class="page-header">
-    <div>
-        <h2>Editar Cliente</h2>
-        <p class="text-muted">{{ $client->name }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Editar Cliente</div>
+            <div class="ui-franja-sub">{{ $client->name }}</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('clients.show', $client) }}" class="btn btn-outline">&#8592; Ver Perfil</a></div>
     </div>
-    <a href="{{ route('clients.show', $client) }}" class="btn btn-outline">&#8592; Ver Perfil</a>
 </div>
 
 <div class="card" style="max-width:780px;">

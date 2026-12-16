@@ -2,11 +2,18 @@
 @section('title', 'Preview - ' . $templateName)
 
 @section('content')
-<div class="page-header">
-    <div>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $templateName }}</div>
+            <div class="ui-franja-sub">{{ $description }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div>
         <a href="{{ route('admin.custom-templates.index') }}" style="color: #667eea; text-decoration: none; font-size: 0.9rem;">← Volver</a>
-        <h2 style="margin-top: 0.5rem;">{{ $templateName }}</h2>
-        <p class="text-muted">{{ $description }}</p>
+        
+        
+    </div></div>
     </div>
 </div>
 

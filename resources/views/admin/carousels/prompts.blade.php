@@ -57,16 +57,17 @@
 @endsection
 
 @section('content')
-<div class="page-header" style="padding-bottom:.75rem;">
-    <div>
-        <h2>Prompts de Imágenes IA</h2>
-        <p style="font-size:.83rem;color:#6b7280;margin-top:4px;">
-            Define qué le pides a DALL-E para cada tipo de slide. Las reglas globales se añaden siempre a todos los prompts.
-        </p>
-    </div>
-    <div style="display:flex;gap:.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Prompts de Imágenes IA</div>
+            <div class="ui-franja-sub">Define qué le pides a DALL-E para cada tipo de slide. Las reglas globales se añaden siempre a todos los prompts.</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.5rem;">
         <a href="{{ route('admin.carousels.image-test') }}" class="btn btn-outline btn-sm">⚗ Test imágenes</a>
         <a href="{{ route('admin.carousels.index') }}" class="btn btn-outline btn-sm">← Carruseles</a>
+    </div></div>
     </div>
 </div>
 

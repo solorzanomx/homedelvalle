@@ -41,21 +41,22 @@
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Opinión de Valor</h2>
-        <p class="text-muted" style="font-size:.83rem;margin-top:4px;">
-            @if($valuation->property)
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Opinión de Valor</div>
+            <div class="ui-franja-sub">@if($valuation->property)
                 {{ Str::limit($valuation->property->title, 60) }}
                 &nbsp;·&nbsp;
             @endif
             {{ $valuation->colonia?->name ?? $valuation->input_colonia_raw ?? 'Sin colonia' }}
-            &nbsp;·&nbsp; {{ $valuation->created_at->format('d/m/Y') }}
-        </p>
-    </div>
-    <div style="display:flex;gap:.5rem;">
+            &nbsp;·&nbsp; {{ $valuation->created_at->format('d/m/Y') }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.5rem;">
         <a href="{{ route('admin.valuations.edit', $valuation) }}" class="btn btn-outline">Editar datos</a>
         <a href="{{ route('admin.valuations.index') }}" class="btn btn-outline">← Volver</a>
+    </div></div>
     </div>
 </div>
 

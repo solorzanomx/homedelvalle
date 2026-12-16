@@ -252,9 +252,14 @@
 @endphp
 
 {{-- ════ PAGE HEADER ════ --}}
-<div class="page-header" style="padding-bottom:.75rem;">
-    <div style="min-width:0;">
-        <h2 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ Str::limit($carousel->title,70) }}</h2>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ Str::limit($carousel->title,70) }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="min-width:0;">
+        
         <div style="display:flex;align-items:center;gap:.5rem;margin-top:4px;flex-wrap:wrap;">
             <span class="badge badge-{{ $carousel->status_color }}" style="font-size:.75rem;">{{ $carousel->status_label }}</span>
             <span style="font-size:.8rem;color:#6b7280;">{{ ucfirst($carousel->type) }}</span>
@@ -269,6 +274,7 @@
     <div style="display:flex;gap:.5rem;flex-shrink:0;">
         <a href="{{ route('admin.carousels.edit',$carousel) }}" class="btn btn-outline btn-sm">Editar datos</a>
         <a href="{{ route('admin.carousels.index') }}" class="btn btn-outline btn-sm">← Carruseles</a>
+    </div></div>
     </div>
 </div>
 

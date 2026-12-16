@@ -19,14 +19,17 @@
     ];
 @endphp
 
-<div class="page-header">
-    <div>
-        <h2>Automatizaciones</h2>
-        <p class="text-muted">Reglas que ejecutan acciones automaticamente ante eventos del CRM</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Automatizaciones</div>
+            <div class="ui-franja-sub">Reglas que ejecutan acciones automaticamente ante eventos del CRM</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('admin.automations.logs') }}" class="btn btn-outline">&#128196; Ver Logs</a>
         <a href="{{ route('admin.automations.create') }}" class="btn btn-primary">+ Nueva Regla</a>
+    </div></div>
     </div>
 </div>
 

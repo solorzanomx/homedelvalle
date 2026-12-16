@@ -40,14 +40,15 @@
 @endsection
 
 @section('content')
-<div class="page-header" style="padding-bottom:.75rem;">
-    <div>
-        <h2>Test Generación de Imágenes</h2>
-        <p style="font-size:.83rem;color:#6b7280;margin-top:4px;">
-            Prueba proveedores de imagen en tiempo real — sin cola, respuesta inmediata.
-        </p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Test Generación de Imágenes</div>
+            <div class="ui-franja-sub">Prueba proveedores de imagen en tiempo real — sin cola, respuesta inmediata.</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.carousels.index') }}" class="btn btn-outline btn-sm">← Carruseles</a></div>
     </div>
-    <a href="{{ route('admin.carousels.index') }}" class="btn btn-outline btn-sm">← Carruseles</a>
 </div>
 
 <div x-data="imageTest()" class="test-grid">

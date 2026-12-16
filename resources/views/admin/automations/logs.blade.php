@@ -7,12 +7,15 @@
     $statusLabel = ['success' => 'Exitoso', 'failed' => 'Fallido', 'skipped' => 'Omitido'];
 @endphp
 
-<div class="page-header">
-    <div>
-        <h2>Logs de Automatizacion</h2>
-        <p class="text-muted">Historial de ejecuciones de las reglas de automatizacion</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Logs de Automatizacion</div>
+            <div class="ui-franja-sub">Historial de ejecuciones de las reglas de automatizacion</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.automations.index') }}" class="btn btn-outline">&#8592; Volver a Reglas</a></div>
     </div>
-    <a href="{{ route('admin.automations.index') }}" class="btn btn-outline">&#8592; Volver a Reglas</a>
 </div>
 
 {{-- Filtros --}}

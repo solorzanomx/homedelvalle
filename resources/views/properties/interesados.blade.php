@@ -24,13 +24,16 @@
     $activos = collect($candidatos)->whereNull('excluido');
     $excluidos = collect($candidatos)->whereNotNull('excluido');
 @endphp
-<div class="page-header">
-    <div>
-        <h2>Enviar a interesados</h2>
-        <p class="text-muted">{{ $property->title }} · <strong>{{ \App\Services\InteresadosService::dinero($precio) }}</strong>{{ in_array($property->operation_type, ['rental','temporary_rental']) ? ' al mes' : '' }}</p>
-    </div>
-    <div class="action-btns">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Enviar a interesados</div>
+            <div class="ui-franja-sub">{{ $property->title }} · <strong>{{ \App\Services\InteresadosService::dinero($precio) }}</strong>{{ in_array($property->operation_type, ['rental','temporary_rental']) ? ' al mes' : '' }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div class="action-btns">
         <a href="{{ route('properties.show', $property) }}" class="btn btn-outline">Volver a la propiedad</a>
+    </div></div>
     </div>
 </div>
 

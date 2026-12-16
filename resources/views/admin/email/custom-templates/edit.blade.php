@@ -3,9 +3,14 @@
 @section('title', 'Editar Template')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">{{ $template->name }}</h1>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $template->name }}</div>
+        </div>
+        <div class="ui-acciones-franja"><div>
+        
         <div style="display:flex;align-items:center;gap:0.75rem;margin-top:0.35rem">
             @if($template->isDraft())
                 <span class="badge" style="background:#f1f5f9;color:#64748b">Borrador</span>
@@ -17,7 +22,8 @@
             <span style="color:var(--text-muted);font-size:0.8rem">Creado por {{ $template->creator->name ?? 'N/A' }} · {{ $template->created_at->format('d M Y') }}</span>
         </div>
     </div>
-    <a href="{{ route('admin.custom-templates.index') }}" class="btn btn-outline">← Volver</a>
+    <a href="{{ route('admin.custom-templates.index') }}" class="btn btn-outline">← Volver</a></div>
+    </div>
 </div>
 
 @if(session('success'))

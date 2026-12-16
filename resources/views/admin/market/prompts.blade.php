@@ -30,15 +30,16 @@ textarea.prompt-input:focus { outline: 2px solid #6366f1; border-color: transpar
 
 @section('content')
 
-<div class="page-header">
-    <div>
-        <h2>Prompts del Observatorio de Precios</h2>
-        <p class="text-muted" style="margin:0;">
-            Instrucciones enviadas a Perplexity (búsqueda) y Claude (análisis) para obtener precios de mercado.
-            Edita sin tocar código — los cambios se aplican en la próxima actualización.
-        </p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Prompts del Observatorio de Precios</div>
+            <div class="ui-franja-sub">Instrucciones enviadas a Perplexity (búsqueda) y Claude (análisis) para obtener precios de mercado.
+            Edita sin tocar código — los cambios se aplican en la próxima actualización.</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.market.prices') }}" class="btn btn-outline">← Volver a Precios</a></div>
     </div>
-    <a href="{{ route('admin.market.prices') }}" class="btn btn-outline">← Volver a Precios</a>
 </div>
 
 @if(session('success'))

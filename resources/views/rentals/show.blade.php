@@ -86,14 +86,17 @@
 @endsection
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>{{ $rental->property->title ?? 'Renta #' . $rental->id }}</h2>
-        <p class="text-muted">Proceso de arrendamiento</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $rental->property->title ?? 'Renta #' . $rental->id }}</div>
+            <div class="ui-franja-sub">Proceso de arrendamiento</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('rentals.edit', $rental) }}" class="btn btn-outline">&#9998; Editar</a>
         <a href="{{ route('rentals.index') }}" class="btn btn-outline">&#8592; Rentas</a>
+    </div></div>
     </div>
 </div>
 

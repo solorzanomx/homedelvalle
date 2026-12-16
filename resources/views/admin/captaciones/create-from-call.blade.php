@@ -5,21 +5,20 @@
 <div class="content-body">
 
     {{-- Encabezado --}}
-    <div class="page-header">
+    {{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
         <div>
-            <h2 style="display:flex;align-items:center;gap:.5rem;">
-                <x-icon name="phone" class="w-5 h-5" style="color:var(--primary);" />
-                Nueva captación desde llamada
-            </h2>
-            <p style="font-size:.83rem;color:var(--text-muted);margin-top:.25rem;">
-                Captura los datos en 3 minutos y genera la presentación inicial para el propietario.
-            </p>
+            <div class="ui-franja-titulo"><x-icon name="phone" class="w-5 h-5" style="color:#93c5fd;" />
+                Nueva captación desde llamada</div>
+            <div class="ui-franja-sub">Captura los datos en 3 minutos y genera la presentación inicial para el propietario.</div>
         </div>
-        <a href="{{ route('admin.captaciones.pipeline') }}" class="btn btn-outline btn-sm">
+        <div class="ui-acciones-franja"><a href="{{ route('admin.captaciones.pipeline') }}" class="btn btn-outline btn-sm">
             <x-icon name="arrow-left" class="w-4 h-4" />
             Ver todas las captaciones
-        </a>
+        </a></div>
     </div>
+</div>
 
     {{-- Wizard Livewire --}}
     @livewire('admin.create-captacion-from-call')

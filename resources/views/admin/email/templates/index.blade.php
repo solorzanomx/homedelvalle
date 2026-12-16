@@ -2,15 +2,18 @@
 @section('title', 'Templates de Email')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Templates de Email</h2>
-        <p class="text-muted">Administra las plantillas de correo del sistema</p>
-    </div>
-    <div style="display:flex; gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Templates de Email</div>
+            <div class="ui-franja-sub">Administra las plantillas de correo del sistema</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem;">
         <a href="{{ route('admin.email.settings') }}" class="btn btn-outline">&#9881; Config SMTP</a>
         <a href="{{ route('admin.transactional-emails.index') }}" class="btn btn-outline" style="background: #667eea; color: white; border-color: #667eea;">✨ Templates V4 Modernos</a>
         <a href="{{ route('admin.email.templates.create') }}" class="btn btn-primary">+ Nuevo Template</a>
+    </div></div>
     </div>
 </div>
 

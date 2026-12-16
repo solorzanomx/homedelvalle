@@ -2,10 +2,13 @@
 @section('title', 'Menus')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Menus</h2>
-        <p class="text-muted">Administra los menus de navegacion del sitio</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Menus</div>
+            <div class="ui-franja-sub">Administra los menus de navegacion del sitio</div>
+        </div>
     </div>
 </div>
 

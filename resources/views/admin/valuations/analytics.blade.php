@@ -1,13 +1,16 @@
 @extends('layouts.app-sidebar')
 
 @section('content')
-<div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
-    <div>
-        <h1 class="page-title">Analytics de valuaciones</h1>
-        <p style="color:#6b7280;font-size:.85rem;margin-top:.25rem;">Precisión del modelo · Cierres registrados · Datos propios</p>
-    </div>
-    <div style="display:flex;gap:.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Analytics de valuaciones</div>
+            <div class="ui-franja-sub">Precisión del modelo · Cierres registrados · Datos propios</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.5rem;">
         <a href="{{ route('admin.valuations.index') }}" class="btn btn-outline">← Volver</a>
+    </div></div>
     </div>
 </div>
 

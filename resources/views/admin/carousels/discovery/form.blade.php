@@ -2,12 +2,15 @@
 @section('title', 'Descubrir temas')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Descubrir temas con IA</h2>
-        <p class="text-muted">Perplexity y Claude analizan tendencias y tu blog para sugerir los mejores carruseles</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Descubrir temas con IA</div>
+            <div class="ui-franja-sub">Perplexity y Claude analizan tendencias y tu blog para sugerir los mejores carruseles</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.carousels.index') }}" class="btn btn-outline">← Volver</a></div>
     </div>
-    <a href="{{ route('admin.carousels.index') }}" class="btn btn-outline">← Volver</a>
 </div>
 
 @if(session('error'))

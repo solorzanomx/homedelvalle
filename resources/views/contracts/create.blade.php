@@ -2,12 +2,15 @@
 @section('title', 'Nuevo Contrato')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Nuevo Contrato</h2>
-        <p class="text-muted">Elige el trato, la plantilla y genera el contrato</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Nuevo Contrato</div>
+            <div class="ui-franja-sub">Elige el trato, la plantilla y genera el contrato</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('contracts.index') }}" class="btn btn-outline">&#8592; Volver</a></div>
     </div>
-    <a href="{{ route('contracts.index') }}" class="btn btn-outline">&#8592; Volver</a>
 </div>
 
 @if ($errors->any())

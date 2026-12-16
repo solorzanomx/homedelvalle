@@ -2,12 +2,14 @@
 @section('title', 'Carruseles IG')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Carruseles Instagram</h2>
-        <p class="text-muted">Crea y gestiona carruseles para redes sociales</p>
-    </div>
-    <div style="display: flex; gap: 0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Carruseles Instagram</div>
+            <div class="ui-franja-sub">Crea y gestiona carruseles para redes sociales</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display: flex; gap: 0.5rem;">
         <a href="{{ route('admin.carousels.discovery.form') }}" class="btn btn-outline">
             🔍 Descubrir temas
         </a>
@@ -15,6 +17,7 @@
             <x-icon name="settings" class="w-4 h-4" style="margin-right:0.3rem;vertical-align:-2px;" /> Plantillas
         </a>
         <a href="{{ route('admin.carousels.create') }}" class="btn btn-primary">+ Nuevo Carrusel</a>
+    </div></div>
     </div>
 </div>
 

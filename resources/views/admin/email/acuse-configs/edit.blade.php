@@ -1,14 +1,17 @@
 @extends('layouts.app-sidebar')
 @section('title', 'Editar Acuse — ' . $label)
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Acuse de recibo — {{ $label }}</h2>
-        <p class="text-muted">Correo que recibe el lead al registrarse en el formulario "{{ $formType }}"</p>
-    </div>
-    <div style="display:flex;gap:0.5rem;">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Acuse de recibo — {{ $label }}</div>
+            <div class="ui-franja-sub">Correo que recibe el lead al registrarse en el formulario "{{ $formType }}"</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:0.5rem;">
         <a href="{{ route('admin.acuse-configs.preview', $formType) }}" target="_blank" class="btn btn-outline">Vista previa</a>
         <a href="{{ route('admin.acuse-configs.index') }}" class="btn btn-outline">← Volver</a>
+    </div></div>
     </div>
 </div>
 

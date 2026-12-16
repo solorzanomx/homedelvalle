@@ -2,10 +2,13 @@
 @section('title', 'Calculadora de Valor de Mercado')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>📊 Calculadora de Valor de Mercado</h2>
-        <p class="text-muted">4 escenarios de valor basados en datos del Observatorio de Precios · Benito Juárez</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">📊 Calculadora de Valor de Mercado</div>
+            <div class="ui-franja-sub">4 escenarios de valor basados en datos del Observatorio de Precios · Benito Juárez</div>
+        </div>
     </div>
 </div>
 

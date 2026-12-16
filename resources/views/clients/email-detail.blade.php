@@ -2,12 +2,15 @@
 @section('title', 'Correo: ' . $email->subject)
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>{{ $email->subject }}</h2>
-        <p class="text-muted">Enviado a {{ $email->client->name }} &lt;{{ $email->client->email }}&gt;</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $email->subject }}</div>
+            <div class="ui-franja-sub">Enviado a {{ $email->client->name }} &lt;{{ $email->client->email }}&gt;</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('clients.show', $email->client) }}" class="btn btn-outline">&#8592; Volver al perfil</a></div>
     </div>
-    <a href="{{ route('clients.show', $email->client) }}" class="btn btn-outline">&#8592; Volver al perfil</a>
 </div>
 
 <div class="card" style="max-width:800px;">

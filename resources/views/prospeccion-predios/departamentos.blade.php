@@ -21,17 +21,20 @@ tbody td { padding:.45rem .6rem; font-size:.82rem; border-bottom:1px solid var(-
 .aviso { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:.7rem 1rem; font-size:.83rem; margin-bottom:1rem; }
 </style>
 
-<div class="page-header">
-    <div>
-        <h1 style="margin:0;font-size:1.35rem;font-weight:800">🏢 Cartas a departamentos</h1>
-        <p class="ayuda">Busca el edificio, elige los departamentos y genera una carta dirigida a cada uno («Al propietario del departamento 302»): el precio por m² de departamentos de su colonia, sin el valor de su departamento, y un QR a la calculadora con sus m² ya cargados.</p>
-    </div>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">🏢 Cartas a departamentos</div>
+            <div class="ui-franja-sub">Busca el edificio, elige los departamentos y genera una carta dirigida a cada uno («Al propietario del departamento 302»): el precio por m² de departamentos de su colonia, sin el valor de su departamento, y un QR a la calculadora con sus m² ya cargados.</div>
+        </div>
+        <div class="ui-acciones-franja"><div style="display:flex;gap:.5rem;flex-wrap:wrap">
         <form method="GET" action="{{ route('prospeccion-predios.ficha-buscar') }}" style="display:flex;gap:.4rem">
             <input name="ref" placeholder="📞 ¿Te llamaron? Referencia" style="border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;font-size:.83rem;width:200px">
             <button class="btn btn-primary" type="submit">Ver ficha</button>
         </form>
         <a class="btn" href="{{ route('prospeccion-predios.index') }}">← Prospección de predios</a>
+    </div></div>
     </div>
 </div>
 

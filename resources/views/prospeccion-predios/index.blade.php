@@ -29,22 +29,26 @@ td.num { text-align:right; white-space:nowrap; }
 .aviso { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:.7rem 1rem; font-size:.83rem; margin-bottom:1rem; }
 </style>
 
-<div class="page-header">
-    <div>
-        <h1 style="margin:0;font-size:1.35rem;font-weight:800">🎯 Prospección de predios</h1>
-        <p class="ayuda">Predios de Benito Juárez con potencial para constructora (SEDUVI + catastro). Para salir a buscarlos: carta, volante o visita.
-            @if($actualizado) Calculado {{ \Illuminate\Support\Carbon::parse($actualizado)->format('d/m/Y') }}. @endif</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="🎯 Prospección de predios" sub="Predios de Benito Juárez con potencial para constructora (SEDUVI + catastro). Para salir a buscarlos: carta, volante o visita.{{ $actualizado ? ' Calculado ' . \Illuminate\Support\Carbon::parse($actualizado)->format('d/m/Y') . '.' : '' }}">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+            <a class="ui-pildora" style="background:#059669;color:#fff;text-decoration:none;padding:.4rem .85rem;font-size:.78rem" href="{{ route('prospeccion-predios.index', \App\Http\Controllers\ProspeccionPredioController::IDEAL) }}">⭐ Ideal para constructora</a>
+            <a class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem;border:0" href="{{ route('prospeccion-predios.departamentos') }}">🏢 Cartas a departamentos</a>
+            <a class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem;border:0" href="{{ route('prospeccion-predios.export', request()->query()) }}">⬇ CSV</a>
+            <form method="GET" action="{{ route('prospeccion-predios.ficha-buscar') }}" style="display:flex;gap:.3rem;margin:0">
+                <input name="ref" placeholder="📞 ¿Te llamaron? Referencia" style="border:0;border-radius:99px;padding:.42rem .8rem;font-size:.78rem;width:190px;background:rgba(255,255,255,.92);color:#0f172a">
+                <button class="ui-pildora" type="submit" style="background:var(--ui-acento);color:#fff;border:0;padding:.4rem .8rem;font-size:.78rem;cursor:pointer">Ver ficha</button>
+            </form>
+        </div>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Con este filtro</div><div class="ui-num sm">{{ number_format($prospectos->total()) }}</div></div>
+        @foreach(['en_campana' => ['En campaña', '#93c5fd'], 'interesado' => ['Interesados', '#fcd34d'], 'visita' => ['Visita', '#fff'], 'entrega' => ['Entrega', '#fff'], 'captado' => ['Captados', '#6ee7b7']] as $kE => [$lblE, $colE])
+            <div class="ui-franja-cifra"><div class="ui-lbl">{{ $lblE }}</div><div class="ui-num sm" style="color:{{ $colE }}">{{ number_format($porEstado[$kE] ?? 0) }}</div></div>
+        @endforeach
     </div>
-    <div style="display:flex;gap:.5rem">
-        <a class="btn btn-green" href="{{ route('prospeccion-predios.index', \App\Http\Controllers\ProspeccionPredioController::IDEAL) }}">⭐ Ideal para constructora</a>
-        <form method="GET" action="{{ route('prospeccion-predios.ficha-buscar') }}" style="display:flex;gap:.4rem;margin:0">
-            <input name="ref" placeholder="📞 ¿Te llamaron? Referencia" style="border:1px solid var(--border);border-radius:8px;padding:.45rem .6rem;font-size:.83rem;width:200px">
-            <button class="btn btn-primary" type="submit">Ver ficha</button>
-        </form>
-        <a class="btn" href="{{ route('prospeccion-predios.departamentos') }}">🏢 Cartas a departamentos</a>
-        <a class="btn" href="{{ route('prospeccion-predios.export', request()->query()) }}">⬇ Exportar CSV</a>
-    </div>
-</div>
+</x-ui.franja>
 
 {{-- Buscar una casa en particular por ubicación --}}
 <div class="card filtros">

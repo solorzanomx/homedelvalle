@@ -22,16 +22,21 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 
-<div class="page-header">
-    <div>
-        <h2>{{ $editing ? 'Editar valuación' : 'Nueva opinión de valor' }}</h2>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">{{ $editing ? 'Editar valuación' : 'Nueva opinión de valor' }}</div>
+            <div class="ui-franja-sub">Vinculada a: <strong>{{ $property->title }}</strong></div>
+        </div>
+        <div class="ui-acciones-franja"><div>
+        
         @if($property)
-            <p class="text-muted" style="font-size:.83rem;margin-top:4px;">
-                Vinculada a: <strong>{{ $property->title }}</strong>
-            </p>
+            
         @endif
     </div>
-    <a href="{{ route('admin.valuations.index') }}" class="btn btn-outline">← Volver</a>
+    <a href="{{ route('admin.valuations.index') }}" class="btn btn-outline">← Volver</a></div>
+    </div>
 </div>
 
 <form method="POST"

@@ -53,16 +53,13 @@ details.lista > summary span { font-weight:400; font-size:.8rem; color:var(--tex
 .lista-body { padding:0 1.2rem 1.2rem; }
 </style>
 
-<div class="page-header">
-    <div>
-        <h2 style="margin:0;">Consulta de predios — Benito Juárez</h2>
-        <p style="font-size:.83rem;color:var(--text-muted);margin-top:.2rem;">Uso de suelo (SEDUVI) y catastro 2021 en una sola ficha. Datos públicos; no sustituyen un certificado de uso de suelo.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Consulta de predios — Benito Juárez" sub="Uso de suelo (SEDUVI) y catastro 2021 en una sola ficha. Datos públicos; no sustituyen un certificado de uso de suelo.">
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Terrenos (SEDUVI)</div><div class="ui-num sm">{{ number_format($stats['total_zonificacion']) }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Cuentas prediales (catastro)</div><div class="ui-num sm">{{ number_format($stats['total_catastro']) }}</div></div>
     </div>
-    <div class="stats-row">
-        <div class="stat-chip"><strong>{{ number_format($stats['total_zonificacion']) }}</strong> terrenos (SEDUVI)</div>
-        <div class="stat-chip"><strong>{{ number_format($stats['total_catastro']) }}</strong> cuentas prediales (catastro)</div>
-    </div>
-</div>
+</x-ui.franja>
 
 {{-- ═══ 1. Buscar por dirección ═══ --}}
 <div class="card search-card">

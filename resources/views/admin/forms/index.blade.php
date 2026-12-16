@@ -2,12 +2,15 @@
 @section('title', 'Formularios')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h2>Formularios</h2>
-        <p class="text-muted">{{ $forms->count() }} formularios</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Formularios</div>
+            <div class="ui-franja-sub">{{ $forms->count() }} formularios</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.forms.create') }}" class="btn btn-primary">+ Nuevo Formulario</a></div>
     </div>
-    <a href="{{ route('admin.forms.create') }}" class="btn btn-primary">+ Nuevo Formulario</a>
 </div>
 
 <div class="card">

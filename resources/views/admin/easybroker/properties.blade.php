@@ -2,14 +2,15 @@
 @section('title', 'Propiedades publicadas en EasyBroker')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Propiedades publicadas en EasyBroker</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">
-            Solo las que están publicadas ahora mismo (la cuenta acumula el histórico completo: vendidas, suspendidas y borradores).
-        </p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Propiedades publicadas en EasyBroker</div>
+            <div class="ui-franja-sub">Solo las que están publicadas ahora mismo (la cuenta acumula el histórico completo: vendidas, suspendidas y borradores).</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.easybroker.settings') }}" class="btn btn-outline">← Configuración</a></div>
     </div>
-    <a href="{{ route('admin.easybroker.settings') }}" class="btn btn-outline">← Configuración</a>
 </div>
 
 @if(! $result['success'])

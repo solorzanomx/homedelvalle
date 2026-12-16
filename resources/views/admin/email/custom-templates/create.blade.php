@@ -3,12 +3,15 @@
 @section('title', 'Nuevo Email Template')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Nuevo Email Template</h1>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem">Crea una nueva plantilla de correo con placeholders dinámicos</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Nuevo Email Template</div>
+            <div class="ui-franja-sub">Crea una nueva plantilla de correo con placeholders dinámicos</div>
+        </div>
+        <div class="ui-acciones-franja"><a href="{{ route('admin.custom-templates.index') }}" class="btn btn-outline">← Volver</a></div>
     </div>
-    <a href="{{ route('admin.custom-templates.index') }}" class="btn btn-outline">← Volver</a>
 </div>
 
 <form method="POST" action="{{ route('admin.custom-templates.store') }}" style="display:grid;grid-template-columns:1fr 280px;gap:1.5rem;align-items:start">

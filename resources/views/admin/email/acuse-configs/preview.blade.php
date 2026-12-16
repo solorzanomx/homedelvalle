@@ -4,13 +4,20 @@
 @section('content')
 
 {{-- Header --}}
-<div class="page-header">
-    <div>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<div class="ui-franja">
+    <div class="ui-franja-top">
+        <div>
+            <div class="ui-franja-titulo">Vista previa — Acuse de Recibo</div>
+            <div class="ui-franja-sub">Correo que recibe el lead al registrarse. Datos de muestra.</div>
+        </div>
+        <div class="ui-acciones-franja"><div>
         <a href="{{ route('admin.custom-templates.index') }}" style="font-size:0.82rem;color:var(--primary);text-decoration:none;">← Email Templates</a>
-        <h2 style="margin:0.4rem 0 0.2rem;font-size:1.3rem;">Vista previa — Acuse de Recibo</h2>
-        <p style="color:var(--text-muted);margin:0;font-size:0.85rem;">Correo que recibe el lead al registrarse. Datos de muestra.</p>
+        
+        
     </div>
-    <a href="{{ route('admin.acuse-configs.edit', $formType) }}" class="btn btn-primary">Editar configuración</a>
+    <a href="{{ route('admin.acuse-configs.edit', $formType) }}" class="btn btn-primary">Editar configuración</a></div>
+    </div>
 </div>
 
 @if(session('success'))
