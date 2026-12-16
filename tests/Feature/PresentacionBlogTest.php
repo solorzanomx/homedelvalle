@@ -47,6 +47,7 @@ class PresentacionBlogTest extends TestCase
 
         $t = PresentacionBlog::titulo(new \App\Models\Post(['title' => '¿Cuánto ISR paga una propiedad heredada en 2027?']));
         $this->assertSame('¿Cuánto ISR paga una propiedad heredada?', $t);
+        $this->assertSame('¿Cuánto cuesta una sucesión en CDMX?', PresentacionBlog::titulo(new \App\Models\Post(['title' => '¿Cuánto cuesta una sucesión en CDMX en 2026? Notaría vs juicio, tiempos y costos'])));
         $this->assertSame('Vender tu departamento en Narvarte', PresentacionBlog::titulo(new \App\Models\Post(['title' => 'Vender tu departamento en Narvarte: guía completa (2027)'])));
 
         // Cableado: WhatsApp del toque 1, la respuesta sugerida y lo que se muestra/manda se rearma al momento

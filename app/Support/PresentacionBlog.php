@@ -99,7 +99,12 @@ class PresentacionBlog
     /** Título corto y sin año: «¿Cuánto ISR paga una propiedad heredada en 2027?» → «¿Cuánto ISR paga una propiedad heredada?». */
     public static function titulo(Post $post): string
     {
-        $t = trim(preg_split('/\s*(?::|\||—| - )\s*/u', (string) $post->title)[0] ?? (string) $post->title);
+        $t = (string) $post->title;
+        // «¿Cuánto cuesta una sucesión en CDMX en 2026? Notaría vs juicio…» → solo la pregunta (2026-12-16, caso real)
+        if (str_starts_with($t, '¿') && ($q = mb_strpos($t, '?')) !== false) {
+            $t = mb_substr($t, 0, $q + 1);
+        }
+        $t = trim(preg_split('/\s*(?::|\||—| - )\s*/u', $t)[0] ?? $t);
         $t = preg_replace('/\s*\(?\b(en|para|de)?\s*20\d\d\)?(?=\s*\??$)/iu', '', $t);   // «… en 2027?», «(2027)»
         $t = trim(preg_replace('/\s+/', ' ', $t));
         if (str_starts_with($t, '¿') && ! str_ends_with($t, '?')) {
