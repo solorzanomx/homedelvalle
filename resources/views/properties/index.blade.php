@@ -2,7 +2,7 @@
 @section('title', 'Propiedades')
 
 @section('styles')
-<style>
+{{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles') (antes había una anidada que tiraba reglas). --}}
 /* ===== Stats (same pattern as users) ===== */
 .p-stats { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.75rem; margin-bottom: 1.5rem; }
 .p-stat {
@@ -166,7 +166,26 @@
 @media (max-width: 480px) {
     .p-filter-grid { grid-template-columns: 1fr; }
 }
-</style>
+
+/* ── Sistema de diseño (2026-12-15, docs/funcionalidades/sistema-diseno.md): solo cómo se ve ── */
+.p-card { border-radius: 16px; border-color: var(--ui-linea, #eef1f5); overflow: hidden; }
+.p-card:hover { border-color: #bfdbfe; box-shadow: var(--ui-sombra); }
+.p-badge { border-radius: 99px; padding: 2px 9px; }
+.p-badge-op { background: rgba(37, 99, 235, .92); }
+.p-card-status { border-radius: 99px; }
+.p-status-captacion { background: rgba(13, 29, 53, .85); }
+.p-card-actions .btn { border-radius: 99px; }
+.p-search input { border-radius: 99px; border-color: var(--ui-linea, #eef1f5); }
+.p-filters-toggle { border-radius: 99px; }
+.p-filters-panel { border-radius: 16px; }
+.p-fab { background: var(--ui-acento, #2563eb); }
+.ui-chips.p-tabs { background: none; padding: 0; border: 0; }
+.p-card-placeholder { background: linear-gradient(135deg, #172b4d, #0d1d35) !important; color: rgba(255, 255, 255, .35) !important; }
+.p-status-inactive { background: rgba(254, 243, 199, .95); color: #92400e; }
+.p-status-archived { background: rgba(226, 232, 240, .95); color: #475569; }
+.ui-chip.p-tab { box-shadow: none; }
+.ui-chip.p-tab.activo { background: var(--ui-oscuro); border-color: var(--ui-oscuro); color: #fff; }
+.ui-chip.p-tab.activo .p-tab-count { background: rgba(255, 255, 255, .18); color: #fff; }
 @endsection
 
 @section('content')
@@ -175,25 +194,25 @@
     $opLabels = ['sale'=>'Venta','rental'=>'Renta','temporary_rental'=>'Renta Temporal'];
 @endphp
 
-{{-- Stats --}}
-<div class="p-stats" style="display:flex; flex-direction:row; flex-wrap:nowrap; gap:0.75rem; margin-bottom:1.5rem;">
-    <div class="p-stat" style="flex:1;">
-        <div class="p-stat-icon" style="background:rgba(102,126,234,0.1); color:var(--primary);">&#8962;</div>
-        <div><div class="p-stat-val">{{ $stats['total'] }}</div><div class="p-stat-label">Total</div></div>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+@php $btnF = 'background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem'; @endphp
+<x-ui.franja titulo="Propiedades" :sub="$stats['total'] . ' inmuebles · ¿cuál necesita atención?'">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end">
+            <a href="{{ route('properties.analytics') }}" class="ui-pildora" style="{{ $btnF }}">📈 Analítica</a>
+            <a href="{{ route('properties.inmuebles24') }}" class="ui-pildora" style="{{ $btnF }}">Inmuebles24</a>
+            <a href="{{ route('properties.create') }}" class="ui-pildora" style="background:var(--ui-acento);color:#fff;text-decoration:none;padding:.4rem .9rem;font-size:.8rem">+ Nueva</a>
+        </div>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.6rem">
+        @foreach([['available', 'En promoción', '#6ee7b7'], ['captacion', 'En captación', '#93c5fd'], ['reserved', 'Reservadas', '#fcd34d'], ['sold', 'Vendidas', '#fff'], ['rented', 'Rentadas', '#fff']] as [$st, $lbl, $col])
+            <a href="#" class="ui-franja-cifra" data-ir-status="{{ $st }}"><div class="ui-lbl">{{ $lbl }}</div><div class="ui-num sm" style="color:{{ $col }}">{{ $stats[$st] ?? 0 }}</div></a>
+        @endforeach
+        @if($stats['inactive'])
+            <a href="#" class="ui-franja-cifra" data-ir-status="inactive"><div class="ui-lbl">Borradores</div><div class="ui-num sm" style="color:#fca5a5">{{ $stats['inactive'] }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">por completar</div></a>
+        @endif
     </div>
-    <div class="p-stat" style="flex:1;">
-        <div class="p-stat-icon" style="background:rgba(16,185,129,0.1); color:#10b981;">&#10003;</div>
-        <div><div class="p-stat-val">{{ $stats['available'] }}</div><div class="p-stat-label">Disponibles</div></div>
-    </div>
-    <div class="p-stat" style="flex:1;">
-        <div class="p-stat-icon" style="background:rgba(239,68,68,0.1); color:#ef4444;">&#9679;</div>
-        <div><div class="p-stat-val">{{ $stats['sold'] }}</div><div class="p-stat-label">Vendidas</div></div>
-    </div>
-    <div class="p-stat" style="flex:1;">
-        <div class="p-stat-icon" style="background:rgba(245,158,11,0.1); color:#f59e0b;">&#128196;</div>
-        <div><div class="p-stat-val">{{ $stats['rented'] }}</div><div class="p-stat-label">Rentadas</div></div>
-    </div>
-</div>
+</x-ui.franja>
 
 {{-- Toolbar --}}
 <div class="p-toolbar">
@@ -201,22 +220,19 @@
         <span class="p-search-icon">&#128269;</span>
         <input type="text" id="propSearch" placeholder="Buscar por título, colonia, dirección o propietario..." value="{{ request('search') }}" autocomplete="off">
     </div>
-    <div class="p-tabs" id="statusTabs">
-        <button class="p-tab {{ !request('status') ? 'active' : '' }}" data-status="">Todas <span class="p-tab-count">{{ $stats['total'] }}</span></button>
-        @if($stats['inactive'])<button class="p-tab {{ request('status') === 'inactive' ? 'active' : '' }}" data-status="inactive" title="Captaciones sin completar">Borradores <span class="p-tab-count">{{ $stats['inactive'] }}</span></button>@endif
-        <button class="p-tab {{ request('status') === 'captacion' ? 'active' : '' }}" data-status="captacion">En Captación <span class="p-tab-count">{{ $stats['captacion'] }}</span></button>
-        <button class="p-tab {{ request('status') === 'available' ? 'active' : '' }}" data-status="available">Disponibles <span class="p-tab-count">{{ $stats['available'] }}</span></button>
-        <button class="p-tab {{ request('status') === 'reserved' ? 'active' : '' }}" data-status="reserved">Reservadas <span class="p-tab-count">{{ $stats['reserved'] }}</span></button>
-        <button class="p-tab {{ request('status') === 'sold' ? 'active' : '' }}" data-status="sold">Vendidas <span class="p-tab-count">{{ $stats['sold'] }}</span></button>
-        <button class="p-tab {{ request('status') === 'rented' ? 'active' : '' }}" data-status="rented">Rentadas <span class="p-tab-count">{{ $stats['rented'] }}</span></button>
-        <button class="p-tab {{ request('status') === 'archived' ? 'active' : '' }}" data-status="archived">Archivadas <span class="p-tab-count">{{ $stats['archived'] }}</span></button>
+    <div class="ui-chips p-tabs" id="statusTabs" style="margin:0">
+        <button class="ui-chip p-tab {{ !request('status') ? 'active activo' : '' }}" data-status="">Todas <span class="p-tab-count">{{ $stats['total'] }}</span></button>
+        @if($stats['inactive'])<button class="ui-chip p-tab {{ request('status') === 'inactive' ? 'active activo' : '' }}" data-status="inactive" title="Captaciones sin completar">Borradores <span class="p-tab-count">{{ $stats['inactive'] }}</span></button>@endif
+        <button class="ui-chip p-tab {{ request('status') === 'captacion' ? 'active activo' : '' }}" data-status="captacion">En Captación <span class="p-tab-count">{{ $stats['captacion'] }}</span></button>
+        <button class="ui-chip p-tab {{ request('status') === 'available' ? 'active activo' : '' }}" data-status="available">Disponibles <span class="p-tab-count">{{ $stats['available'] }}</span></button>
+        <button class="ui-chip p-tab {{ request('status') === 'reserved' ? 'active activo' : '' }}" data-status="reserved">Reservadas <span class="p-tab-count">{{ $stats['reserved'] }}</span></button>
+        <button class="ui-chip p-tab {{ request('status') === 'sold' ? 'active activo' : '' }}" data-status="sold">Vendidas <span class="p-tab-count">{{ $stats['sold'] }}</span></button>
+        <button class="ui-chip p-tab {{ request('status') === 'rented' ? 'active activo' : '' }}" data-status="rented">Rentadas <span class="p-tab-count">{{ $stats['rented'] }}</span></button>
+        <button class="ui-chip p-tab {{ request('status') === 'archived' ? 'active activo' : '' }}" data-status="archived">Archivadas <span class="p-tab-count">{{ $stats['archived'] }}</span></button>
     </div>
     <button type="button" class="p-filters-toggle {{ request()->hasAny(['property_type','operation_type','responsable','price_min','price_max']) ? 'active' : '' }}" onclick="toggleFilters()">
         &#9776; Filtros
     </button>
-    <a href="{{ route('properties.analytics') }}" class="btn btn-outline" style="white-space:nowrap; padding:0.5rem 1rem;">&#128200; Ver analítica</a>
-    <a href="{{ route('properties.inmuebles24') }}" class="btn btn-outline" style="white-space:nowrap; padding:0.5rem 1rem;">Inmuebles24</a>
-    <a href="{{ route('properties.create') }}" class="btn btn-primary" style="white-space:nowrap; padding:0.5rem 1rem;">+ Nueva</a>
 </div>
 
 {{-- Advanced Filters --}}
@@ -276,10 +292,19 @@ var shareUrl = '';
 // Status tab click
 document.querySelectorAll('.p-tab').forEach(function(tab) {
     tab.addEventListener('click', function() {
-        document.querySelectorAll('.p-tab').forEach(function(t) { t.classList.remove('active'); });
-        this.classList.add('active');
+        document.querySelectorAll('.p-tab').forEach(function(t) { t.classList.remove('active', 'activo'); });
+        this.classList.add('active', 'activo');
         currentStatus = this.dataset.status;
         loadProperties();
+    });
+});
+
+// Las cifras de la franja filtran por su estado
+document.querySelectorAll('[data-ir-status]').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+        e.preventDefault();
+        var tab = document.querySelector('.p-tab[data-status="' + a.dataset.irStatus + '"]');
+        if (tab) { tab.click(); tab.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     });
 });
 

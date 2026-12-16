@@ -76,7 +76,6 @@ properties/analytics
 properties/create
 properties/development-profile
 properties/edit
-properties/index
 properties/send-ficha-tecnica
 providers/create
 providers/edit
