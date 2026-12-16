@@ -50,7 +50,7 @@ class ValuationEntregaController extends Controller
         $user = $request->user();
         $ruta = EntregaOpinionValor::guardarPdf($valuation, $user);
         $texto = EntregaOpinionValor::mensaje($valuation, $client, $user, false);
-        $html = $this->html($texto, $user);
+        $html = $this->html($texto, $user, EntregaOpinionValor::liga($valuation));
 
         $ok = ModoPrueba::manual(fn () => $emailService->send($correo, 'Tu opinión de valor — Home del Valle', $html, $client->name, $texto, $user,
             [SecureFiles::locate($ruta)]));
@@ -89,7 +89,7 @@ class ValuationEntregaController extends Controller
         return SecureFiles::response($ruta, 'Opinion-de-Valor-' . EntregaOpinionValor::folio($valuation) . '.pdf', 'application/pdf', true);
     }
 
-    private function html(string $texto, $user): string
+    private function html(string $texto, $user, string $liga): string
     {
         $p = collect(preg_split("/\n{2,}/", $texto))->map(fn ($x) => '<p style="margin:0 0 14px;line-height:1.6">' . nl2br(e($x)) . '</p>')->implode('');
         $firma = e($user?->name ?? 'Home del Valle') . ($user?->phone ? ' · ' . e($user->phone) : '');
@@ -98,7 +98,9 @@ class ValuationEntregaController extends Controller
             . '<div style="max-width:600px;margin:0 auto;background:#fff">'
             . '<div style="background:#0d1d35;color:#fff;padding:22px 30px;border-bottom:3px solid #2563eb;font-size:18px;font-weight:bold">Home del Valle</div>'
             . '<div style="padding:28px 30px;font-size:15px">' . $p
-            . '<p style="margin:18px 0 0;font-size:13px;color:#64748b">Va adjunta en PDF.</p></div>'
+            // Botón con la liga firmada (60 días): se abre en cualquier celular y registra «👀 Abrió» en su ficha
+            . '<p style="margin:22px 0 8px"><a href="' . e($liga) . '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:13px 24px;border-radius:8px">Ver mi opinión de valor</a></p>'
+            . '<p style="margin:10px 0 0;font-size:13px;color:#64748b">También va adjunta en PDF. Si el botón no abre, copia esta liga: <br><a href="' . e($liga) . '" style="color:#2563eb;word-break:break-all">' . e($liga) . '</a></p></div>'
             . '<div style="padding:18px 30px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">' . $firma . '<br>homedelvalle.mx</div>'
             . '</div></body></html>';
     }
