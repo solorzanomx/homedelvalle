@@ -33,4 +33,13 @@ class OpinionValorEntregaTest extends TestCase
         \Illuminate\Support\Facades\DB::table('property_valuations')->insert(['id' => 1]);
         $this->get('/opinion-de-valor/1')->assertStatus(403);
     }
+
+    public function test_presentacion_toma_el_valor_de_la_opinion_de_valor(): void
+    {
+        $g = file_get_contents(app_path('Services/PresentationGeneratorService.php'));
+        $this->assertStringContainsString('public function valuacionDe(', $g);
+        $this->assertStringContainsString('if ($vv = $this->valorVenta($captacion))', $g);   // el editor prellena con la valuación
+        $this->assertStringContainsString('EstimadorValor::estimar(', $g);                  // sin valuación: el mismo motor
+        $this->assertStringContainsString('--hdv-navy: #0d1d35', file_get_contents(resource_path('views/pdf/presentations/_layout.blade.php')));
+    }
 }

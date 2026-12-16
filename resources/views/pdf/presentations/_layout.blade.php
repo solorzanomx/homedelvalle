@@ -46,7 +46,7 @@ body {
 }
 .page-header-inner img { height: 18px; max-width: 140px; object-fit: contain; display: block; }
 .page-header-inner span.phi-text { font-size: 12px; font-weight: 700; color: #fff; }
-.page-header-inner .phi-tag { font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; color: rgba(199,210,254,.7); }
+.page-header-inner .phi-tag { font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,.7); }
 .page-body  { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
 .inner      { flex: 1; padding: 40px 52px 16px; display: flex; flex-direction: column; overflow: hidden; }
 .page-foot  {
@@ -63,26 +63,26 @@ body {
 
 /* ── Portada ─────────────────────────────────────────────────────────────── */
 .cover-body { flex: 1; background: var(--hdv-navy); padding: 36px 52px 24px; display: flex; flex-direction: column; }
-.cover-foot { flex-shrink: 0; background: #17154a; padding: 12px 52px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: rgba(199,210,254,.55); border-top: 1px solid rgba(255,255,255,.08); }
-.cover-foot strong { color: rgba(199,210,254,.85); }
+.cover-foot { flex-shrink: 0; background: var(--hdv-navy-2); padding: 12px 52px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: rgba(255,255,255,.55); border-top: 1px solid rgba(255,255,255,.08); }
+.cover-foot strong { color: rgba(255,255,255,.85); }
 .cover-logo { height: 44px; max-width: 200px; object-fit: contain; object-position: left; margin-bottom: 24px; }
-.cover-logo-text { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(199,210,254,.5); margin-bottom: 24px; }
+.cover-logo-text { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: 24px; }
 .cover-photo { width: 100%; height: 266px; object-fit: cover; border-radius: 10px; margin-bottom: 22px; }
 .cover-photo-ph {
     width: 100%; height: 220px; border-radius: 10px; margin-bottom: 22px;
-    background: rgba(255,255,255,.04); border: 1px dashed rgba(199,210,254,.15);
+    background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.15);
     display: flex; align-items: center; justify-content: center;
-    color: rgba(199,210,254,.2); font-size: 11px; letter-spacing: 1px;
+    color: rgba(255,255,255,.2); font-size: 11px; letter-spacing: 1px;
 }
 .cover-tag { display: inline-block; background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.3); color: #6ee7b7; font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 3px 11px; border-radius: 20px; margin-bottom: 14px; }
 .cover-title { font-size: 30px; font-weight: 800; color: #fff; line-height: 1.15; letter-spacing: -.4px; margin-bottom: 10px; }
-.cover-sub   { font-size: 14px; font-weight: 300; color: rgba(199,210,254,.8); }
+.cover-sub   { font-size: 14px; font-weight: 300; color: rgba(255,255,255,.8); }
 .cover-spacer { flex: 1; min-height: 10px; }
 .cover-prop-box { border-top: 1px solid rgba(255,255,255,.1); padding-top: 18px; margin-top: 12px; display: flex; justify-content: space-between; align-items: flex-end; }
-.cover-prop-left .label { font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: rgba(199,210,254,.35); margin-bottom: 4px; }
+.cover-prop-left .label { font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.35); margin-bottom: 4px; }
 .cover-prop-left .value { font-size: 16px; font-weight: 600; color: #fff; }
 .cover-prop-right { text-align: right; }
-.cover-prop-right .intent-badge { display: inline-block; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: rgba(199,210,254,.7); font-size: 9px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; }
+.cover-prop-right .intent-badge { display: inline-block; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: rgba(255,255,255,.7); font-size: 9px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; }
 
 /* ── Tipografía general ──────────────────────────────────────────────────── */
 .section-tag { font-size: 8.5px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: #94a3b8; margin-bottom: 5px; }
@@ -166,12 +166,12 @@ strong { color: #1e293b; }
 .agent-card { background: var(--hdv-navy); border-radius: 10px; padding: 16px 20px; margin-top: 16px; display: flex; align-items: center; gap: 16px; }
 .agent-av { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.2); color: #fff; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .agent-info h3 { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 3px; }
-.agent-info p  { font-size: 11px; color: rgba(199,210,254,.75); margin: 1px 0; line-height: 1.4; }
+.agent-info p  { font-size: 11px; color: rgba(255,255,255,.75); margin: 1px 0; line-height: 1.4; }
 
 /* ── CTA ─────────────────────────────────────────────────────────────────── */
 .cta-box { background: var(--hdv-navy); border-radius: 10px; padding: 14px 20px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; }
 .cta-text h4 { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; }
-.cta-text p  { font-size: 11px; color: rgba(199,210,254,.7); margin: 0; }
+.cta-text p  { font-size: 11px; color: rgba(255,255,255,.7); margin: 0; }
 .cta-badge   { background: var(--hdv-accent); color: #fff; font-size: 10px; font-weight: 700; padding: 6px 14px; border-radius: 20px; white-space: nowrap; letter-spacing: .5px; }
 
 /* ── Precio ──────────────────────────────────────────────────────────────── */
@@ -207,7 +207,7 @@ strong { color: #1e293b; }
 .dark-kpi     { flex: 1; background: var(--hdv-navy); border-radius: 10px; padding: 12px 8px; text-align: center; }
 .dark-kpi-num { font-size: 22px; font-weight: 800; color: #fff; line-height: 1; }
 .dark-kpi-num .green { color: var(--hdv-accent); }
-.dark-kpi-lbl { font-size: 8.5px; color: rgba(199,210,254,.55); margin-top: 3px; line-height: 1.3; text-transform: uppercase; letter-spacing: .5px; }
+.dark-kpi-lbl { font-size: 8.5px; color: rgba(255,255,255,.55); margin-top: 3px; line-height: 1.3; text-transform: uppercase; letter-spacing: .5px; }
 
 /* ── Mini cards (3 col) ──────────────────────────────────────────────────── */
 .mini-grid-3  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; }
@@ -228,6 +228,57 @@ strong { color: #1e293b; }
 .sim-val  { font-size: 20px; font-weight: 800; color: #065f46; line-height: 1; }
 .sim-lbl  { font-size: 8.5px; color: #64748b; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
 .sim-desc { font-size: 9px; color: #94a3b8; margin-top: 2px; }
+
+/* ══ Alineado a la Opinión de Valor (2026-12-15) ═════════════════════════════════════════════════
+   Mismo lenguaje que admin/valuations/pdf + _pdf_portada: azul marino institucional #0d1d35 + azul rey #2563eb
+   (solo en este documento; _brand_data.php no cambia), tarjetas redondeadas con borde fino, rótulos en azul rey,
+   precio y comisión en tarjeta azul marino. Solo cambia cómo se ve: mismo contenido y mismas hojas. */
+:root { --hdv-navy: #0d1d35; --hdv-navy-2: #172b4d; --hdv-accent: #2563eb; }
+.cover-body { position: relative; overflow: hidden; }
+.cover-chev { position: absolute; right: -150px; top: 40px; width: 640px; opacity: .5; pointer-events: none; }
+.cover-body > * { position: relative; z-index: 1; }
+.cover-body > .cover-chev { position: absolute; z-index: 0; }
+.cover-foot { background: var(--hdv-navy-2); color: rgba(255,255,255,.55); }
+.cover-foot strong { color: #fff; }
+.cover-photo, .cover-photo-ph { border-radius: 14px; }
+.cover-photo-ph { background: var(--hdv-navy-2); border-color: rgba(255,255,255,.08); }
+.cover-tag { background: transparent; border: 0; padding: 0; color: #93c5fd; font-size: 9px; letter-spacing: 3px; }
+.cover-tag::before { content: ''; display: inline-block; width: 26px; height: 2px; background: var(--hdv-accent); vertical-align: middle; margin-right: 10px; }
+.cover-title { font-size: 36px; letter-spacing: -1px; line-height: 1.08; }
+.cover-sub, .cover-prop-left .label, .cover-prop-right .intent-badge { color: rgba(255,255,255,.65); }
+.cover-prop-left .label { color: rgba(255,255,255,.5); }
+.cover-prop-right .intent-badge { border-radius: 99px; }
+
+.page-header-inner { border-bottom-width: 3px; padding: 12px 52px; }
+.page-header-inner .phi-tag { color: rgba(255,255,255,.6); letter-spacing: 1.6px; font-size: 8px; }
+.section-tag { color: var(--hdv-accent); letter-spacing: 1.6px; font-weight: 800; }
+.section-h2 { font-size: 24px; letter-spacing: -.5px; }
+
+.stat-box, .mkt-item, .svc-card, .mini-card { background: #f6f8fb; border-color: #eef1f5; border-radius: 12px; }
+.profile-chip, .sim-box { border-color: #e6eaf0; border-radius: 12px; }
+.stat-num { color: var(--hdv-navy); letter-spacing: -.5px; }
+.mkt-box { background: #eff6ff; border-left: 4px solid var(--hdv-accent); border-radius: 0 12px 12px 0; }
+.cmp-table th:first-child { background: #f1f5f9; color: #64748b; border-radius: 8px 0 0 8px; }
+.cmp-table th:last-child { border-radius: 0 8px 8px 0; }
+.bar-track { border-radius: 99px; background: #eef1f5; }
+.bar-fill { border-radius: 99px; }
+.tl-circle { box-shadow: 0 0 0 4px #fff, 0 0 0 5px #dbeafe; }
+.testimonial { background: #f6f8fb; border-left-color: var(--hdv-accent); border-radius: 0 12px 12px 0; }
+
+/* Precio y comisión: tarjeta azul marino como el «Precio de salida recomendado» de la Opinión de Valor */
+.price-box { background: var(--hdv-navy); border: 0; border-radius: 16px; color: #fff; }
+.com-hero { background: #eff6ff; border: 1px solid #dbeafe; border-radius: 16px; }
+.price-box { padding: 16px 20px; }
+.price-label { color: #93c5fd; font-size: 8.5px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 700; }
+.price-val { color: #fff; font-size: 26px; letter-spacing: -.8px; }
+.com-pct { color: var(--hdv-navy); }
+.com-desc { color: #334155; }
+.obs-badge { background: #eff6ff; border-color: #dbeafe; border-radius: 12px; }
+.obs-label { color: #1d4ed8; } .obs-price { color: var(--hdv-navy); }
+.obs-conf { background: #dbeafe; border-color: #bfdbfe; color: #1d4ed8; }
+.svc-note { background: #eff6ff; border-color: #dbeafe; border-radius: 12px; }
+.agent-card, .cta-box, .dark-kpi { border-radius: 16px; }
+.dark-kpi-lbl { color: rgba(255,255,255,.55); }
 </style>
 </head>
 <body>
@@ -237,6 +288,7 @@ strong { color: #1e293b; }
 ════════════════════════════════════════════════ --}}
 <div class="page">
   <div class="cover-body">
+    <svg class="cover-chev" viewBox="0 0 200 160" fill="none"><path d="M10 150 V70 L100 12 L190 70 V150" stroke="#2563eb" stroke-opacity=".35" stroke-width="16"/><path d="M48 150 V88 L100 54 L152 88 V150" stroke="#2563eb" stroke-opacity=".18" stroke-width="10"/></svg>
 
     @if(!empty($logoDarkUrl))
       <img src="{{ $logoDarkUrl }}" class="cover-logo" alt="Home del Valle">
@@ -265,7 +317,7 @@ strong { color: #1e293b; }
 
     {{-- Slogan box que llena el espacio central --}}
     <div style="margin-top:22px;padding:18px 22px;background:rgba(255,255,255,.05);border-radius:10px;border:1px solid rgba(255,255,255,.1);">
-      <div style="font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:rgba(199,210,254,.35);margin-bottom:8px;">Nuestra filosofía</div>
+      <div style="font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.35);margin-bottom:8px;">Nuestra filosofía</div>
       <div style="font-size:18px;font-weight:800;color:#fff;line-height:1.35;letter-spacing:-.2px;">Pocos inmuebles.<br>Más control.<br>Mejores resultados.</div>
     </div>
 

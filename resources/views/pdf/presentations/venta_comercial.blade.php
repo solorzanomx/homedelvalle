@@ -14,22 +14,22 @@ $proposicion = '
 </ul>
 
 <div style="display:flex;gap:8px;margin:12px 0;">
-    <div style="flex:1;background:#1e1b4b;border-radius:10px;padding:12px 8px;text-align:center;">
+    <div style="flex:1;background:#0d1d35;border-radius:10px;padding:12px 8px;text-align:center;">
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Cap rate típico BJ</div>
         <div style="font-size:22px;font-weight:800;color:#10b981;line-height:1;">6–8%</div>
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);margin-top:3px;">Inmuebles comerciales 2025</div>
     </div>
-    <div style="flex:1;background:#1e1b4b;border-radius:10px;padding:12px 8px;text-align:center;">
+    <div style="flex:1;background:#0d1d35;border-radius:10px;padding:12px 8px;text-align:center;">
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Inversionistas activos</div>
         <div style="font-size:22px;font-weight:800;color:#fff;line-height:1;">40+</div>
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);margin-top:3px;">En nuestra red hoy</div>
     </div>
-    <div style="flex:1;background:#1e1b4b;border-radius:10px;padding:12px 8px;text-align:center;">
+    <div style="flex:1;background:#0d1d35;border-radius:10px;padding:12px 8px;text-align:center;">
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Plusvalía anual BJ</div>
         <div style="font-size:22px;font-weight:800;color:#fff;line-height:1;">+8%</div>
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);margin-top:3px;">Comercial 2022–2025</div>
     </div>
-    <div style="flex:1;background:#1e1b4b;border-radius:10px;padding:12px 8px;text-align:center;">
+    <div style="flex:1;background:#0d1d35;border-radius:10px;padding:12px 8px;text-align:center;">
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Cierre promedio</div>
         <div style="font-size:22px;font-weight:800;color:#fff;line-height:1;">60–90</div>
         <div style="font-size:8.5px;color:rgba(199,210,254,.5);margin-top:3px;">Días desde firma</div>

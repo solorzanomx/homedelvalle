@@ -17,15 +17,15 @@ $proposicion = '
     <div style="font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#1e40af;margin-bottom:9px;">Perfiles de comprador que activamos</div>
     <div style="display:flex;gap:6px;">
         <div style="flex:1;background:#fff;border-radius:7px;padding:8px 10px;border:1px solid #bfdbfe;">
-            <div style="font-size:10.5px;font-weight:700;color:#1e1b4b;">Comprador de contado</div>
+            <div style="font-size:10.5px;font-weight:700;color:#0d1d35;">Comprador de contado</div>
             <div style="font-size:9.5px;color:#64748b;margin-top:2px;line-height:1.4;">Cierre rápido 30–60 días · Sin condiciones de crédito · Mayor certeza</div>
         </div>
         <div style="flex:1;background:#fff;border-radius:7px;padding:8px 10px;border:1px solid #bfdbfe;">
-            <div style="font-size:10.5px;font-weight:700;color:#1e1b4b;">Hipoteca pre-aprobada</div>
+            <div style="font-size:10.5px;font-weight:700;color:#0d1d35;">Hipoteca pre-aprobada</div>
             <div style="font-size:9.5px;color:#64748b;margin-top:2px;line-height:1.4;">Comprador calificado · Carta de aprobación verificada · 60–90 días</div>
         </div>
         <div style="flex:1;background:#fff;border-radius:7px;padding:8px 10px;border:1px solid #bfdbfe;">
-            <div style="font-size:10.5px;font-weight:700;color:#1e1b4b;">Inversionista patrimonial</div>
+            <div style="font-size:10.5px;font-weight:700;color:#0d1d35;">Inversionista patrimonial</div>
             <div style="font-size:9.5px;color:#64748b;margin-top:2px;line-height:1.4;">Busca activos en BJ · Perfil ideal para tu inmueble · Alta solvencia</div>
         </div>
     </div>

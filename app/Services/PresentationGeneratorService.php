@@ -368,6 +368,68 @@ class PresentationGeneratorService
      * contradicción visible en la misma página. Solo caemos al bracket de zona
      * (nuevo/seminuevo/antiguo) cuando no hay snapshot de colonia.
      */
+    /**
+     * La Opinión de Valor del inmueble = la fuente de verdad del valor en VENTA (2026-12-15). Antes la Presentación
+     * calculaba aparte (m² × rango p25–p75 de toda la zona) y salía muy distinta a la valuación del mismo inmueble.
+     * Orden: la valuación de la captación → la más reciente del inmueble (finalizada/entregada primero). Sin archivadas.
+     */
+    public function valuacionDe(Captacion $captacion): ?\App\Models\PropertyValuation
+    {
+        if (str_starts_with($captacion->intent ?? '', 'renta_')) {
+            return null;   // la Opinión de Valor es de venta
+        }
+        $v = $captacion->valuation;
+        if ($v && ! $v->archived_at && $v->suggested_list_price) {
+            return $v;
+        }
+
+        return $captacion->property?->valuations()->whereNull('archived_at')->whereNotNull('suggested_list_price')->reorder()
+            ->orderByRaw("case when status in ('final','delivered') then 0 else 1 end")->latest('updated_at')->first();
+    }
+
+    /**
+     * Valor en venta para la Presentación: [m2, low, high, texto, label]. Con Opinión de Valor, SUS cifras (precio de salida
+     * y rango). Sin ella, el mismo motor (EstimadorValor: comparables homologados) como estimado preliminar. null en renta.
+     */
+    public function valorVenta(Captacion $captacion): ?array
+    {
+        if (str_starts_with($captacion->intent ?? '', 'renta_')) {
+            return null;
+        }
+        if ($v = $this->valuacionDe($captacion)) {
+            $folio = 'OV-' . str_pad((string) $v->id, 5, '0', STR_PAD_LEFT);
+
+            return ['m2' => (float) $v->effective_m2, 'low' => (float) $v->total_value_low, 'high' => (float) $v->total_value_high,
+                'texto' => '$' . number_format((float) $v->suggested_list_price) . ' MXN',
+                'label' => 'Precio de salida recomendado · Opinión de Valor ' . $folio, 'fuente' => 'valuacion'];
+        }
+
+        $p = $captacion->property;
+        if (! $p) {
+            return null;
+        }
+        $col = $p->market_colonia_id ? MarketColonia::find($p->market_colonia_id) : null;
+        if (! $col && ($nombre = trim((string) $p->colony)) !== '') {
+            $col = MarketColonia::whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($nombre) . '%'])->first();
+        }
+        $tipo = match (strtolower((string) $p->property_type)) {
+            'house' => 'house', 'condohouse' => 'condo_house', 'apartment' => 'apartment', default => null,
+        };
+        $m2 = (float) ($p->construction_area ?: $p->area);
+        if (! $col || ! $tipo || $m2 <= 0) {
+            return null;
+        }
+        $edad = $p->year_built ? max(0, now()->year - (int) $p->year_built) : 15;
+        $e = \App\Support\EstimadorValor::estimar($col->id, $tipo, $m2, $edad, $p->bedrooms, $p->bathrooms, $p->parking);
+        if (! $e) {
+            return null;
+        }
+
+        return ['m2' => $m2, 'low' => (float) $e['min'], 'high' => (float) $e['max'],
+            'texto' => '$' . number_format($e['min']) . ' – $' . number_format($e['max']) . ' MXN',
+            'label' => 'Estimado preliminar · mismo método de nuestra Opinión de Valor', 'fuente' => 'estimado'];
+    }
+
     private function computeEstimadoInmueble(?Property $property, ?MarketZoneSnapshot $marketSnapshot, ?array $zonaMercado): ?array
     {
         $m2 = (float) ($property?->area ?? 0);
@@ -406,6 +468,9 @@ class PresentationGeneratorService
      */
     public function formatEstimatedPrice(Captacion $captacion): ?string
     {
+        if ($vv = $this->valorVenta($captacion)) {
+            return $vv['texto'];   // venta: la Opinión de Valor (o el mismo motor), nunca el rango de toda la zona
+        }
         $property       = $captacion->property;
         $marketSnapshot = $this->getMarketSnapshot($captacion);
         $zonaMercado    = $this->getZoneMarketData($captacion);
@@ -492,6 +557,11 @@ class PresentationGeneratorService
         // Estimado personalizado para ESTE inmueble — ver computeEstimadoInmueble()
         // (prioriza el snapshot exacto de la colonia sobre el bracket de zona).
         $estimadoInmueble = $this->computeEstimadoInmueble($property, $marketSnapshot, $zonaMercado);
+        // Venta: la Opinión de Valor manda (2026-12-15)
+        $valorVenta = $this->valorVenta($captacion);
+        if ($valorVenta) {
+            $estimadoInmueble = ['m2' => $valorVenta['m2'], 'low' => $valorVenta['low'], 'high' => $valorVenta['high']];
+        }
 
         // Saludo — resolver Estimado/Estimada si el cliente tiene género capturado
         // (Client.gender: 'H'|'M'), neutro si no lo tenemos.
@@ -510,6 +580,14 @@ class PresentationGeneratorService
         $precioSugeridoLabel = 'Precio de referencia sugerido · HDV Observatorio de Precios';
         if (isset($overrides['price_suggested'])) {
             $precioSugerido = $overrides['price_suggested'];
+            if ($valorVenta && trim($precioSugerido) === $valorVenta['texto']) {
+                $precioSugeridoLabel = $valorVenta['label'];
+            } elseif ($valorVenta) {
+                $precioSugeridoLabel = 'Precio de referencia sugerido';   // lo cambió el asesor: no se atribuye a la valuación
+            }
+        } elseif ($valorVenta) {
+            $precioSugerido = $valorVenta['texto'];
+            $precioSugeridoLabel = $valorVenta['label'];
         } elseif ($estimadoInmueble) {
             $unit = str_starts_with($intent, 'renta_') ? '/mes' : '';
             $precioSugerido = '$' . number_format($estimadoInmueble['low']) . ' – $' . number_format($estimadoInmueble['high']) . ' MXN' . $unit;

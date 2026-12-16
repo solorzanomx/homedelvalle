@@ -35,3 +35,13 @@ Valuación sin inmueble → elegir cliente → «Crear el inmueble» → Ligar �
 
 ## Pendientes
 - Selector de cliente es una lista (500 más nuevos); si crece mucho, cambiar a buscador.
+
+## Presentación Inicial: mismo valor y mismo diseño (2026-12-15)
+- **Valores:** `PresentationGeneratorService::valorVenta()` — en venta, la Opinión de Valor del inmueble (`valuacionDe`: la de
+  la captación → la más reciente del inmueble, finalizada/entregada primero, sin archivadas): precio de salida y su folio.
+  Sin valuación: `EstimadorValor::estimar` (comparables homologados) como «Estimado preliminar». Antes: m² × rango p25–p75 de
+  toda la zona → salía muy distinto a la valuación. Renta sin cambio. El editor prellena con lo mismo (`formatEstimatedPrice`);
+  si el asesor cambia la cifra, la etiqueta deja de citar la valuación.
+- **Diseño:** capa «Alineado a la Opinión de Valor» al final del `<style>` de `pdf/presentations/_layout` (azul marino
+  #0d1d35 + azul rey, trazo de la casa en portada, rótulos azul rey, tarjetas redondeadas, precio en tarjeta azul marino).
+  Mismo contenido y hojas. Los índigos de `venta_residencial`, `venta_comercial` y `renta_comercial` pasaron a la paleta.
