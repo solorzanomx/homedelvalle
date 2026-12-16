@@ -64,6 +64,7 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   píldora, último contacto en verde/ámbar/rojo); misma información de `ClienteResumen::paraLista`.
 - - **Tareas** (2026-12-15): franja con anillo «tu día» y barras de la semana, filtros en vivo, marcar hecha sin recargar con Deshacer, semana en tablero con arrastrar para cambiar de día, alta rápida que entiende la fecha.
 - **Listado de propiedades** (`properties/index`, 2026-12-15): franja con en promoción / en captación / reservadas / vendidas / rentadas / borradores (cada cifra activa su filtro), Analítica, Inmuebles24 y + Nueva; estados como `ui-chip` (el JS sigue usando `.p-tab`); tarjetas redondeadas y fondo sin foto en azul marino; se quitó la etiqueta `<style>` anidada.
+- **Rentar** (2026-12-15): Captar y En renta con la franja DENTRO del componente Livewire (sus números se actualizan con filtros y al mover tarjetas), Tratos (`rentals/index`: franja con en trámite / activas / renta mensual / por vencer, selector Tablero-Lista, `.ui-tablero`; sin `<style>` anidado) y Rentadas (`admin/rentas/gestion`). Inquilinos usa `operations/index` (ya migrado).
 - **Arreglo de raíz en el layout:** `.main-content, .content-body { min-width: 0 }` — sin esto cualquier contenido ancho
   (kanban, filas de fichas) hacía la página más ancha que la pantalla.
 - - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),

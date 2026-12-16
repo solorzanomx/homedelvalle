@@ -87,4 +87,3 @@ referrers/index
 referrers/show
 rentals/create
 rentals/edit
-rentals/index

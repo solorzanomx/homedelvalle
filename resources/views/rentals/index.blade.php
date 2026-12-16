@@ -2,7 +2,7 @@
 @section('title', 'Rentas')
 
 @section('styles')
-<style>
+{{-- Sin etiqueta style propia: el layout ya envuelve @yield('styles'). --}}
 /* ===== VIEW TOGGLE ===== */
 .view-toggle {
     display: flex; gap: 0.2rem; background: var(--bg);
@@ -142,7 +142,6 @@
     .kanban-col { min-width: 240px; max-width: 240px; }
     .stats-strip { display: none; }
 }
-</style>
 @endsection
 
 @section('content')
@@ -150,19 +149,22 @@
 $stageColorMap = \App\Models\RentalProcess::STAGE_COLORS;
 @endphp
 
-<div class="page-header">
-    <div>
-        <h2>Trámite con inquilino</h2>
-        <p style="color:var(--text-muted);font-size:.82rem;">El expediente de cada renta: apartado, investigación, póliza, contrato y entrega (lo que el inquilino ve en su Portal)</p>
-    </div>
-    <div style="display:flex;gap:.5rem;align-items:center;">
-        <div class="view-toggle">
-            <button type="button" class="btn btn-sm" id="btnKanban" onclick="setView('kanban')" title="Kanban">&#9638;</button>
-            <button type="button" class="btn btn-sm" id="btnTable"  onclick="setView('table')"  title="Lista">&#9776;</button>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Tratos de renta" sub="El expediente de cada renta: apartado, investigación, póliza, contrato y entrega (lo que el inquilino ve en su Portal).">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+            <button type="button" id="btnKanban" onclick="setView('kanban')" style="background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:99px;padding:.4rem .8rem;font-size:.78rem;font-weight:700;cursor:pointer">▦ Tablero</button>
+            <button type="button" id="btnTable" onclick="setView('table')" style="background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:99px;padding:.4rem .8rem;font-size:.78rem;font-weight:700;cursor:pointer">☰ Lista</button>
+            <a href="{{ route('rentals.create') }}" class="ui-pildora" style="background:var(--ui-acento);color:#fff;text-decoration:none;padding:.4rem .9rem;font-size:.8rem">+ Nueva renta</a>
         </div>
-        <a href="{{ route('rentals.create') }}" class="btn btn-primary">+ Nueva Renta</a>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">En trámite</div><div class="ui-num sm">{{ $stats['total'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Activas</div><div class="ui-num sm" style="color:#6ee7b7">{{ $stats['activo'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Renta mensual</div><div class="ui-num sm">${{ number_format($stats['valor_mensual']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">de las activas</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Por vencer</div><div class="ui-num sm" style="color:{{ $stats['por_vencer'] ? '#fca5a5' : '#fff' }}">{{ $stats['por_vencer'] }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">contratos en 30 días</div></div>
     </div>
-</div>
+</x-ui.franja>
 
 @if(session('success'))
 <div class="alert alert-success" style="margin-bottom:1rem;">{{ session('success') }}</div>
@@ -171,56 +173,9 @@ $stageColorMap = \App\Models\RentalProcess::STAGE_COLORS;
 <div class="alert alert-error" style="margin-bottom:1rem;">{{ session('error') }}</div>
 @endif
 
-{{-- Stats Strip --}}
-<div class="stats-strip">
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:rgba(59,130,246,.1);color:#3b82f6;">&#127968;</div>
-        <div>
-            <div class="mini-stat-val">{{ $stats['total'] }}</div>
-            <div class="mini-stat-label">En proceso</div>
-        </div>
-    </div>
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:rgba(34,197,94,.1);color:#22c55e;">&#10003;</div>
-        <div>
-            <div class="mini-stat-val">{{ $stats['activo'] }}</div>
-            <div class="mini-stat-label">Activas</div>
-        </div>
-    </div>
-    @if($stats['valor_mensual'] > 0)
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:rgba(139,92,246,.1);color:#8b5cf6;">$</div>
-        <div>
-            <div class="mini-stat-val">${{ number_format($stats['valor_mensual'] / 1000, 0) }}k</div>
-            <div class="mini-stat-label">Valor mensual</div>
-        </div>
-    </div>
-    @endif
-    @if($stats['por_vencer'] > 0)
-    <div class="mini-stat" style="border-color:rgba(239,68,68,.3);">
-        <div class="mini-stat-icon" style="background:rgba(239,68,68,.1);color:#ef4444;">&#9888;</div>
-        <div>
-            <div class="mini-stat-val" style="color:#ef4444;">{{ $stats['por_vencer'] }}</div>
-            <div class="mini-stat-label">Por vencer (30d)</div>
-        </div>
-    </div>
-    @endif
-    @foreach($stages as $stageKey => $stageLabel)
-    <div class="mini-stat">
-        <div class="mini-stat-icon" style="background:{{ $stageColorMap[$stageKey] ?? '#94a3b8' }}1a;color:{{ $stageColorMap[$stageKey] ?? '#94a3b8' }};font-size:.65rem;font-weight:800;letter-spacing:-.02em;">
-            {{ $rentalsByStage[$stageKey]->count() }}
-        </div>
-        <div>
-            <div class="mini-stat-val">{{ $rentalsByStage[$stageKey]->count() }}</div>
-            <div class="mini-stat-label">{{ $stageLabel }}</div>
-        </div>
-    </div>
-    @endforeach
-</div>
-
 {{-- ===== KANBAN VIEW ===== --}}
 <div id="viewKanban" style="display:none;">
-    <div class="kanban-wrap">
+    <div class="kanban-wrap ui-tablero">
         @php $stageList = array_keys($stages); @endphp
         @foreach($stages as $stageKey => $stageLabel)
         @php
@@ -321,7 +276,7 @@ $stageColorMap = \App\Models\RentalProcess::STAGE_COLORS;
 </div>
 
 {{-- ===== TABLE VIEW ===== --}}
-<div class="card" id="viewTable" style="display:none;">
+<div class="card ui-tablero-lista" id="viewTable" style="display:none;">
     <div class="card-body" style="padding:0;">
         <div class="table-wrap">
             <table class="data-table">
@@ -419,10 +374,10 @@ function setView(mode) {
     var bt = document.getElementById('btnTable');
     if (mode === 'kanban') {
         k.style.display = ''; t.style.display = 'none';
-        bk.className = 'btn btn-sm btn-primary'; bt.className = 'btn btn-sm btn-outline';
+        bk.style.background = 'var(--ui-acento)'; bt.style.background = 'rgba(255,255,255,.1)';
     } else {
         k.style.display = 'none'; t.style.display = '';
-        bk.className = 'btn btn-sm btn-outline'; bt.className = 'btn btn-sm btn-primary';
+        bk.style.background = 'rgba(255,255,255,.1)'; bt.style.background = 'var(--ui-acento)';
     }
     try { localStorage.setItem('rentalsView', mode); } catch(e) {}
 }

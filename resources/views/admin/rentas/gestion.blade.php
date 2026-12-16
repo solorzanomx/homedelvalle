@@ -2,36 +2,20 @@
 @section('title', 'Rentadas')
 
 @section('content')
-<div class="page-header">
-    <div class="page-header-left">
-        <h1 class="page-title">Rentadas</h1>
-        <p class="page-subtitle">Contratos firmados: pagos, renovaciones y salidas</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Rentadas" sub="Contratos firmados: pagos, renovaciones y salidas.">
+    <x-slot:derecha>
+        <a href="{{ route('admin.rentas.activas') }}" class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem">← En renta</a>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Rentas activas</div><div class="ui-num sm" style="color:#6ee7b7">{{ $stats['activas'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Por renovar</div><div class="ui-num sm" style="color:{{ $stats['renovacion'] ? '#fcd34d' : '#fff' }}">{{ $stats['renovacion'] }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">vencen en menos de 60 días</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Salidas programadas</div><div class="ui-num sm" style="color:{{ $stats['moveout'] ? '#93c5fd' : '#fff' }}">{{ $stats['moveout'] }}</div></div>
     </div>
-    <div class="page-header-right">
-        <a href="{{ route('admin.rentas.activas') }}" class="btn btn-secondary btn-sm">
-            <x-icon name="arrow-left" class="w-4 h-4" /> En renta
-        </a>
-    </div>
-</div>
-
-{{-- Stats strip --}}
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;">
-    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1rem 1.25rem;">
-        <p style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin-bottom:.25rem;">Rentas activas</p>
-        <p style="font-size:1.75rem;font-weight:800;color:#0f172a;">{{ $stats['activas'] }}</p>
-    </div>
-    <div style="background:#fff;border:1px solid {{ $stats['renovacion'] > 0 ? '#f59e0b' : '#e2e8f0' }};border-radius:10px;padding:1rem 1.25rem;">
-        <p style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin-bottom:.25rem;">Por renovar (&lt;60 días)</p>
-        <p style="font-size:1.75rem;font-weight:800;color:{{ $stats['renovacion'] > 0 ? '#f59e0b' : '#0f172a' }};">{{ $stats['renovacion'] }}</p>
-    </div>
-    <div style="background:#fff;border:1px solid {{ $stats['moveout'] > 0 ? '#3B82C4' : '#e2e8f0' }};border-radius:10px;padding:1rem 1.25rem;">
-        <p style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin-bottom:.25rem;">Salidas programadas</p>
-        <p style="font-size:1.75rem;font-weight:800;color:{{ $stats['moveout'] > 0 ? '#3B82C4' : '#0f172a' }};">{{ $stats['moveout'] }}</p>
-    </div>
-</div>
+</x-ui.franja>
 
 {{-- Tabs — vanilla JS, sin Alpine ─────────────────────────────────────────────── --}}
-<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+<div style="background:#fff;border:1px solid #eef1f5;border-radius:16px;overflow:hidden;">
 
     {{-- Tab nav --}}
     <div style="display:flex;border-bottom:1px solid #e2e8f0;background:#f8fafc;">

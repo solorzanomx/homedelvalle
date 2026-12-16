@@ -15,23 +15,22 @@
     <p style="font-size:.8rem;font-weight:600;" :style="type==='success' ? 'color:#166534' : 'color:#991b1b'" x-text="msg"></p>
 </div>
 
-{{-- ── Stats strip ─────────────────────────────────────────────────────────── --}}
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.25rem;">
-    @foreach([
-        ['Total', $stats['total'],    '#0f172a'],
-        ['Esta semana', $stats['esta_sem'], '#1D4ED8'],
-        ['Sin asignar', $stats['sin_asig'], $stats['sin_asig'] > 0 ? '#f59e0b' : '#0f172a'],
-        ['SLA vencido', $stats['vencidos'], $stats['vencidos'] > 0 ? '#ef4444' : '#0f172a'],
-    ] as [$lbl, $val, $col])
-    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:.85rem 1.1rem;">
-        <p style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin-bottom:.2rem;">{{ $lbl }}</p>
-        <p style="font-size:1.6rem;font-weight:800;color:{{ $col }};">{{ $val }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15): dentro del componente
+     para que los números se actualicen con los filtros y al mover tarjetas. --}}
+<x-ui.franja titulo="Captar · Rentar" sub="Inmuebles que quieres conseguir para rentar, hasta firmar la exclusiva.">
+    <x-slot:derecha>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end"><a href="{{ route('admin.rentas.activas') }}" class="ui-pildora" style="background:rgba(255,255,255,.1);color:#fff;text-decoration:none;padding:.4rem .8rem;font-size:.78rem">En renta →</a></div>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">En el tablero</div><div class="ui-num sm">{{ $stats['total'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Nuevas esta semana</div><div class="ui-num sm" style="color:#93c5fd">{{ $stats['esta_sem'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Sin asignar</div><div class="ui-num sm" style="color:{{ $stats['sin_asig'] ? '#fcd34d' : '#fff' }}">{{ $stats['sin_asig'] }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Tiempo vencido</div><div class="ui-num sm" style="color:{{ $stats['vencidos'] ? '#fca5a5' : '#6ee7b7' }}">{{ $stats['vencidos'] }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">más días de lo esperado en su etapa</div></div>
     </div>
-    @endforeach
-</div>
+</x-ui.franja>
 
 {{-- ── Filtros ──────────────────────────────────────────────────────────────── --}}
-<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:.85rem 1.1rem;margin-bottom:1.1rem;display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;">
+<div style="background:#fff;border:1px solid #eef1f5;border-radius:16px;padding:.85rem 1.1rem;margin-bottom:1.1rem;display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;">
     <div>
         <label style="display:block;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin-bottom:.3rem;">Agente</label>
         <select wire:model.live="filtroAgente" style="border:1px solid #e2e8f0;border-radius:7px;padding:.35rem .75rem;font-size:.78rem;color:#0f172a;background:#fff;min-width:140px;">
@@ -106,9 +105,9 @@
     @endphp
     <div style="min-width:210px;flex-shrink:0;">
         {{-- Header columna --}}
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:.45rem .7rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px 8px 0 0;border-bottom:2px solid {{ $hasOver ? '#ef4444' : '#3B82C4' }};">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:.45rem .7rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px 8px 0 0;border-bottom:2px solid {{ $hasOver ? '#ef4444' : '#2563eb' }};">
             <span style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1e293b;">{{ $stageLabels[$stage] ?? $stage }}</span>
-            <span style="background:{{ $hasOver ? '#fef2f2' : '#eff6ff' }};color:{{ $hasOver ? '#ef4444' : '#3B82C4' }};font-size:.62rem;font-weight:700;border-radius:9999px;padding:.1rem .45rem;">{{ $cardCount }}</span>
+            <span style="background:{{ $hasOver ? '#fef2f2' : '#eff6ff' }};color:{{ $hasOver ? '#ef4444' : '#2563eb' }};font-size:.62rem;font-weight:700;border-radius:9999px;padding:.1rem .45rem;">{{ $cardCount }}</span>
         </div>
 
         {{-- Cards —sortable-- --}}
@@ -213,6 +212,6 @@ function initKanban() {
 }
 </script>
 <style>
-.kanban-ghost { opacity: .35; border: 2px dashed #3B82C4 !important; }
+.kanban-ghost { opacity: .35; border: 2px dashed #2563eb !important; }
 .kanban-drag  { box-shadow: 0 8px 24px rgba(0,0,0,.15) !important; transform: rotate(1.5deg); }
 </style>
