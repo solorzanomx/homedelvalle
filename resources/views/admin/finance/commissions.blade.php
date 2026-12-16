@@ -11,35 +11,17 @@
     $card = 'background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1.1rem';
 @endphp
 
-<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1rem">
-    <div>
-        <h1 style="font-size:1.4rem;font-weight:700;margin:0">Comisiones</h1>
-        <p style="color:var(--text-muted);font-size:.85rem;margin:.2rem 0 0">Lo que te toca de cada venta y renta, y lo que compartiste con otros brókers.</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Comisiones" sub="Lo que te toca de cada venta y renta, y lo que compartiste con otros brókers.">
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Cobrado en {{ $anioActual }}</div><div class="ui-num sm" style="color:#6ee7b7">{{ $money($totales['cobrado_anio']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $money($totales['cobrado_total']) }} desde que hay registro</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Por cobrar</div><div class="ui-num sm" style="color:{{ $totales['por_cobrar'] ? '#fcd34d' : '#fff' }}">{{ $money($totales['por_cobrar']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $totales['n_por_cobrar'] }} {{ $totales['n_por_cobrar'] === 1 ? 'comisión' : 'comisiones' }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Compartido con otros brókers</div><div class="ui-num sm">{{ $money($totales['compartido']) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">@if($totales['por_pagar'] > 0){{ $money($totales['por_pagar']) }} por pagar @else nada pendiente de pagar @endif</div></div>
     </div>
-    <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-        <a href="{{ route('admin.finance.dashboard') }}" style="{{ $pill(false) }}">Resumen</a>
-        <a href="{{ route('admin.finance.transactions') }}" style="{{ $pill(false) }}">Transacciones</a>
-        <a href="{{ route('admin.finance.commissions') }}" style="{{ $pill(true) }}">Comisiones</a>
-    </div>
-</div>
+</x-ui.franja>
 
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-bottom:1rem">
-    <div style="{{ $card }};border-left:4px solid #059669">
-        <div style="font-size:.75rem;color:var(--text-muted)">Cobrado en {{ $anioActual }}</div>
-        <div style="font-size:1.6rem;font-weight:800;color:#047857">{{ $money($totales['cobrado_anio']) }}</div>
-        <div style="font-size:.72rem;color:var(--text-muted)">{{ $money($totales['cobrado_total']) }} desde que hay registro</div>
-    </div>
-    <div style="{{ $card }};border-left:4px solid #f59e0b">
-        <div style="font-size:.75rem;color:var(--text-muted)">Por cobrar</div>
-        <div style="font-size:1.6rem;font-weight:800">{{ $money($totales['por_cobrar']) }}</div>
-        <div style="font-size:.72rem;color:var(--text-muted)">{{ $totales['n_por_cobrar'] }} {{ $totales['n_por_cobrar'] === 1 ? 'comisión' : 'comisiones' }}</div>
-    </div>
-    <div style="{{ $card }}">
-        <div style="font-size:.75rem;color:var(--text-muted)">Compartido con otros brókers</div>
-        <div style="font-size:1.6rem;font-weight:800">{{ $money($totales['compartido']) }}</div>
-        <div style="font-size:.72rem;color:var(--text-muted)">@if($totales['por_pagar'] > 0){{ $money($totales['por_pagar']) }} por pagar @else nada pendiente de pagar @endif</div>
-    </div>
-</div>
+@include('admin.finance._nav', ['activo' => 'comisiones'])
+
 
 @if($sinCapturar['ventas'] || $sinCapturar['rentas'])
 <div style="{{ $card }};border-left:4px solid #ef4444;margin-bottom:1rem;font-size:.85rem">

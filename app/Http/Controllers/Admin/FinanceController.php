@@ -66,10 +66,13 @@ class FinanceController extends Controller
         if ($request->from) $query->whereDate('date', '>=', $request->from);
         if ($request->to) $query->whereDate('date', '<=', $request->to);
 
+        // Totales de lo filtrado, para la franja (2026-12-15)
+        $totalesFiltro = ['ingresos' => (float) (clone $query)->reorder()->where('type', 'income')->sum('amount'),
+            'egresos' => (float) (clone $query)->reorder()->where('type', 'expense')->sum('amount')];
         $transactions = $query->paginate(20)->appends($request->query());
         $categories = ['commission', 'rent', 'maintenance', 'marketing', 'salary', 'office', 'tax', 'ai_tools', 'other'];
 
-        return view('admin.finance.transactions', compact('transactions', 'categories'));
+        return view('admin.finance.transactions', compact('transactions', 'categories', 'totalesFiltro'));
     }
 
     public function createTransaction()

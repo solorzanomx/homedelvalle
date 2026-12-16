@@ -85,20 +85,20 @@
     $methods = ['cash' => 'Efectivo', 'transfer' => 'Transferencia', 'check' => 'Cheque', 'card' => 'Tarjeta', 'other' => 'Otro'];
 @endphp
 
-<div class="page-header">
-    <div>
-        <h2>Transacciones</h2>
-        <p class="text-muted">{{ $transactions->total() }} transaccion{{ $transactions->total() !== 1 ? 'es' : '' }}</p>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15): totales de lo filtrado --}}
+<x-ui.franja titulo="Transacciones" :sub="$transactions->total() . ' ' . ($transactions->total() === 1 ? 'movimiento' : 'movimientos') . (request()->hasAny(['type', 'category', 'from', 'to']) ? ' con estos filtros' : '')">
+    <x-slot:derecha>
+        <a href="{{ route('admin.finance.transactions.create') }}" class="ui-pildora" style="background:var(--ui-acento);color:#fff;text-decoration:none;padding:.4rem .9rem;font-size:.8rem">+ Nueva</a>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.5rem 1.8rem">
+        <div class="ui-franja-cifra"><div class="ui-lbl">Ingresos</div><div class="ui-num sm" style="color:#6ee7b7">${{ number_format($totalesFiltro['ingresos'], 0) }}</div></div>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Egresos</div><div class="ui-num sm" style="color:#fca5a5">${{ number_format($totalesFiltro['egresos'], 0) }}</div></div>
+        @php $bal = $totalesFiltro['ingresos'] - $totalesFiltro['egresos']; @endphp
+        <div class="ui-franja-cifra"><div class="ui-lbl">Balance</div><div class="ui-num sm" style="color:{{ $bal >= 0 ? '#fff' : '#fca5a5' }}">{{ $bal < 0 ? '−' : '' }}${{ number_format(abs($bal), 0) }}</div></div>
     </div>
-    <a href="{{ route('admin.finance.transactions.create') }}" class="btn btn-primary" style="white-space:nowrap;">+ Nueva</a>
-</div>
+</x-ui.franja>
 
-{{-- Nav pills --}}
-<div class="fin-pills">
-    <a href="{{ route('admin.finance.dashboard') }}" class="fin-pill">Resumen</a>
-    <a href="{{ route('admin.finance.transactions') }}" class="fin-pill active">Transacciones</a>
-    <a href="{{ route('admin.finance.commissions') }}" class="fin-pill">Comisiones</a>
-</div>
+@include('admin.finance._nav', ['activo' => 'transacciones'])
 
 {{-- Type pills --}}
 <div class="type-pills">

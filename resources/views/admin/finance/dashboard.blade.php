@@ -32,7 +32,7 @@
 
 /* Two columns */
 .fin-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-.fin-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.fin-card { overflow: hidden; }
 .fin-card-header {
     padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center;
@@ -55,7 +55,7 @@
 /* Commission item */
 .comm-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.25rem; border-bottom: 1px solid var(--border); }
 .comm-item:last-child { border-bottom: none; }
-.comm-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; flex-shrink: 0; }
+.comm-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--ui-indigo-suave, #dbeafe); color: var(--ui-indigo-fuerte, #1d4ed8) !important; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; flex-shrink: 0; }
 .comm-info { flex: 1; min-width: 0; }
 .comm-broker { font-size: 0.85rem; font-weight: 500; }
 .comm-deal { font-size: 0.72rem; color: var(--text-muted); }
@@ -69,86 +69,54 @@
 @endsection
 
 @section('content')
-{{-- Stats --}}
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-icon bg-green">&#9650;</div>
-        <div>
-            <div class="stat-value">${{ number_format($stats['income_month'], 0) }}</div>
-            <div class="stat-label">Ingresos del mes</div>
-            <div style="font-size:.72rem;color:var(--text-muted)">${{ number_format($stats['ingresos_anio'], 0) }} en {{ now()->year }}</div>
-        </div>
+{{-- Encabezado con el sistema de diseño (docs/funcionalidades/sistema-diseno.md, 2026-12-15) --}}
+<x-ui.franja titulo="Finanzas" sub="¿Cuánto entró, cuánto salió y qué falta cobrar?">
+    <x-slot:derecha>
+        <a href="{{ route('admin.finance.transactions.create') }}" class="ui-pildora" style="background:var(--ui-acento);color:#fff;text-decoration:none;padding:.4rem .9rem;font-size:.8rem">+ Nueva transacción</a>
+    </x-slot:derecha>
+    <div class="ui-franja-cifras" style="gap:.6rem">
+        <a href="{{ route('admin.finance.transactions', ['type' => 'income']) }}" class="ui-franja-cifra"><div class="ui-lbl">Ingresos del mes</div><div class="ui-num sm" style="color:#6ee7b7">${{ number_format($stats['income_month'], 0) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">${{ number_format($stats['ingresos_anio'], 0) }} en {{ now()->year }}</div></a>
+        <a href="{{ route('admin.finance.transactions', ['type' => 'expense']) }}" class="ui-franja-cifra"><div class="ui-lbl">Egresos del mes</div><div class="ui-num sm" style="color:{{ $stats['expense_month'] ? '#fca5a5' : '#fff' }}">${{ number_format($stats['expense_month'], 0) }}</div></a>
+        <a href="{{ route('admin.finance.commissions', ['ver' => 'por_cobrar']) }}" class="ui-franja-cifra"><div class="ui-lbl">Comisiones por cobrar</div><div class="ui-num sm" style="color:{{ $stats['por_cobrar'] ? '#fcd34d' : '#fff' }}">${{ number_format($stats['por_cobrar'], 0) }}</div>@if($stats['por_pagar'] > 0)<div class="ui-sub" style="color:rgba(255,255,255,.6)">${{ number_format($stats['por_pagar'], 0) }} por pagar a otros brókers</div>@endif</a>
+        <a href="{{ route('admin.finance.commissions') }}" class="ui-franja-cifra"><div class="ui-lbl">Cobradas por HDV</div><div class="ui-num sm">${{ number_format($stats['cobradas_hdv'], 0) }}</div>@if($stats['compartidas'] > 0)<div class="ui-sub" style="color:rgba(255,255,255,.6)">+ ${{ number_format($stats['compartidas'], 0) }} compartidas</div>@endif</a>
     </div>
-    <div class="stat-card">
-        <div class="stat-icon" style="background:#ef4444;">&#9660;</div>
-        <div>
-            <div class="stat-value">${{ number_format($stats['expense_month'], 0) }}</div>
-            <div class="stat-label">Egresos del mes</div>
-        </div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-icon bg-orange">&#9203;</div>
-        <div>
-            <div class="stat-value">${{ number_format($stats['por_cobrar'], 0) }}</div>
-            <div class="stat-label">Comisiones por cobrar</div>
-            @if($stats['por_pagar'] > 0)<div style="font-size:.72rem;color:var(--text-muted)">${{ number_format($stats['por_pagar'], 0) }} por pagar a otros brókers</div>@endif
-        </div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-icon bg-blue">&#10003;</div>
-        <div>
-            <div class="stat-value">${{ number_format($stats['cobradas_hdv'], 0) }}</div>
-            <div class="stat-label">Comisiones cobradas (Home del Valle)</div>
-            @if($stats['compartidas'] > 0)<div style="font-size:.72rem;color:var(--text-muted)">+ ${{ number_format($stats['compartidas'], 0) }} compartidas con otros brókers</div>@endif
-        </div>
-    </div>
-</div>
+</x-ui.franja>
 
-{{-- Header --}}
-<div class="page-header">
-    <h2>Panel Financiero</h2>
-    <div style="display:flex; gap:0.5rem;">
-        <a href="{{ route('admin.finance.transactions') }}" class="btn btn-outline">Ver Transacciones</a>
-        <a href="{{ route('admin.finance.transactions.create') }}" class="btn btn-primary">+ Nueva</a>
-    </div>
-</div>
+@include('admin.finance._nav', ['activo' => 'resumen'])
 
-{{-- Nav pills --}}
-<div class="fin-pills">
-    <a href="{{ route('admin.finance.dashboard') }}" class="fin-pill active">Resumen</a>
-    <a href="{{ route('admin.finance.transactions') }}" class="fin-pill">Transacciones</a>
-    <a href="{{ route('admin.finance.commissions') }}" class="fin-pill">Comisiones</a>
-</div>
-
-{{-- Chart --}}
-<div class="chart-card">
-    <div class="chart-card-header">Ingresos vs Egresos (6 meses)</div>
-    <div class="chart-card-body">
-        @php
-            $maxVal = max(1, collect($monthlyData)->flatMap(fn($m) => [$m['income'], $m['expense']])->max());
-        @endphp
-        @foreach($monthlyData as $month)
-            <div class="chart-bar-row">
-                <div class="chart-label">{{ $month['label'] }}</div>
-                <div class="chart-bars">
-                    <div class="chart-bar income" style="width: {{ ($month['income'] / $maxVal) * 100 }}%;">
-                        @if($month['income'] > 0) ${{ number_format($month['income'], 0) }} @endif
-                    </div>
-                    <div class="chart-bar expense" style="width: {{ ($month['expense'] / $maxVal) * 100 }}%;">
-                        @if($month['expense'] > 0) ${{ number_format($month['expense'], 0) }} @endif
-                    </div>
-                </div>
-            </div>
-        @endforeach
-        <div class="chart-legend">
-            <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#10b981;"></div> Ingresos</div>
-            <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#ef4444;"></div> Egresos</div>
+{{-- Gráfica de 6 meses (Chart.js del sistema de diseño) --}}
+<div class="ui-tarjeta" style="margin-bottom:1.25rem">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.6rem">
+        <div class="ui-lbl">Ingresos y egresos · últimos 6 meses</div>
+        <div style="font-size:.76rem;color:var(--ui-tenue-2)">
+            <span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#10b981;margin-right:4px"></span>Ingresos
+            <span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#f87171;margin:0 4px 0 12px"></span>Egresos
         </div>
     </div>
+    <x-ui.grafica id="finSeisMeses" :alto="210" />
 </div>
+@push('ui-scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var datos = @json($monthlyData);
+    new Chart(document.getElementById('finSeisMeses'), {
+        type: 'bar',
+        data: { labels: datos.map(function (m) { return m.label; }),
+            datasets: [
+                { label: 'Ingresos', data: datos.map(function (m) { return m.income; }), backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 28 },
+                { label: 'Egresos', data: datos.map(function (m) { return m.expense; }), backgroundColor: '#f87171', borderRadius: 6, maxBarThickness: 28 }
+            ] },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false },
+                tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': $' + Math.round(c.raw).toLocaleString('es-MX'); } } } },
+            scales: { x: { grid: { display: false } },
+                y: { grid: { color: '#f1f5f9' }, ticks: { callback: function (v) { return '$' + (v >= 1000 ? Math.round(v / 1000) + 'k' : v); } } } } }
+    });
+});
+</script>
+@endpush
 
 {{-- AI usage --}}
-<div class="fin-card" style="margin-bottom:1.25rem;">
+<div class="fin-card ui-tarjeta" style="margin-bottom:1.25rem;padding:0">
     <div class="fin-card-header">
         <span>Gasto de IA (mes)</span>
         <span style="font-weight:600;font-size:0.85rem;">${{ number_format($aiUsageTotalMxn, 2) }} MXN <span style="color:var(--text-muted);font-weight:400;">(${{ number_format($aiUsageTotalUsd, 2) }} USD)</span></span>
@@ -172,7 +140,7 @@
 {{-- Two columns --}}
 <div class="fin-columns">
     {{-- Recent Transactions --}}
-    <div class="fin-card">
+    <div class="fin-card ui-tarjeta" style="padding:0">
         <div class="fin-card-header">
             <span>Transacciones Recientes</span>
             <a href="{{ route('admin.finance.transactions') }}" class="btn btn-sm btn-outline">Ver todas</a>
@@ -194,16 +162,16 @@
     </div>
 
     {{-- Pending Commissions --}}
-    <div class="fin-card">
+    <div class="fin-card ui-tarjeta" style="padding:0">
         <div class="fin-card-header">
             <span>Comisiones Pendientes</span>
             <a href="{{ route('admin.finance.commissions') }}" class="btn btn-sm btn-outline">Ver todas</a>
         </div>
         @forelse($pendingCommissions as $comm)
             <div class="comm-item">
-                <div class="comm-avatar">{{ strtoupper(substr($comm->broker->name ?? 'N', 0, 1)) }}</div>
+                <div class="comm-avatar">{{ strtoupper(substr($comm->broker->name ?? 'H', 0, 1)) }}</div>
                 <div class="comm-info">
-                    <div class="comm-broker">{{ $comm->broker->name ?? 'Sin broker' }}</div>
+                    <div class="comm-broker">{{ $comm->broker->name ?? 'Home del Valle' }}</div>
                     <div class="comm-deal">{{ $comm->operation?->property->title ?? $comm->deal?->property->title ?? ($comm->operation_id ? 'Operacion #' . $comm->operation_id : 'Deal #' . $comm->deal_id) }}</div>
                 </div>
                 <div class="comm-right">
