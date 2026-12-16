@@ -93,3 +93,20 @@ tus datos… Quería retomar el contacto y ponerme a tus órdenes… ¿Sigues co
   anterior en `payload.ai_respuesta_anterior`).
 - INVARIANTES: termina con la pregunta; sin fórmulas de `EstiloMensajes::PROHIBIDAS`; a herencias nunca se les habla de vender; sin
   cifras. Prueba: `PresentacionBlogTest`.
+
+## 📥 Pegar lo que contestó → la IA anota y sugiere la respuesta (2026-12-16)
+Alejandro: «ir pegando las respuestas del WhatsApp, y llenando con lo que conteste en la ruta; al guardar, poder generar la
+siguiente respuesta con IA».
+- Tarjeta **💬 Conversación por WhatsApp** (`admin/form-submissions/_conversacion`) en la ficha del lead y en la app (`movil/lead`):
+  caja para pegar + «Guardar y sugerir respuesta» → `admin.form-submissions.conversacion` (`ConversacionLeadController`, throttle 20/min).
+- `App\Support\ConversacionLead::registrar`: (1) `LeadSeguimiento::registrar('contesto', '💬 «texto»')` → queda «Contestó», cadencia
+  reiniciada; (2) `extraer` con **Haiku** (`ai.anthropic.vision_model`, `_service = leads.conversacion`): en herencias llena la ruta
+  (`RutaHerencia::DATOS` + intención, solo valores válidos), en los demás `colonia/presupuesto/para_cuando/recamaras/tipo_inmueble/nombre`
+  en `payload`; **solo lo vacío** y deja nota «La IA anotó…»; (3) `suggestReply` con la **conversación completa** (`textoParaIA`) →
+  `payload.ai_respuesta` + `ai_respuesta_tras_respuesta`.
+- `sugerenciaVigente`: esa respuesta manda en `LeadWhatsAppMessage::build` (rama «ya contestó») mientras no le volvamos a escribir sin
+  respuesta; la tarjeta de la ruta no muestra otro mensaje distinto. «🔄 Otra versión» la reescribe.
+- **Lo que mandamos queda con su texto:** `whatsappRedirect` (CRM) y `abrirWhatsApp` (app) registran «Le escribí por WhatsApp — «…»»;
+  `mensajes()` arma la conversación con eso (los intentos viejos sin texto no cuentan).
+- INVARIANTES: la IA nunca envía nada; nunca pisa un dato ya anotado; lo pegado lo lee la IA (se avisa en la tarjeta).
+  Prueba: `ConversacionLeadTest` (y el caso real de Israel probado con la IA: anotó 5 herederos, cónyuge, discapacidad, +10 años).

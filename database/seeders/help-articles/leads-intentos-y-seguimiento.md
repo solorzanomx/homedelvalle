@@ -92,3 +92,15 @@ Hay leads que solo dejan su teléfono y ese número no aparece en WhatsApp.
   - **📵 Llamé, no contestó:** se queda para volver a intentar.
   - **☎️ Número equivocado:** se cierra. Así sabes cuántos números eran falsos.
 - Si te equivocaste y sí tiene WhatsApp, pulsa **Sí tiene WhatsApp**.
+
+
+## Pegar lo que te contestó y que la IA te sugiera la respuesta
+Cuando te contesten por WhatsApp, copia su mensaje y pégalo en la tarjeta **💬 Conversación por WhatsApp**, en la ficha del lead o en la app. Luego pulsa **Guardar y sugerir respuesta**:
+
+1. Queda en su historial como **«Contestó»**, y la cadencia de seguimiento se reinicia sola. Ya no hace falta pulsar «Contestó» a mano.
+2. La IA **anota lo que dijo**: en herencias llena la ruta (testamento, herederos, si vive la esposa, etc.); en los demás, la colonia, el presupuesto o para cuándo lo quiere. Solo llena lo que estaba vacío y te dice qué anotó; si algo no cuadra, corrígelo.
+3. Te **sugiere la respuesta** tomando en cuenta toda la conversación y el paso en que va. Revísala; si quieres otra redacción, pulsa **🔄 Otra versión**. El botón **💬 Abrir en WhatsApp** ya la lleva.
+
+Lo que mandas desde el CRM o la app también queda guardado con su texto, así la siguiente sugerencia ve las dos partes de la conversación. La IA nunca manda nada sola.
+
+Ten en cuenta que lo que pegas lo lee la IA para anotarlo. No pegues contraseñas ni datos bancarios.

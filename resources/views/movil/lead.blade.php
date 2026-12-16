@@ -105,6 +105,10 @@
         <div style="font-size:14px;color:#64748b;margin:-4px 2px 8px;">Puedes mandárselas con la respuesta de IA.</div>
     @endif
 
+    {{-- 📥 Pegar lo que contestó → la IA anota y sugiere la respuesta (2026-12-16) --}}
+    <div class="titulo">💬 Conversación</div>
+    @include('admin.form-submissions._conversacion', ['lead' => $lead, 'movil' => true])
+
     @if(\App\Support\RutaHerencia::aplica($lead))
         <div class="titulo">🧭 Ruta de la herencia</div>
         @include('admin.form-submissions._ruta-herencia', ['lead' => $lead, 'movil' => true])

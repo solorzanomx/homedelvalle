@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
  */
 class AILeadClassifierService
 {
-    private const AGENT_KEY = 'leads.classification';
+    public const AGENT_KEY = 'leads.classification';
 
     /** Más que esto, la respuesta sugerida se manda acortar una vez. */
     public const MAX_CARACTERES = 420;
@@ -280,8 +280,12 @@ REGLAS . "\n" . \App\Support\EstiloMensajes::reglasIA();
         }
         $situacion = \App\Support\LeadSituacion::texto($lead);
         $porPedir = collect(\App\Support\LeadSituacion::datosPorPedir($lead))->map(fn ($d) => "- {$d['dato']}: {$d['como']}")->implode("\n") ?: '- (ninguno: ya tenemos lo básico)';
+        // Lo que se ha dicho por WhatsApp (📥 Pegar lo que contestó, 2026-12-16): la IA responde a su último mensaje
+        $conversacion = \App\Support\ConversacionLead::textoParaIA($lead);
         $momento = $yaContesto
-            ? 'YA CONTESTÓ antes: redacta el SIGUIENTE mensaje de la conversación. NO te vuelvas a presentar ni digas de dónde viene el mensaje (eso ya pasó): responde a lo que dijo (ver observaciones), da UNA idea útil y pide UNO de los DATOS POR CONSEGUIR (el primero de la lista) de la forma que se indica. Máximo 250 caracteres.'
+            ? 'YA CONTESTÓ antes: redacta el SIGUIENTE mensaje de la conversación. NO te vuelvas a presentar ni digas de dónde viene el mensaje (eso ya pasó): responde a lo que dijo (' . ($conversacion !== '' ? 'ver CONVERSACIÓN' : 'ver observaciones') . '), da UNA idea útil y '
+                . (\App\Support\RutaHerencia::aplica($lead) ? 'haz la pregunta que marca la RUTA DE HERENCIA.' : 'pide UNO de los DATOS POR CONSEGUIR (el primero de la lista) de la forma que se indica.')
+                . ($conversacion !== '' ? ' Máximo 400 caracteres.' : ' Máximo 250 caracteres.')
             : 'Es el PRIMER mensaje: NO pidas datos (ni nombre, ni correo, ni dirección). Preséntate, di de dónde viene el mensaje, una idea útil y una sola pregunta.';
         // Saludo y presentación de persona, no de plantilla (EstiloMensajes, 2026-12-14): «Buenas tardes, Ana. Te saluda …»
         $usted = \App\Support\ProtocoloLeads::caso($lead) === 'predio_carta' || ! empty($payload['carta']);
@@ -338,6 +342,8 @@ SITUACIÓN DEL LEAD (armada por el CRM con lo que hizo en el sitio):
 {$situacion}
 
 {$bloqueInmueble}
+
+{$conversacion}
 
 DATOS POR CONSEGUIR para su perfil (de uno en uno, nunca como interrogatorio):
 {$porPedir}

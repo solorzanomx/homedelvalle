@@ -35,6 +35,10 @@
         <div style="margin-bottom:.4rem;color:#b91c1c;"><strong>Pásalo al broker:</strong> {{ implode(' y ', $alBroker) }}.</div>
     @endif
 
+    @if(\App\Support\ConversacionLead::sugerenciaVigente($lead))
+        {{-- Ya hay respuesta a lo que contestó (💬 Conversación): no mostrar otro mensaje distinto aquí --}}
+        <div style="background:#F0F7FF;border-radius:8px;padding:.5rem .6rem;margin-bottom:.55rem;">✨ La respuesta a lo que contestó ya sigue esta ruta: está en <strong>💬 {{ $movil ? 'Conversación' : 'Respuesta sugerida' }}</strong>.</div>
+    @else
     <div style="background:#F0F7FF;border-radius:8px;padding:.5rem .6rem;margin-bottom:.45rem;white-space:pre-line;line-height:1.45;">{{ $msgRuta }}</div>
     <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.55rem;">
         <button type="button" class="btn btn-sm btn-outline {{ $movil ? 'blanco' : '' }}" style="{{ $movil ? 'font-size:15px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;' : '' }}" onclick="navigator.clipboard.writeText({{ json_encode($msgRuta) }});this.textContent='✓ Copiado'">Copiar mensaje</button>
@@ -42,6 +46,7 @@
             <a href="https://wa.me/52{{ $telRuta }}?text={{ rawurlencode($msgRuta) }}" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16a34a;color:#fff;{{ $movil ? 'font-size:15px;padding:8px 12px;border-radius:10px;text-decoration:none;' : '' }}">💬 Abrir en WhatsApp</a>
         @endif
     </div>
+    @endif
 
     <form method="POST" action="{{ route('admin.form-submissions.ruta-herencia', $lead) }}" style="display:grid;grid-template-columns:{{ $movil ? '1fr' : 'repeat(auto-fit,minmax(190px,1fr))' }};gap:.4rem;align-items:end;">
         @csrf

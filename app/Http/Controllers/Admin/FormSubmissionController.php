@@ -871,7 +871,8 @@ class FormSubmissionController extends Controller
         $reciente = \App\Models\Interaction::where('form_submission_id', $formSubmission->id)
             ->where('outcome', 'whatsapp_enviado')->where('created_at', '>=', now()->subMinutes(15))->exists();
         if (! $reciente && ! in_array($formSubmission->status, ['lost', 'won'], true)) {
-            \App\Support\LeadSeguimiento::registrar($formSubmission, 'whatsapp_enviado', null, request()->user());
+            // Con el texto: así la conversación queda completa para la IA (ConversacionLead, 2026-12-16)
+            \App\Support\LeadSeguimiento::registrar($formSubmission, 'whatsapp_enviado', '«' . $message . '»', request()->user());
         } elseif (! $formSubmission->contacted_at) {
             $formSubmission->update(['contacted_at' => now()]);
         }

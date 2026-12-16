@@ -87,7 +87,8 @@ class LeadWhatsAppMessage
             3 => $herencia ? "{$hola} {$quien} No quiero insistir: si por ahora no es momento de ver lo de la herencia, con un \"más adelante\" me basta. Aquí estoy cuando lo retomen." : self::tercero($hola, $quien, $tipo, $lead),
             4 => "{$hola} {$quien} Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
             // Herencia que ya contestó: el mensaje del paso de la ruta en que va (RutaHerencia, 2026-12-13)
-            default => $herencia ? RutaHerencia::mensaje($lead, $asesor) : "{$hola} {$quien} Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?",
+            // Respuesta sugerida a lo que acaba de contestar (📥 Pegar lo que contestó, 2026-12-16)
+            default => ConversacionLead::sugerenciaVigente($lead) ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : "{$hola} {$quien} Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?"),
         };
     }
 

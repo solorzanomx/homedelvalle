@@ -193,6 +193,7 @@
                     </div>
                     @include('admin.form-submissions._ruta-herencia', ['lead' => $submission])
                     @endif
+                    @include('admin.form-submissions._conversacion', ['lead' => $submission])
                     @include('admin._material-apoyo', ['para' => $submission])
                     @include('admin.form-submissions._ubicacion', ['lead' => $submission])
                     {{-- Por dónde quiere recibir material (2026-12-13): la nutrición respeta lo que elija --}}

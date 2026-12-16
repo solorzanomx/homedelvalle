@@ -688,6 +688,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     // 📎 Material de apoyo: mandar un artículo con liga personal desde la ficha (2026-12-14)
     Route::post('/material-apoyo/{post}/correo', [\App\Http\Controllers\MaterialApoyoController::class, 'correo'])->name('material-apoyo.correo');
     Route::get('/material-apoyo/{post}/enviar', [\App\Http\Controllers\MaterialApoyoController::class, 'enviar'])->name('material-apoyo.enviar');
+    // 📥 Pegar lo que contestó por WhatsApp → anota y sugiere la siguiente respuesta (2026-12-16)
+    Route::post('/form-submissions/{formSubmission}/conversacion', [\App\Http\Controllers\Admin\ConversacionLeadController::class, 'store'])->name('form-submissions.conversacion')->middleware('throttle:20,1');
     Route::post('/form-submissions/{submission}/ruta-herencia', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'ruta'])->name('form-submissions.ruta-herencia');
     Route::post('/form-submissions/{submission}/canal', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'canal'])->name('form-submissions.canal');
     Route::post('/form-submissions/ponerse-al-dia/cerrar-fuera', [\App\Http\Controllers\Admin\RezagoLeadsController::class, 'cerrarFuera'])->name('form-submissions.rezago.cerrar-fuera');

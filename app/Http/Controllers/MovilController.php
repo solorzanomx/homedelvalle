@@ -195,7 +195,7 @@ class MovilController extends Controller
         $reciente = Interaction::where('form_submission_id', $lead->id)->where('outcome', 'whatsapp_enviado')->where('created_at', '>=', now()->subMinutes(15))->exists();
         if (! $reciente && ! in_array($lead->status, ['lost', 'won'], true)) {
             $antes = $lead->only(self::CAMPOS_LEAD);
-            $i = LeadSeguimiento::registrar($lead, 'whatsapp_enviado', null, $request->user());
+            $i = LeadSeguimiento::registrar($lead, 'whatsapp_enviado', '«' . $mensaje . '»', $request->user());   // con el texto (ConversacionLead)
             $this->guardarDeshacer('lead', $lead->id, $i->id, $antes, 'Le escribiste por WhatsApp');
         }
         if (! $lead->assigned_to) {
