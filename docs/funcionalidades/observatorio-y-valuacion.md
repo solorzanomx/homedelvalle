@@ -275,3 +275,16 @@ seguimiento en el tiempo. Aplica a /precios (metodología, zona, colonia), repor
 (los comparables del PDF ya no llevan liga al anuncio; en la pantalla interna sí). Los nombres de los portales solo
 aparecen en pantallas internas del CRM y en la documentación técnica. Test:
 `ObservatorioPublicoTest::test_nunca_se_nombra_la_fuente_en_lo_publico_ni_en_lo_del_cliente`.
+
+
+## PDF de la Opinión de Valor — rediseño (2026-12-15)
+- **Se arma en `App\Support\OpinionValorPdf::generar()`**: portada (`admin/valuations/_pdf_portada`, a sangre, sin márgenes) +
+  cuerpo (`admin/valuations/pdf`) impreso con márgenes y el encabezado azul marino / pie «Página X de Y» de Chrome
+  (`showBrowserHeaderAndFooter`), unidos con FPDI. Lo usan `ValuationController::pdf` y la muestra de Documentos de marca.
+- Los datos (dirección, rango, consideraciones, asesor, foto de portada reducida) viven en `admin/valuations/_pdf_datos.php`,
+  incluido por portada y cuerpo; las cifras siguen saliendo de `OpinionValorReporte` y de la valuación.
+- **INVARIANTES:** el cuerpo corre seguido (nunca hojas de altura fija con overflow oculto: cortaban o dejaban medias hojas
+  vacías); cada tarjeta lleva `nb` (no se parte entre hojas); nunca nombrar portales ni ligar anuncios; «No sustituye un
+  avalúo» en el anexo; colores #0d1d35 + #2563eb solo aquí (Presentación y Servicios siguen con `_brand_data.php`).
+- `_pdf_mercado` se borró: «Tu inmueble en su mercado» y «Estrategia» viven en el cuerpo.
+- Probar: renderizar una valuación con `OpinionValorPdf::generar` y revisar con `pdftoppm` (portada + 4–5 hojas).

@@ -73,9 +73,9 @@ class ValuacionProfesionalTest extends TestCase
         $this->assertSame(4750000, $d['neto']['antes_isr']);
 
         $pdf = file_get_contents(resource_path('views/admin/valuations/pdf.blade.php'));
-        $this->assertStringContainsString("@include('admin.valuations._pdf_mercado')", $pdf);
+        $this->assertStringContainsString("\$rep['comparables']", $pdf);      // «Tu inmueble en su mercado» vive en el cuerpo (rediseño 2026-12-15)
         $this->assertStringContainsString("@include('admin.valuations._pdf_anexo')", $pdf);
-        $this->assertStringContainsString('$pgc->next()', $pdf);           // numeración que cruza los @include
+        $this->assertStringContainsString('class="pageNumber"', file_get_contents(app_path('Support/OpinionValorPdf.php')));   // Página X de Y la pone Chrome en cada hoja
         $this->assertStringContainsString('No sustituye un avalúo', file_get_contents(resource_path('views/admin/valuations/_pdf_anexo.blade.php')));
         $this->assertStringContainsString('PrecioMercado::NEGOCIACION) / 10000', file_get_contents(app_path('Services/Valuation/ValuationEngine.php')));
     }

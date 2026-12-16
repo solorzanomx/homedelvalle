@@ -427,15 +427,8 @@ class ValuationController extends Controller
     {
         $valuation->load(['property', 'colonia.zone', 'adjustments']);
 
-        $html = view('admin.valuations.pdf', compact('valuation'))->render();
-
-        $pdf = Browsershot::html($html)
-            ->setChromePath(config('browsershot.chrome_path'))
-            ->setNodeBinary(config('browsershot.node_path'))
-            ->setNpmBinary(config('browsershot.npm_path'))
-            ->noSandbox()
-            ->format('A4')
-            ->pdf();
+        // Portada + cuerpo con encabezado y pie en cada hoja (rediseño 2026-12-15)
+        $pdf = \App\Support\OpinionValorPdf::generar($valuation);
 
         $slug     = Str::slug($valuation->colonia?->name ?? $valuation->input_colonia_raw ?? 'inmueble');
         $filename = 'Opinion-de-Valor-' . $slug . '-' . now()->format('Y-m-d') . '.pdf';

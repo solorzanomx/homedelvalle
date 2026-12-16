@@ -2,18 +2,14 @@
 @php
     $bmA = $valuation->base_meta ?? [];
     $filas = collect($bmA['homologacion'] ?? []);
-    $th = 'font-size:7px;text-transform:uppercase;letter-spacing:.6px;color:#64748B;font-weight:700;padding:4px 4px;text-align:right;border-bottom:1.5px solid #CBD5E1;';
-    $td = 'font-size:8.5px;padding:4px 4px;border-bottom:1px solid #E2E8F0;text-align:right;';
+    $th = 'text-align:right;';
+    $td = 'text-align:right;font-variant-numeric:tabular-nums;';
     $cal = $bmA['calibracion'] ?? [];
 @endphp
-<div class="page">
-    <div class="doc-hd">
-        <div class="doc-hd-logo">@if($logoSrcLight)<img src="{{ $logoSrcLight }}" alt="{{ $siteName }}">@elseif($logoSrc)<img src="{{ $logoSrc }}" alt="{{ $siteName }}">@else<div class="doc-hd-logo-txt">Home del Valle</div>@endif</div>
-        <div class="doc-hd-right"><div class="doc-hd-tag">Anexo técnico · Confidencial</div><div class="doc-hd-folio">{{ $folio }}</div></div>
-    </div>
-    <div class="p3-inner">
+<div class="sec">
+    <div class="sec-hd"><span class="sec-n">Anexo</span><span class="sec-t">Detalle técnico</span></div>
         @if($filas->isNotEmpty())
-        <div class="sec-lbl">Anexo · Homologación de comparables</div>
+        <div class="lbl" style="margin-bottom:2mm">Homologación de comparables</div>
         <p style="font-size:8.5px;color:#64748B;margin:2px 0 8px;line-height:1.5;">
             Enfoque comparativo de mercado con homologación, conforme a la metodología de las reglas de la Sociedad Hipotecaria Federal:
             cada comparable se ajusta a las características del inmueble con factores de negociación, ubicación, superficie, edad, cajones y baños;
@@ -24,7 +20,7 @@
                 Comparada contra casas en condominio de su zona.
             @endif
         </p>
-        <table style="width:100%;border-collapse:collapse;">
+        <table class="tabla" style="font-size:8.5px">
             <tr><th style="{{ $th }}text-align:left;">#</th><th style="{{ $th }}">m²</th><th style="{{ $th }}">Años</th><th style="{{ $th }}">$/m² oferta</th><th style="{{ $th }}">Negoc.</th><th style="{{ $th }}">Ubic.</th><th style="{{ $th }}">Sup.</th><th style="{{ $th }}">Edad</th><th style="{{ $th }}">Cajones</th><th style="{{ $th }}">Baños</th><th style="{{ $th }}">F. result.</th><th style="{{ $th }}">$/m² homologado</th></tr>
             @foreach($filas as $i => $c)
             <tr style="{{ $c['dentro'] ? '' : 'color:#94A3B8;' }}">
@@ -46,7 +42,7 @@
         </p>
         @endif
 
-        <div class="sec-lbl">Alcance de este documento</div>
+        <div class="lbl" style="margin:5mm 0 2mm">Alcance de este documento</div>
         <p style="font-size:8.5px;color:#334155;margin:2px 0 0;line-height:1.6;">
             Esta es una <strong>opinión de valor</strong> elaborada por {{ $siteName }} con metodología de homologación de comparables y datos del Observatorio de Precios
             (monitoreo continuo de la oferta publicada en Benito Juárez, verificada inmueble por inmueble, sin repetidos ni valores atípicos). Refleja el valor de mercado estimado a la fecha
@@ -54,8 +50,11 @@
             trámites fiscales o notariales. La superficie se toma de la información proporcionada; las áreas abiertas privadas se ponderan al 50%.
             Metodología del Observatorio: homedelvalle.mx/precios/metodologia.
         </p>
-    </div>
-    <div class="p3-footer"><div class="doc-ft" style="border-top:1px solid #E2E8F0;">
-        <span><strong>{{ $siteName }}</strong> — {{ $siteUrl }}</span><span>{{ $folio }} · Página {{ $pgc->next() }} de {{ $totalPaginas }} · Confidencial</span>
-    </div></div>
+        <div class="nota-legal">
+            Esta Opinión de Valor la elabora {{ $siteName }} con base en datos de oferta publicada y los ajustes estadísticos descritos en este documento.
+            <b>No constituye un avalúo</b> con efectos fiscales, notariales o de crédito hipotecario; para esos efectos se requiere un perito valuador con cédula.
+            El valor de cierre depende de las condiciones de cada negociación. Las estimaciones de impuestos son de orientación; confirma el cálculo del ISR con tu notario.
+            @if($conSeduvi) Uso de suelo: SEDUVI; registro catastral: Catastro de la Ciudad de México (padrón 2021), publicados en el Sistema de Información Geográfica de la CDMX. Información pública e indicativa; para efectos legales consulta el Certificado Único de Zonificación de Uso del Suelo. @endif
+            © {{ now()->year }} {{ $siteName }}.
+        </div>
 </div>
