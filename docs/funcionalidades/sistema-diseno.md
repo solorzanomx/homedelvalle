@@ -62,7 +62,8 @@ Vendidas) · 4. Rentar · 5. Finanzas (Resumen, Transacciones) · 6. Marketing, 
   (`.ui-vt`, el JS sigue usando la clase `active`) y + Nuevo; tipo y «Sin contacto en» como `ui-chip`; filtros avanzados en
   tarjeta plegable; la lista en renglones `ui-cli-fila` (avatar con iniciales en color de temperatura, trato con etapa en
   píldora, último contacto en verde/ámbar/rojo); misma información de `ClienteResumen::paraLista`.
-- - **Arreglo de raíz en el layout:** `.main-content, .content-body { min-width: 0 }` — sin esto cualquier contenido ancho
+- - **Tareas** (2026-12-15): franja con anillo «tu día» y barras de la semana, filtros en vivo, marcar hecha sin recargar con Deshacer, semana en tablero con arrastrar para cambiar de día, alta rápida que entiende la fecha.
+- **Arreglo de raíz en el layout:** `.main-content, .content-body { min-width: 0 }` — sin esto cualquier contenido ancho
   (kanban, filas de fichas) hacía la página más ancha que la pantalla.
 - - Piezas agregadas al hacer Hoy: `ui-lista`, `ui-lista-cab`, `ui-subtitulo`, `ui-renglon` (+ `-ico`, `-cuerpo`, `-tit`, `-sub`),
   `ui-acciones`, `ui-btn-mini` (`.wa`), `ui-check`, `ui-vacio`, `ui-dos` (columna + lateral de 370 px), `ui-pila`; `x-ui.cifra` con `href`.

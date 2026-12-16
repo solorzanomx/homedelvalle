@@ -20,3 +20,15 @@
 - `tasks.user_id` = **responsable** (a quién le toca), no quien la creó. Toda tarea automática pone `source`.
 - Nunca usar `rental->broker_id` como usuario: es un broker externo.
 - Estados en BD siguen siendo pending/in_progress/completed/cancelled; la UI solo muestra Pendiente/Hecha (`in_progress` cuenta como pendiente).
+
+## Rediseño dinámico (2026-12-15, sistema de diseño)
+- **Franja «Tareas · ¿qué hago hoy?»**: vencidas / para hoy / esta semana (llevan al grupo), hechas esta semana, barras de
+  hechas por día (L–D) y anillo **«tu día»** = hechas hoy ÷ (hechas hoy + vencidas + de hoy). Se actualizan sin recargar.
+- **Marcar hecha sin recargar**: `toggleComplete` responde JSON si `Accept: application/json`; la tarea se va con
+  animación y sale «✓ Hecha · Deshacer» (vuelve a abrirla). Sin JS, el formulario funciona igual que antes.
+- **Filtros en vivo**: Todas · 💬 WhatsApp listo · 🔥 Urgentes · 👤 Con cliente · ⚙ Automáticas (`data-*` de `_fila`).
+- **Semana en tablero** (se recuerda la vista): Vencidas · Hoy … +6 días · Más adelante · Sin fecha; **arrastrar = cambiar de
+  día** (`PATCH tasks/{task}/mover`, `fecha` nunca pasada; vacía = sin fecha). Vencidas y Más adelante no reciben.
+- **Alta rápida que entiende la fecha**: «hoy», «mañana», «pasado mañana», «el viernes», «en 3 días», «la próxima semana»;
+  muestra el día detectado y lo quita del título al guardar.
+- INVARIANTE: `posponer` y `mover` también responden JSON; `mover` valida `after_or_equal:today`.
