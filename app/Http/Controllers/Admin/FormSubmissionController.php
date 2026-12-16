@@ -800,7 +800,7 @@ class FormSubmissionController extends Controller
             return back()->with('error', 'Este lead no tiene correo electrónico registrado.');
         }
 
-        $texto = $formSubmission->payload['ai_respuesta'] ?? null;
+        $texto = \App\Support\PresentacionBlog::fresca($formSubmission, $formSubmission->payload['ai_respuesta'] ?? null);
         if (!$texto) {
             return back()->with('error', 'Genera la respuesta sugerida primero.');
         }

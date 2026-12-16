@@ -336,7 +336,7 @@ class MovilController extends Controller
 
     public function leadResponder(FormSubmission $lead)
     {
-        $texto = (string) (($lead->payload ?? [])['ai_respuesta'] ?? '');
+        $texto = (string) \App\Support\PresentacionBlog::fresca($lead, ($lead->payload ?? [])['ai_respuesta'] ?? null);
         if ($texto === '') {
             return redirect()->route('movil.lead', $lead);
         }

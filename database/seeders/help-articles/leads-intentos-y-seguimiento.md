@@ -38,6 +38,7 @@ Si la misma persona dejó otros leads o ya es cliente, aparece un aviso azul con
 **Responder por WhatsApp** ya no manda siempre lo mismo: arma el mensaje del toque que sigue, firmado con tu nombre ("soy Alejandro, de Home del Valle"):
 
 - **Primer contacto (día 0)**: lo que pidió (la propiedad, su búsqueda, su predio). Si generaste la respuesta con IA, va esa.
+- **Leads del blog** (calculadora de sucesión, formularios de los artículos, WhatsApp desde un artículo), recientes o atrasados: el primer mensaje es una **presentación tranquila** para iniciar la conversación, sin vender ni pedir datos. Dice cuándo y dónde nos dejó sus datos («Hace unos días nos compartiste tus datos a través de nuestra calculadora de sucesión, en el artículo…»), se pone a sus órdenes y termina con una pregunta suave («¿Sigues considerando realizar algún trámite relacionado con la propiedad?»). El «hoy / ayer / hace unos días» se calcula al momento de mandarlo. Si quieres otra redacción, pide **Otra versión** en la app: la IA la escribe con ese mismo tono.
 - **Día 3, otro ángulo**: la propiedad concreta o 3 opciones que encajen; a un propietario, una opinión de valor; a un predio, la revisión con la ficha de SEDUVI.
 - **Día 7, el último directo**: "¿Sigues buscando o pauso tu búsqueda?".
 - **Día 14, cierre amable**: dejas su solicitud en pausa sin presión.

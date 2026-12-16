@@ -77,3 +77,19 @@ alguien llame y vea si su número era falso».
   App: con la marca, «☎️ Número falso o equivocado» en «¿Qué pasó?»; acción del día «No tiene WhatsApp: llámale».
 - Sale de la bandeja al contestar (`responded_at`) o al cerrarse (número equivocado, no le interesa). Test:
   `LeadSeguimientoTest::test_sin_whatsapp_va_a_por_llamar`.
+
+## Leads del blog: presentación tranquila (2026-12-16)
+Alejandro: «en los leads de temas de blog, tanto atrasados como no atrasados, me gustaría una respuesta de este tipo, o como
+presentación, algo tranquilo para iniciar una conversación» (modelo: calculadora de sucesión → «Hace unos días nos compartiste
+tus datos… Quería retomar el contacto y ponerme a tus órdenes… ¿Sigues considerando realizar algún trámite…?»).
+- `App\Support\PresentacionBlog`: `aplica` (origen `blog_calculadora_sucesion|blog_cta|blog_quick_form|blog_whatsapp`, `source_page`
+  `/blog/…` o `landing_post_id`; nunca cartas), `mensaje` (saludo + presentación de `EstiloMensajes`, **cuándo** —Hoy/Ayer/Hace unos
+  días/un par de semanas/unas semanas/un tiempo—, **cómo** —calculadora, artículo «título sin año» o WhatsApp—, apoyo y pregunta por
+  tema/cluster; <3 días sin «retomar» y «¿Estás…?»), `fresca` (si el texto guardado salió de aquí, se rearma hoy).
+- **Dónde manda:** toque 1 de `LeadWhatsAppMessage::build` (antes que `ai_respuesta` y `RutaHerencia`, salvo que el asesor haya
+  guardado otra respuesta), `AILeadClassifierService::suggestReply` primer mensaje sin ajuste (sin llamar a la IA; con «Otra versión /
+  Más corto» la IA la usa como modelo), y lo que se muestra/manda guardado (ficha del lead, correo, app `leadResponder`) pasa por `fresca`.
+- **Atrasados con respuesta vieja de la IA:** `php artisan leads:presentacion-blog --dry-run` (sin intentos ni respuesta; guarda la
+  anterior en `payload.ai_respuesta_anterior`).
+- INVARIANTES: termina con la pregunta; sin fórmulas de `EstiloMensajes::PROHIBIDAS`; a herencias nunca se les habla de vender; sin
+  cifras. Prueba: `PresentacionBlogTest`.

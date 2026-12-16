@@ -55,8 +55,9 @@ class LeadNutricionTest extends TestCase
     {
         $this->assertSame('Me llegó tu consulta desde la calculadora de sucesión de nuestro sitio', LeadSituacion::para($this->lead())['gancho']);   // sin «vi que»
         foreach ([0, 1, 2, 3] as $intentos) {
-            // El texto (sin contar ligas) cabe en 300 caracteres
-            $this->assertLessThanOrEqual(300, mb_strlen(preg_replace('#https?://\S+#', '', LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => $intentos])))));
+            // El texto (sin contar ligas) cabe en 300 caracteres; el primero de un lead del blog es la presentación
+            // tranquila que pidió Alejandro (2026-12-16, PresentacionBlog): más larga a propósito, tope 480
+            $this->assertLessThanOrEqual($intentos === 0 ? 480 : 300, mb_strlen(preg_replace('#https?://\S+#', '', LeadWhatsAppMessage::build($this->lead(['unanswered_attempts' => $intentos])))));
         }
         $ai = file_get_contents(app_path('Services/AILeadClassifierService.php'));
         $this->assertStringContainsString('MAX_CARACTERES = 420', $ai);

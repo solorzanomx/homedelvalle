@@ -267,8 +267,18 @@ REGLAS . "\n" . \App\Support\EstiloMensajes::reglasIA();
         $tipo = $tipos[$lead->form_type] ?? 'contacto del sitio';
 
         $nombre = \App\Support\LeadSituacion::nombreReal($lead) ?? '(no dejó nombre)';
-        $situacion = \App\Support\LeadSituacion::texto($lead);
         $yaContesto = $lead->responded_at && (int) $lead->unanswered_attempts === 0;
+        // Lead del blog, primer mensaje (2026-12-16): la presentación tranquila de Alejandro, sin IA (PresentacionBlog).
+        // «Otra versión» / «Más corto» sí pasan por la IA, con esa presentación como modelo.
+        $presentacion = ! $yaContesto && \App\Support\PresentacionBlog::aplica($lead) ? \App\Support\PresentacionBlog::mensaje($lead, $asesor) : null;
+        if ($presentacion !== null && ! $ajuste) {
+            $s = \App\Support\LeadSituacion::para($lead);
+            $this->ultimaSituacion = trim($s['hizo'] . ' ' . $s['busca']);
+            $this->ultimoGancho = null;
+
+            return $presentacion;
+        }
+        $situacion = \App\Support\LeadSituacion::texto($lead);
         $porPedir = collect(\App\Support\LeadSituacion::datosPorPedir($lead))->map(fn ($d) => "- {$d['dato']}: {$d['como']}")->implode("\n") ?: '- (ninguno: ya tenemos lo básico)';
         $momento = $yaContesto
             ? 'YA CONTESTÓ antes: redacta el SIGUIENTE mensaje de la conversación. NO te vuelvas a presentar ni digas de dónde viene el mensaje (eso ya pasó): responde a lo que dijo (ver observaciones), da UNA idea útil y pide UNO de los DATOS POR CONSEGUIR (el primero de la lista) de la forma que se indica. Máximo 250 caracteres.'
@@ -299,6 +309,10 @@ REGLAS . "\n" . \App\Support\EstiloMensajes::reglasIA();
             $conGancho = true;   // por correo cabe una frase más
             $lineaNotas .= "\n\nCANAL: este lead SOLO dejó su correo, así que el mensaje va por CORREO (no WhatsApp). Mismo tono y estructura; "
                 . 'al final, después de la pregunta, agrega una frase corta invitándolo a escribirte por WhatsApp "con el botón de abajo" para coordinar más rápido. NUNCA escribas un número de teléfono.';
+        }
+        if ($presentacion !== null) {
+            $conGancho = true;   // la presentación es más larga que un mensaje normal
+            $lineaNotas .= "\n\nPRESENTACIÓN TRANQUILA (decisión de Alejandro para leads del blog): no vendas ni propongas cita; preséntate, di cuándo y dónde dejó sus datos, ponte a sus órdenes y termina con UNA pregunta suave. Usa este mensaje como modelo de tono y estructura (puedes variar las palabras):\n{$presentacion}";
         }
         // App del celular (2026-12-04): "Otra versión" / "Más corto" sobre la respuesta anterior
         if ($ajuste) {

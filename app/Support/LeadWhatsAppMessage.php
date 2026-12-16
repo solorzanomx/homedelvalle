@@ -76,7 +76,11 @@ class LeadWhatsAppMessage
         $buscando = $lead->form_type === 'arrendatario' || ($payload['eb_operacion'] ?? null) === 'renta' ? 'rentar' : 'comprar';
 
         return match (self::toque($lead)) {
-            1 => $payload['ai_respuesta'] ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando, $asesor)),
+            // Lead del blog (2026-12-16): presentación tranquila, armada al momento («hace unos días» siempre cierto);
+            // una respuesta propia que el asesor generó o editó con IA se respeta
+            1 => PresentacionBlog::aplica($lead) && (empty($payload['ai_respuesta']) || PresentacionBlog::esSuya($payload['ai_respuesta']))
+                ? PresentacionBlog::mensaje($lead, $asesor)
+                : ($payload['ai_respuesta'] ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : self::primero($hola, $quien, $tipo, $aviso, $propiedad, $payload, $en, $buscando, $asesor))),
             // Herencias: la guía "Herencia sin testamento" con liga personal (registra si la abrió)
             // Guía según su caso (GuiasLeads, 2026-12-13): con testamento, sin escrituras, quiere vender o sin testamento
             2 => $herencia ? "{$hola} {$quien} Te comparto una guía corta para tu caso: «" . (GuiasLeads::paraLead($lead)['titulo']) . "».\n" . GuiasLeads::url(GuiasLeads::paraLead($lead)['slug'], $lead) . "\n\n¿Te queda alguna duda?" : (self::segundoConGancho($hola, $quien, $propiedad, $asesor) ?? self::segundo($hola, $quien, $tipo, $aviso, $en, $buscando)),

@@ -214,7 +214,7 @@ class LeadSituacion
         return implode("\n", $l);
     }
 
-    private static function articulo(FormSubmission $lead): ?Post
+    public static function articulo(FormSubmission $lead): ?Post
     {
         if ($lead->landing_post_id && $lead->landingPost) {
             return $lead->landingPost;

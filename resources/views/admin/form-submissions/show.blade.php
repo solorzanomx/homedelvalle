@@ -161,7 +161,7 @@
                         <p style="margin:0 0 0.5rem;font-size:0.8rem;color:#065f46;background:#d1fae5;border-radius:6px;padding:0.4rem 0.6rem"><strong>🧭 Su situación:</strong> {{ $submission->payload['ai_situacion'] }}</p>
                         @endif
                         @if(!empty($submission->payload['ai_respuesta']))
-                        <p style="margin:0;font-size:0.88rem;color:#064e3b;line-height:1.55;white-space:pre-line">{{ $submission->payload['ai_respuesta'] }}</p>
+                        <p style="margin:0;font-size:0.88rem;color:#064e3b;line-height:1.55;white-space:pre-line">{{ \App\Support\PresentacionBlog::fresca($submission, $submission->payload['ai_respuesta']) }}</p>
                         <p style="margin:0.5rem 0 0;font-size:0.72rem;color:#059669">Redactada por IA con el brief y tus notas internas — revísala antes de enviar; el WhatsApp ya la lleva precargada. Tip: escribe una observación en Notas internas y pulsa Regenerar para afinarla (y que salga firmada con tu nombre).</p>
                         @else
                         <p style="margin:0;font-size:0.85rem;color:#065f46">Genera con IA el primer mensaje: usa el brief del lead, tus <strong>Notas internas</strong> como contexto, y firma con tu nombre.</p>
