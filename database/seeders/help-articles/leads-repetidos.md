@@ -13,3 +13,7 @@ A veces alguien pide informes por un portal (Inmuebles24) y luego también en nu
 - En la ficha de un lead, si el CRM ve otros leads de la misma persona, aparece el botón **Unir**.
 - Si coinciden el nombre y el inmueble pero no el teléfono ni el correo, verás **"¿Es la misma persona?"**: eso nunca se une solo; tú decides.
 - Si se unieron dos personas distintas, en el repetido está **"No es la misma persona: separar"**.
+
+
+## Todas sus consultas en un solo lead
+Cuando la misma persona escribe varias veces (mismo teléfono o correo), sus consultas se unen en su **primer lead**, aunque haya escrito su número con espacios o guiones. Los repetidos ya no salen en la lista de leads. En la ficha del lead principal verás **📋 Sus consultas**, con la fecha, por dónde llegó y lo que pidió en cada una. Si resulta que no era la misma persona (por ejemplo, dos familiares con el mismo teléfono), abre la consulta y pulsa **Separar**.

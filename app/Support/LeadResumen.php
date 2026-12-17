@@ -143,7 +143,8 @@ class LeadResumen
             'con_visita' => $q->whereHas('visits'),
             'convertidos' => $q->whereNotNull('client_id'),
             'perdidos' => $q->where('status', 'lost')->whereNull('duplicate_of_id'),   // los repetidos no son perdidos
-            default => $q,
+            // Todos: sin los repetidos, que se ven DENTRO de su lead principal («Sus consultas», 2026-12-17)
+            default => $q->whereNull('duplicate_of_id'),
         };
     }
 
@@ -314,7 +315,7 @@ class LeadResumen
                     $q2->orWhere('email', $correo);
                 }
                 if ($tel) {
-                    $q2->orWhere('phone', 'like', '%' . $tel);
+                    self::orMismoTelefono($q2, $tel);   // con o sin espacios/guiones (2026-12-17)
                 }
             });
         };
@@ -389,6 +390,15 @@ class LeadResumen
     public static function responsable(FormSubmission $s): ?\App\Models\User
     {
         return $s->assigned_to ? \App\Models\User::where('id', $s->assigned_to)->where('is_active', true)->first() : null;
+    }
+
+    /**
+     * Mismo teléfono aunque se haya guardado con espacios, guiones, paréntesis o puntos («55 1234 0951» = «5512340951»),
+     * 2026-12-17: dos consultas de la misma persona no se unían porque la comparación era con el texto tal cual.
+     */
+    public static function orMismoTelefono($q, string $tel10, string $col = 'phone')
+    {
+        return $q->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE({$col}, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') LIKE ?", ['%' . $tel10]);
     }
 
     public static function tel10(?string $phone): ?string

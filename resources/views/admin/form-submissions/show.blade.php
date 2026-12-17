@@ -385,6 +385,32 @@
         @endif
         @endif
 
+        {{-- 📋 Sus consultas (2026-12-17): la misma persona escribió varias veces → todas en su lead principal, con lo que pidió en cada una --}}
+        @php $consultas = $submission->duplicate_of_id ? collect() : \App\Models\FormSubmission::where('duplicate_of_id', $submission->id)->oldest()->get(); @endphp
+        @if($consultas->isNotEmpty())
+        <div class="card">
+            <div class="card-header"><h3>📋 Sus consultas ({{ $consultas->count() + 1 }})</h3></div>
+            <div class="card-body" style="padding:.4rem 1rem .8rem;font-size:.84rem">
+                <p style="margin:0 0 .5rem;color:var(--text-muted);font-size:.78rem">Es la misma persona (mismo teléfono o correo): sus consultas viven aquí y los repetidos ya no salen en la lista. Si no es la misma, ábrela y pulsa «Separar».</p>
+                @foreach(collect([$submission])->concat($consultas)->sortBy('created_at') as $c)
+                    <details style="border-top:1px solid var(--border);padding:.45rem 0" @if($loop->last) open @endif>
+                        <summary style="cursor:pointer">
+                            <strong>{{ $c->created_at->translatedFormat('d M Y · H:i') }}</strong>
+                            <span style="color:var(--text-muted)">· {{ \App\Support\LeadDuplicado::canal($c) }}</span>
+                            · {{ \App\Support\LeadResumen::queQuiere($c) }}
+                            @if($c->id === $submission->id)<span style="font-size:.72rem;color:#047857;font-weight:600"> · primera</span>@else <a href="{{ route('admin.form-submissions.show', $c) }}" style="font-size:.72rem">ver</a>@endif
+                        </summary>
+                        @php $ped = \App\Support\LeadResumen::pedido($c); $men = \App\Support\LeadMovil::mensaje($c); @endphp
+                        @if($men)<p style="margin:.35rem 0 .2rem;color:var(--text)">«{{ \Illuminate\Support\Str::limit($men, 400) }}»</p>@endif
+                        @foreach(array_slice($ped, 0, 12) as [$k, $v])
+                            <div style="display:flex;justify-content:space-between;gap:1rem;font-size:.8rem;padding:.12rem 0"><span style="color:var(--text-muted)">{{ $k }}</span><span style="text-align:right">{{ $v }}</span></div>
+                        @endforeach
+                    </details>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
         {{-- Lo que pidió: el formulario en español; lo técnico va plegado (LeadResumen::pedido/tecnico) --}}
         <div class="card">
             <div class="card-header"><h3>Lo que pidió</h3></div>

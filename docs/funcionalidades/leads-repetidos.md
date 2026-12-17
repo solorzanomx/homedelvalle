@@ -30,3 +30,15 @@ avisos, dos cadencias y la información partida. Ahora el segundo se une al prim
 
 ## Cómo probarlo
 `php artisan test --filter=LeadsRepetidosTest`.
+
+## Teléfono normalizado, «Todos» sin repetidos y «Sus consultas» (2026-12-17)
+Caso real: dos leads de la calculadora de sucesión con el mismo teléfono (uno de hace un mes, otro de hace dos semanas) no se
+unieron ni mostraban «Unir»: la comparación era `phone LIKE %{10 dígitos}`, que falla si el número se guardó con espacios o
+guiones, y los dos llegaron antes de la unión automática.
+- `LeadResumen::orMismoTelefono` compara quitando espacios, guiones, paréntesis y puntos en SQL (REPLACE, MySQL y SQLite) contra
+  los últimos 10 dígitos; lo usan `LeadDuplicado::coinciden`/`clienteDe` y `LeadResumen::duplicados`. Sin columna nueva.
+- La lista «Todos» (y su conteo) ya no muestra repetidos: viven dentro de su principal. «Perdidos» los sigue excluyendo.
+- Ficha del principal: **📋 Sus consultas (N)**: cada consulta con fecha, canal, qué quiere, su mensaje y lo que llenó.
+- Para los que ya existen: `php artisan leads:unir-repetidos --dry-run` y luego sin `--dry-run` (compara en PHP, ya era tolerante).
+- Por qué así: queda el más antiguo (historial, responsable, intentos y tiempo de respuesta desde su primera consulta); el repetido
+  NO se borra (canal de origen para el Embudo, y «Separar» si eran dos personas con el mismo teléfono). Prueba: `LeadsRepetidosTelefonoTest`.

@@ -68,7 +68,8 @@ class LeadDuplicado
                 $q->orWhere('email', $correo);
             }
             if ($tel) {
-                $q->orWhere('phone', 'like', '%' . $tel)->orWhere('whatsapp', 'like', '%' . $tel);
+                LeadResumen::orMismoTelefono($q, $tel);
+                LeadResumen::orMismoTelefono($q, $tel, 'whatsapp');
             }
         })->first();
     }
@@ -87,7 +88,7 @@ class LeadDuplicado
                 $q->orWhereRaw('LOWER(email) = ?', [mb_strtolower($correo)]);
             }
             if ($tel) {
-                $q->orWhere('phone', 'like', '%' . $tel);
+                LeadResumen::orMismoTelefono($q, $tel);   // con o sin espacios/guiones (2026-12-17)
             }
         });
     }

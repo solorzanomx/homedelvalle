@@ -180,6 +180,8 @@ class FormSubmissionsTable extends Component
             ->when($this->status, fn($q) => $q->where('status',    $this->status))
             ->when($this->origen, fn($q) => \App\Support\LeadResumen::aplicarOrigen($q, $this->origen))
             ->when($this->bandeja, fn($q) => \App\Support\LeadResumen::aplicarBandeja($q, $this->bandeja))
+            // «Todos» sin los repetidos: se ven dentro de su lead principal (2026-12-17)
+            ->when(! $this->bandeja && $this->status !== 'lost', fn($q) => $q->whereNull('duplicate_of_id'))
             // "Seguimiento hoy": lo más vencido primero; lo demás, lo más reciente primero
             ->when($this->bandeja === 'hoy', fn($q) => $q->orderBy('next_follow_up_at'), fn($q) => $q->latest());
     }
@@ -206,7 +208,7 @@ class FormSubmissionsTable extends Component
             ->when($this->type && $this->type !== 'brokers', fn($q) => $q->where('form_type', $this->type))
             ->when($this->origen, fn($q) => \App\Support\LeadResumen::aplicarOrigen($q, $this->origen))
             ->when($this->responsable, fn($q) => $this->filtrarResponsable($q));
-        $counts = ['' => $base()->count()];
+        $counts = ['' => $base()->whereNull('duplicate_of_id')->count()];   // «Todos» sin repetidos
         foreach (array_keys(\App\Support\LeadResumen::BANDEJAS) as $b) {
             $counts[$b] = \App\Support\LeadResumen::aplicarBandeja($base(), $b)->count();
         }
