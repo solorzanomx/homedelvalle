@@ -20,6 +20,6 @@ class LigasCortasTest extends TestCase
         foreach (['GuiasLeads', 'GuiaIntestado', 'DesgloseSucesion', 'MaterialApoyo', 'EntregaOpinionValor'] as $c) {
             $this->assertStringContainsString('LigasCortas::para(', file_get_contents(app_path("Support/{$c}.php")), $c);
         }
-        $this->assertStringNotContainsString('bit.ly', file_get_contents(app_path('Support/LigasCortas.php')));
+        $this->assertStringNotContainsString('Http::', file_get_contents(app_path('Support/LigasCortas.php')));   // sin llamadas a un acortador externo
     }
 }
