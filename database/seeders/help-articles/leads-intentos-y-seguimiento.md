@@ -104,3 +104,10 @@ Cuando te contesten por WhatsApp, copia su mensaje y pégalo en la tarjeta **�
 Lo que mandas desde el CRM o la app también queda guardado con su texto, así la siguiente sugerencia ve las dos partes de la conversación. La IA nunca manda nada sola.
 
 Ten en cuenta que lo que pegas lo lee la IA para anotarlo. No pegues contraseñas ni datos bancarios.
+
+## ¿Le escribí y no contestó? No hay que marcar nada
+- Si le escribiste con el botón verde **Responder por WhatsApp**, el intento ya quedó registrado.
+- **💬 Le escribí desde mi celular** es solo para cuando le escribiste fuera del CRM.
+- Si no contesta, no hay botón de «no respondió»: cada mensaje cuenta como intento sin respuesta. Al registrarlo verás «Intento 2 de 3 sin respuesta · siguiente toque: …», y ese día te sale en **Seguimiento hoy**.
+- Al tercer intento sin respuesta, decides si cerrarlo o mandarlo a nutrición.
+- La caja verde de arriba siempre muestra **lo que va a mandar el botón** en el toque en que va. Si propone un día que ya pasó, te avisa y no lo deja mandar hasta que pulses **Regenerar**.

@@ -39,6 +39,29 @@ class LeadWhatsAppMessage
         return min(4, (int) $lead->unanswered_attempts + 1);
     }
 
+    /**
+     * ¿Propone un día que ya pasó? («¿Te queda el martes 15 a las 5:00 pm…?» guardado días antes, 2026-12-16: la caja seguía
+     * ofreciendo el martes 15 el miércoles 16). Busca «día N» y lo ubica en ±40 días; si alguno solo cae en el pasado, venció.
+     */
+    public static function horariosVencidos(?string $texto): bool
+    {
+        $dias = ['domingo' => 0, 'lunes' => 1, 'martes' => 2, 'miércoles' => 3, 'miercoles' => 3, 'jueves' => 4, 'viernes' => 5, 'sábado' => 6, 'sabado' => 6];
+        if (! preg_match_all('/\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\s+(\d{1,2})\b/iu', (string) $texto, $m, PREG_SET_ORDER)) {
+            return false;
+        }
+        $hoy = EstiloMensajes::ahora()->startOfDay();
+        foreach ($m as $x) {
+            $w = $dias[mb_strtolower($x[1])] ?? null;
+            $fechas = collect(range(-40, 40))->map(fn ($o) => $hoy->copy()->addDays($o))
+                ->filter(fn ($f) => $f->day === (int) $x[2] && $f->dayOfWeek === $w);
+            if ($fechas->isNotEmpty() && ! $fechas->contains(fn ($f) => $f->gte($hoy))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function etiquetaToque(FormSubmission $lead): string
     {
         if (LeadNutricion::activa($lead)) {

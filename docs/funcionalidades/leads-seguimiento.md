@@ -110,3 +110,14 @@ siguiente respuesta con IA».
   `mensajes()` arma la conversación con eso (los intentos viejos sin texto no cuentan).
 - INVARIANTES: la IA nunca envía nada; nunca pisa un dato ya anotado; lo pegado lo lee la IA (se avisa en la tarjeta).
   Prueba: `ConversacionLeadTest` (y el caso real de Israel probado con la IA: anotó 5 herederos, cónyuge, discapacidad, +10 años).
+
+## La caja verde = lo que manda el botón (2026-12-16)
+Caso real: la ficha mostraba el primer mensaje de la IA («¿te queda el martes 15…?» el miércoles 16) aunque el lead iba en el toque
+3 y el botón verde mandaba otro texto; «Le escribí (mi cel)» no dejaba claro qué hacer si no contestan.
+- La caja «💬 Respuesta sugerida» muestra `LeadWhatsAppMessage::build()` con su `etiquetaToque` (lo que de verdad sale). En los
+  toques 2–4 sin nutrición no hay «Regenerar» (sería un primer mensaje).
+- `LeadWhatsAppMessage::horariosVencidos()`: si el mensaje propone «día N» que ya pasó, la ficha avisa y `whatsappRedirect` (CRM) y
+  `abrirWhatsApp` (app) no lo mandan; se pide Regenerar / Otra versión.
+- Botón «💬 Le escribí desde mi celular» (solo si se escribió fuera del CRM) + aclaración: no se marca «no contestó»; cada mensaje
+  es un intento sin respuesta y el siguiente toque sale en «Seguimiento hoy». Al registrar un intento: «Intento N de 3 sin
+  respuesta · siguiente toque: …» (o «decide si cerrarlo o mandarlo a nutrición» en el 3.º). Prueba: `LeadToqueVisibleTest`.

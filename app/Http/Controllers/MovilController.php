@@ -192,6 +192,9 @@ class MovilController extends Controller
     /** Cuenta el intento (una vez cada 15 min), lo toma si no tiene responsable y abre WhatsApp con el texto. */
     private function abrirWhatsApp(Request $request, FormSubmission $lead, string $tel, string $mensaje)
     {
+        if (LeadWhatsAppMessage::horariosVencidos($mensaje)) {   // proponía un día que ya pasó (2026-12-16)
+            return redirect()->route('movil.lead', $lead)->with('error', 'El mensaje propone un día que ya pasó: pide «✨ Otra versión» para que proponga horarios nuevos.');
+        }
         $reciente = Interaction::where('form_submission_id', $lead->id)->where('outcome', 'whatsapp_enviado')->where('created_at', '>=', now()->subMinutes(15))->exists();
         if (! $reciente && ! in_array($lead->status, ['lost', 'won'], true)) {
             $antes = $lead->only(self::CAMPOS_LEAD);

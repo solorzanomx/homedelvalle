@@ -283,6 +283,16 @@ class FormSubmissionController extends Controller
         \App\Support\LeadSeguimiento::registrar($formSubmission, $data['resultado'], $data['nota'] ?? null, $request->user());
         $f = $formSubmission->fresh();
         $msg = \App\Support\LeadSeguimiento::RESULTADOS[$data['resultado']][0] . ' — registrado.';
+        // Qué generó el intento sin respuesta (2026-12-16): «Intento 2 de 3 sin respuesta · siguiente toque: …»
+        if (\App\Support\LeadSeguimiento::RESULTADOS[$data['resultado']][2]) {
+            $n = (int) $f->unanswered_attempts;
+            $tope = \App\Support\LeadSeguimiento::INTENTOS_PARA_CERRAR;
+            $msg .= $n >= $tope
+                ? " Es el intento {$n} sin respuesta: " . ($f->next_follow_up_at ? 'el ' . $f->next_follow_up_at->translatedFormat('l d M') . ' decide si cerrarlo o mandarlo a nutrición.' : 'decide si cerrarlo o mandarlo a nutrición.')
+                : " Intento {$n} de {$tope} sin respuesta" . ($f->next_follow_up_at ? ' · siguiente toque: ' . $f->next_follow_up_at->translatedFormat('l d M') . ' (te sale en «Seguimiento hoy»).' : '.');
+
+            return back()->with('success', $msg);
+        }
         if ($f->next_follow_up_at) {
             $msg .= ' Próximo seguimiento: ' . $f->next_follow_up_at->translatedFormat('l d M') . '.';
         } elseif ($f->status === 'lost') {
@@ -864,6 +874,9 @@ class FormSubmissionController extends Controller
 
         // El mensaje se arma ANTES de registrar el intento: depende del toque en que va (LeadWhatsAppMessage)
         $message = \App\Support\LeadWhatsAppMessage::build($formSubmission, request()->user());
+        if (\App\Support\LeadWhatsAppMessage::horariosVencidos($message)) {
+            return back()->with('error', 'El mensaje propone un día que ya pasó. Pulsa «Regenerar» para que proponga horarios nuevos.');
+        }
 
         // Abrir WhatsApp desde el CRM = un intento de contacto (LeadSeguimiento): queda en la línea de
         // tiempo y programa el próximo seguimiento. Si ya se registró uno hace <15 min (doble clic, o

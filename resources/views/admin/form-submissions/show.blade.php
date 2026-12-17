@@ -160,9 +160,18 @@
                         @if(!empty($submission->payload['ai_situacion']))
                         <p style="margin:0 0 0.5rem;font-size:0.8rem;color:#065f46;background:#d1fae5;border-radius:6px;padding:0.4rem 0.6rem"><strong>🧭 Su situación:</strong> {{ $submission->payload['ai_situacion'] }}</p>
                         @endif
-                        @if(!empty($submission->payload['ai_respuesta']))
-                        <p style="margin:0;font-size:0.88rem;color:#064e3b;line-height:1.55;white-space:pre-line">{{ \App\Support\PresentacionBlog::fresca($submission, $submission->payload['ai_respuesta']) }}</p>
-                        <p style="margin:0.5rem 0 0;font-size:0.72rem;color:#059669">Redactada por IA con el brief y tus notas internas — revísala antes de enviar; el WhatsApp ya la lleva precargada. Tip: escribe una observación en Notas internas y pulsa Regenerar para afinarla (y que salga firmada con tu nombre).</p>
+                        @php
+                            // Lo que de verdad sale con el botón verde (2026-12-16): antes mostraba el primer mensaje aunque fuera el toque 3
+                            $toqueAhora = \App\Support\LeadWhatsAppMessage::toque($submission);
+                            $cadencia = in_array($toqueAhora, [2, 3, 4], true) && ! \App\Support\LeadNutricion::activa($submission);
+                            $msgAhora = \App\Support\LeadWhatsAppMessage::build($submission, auth()->user());
+                            $vencidoAhora = \App\Support\LeadWhatsAppMessage::horariosVencidos($msgAhora);
+                        @endphp
+                        @if(!empty($submission->payload['ai_respuesta']) || $cadencia)
+                        <p style="margin:0 0 .3rem;font-size:0.72rem;color:#047857">Lo que manda el botón verde · <strong>{{ \App\Support\LeadWhatsAppMessage::etiquetaToque($submission) }}</strong></p>
+                        <p style="margin:0;font-size:0.88rem;color:#064e3b;line-height:1.55;white-space:pre-line">{{ $msgAhora }}</p>
+                        @if($vencidoAhora)<p style="margin:.45rem 0 0;font-size:.8rem;color:#b45309;background:#fffbeb;border-radius:6px;padding:.35rem .55rem">⚠ Propone un día que ya pasó: pulsa <strong>Regenerar</strong> para que ofrezca horarios nuevos. Mientras, el botón de WhatsApp no lo manda.</p>@endif
+                        <p style="margin:0.5rem 0 0;font-size:0.72rem;color:#059669">{{ $cadencia ? 'Es el mensaje de este toque de la cadencia; puedes editarlo en WhatsApp antes de enviarlo.' : 'Redactada por IA con el brief y tus notas internas — revísala antes de enviar; el WhatsApp ya la lleva precargada. Tip: escribe una observación en Notas internas y pulsa Regenerar para afinarla (y que salga firmada con tu nombre).' }}</p>
                         @else
                         <p style="margin:0;font-size:0.85rem;color:#065f46">Genera con IA el primer mensaje: usa el brief del lead, tus <strong>Notas internas</strong> como contexto, y firma con tu nombre.</p>
                         @endif
@@ -228,12 +237,14 @@
                         </ul>
                     </div>
                     @endif
+                    @unless($cadencia ?? false)
                     <form method="POST" action="{{ route('admin.form-submissions.ai-suggest', $submission) }}">
                         @csrf
                         <button type="submit" class="btn btn-outline" style="border-color:#10b981;color:#047857;white-space:nowrap">
                             🤖 {{ !empty($submission->payload['ai_respuesta']) ? 'Regenerar' : 'Sugerir respuesta' }}
                         </button>
                     </form>
+                    @endunless
                 </div>
             </div>
         </div>
@@ -518,12 +529,13 @@
                     <input type="text" name="nota" class="form-input" placeholder="Nota (opcional)" maxlength="500" style="margin-bottom:.45rem;font-size:.8rem">
                     <div class="int-btns">
                         <button type="submit" name="resultado" value="llamada_sin_respuesta" class="btn btn-outline">📵 Llamé, no contestó</button>
-                        <button type="submit" name="resultado" value="whatsapp_enviado" class="btn btn-outline">💬 Le escribí (mi cel)</button>
+                        <button type="submit" name="resultado" value="whatsapp_enviado" class="btn btn-outline" title="Solo si le escribiste fuera del CRM: el botón verde ya lo registra solo">💬 Le escribí desde mi celular</button>
                         <button type="submit" name="resultado" value="contesto" class="btn btn-outline" style="border-color:#86efac;color:#15803d">✅ Contestó</button>
                         <button type="submit" name="resultado" value="no_interesa" class="btn btn-outline" style="color:#b91c1c" onclick="return confirm('¿Cerrar el lead como «No le interesa»?')">✋ No le interesa</button>
                         <button type="submit" name="resultado" value="sin_whatsapp" class="btn btn-outline" title="Su número no aparece en WhatsApp: pasa a la bandeja «Por llamar»">🚫 No tiene WhatsApp</button>
                         <button type="submit" name="resultado" value="numero_equivocado" class="btn btn-outline" style="color:#b91c1c;grid-column:1 / -1" onclick="return confirm('¿Cerrar el lead como «Número equivocado»?')">☎️ Número equivocado</button>
                     </div>
+                    <div style="font-size:.72rem;color:var(--text-muted);margin-top:.4rem">Si le escribiste con el botón verde, ya quedó registrado. Si no contesta, no hay que marcar nada: cada mensaje cuenta como intento sin respuesta y el siguiente toque te sale en «Seguimiento hoy».</div>
                 </form>
 
                 {{-- Fuera de Benito Juárez: desde 2026-12-14 se atiende igual; cerrar/referir solo si de plano no interesa (docs/funcionalidades/leads-fuera-de-zona.md) --}}
