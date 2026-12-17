@@ -64,3 +64,15 @@ con una lectura del blog. Partió de un borrador externo «¿Cuánto vale realme
 - **Diseño:** capa «Alineado a la Opinión de Valor» al final del `<style>` de `pdf/presentations/_layout` (azul marino
   #0d1d35 + azul rey, trazo de la casa en portada, rótulos azul rey, tarjetas redondeadas, precio en tarjeta azul marino).
   Mismo contenido y hojas. Los índigos de `venta_residencial`, `venta_comercial` y `renta_comercial` pasaron a la paleta.
+
+## Precio autorizado en el PDF + repetidos del mismo portal (2026-12-17, OV-00033)
+Caso real: el broker proponía publicar en $6,200,000 (filtro «hasta $6,500,000» de los compradores + escrituración, depa sobre
+dos avenidas) y el PDF seguía recomendando el precio del sistema ($6,600,000) aunque existía «Ajuste de precio y autorización».
+- `_pdf_datos.php`: `$sug = final_price` (el autorizado manda: portada, barra de rango, recomendación). Con precio autorizado,
+  «Nuestra recomendación» = «Publicar en $X. » + la justificación del asesor (`price_override_notes`) en vez del texto de la IA,
+  y se quitan los «factores clave» que citaban el precio del sistema.
+- `OpinionValorReporte::datos`: con precio autorizado, la opción de salida más cercana se publica en ese precio y es la
+  «Recomendada» (antes siempre «Precio de mercado»).
+- `PrecioMercado::sinRepetidos`: también une el mismo depa publicado dos veces en el MISMO portal (mismos m² ±1.5, recámaras,
+  precio ±1.5 %, misma colonia y misma antigüedad); antes solo entre portales distintos y pesaba doble.
+- Prueba: `OpinionValorPrecioAutorizadoTest`.

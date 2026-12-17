@@ -31,20 +31,32 @@ class OpinionValorReporte
         $m2 = ValuationEngine::superficiePonderada($v);
         $neg = PrecioMercado::NEGOCIACION;
 
+        $precios = $mid > 0 ? [
+            // Precio de PUBLICACIÓN con el margen de negociación típico de la zona y plazo esperado
+            ['clave' => 'rapido', 'titulo' => 'Venta rápida', 'publicar' => self::redondear($mid), 'cierre' => self::redondear($mid * (1 - $neg / 2)),
+                'plazo' => '30–60 días', 'texto' => 'Publicar en el valor estimado: atrae ofertas desde el primer mes; poco margen para negociar.'],
+            ['clave' => 'mercado', 'titulo' => 'Precio de mercado', 'publicar' => (int) ($v->suggested_list_price ?: self::redondear($mid / (1 - $neg))), 'cierre' => self::redondear($mid),
+                'plazo' => '60–120 días', 'texto' => 'Deja el margen de negociación normal de la zona y cierra cerca del valor estimado.', 'recomendado' => true],
+            ['clave' => 'aspiracional', 'titulo' => 'Precio aspiracional', 'publicar' => self::redondear($high / (1 - $neg)), 'cierre' => self::redondear($high),
+                'plazo' => '120+ días', 'texto' => 'Para probar el techo del rango. Si en 6–8 semanas no hay visitas serias, conviene bajar: un inmueble que se queda mucho tiempo publicado se "quema".'],
+        ] : [];
+        // Precio autorizado por el asesor (2026-12-17): se recomienda la opción más cercana y se publica en ese precio
+        if ($precios && $v->price_override && $v->price_override_authorized) {
+            $ov = (int) $v->price_override;
+            $i = collect($precios)->sortBy(fn ($p) => abs($p['publicar'] - $ov))->keys()->first();
+            foreach ($precios as $k => $p) {
+                unset($precios[$k]['recomendado']);
+            }
+            $precios[$i]['publicar'] = $ov;
+            $precios[$i]['recomendado'] = true;
+        }
+
         return [
             'comparables' => self::comparables($bm),
             'resumenComps' => ($bm['metodo'] ?? null) === 'comparables' ? ['directos' => $bm['directos'] ?? null, 'homologados' => $bm['homologados'] ?? null,
                 'n' => $bm['n'] ?? 0, 'cv' => $bm['cv'] ?? null, 'ambito' => $bm['ambito'] ?? null, 'calibracion' => $bm['calibracion'] ?? []] : null,
             'posicion' => self::posicion($v),
-            'precios' => $mid > 0 ? [
-                // Precio de PUBLICACIÓN con el margen de negociación típico de la zona y plazo esperado
-                ['clave' => 'rapido', 'titulo' => 'Venta rápida', 'publicar' => self::redondear($mid), 'cierre' => self::redondear($mid * (1 - $neg / 2)),
-                    'plazo' => '30–60 días', 'texto' => 'Publicar en el valor estimado: atrae ofertas desde el primer mes; poco margen para negociar.'],
-                ['clave' => 'mercado', 'titulo' => 'Precio de mercado', 'publicar' => (int) ($v->suggested_list_price ?: self::redondear($mid / (1 - $neg))), 'cierre' => self::redondear($mid),
-                    'plazo' => '60–120 días', 'texto' => 'Lo recomendado: deja el margen de negociación normal de la zona y cierra cerca del valor estimado.', 'recomendado' => true],
-                ['clave' => 'aspiracional', 'titulo' => 'Precio aspiracional', 'publicar' => self::redondear($high / (1 - $neg)), 'cierre' => self::redondear($high),
-                    'plazo' => '120+ días', 'texto' => 'Para probar el techo del rango. Si en 6–8 semanas no hay visitas serias, conviene bajar: un inmueble que se queda mucho tiempo publicado se "quema".'],
-            ] : [],
+            'precios' => $precios,
             'renta' => self::renta($v, $mid, $m2),
             'neto' => $mid > 0 ? self::neto($mid) : null,
             'm2Ponderado' => $m2,

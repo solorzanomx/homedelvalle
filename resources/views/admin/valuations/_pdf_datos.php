@@ -65,7 +65,19 @@ $n    = $valuation->ai_narrative ?? [];
 $low  = (float)($valuation->total_value_low  ?? 0);
 $mid  = (float)($valuation->total_value_mid  ?? 0);
 $high = (float)($valuation->total_value_high ?? 0);
-$sug  = (float)($valuation->suggested_list_price ?? 0);
+// Precio de presentación AUTORIZADO manda sobre el calculado (2026-12-17, OV-00033: se autorizaba un precio y el PDF seguía con el del sistema)
+$sug  = (float)($valuation->final_price ?? $valuation->suggested_list_price ?? 0);
+$autorizado = $valuation->price_override && $valuation->price_override_authorized;
+if ($autorizado) {
+    $sist = '$' . number_format((float) $valuation->suggested_list_price);
+    // La recomendación de la IA se escribió con el precio del sistema: se cambia por la del asesor
+    $n['recommendation'] = trim((string) $valuation->price_override_notes) !== ''
+        ? 'Publicar en $' . number_format($sug) . '. ' . trim((string) $valuation->price_override_notes)
+        : 'Publicar en $' . number_format($sug) . ' para quedar frente a la mayor cantidad de compradores de la zona desde el primer día.';
+    if (! empty($n['key_factors']) && is_array($n['key_factors'])) {
+        $n['key_factors'] = array_values(array_filter($n['key_factors'], fn ($f) => ! str_contains((string) $f, $sist)));
+    }
+}
 
 $rangeMin  = $low  * 0.97;
 $rangeMax  = $high * 1.03;

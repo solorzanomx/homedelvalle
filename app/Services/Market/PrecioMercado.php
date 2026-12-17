@@ -176,10 +176,13 @@ class PrecioMercado
     {
         $limpios = collect();
         foreach ($lista->sortByDesc(fn ($c) => $c->source === 'own') as $c) {
-            $dup = $c->source !== 'own' && $limpios->first(fn ($b) => $b->source !== 'own' && $b->portal !== $c->portal
+            // Otro portal: mismos m², recámaras y precio. Mismo portal (2026-12-17, OV-00033: el mismo depa publicado dos veces por
+            // distintos agentes pesaba doble): además misma colonia y misma antigüedad, para no unir dos deptos distintos
+            $dup = $c->source !== 'own' && $limpios->first(fn ($b) => $b->source !== 'own'
                 && abs((float) $b->m2_construction - (float) $c->m2_construction) <= 1.5
                 && ($b->bedrooms === $c->bedrooms || ! $b->bedrooms || ! $c->bedrooms)
-                && abs((float) $b->list_price - (float) $c->list_price) <= 0.015 * max(1, (float) $b->list_price));
+                && abs((float) $b->list_price - (float) $c->list_price) <= 0.015 * max(1, (float) $b->list_price)
+                && ($b->portal !== $c->portal || ($b->market_colonia_id === $c->market_colonia_id && (int) $b->age_years === (int) $c->age_years)));
             if (! $dup) {
                 $limpios->push($c);
             }
