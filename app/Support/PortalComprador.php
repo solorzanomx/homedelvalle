@@ -21,7 +21,7 @@ class PortalComprador
 
     public static function datos(Client $c, InteresadosService $svc): array
     {
-        $matches = collect($svc->inmueblesPara($c))->take(self::MAX)->map(fn ($f) => [
+        $matches = collect($svc->inmueblesPara($c))->reject(fn ($f) => ! empty($f['rechazado']))->take(self::MAX)->map(fn ($f) => [
             'property' => $f['property'], 'motivos' => array_slice((array) $f['motivos'], 0, 3),
             'url' => self::urlPublica($f['property']), 'nuevo' => $f['property']->created_at?->gt(now()->subDays(14)),
         ]);

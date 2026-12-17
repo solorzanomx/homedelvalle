@@ -688,6 +688,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     // 📎 Material de apoyo: mandar un artículo con liga personal desde la ficha (2026-12-14)
     Route::post('/material-apoyo/{post}/correo', [\App\Http\Controllers\MaterialApoyoController::class, 'correo'])->name('material-apoyo.correo');
     Route::get('/material-apoyo/{post}/enviar', [\App\Http\Controllers\MaterialApoyoController::class, 'enviar'])->name('material-apoyo.enviar');
+    // 👎 No le gustó este inmueble, pero sigue buscando (2026-12-16)
+    Route::post('/form-submissions/{formSubmission}/rechazo', [\App\Http\Controllers\Admin\RechazoInmuebleController::class, 'store'])->name('form-submissions.rechazo');
     // 📥 Pegar lo que contestó por WhatsApp → anota y sugiere la siguiente respuesta (2026-12-16)
     Route::post('/form-submissions/{formSubmission}/conversacion', [\App\Http\Controllers\Admin\ConversacionLeadController::class, 'store'])->name('form-submissions.conversacion')->middleware('throttle:20,1');
     Route::post('/form-submissions/{submission}/ruta-herencia', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'ruta'])->name('form-submissions.ruta-herencia');

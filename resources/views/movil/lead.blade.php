@@ -14,7 +14,7 @@
             @else
             <form method="POST" action="{{ route('movil.lead.resultado', $lead) }}">@csrf<input type="hidden" name="resultado" value="numero_equivocado"><button class="btn rojo" type="submit">☎️ Número falso o equivocado</button></form>
             @endunless
-            <form method="POST" action="{{ route('movil.lead.resultado', $lead) }}">@csrf<input type="hidden" name="resultado" value="no_interesa"><button class="btn rojo" type="submit">✋ Ya no le interesa</button></form>
+            @include('admin.form-submissions._rechazo', ['lead' => $lead, 'movil' => true])
         </div>
     @endif
 

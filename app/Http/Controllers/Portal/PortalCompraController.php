@@ -40,7 +40,7 @@ class PortalCompraController extends Controller
         // Si no se la aceptan: opciones que le cuadran (misma regla que Enviar a interesados), sin el que ofertó
         $opciones = ! $soloLectura && in_array($stage, ['no_aceptada', 'vencida'], true)
             ? collect(app(\App\Services\InteresadosService::class)->inmueblesPara($client))
-                ->reject(fn ($f) => $f['property']->id === $operation->property_id)->take(6)
+                ->reject(fn ($f) => $f['property']->id === $operation->property_id || ! empty($f['rechazado']))->take(6)
                 ->map(fn ($f) => ['property' => $f['property']->loadMissing('photos'), 'motivos' => array_slice((array) $f['motivos'], 0, 2),
                     'url' => \App\Support\PortalComprador::urlPublica($f['property'])])->values()
             : collect();

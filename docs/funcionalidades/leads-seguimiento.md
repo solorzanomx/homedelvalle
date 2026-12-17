@@ -121,3 +121,20 @@ Caso real: la ficha mostraba el primer mensaje de la IA («¿te queda el martes 
 - Botón «💬 Le escribí desde mi celular» (solo si se escribió fuera del CRM) + aclaración: no se marca «no contestó»; cada mensaje
   es un intento sin respuesta y el siguiente toque sale en «Seguimiento hoy». Al registrar un intento: «Intento N de 3 sin
   respuesta · siguiente toque: …» (o «decide si cerrarlo o mandarlo a nutrición» en el 3.º). Prueba: `LeadToqueVisibleTest`.
+
+## «No le interesa» en dos: no le gustó ESTE inmueble / ya no busca (2026-12-16)
+Caso real: un comprador rechazó un departamento pero había aceptado recibir opciones; «No le interesa» lo cerraba y lo sacaba de
+«Enviar a interesados». Regla de Alejandro: **el estado del lead dice qué pasa con la persona, no con un inmueble.**
+- `✋ No le interesa…` (parcial `admin/form-submissions/_rechazo`, ficha y app) abre dos caminos:
+  - **👎 No le gustó un inmueble, pero sigue buscando** → `admin.form-submissions.rechazo` (`RechazoInmuebleController`) →
+    `RechazosInmueble::registrar`: fila en `inmueble_rechazos` (inmueble —el que consultó o los que le mandamos, `opciones()`— o
+    texto libre, precio y colonia del momento, motivo de `InmuebleRechazo::MOTIVOS`, nota); cuenta como **Contestó** (no se cierra) y
+    el siguiente seguimiento es en 5 días: mandarle otras opciones.
+  - **🚪 Ya no busca nada** → `no_interesa` (ahora «Ya no busca (no le interesa)»): se cierra y deja de recibir aunque haya
+    aceptado la cartera.
+- `RechazosInmueble::motivoParaNoOfrecer`: ese inmueble nunca; «caro» → nada ≥ 97 % de ese precio; «zona» → nada en esa colonia.
+  Lo aplican `InteresadosService::candidatos` (excluido con motivo) e `inmueblesPara` (`rechazado`: el Portal del comprador y
+  las opciones tras una oferta no aceptada no lo muestran).
+- `MOTIVOS_FUERA` (y la cartera) suman `ya_lo_resolvio`: quien ya compró/rentó con otro deja de recibir.
+- Ficha del inmueble: **👎 Lo descartaron N interesados** por motivo (`properties/_rechazos`), con aviso si 2+ fueron por precio
+  (argumento para revisar el precio con el dueño). Prueba: `RechazosInmuebleTest` y el caso en `EnviarAInteresadosTest`.

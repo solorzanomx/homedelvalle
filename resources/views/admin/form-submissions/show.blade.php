@@ -531,12 +531,13 @@
                         <button type="submit" name="resultado" value="llamada_sin_respuesta" class="btn btn-outline">📵 Llamé, no contestó</button>
                         <button type="submit" name="resultado" value="whatsapp_enviado" class="btn btn-outline" title="Solo si le escribiste fuera del CRM: el botón verde ya lo registra solo">💬 Le escribí desde mi celular</button>
                         <button type="submit" name="resultado" value="contesto" class="btn btn-outline" style="border-color:#86efac;color:#15803d">✅ Contestó</button>
-                        <button type="submit" name="resultado" value="no_interesa" class="btn btn-outline" style="color:#b91c1c" onclick="return confirm('¿Cerrar el lead como «No le interesa»?')">✋ No le interesa</button>
                         <button type="submit" name="resultado" value="sin_whatsapp" class="btn btn-outline" title="Su número no aparece en WhatsApp: pasa a la bandeja «Por llamar»">🚫 No tiene WhatsApp</button>
                         <button type="submit" name="resultado" value="numero_equivocado" class="btn btn-outline" style="color:#b91c1c;grid-column:1 / -1" onclick="return confirm('¿Cerrar el lead como «Número equivocado»?')">☎️ Número equivocado</button>
                     </div>
                     <div style="font-size:.72rem;color:var(--text-muted);margin-top:.4rem">Si le escribiste con el botón verde, ya quedó registrado. Si no contesta, no hay que marcar nada: cada mensaje cuenta como intento sin respuesta y el siguiente toque te sale en «Seguimiento hoy».</div>
                 </form>
+                {{-- «No le interesa» en dos: no le gustó ESTE inmueble (sigue buscando) / ya no busca (2026-12-16) --}}
+                <div style="margin-top:.45rem">@include('admin.form-submissions._rechazo', ['lead' => $submission])</div>
 
                 {{-- Fuera de Benito Juárez: desde 2026-12-14 se atiende igual; cerrar/referir solo si de plano no interesa (docs/funcionalidades/leads-fuera-de-zona.md) --}}
                 @if($submission->zona === 'fuera')

@@ -65,6 +65,11 @@ class EnviarAInteresadosTest extends TestCase
             $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('form_submission_id')->nullable(); $t->unsignedBigInteger('property_id')->nullable();
             $t->unsignedBigInteger('user_id')->nullable(); $t->string('type')->nullable(); $t->text('description')->nullable(); $t->string('outcome')->nullable(); $t->timestamps();
         });
+        Schema::create('inmueble_rechazos', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('property_id')->nullable(); $t->unsignedBigInteger('form_submission_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
+            $t->string('inmueble_texto')->nullable(); $t->decimal('precio', 14, 2)->nullable(); $t->string('colonia')->nullable(); $t->string('motivo', 30); $t->string('nota', 500)->nullable();
+            $t->unsignedBigInteger('user_id')->nullable(); $t->timestamps();
+        });
         Schema::create('operations', function (Blueprint $t) {
             $t->id(); $t->string('type'); $t->string('stage')->nullable(); $t->string('phase')->nullable(); $t->string('target_type')->nullable();
             $t->string('status')->default('active'); $t->unsignedBigInteger('property_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
@@ -196,6 +201,13 @@ class EnviarAInteresadosTest extends TestCase
 
         // Y en el otro sentido sale igual (misma regla)
         $this->assertNotNull(collect($svc->candidatos($p))->firstWhere('key', 'client:' . $c->id));
+
+        // No le gustó por caro (2026-12-16): ya no se le ofrece ni en su lista ni al enviar a interesados, y el Portal no lo muestra
+        \App\Models\InmuebleRechazo::create(['property_id' => $p->id, 'client_id' => $c->id, 'motivo' => 'precio', 'precio' => 4400000]);
+        $f = collect($svc->inmueblesPara($c))->firstWhere('property.id', $p->id);
+        $this->assertTrue(! $f || $f['excluido'] !== null);
+        $this->assertStringContainsString('caro', (string) collect($svc->candidatos($p))->firstWhere('key', 'client:' . $c->id)['excluido']);
+        \App\Models\InmuebleRechazo::query()->delete();
 
         // Con su búsqueda de compra con monto, ese monto manda
         $c2 = Client::create(['name' => 'Juan Ficticio', 'phone' => '5512340001', 'client_type' => 'buyer']);

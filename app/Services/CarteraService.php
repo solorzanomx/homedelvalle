@@ -36,7 +36,7 @@ class CarteraService
             ->where('contacted_at', '<=', now()->subDays(self::DIAS_DESPUES_DE_CONTACTO))
             ->where('created_at', '>=', now()->subDays(self::DIAS_VIGENCIA_LEAD))
             ->whereNotIn('form_type', ['vendedor', 'vendedor_predio', 'propietario_renta', 'b2b'])
-            ->where(fn ($q) => $q->whereNull('lost_reason')->orWhereNotIn('lost_reason', ['no_interesa', 'numero_equivocado', 'fuera_de_zona', 'referido']))
+            ->where(fn ($q) => $q->whereNull('lost_reason')->orWhereNotIn('lost_reason', ['no_interesa', 'numero_equivocado', 'fuera_de_zona', 'referido', 'ya_lo_resolvio']))
             ->orderBy('id')->get();
 
         return $leads->filter(fn ($l) => $this->puedeInvitar($l))->take($max)->values();

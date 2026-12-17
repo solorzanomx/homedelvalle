@@ -36,7 +36,8 @@ class InteresadosService
     private const FORMS_COMPRA = ['comprador', 'propiedad', 'b2b'];
     private const FORMS_RENTA = ['arrendatario'];
     private const FORMS_DUENO = ['vendedor', 'vendedor_predio', 'propietario_renta'];
-    private const MOTIVOS_FUERA = ['no_interesa', 'numero_equivocado', 'fuera_de_zona', 'referido'];
+    // «Ya no busca» (no_interesa) y «ya lo resolvió con alguien más» dejan de recibir aunque hayan aceptado la cartera (2026-12-16)
+    private const MOTIVOS_FUERA = ['no_interesa', 'numero_equivocado', 'fuera_de_zona', 'referido', 'ya_lo_resolvio'];
 
     /** Precio que se compara: renta mensual en renta, precio de venta en venta. */
     public static function precio(Property $p): float
@@ -155,6 +156,23 @@ class InteresadosService
             }
         }
 
+        // Lo que ya descartó (RechazosInmueble, 2026-12-16): este inmueble, otro igual de caro o la misma zona → no se le ofrece
+        $rech = \App\Models\InmuebleRechazo::query()
+            ->where(fn ($q) => $q->whereIn('form_submission_id', collect($filas)->where('tipo', 'lead')->pluck('id'))
+                ->orWhereIn('client_id', collect($filas)->where('tipo', 'client')->pluck('id')))->get();
+        if ($rech->isNotEmpty()) {
+            foreach ($filas as &$f) {
+                if ($f['excluido'] !== null) {
+                    continue;
+                }
+                $suyos = $f['tipo'] === 'lead' ? $rech->where('form_submission_id', $f['id']) : $rech->where('client_id', $f['id']);
+                if ($suyos->isNotEmpty() && ($por = \App\Support\RechazosInmueble::motivoParaNoOfrecer($suyos, $p, $precio))) {
+                    $f['excluido'] = $por;
+                }
+            }
+            unset($f);
+        }
+
         usort($filas, fn ($a, $b) => [$a['excluido'] !== null, ! $a['con_rango'], -$a['puntos']] <=> [$b['excluido'] !== null, ! $b['con_rango'], -$b['puntos']]);
 
         return $filas;
@@ -229,12 +247,18 @@ class InteresadosService
             ->where(fn ($q) => $q->when($email, fn ($q) => $q->orWhere('email', $email))->when($tel, fn ($q) => $q->orWhere('phone', $tel))->when(! $email && ! $tel, fn ($q) => $q->whereRaw('1 = 0')))
             ->get(['property_id', 'email', 'phone', 'created_at'])->groupBy('property_id');
 
+        // Lo que ya descartó (él o sus leads antes de ser cliente): no se le ofrece (RechazosInmueble, 2026-12-16)
+        $rechazos = \App\Support\RechazosInmueble::de(null, $c->id)->merge(\App\Models\InmuebleRechazo::whereIn('form_submission_id', \App\Models\FormSubmission::where('client_id', $c->id)->pluck('id'))->get());
         $out = [];
         foreach ($props as $p) {
             $fila = $this->evaluar('client', $c->id, $c->name, $c->email, $c->whatsapp ?: $c->phone,
                 $pc['min'], $pc['max'], $pc['ref'], $pc['tipo'], $pc['zonas'], $c->created_at,
                 self::precio($p), self::familia($p->property_type), $this->normalizar($p->marketColonia?->name ?? $p->colony),
                 $enviados->get($p->id, collect()));
+            if ($fila && $fila['excluido'] === null && $rechazos->isNotEmpty() && ($por = \App\Support\RechazosInmueble::motivoParaNoOfrecer($rechazos, $p, self::precio($p)))) {
+                $fila['excluido'] = $por;
+                $fila['rechazado'] = true;   // el Portal no se lo vuelve a mostrar
+            }
             if ($fila && $fila['con_rango']) {
                 $out[] = $fila + ['property' => $p];
             }

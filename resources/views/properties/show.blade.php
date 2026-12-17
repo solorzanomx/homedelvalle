@@ -585,6 +585,7 @@
         {{-- CRM SECTION: Pipeline / Deals                         --}}
         {{-- ═══════════════════════════════════════════════════════ --}}
         @include('properties._opiniones-visitas')
+        @include('properties._rechazos')
 
         <div class="crm-section">
             <div class="crm-section-header">

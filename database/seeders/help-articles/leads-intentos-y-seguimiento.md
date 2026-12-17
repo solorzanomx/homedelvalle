@@ -111,3 +111,14 @@ Ten en cuenta que lo que pegas lo lee la IA para anotarlo. No pegues contraseña
 - Si no contesta, no hay botón de «no respondió»: cada mensaje cuenta como intento sin respuesta. Al registrarlo verás «Intento 2 de 3 sin respuesta · siguiente toque: …», y ese día te sale en **Seguimiento hoy**.
 - Al tercer intento sin respuesta, decides si cerrarlo o mandarlo a nutrición.
 - La caja verde de arriba siempre muestra **lo que va a mandar el botón** en el toque en que va. Si propone un día que ya pasó, te avisa y no lo deja mandar hasta que pulses **Regenerar**.
+
+## «No le interesa»: ¿no le gustó ese inmueble o ya no busca?
+Al pulsar **✋ No le interesa…** eliges qué pasó:
+- **👎 No le gustó un inmueble, pero sigue buscando.** Elige cuál (el que consultó o los que le mandaste) y por qué: caro, zona, tamaño, estado, distribución u otro. El lead **no se cierra**:
+  - ese inmueble ya no se le ofrece;
+  - si fue por precio, tampoco otros de ese precio o más; si fue por la zona, tampoco otros en esa colonia;
+  - en 5 días te toca mandarle otras opciones;
+  - el rechazo también se suma en la ficha del inmueble («Lo descartaron N interesados»), que te sirve para hablar del precio con el dueño.
+- **🚪 Ya no busca nada.** Se cierra y deja de recibir opciones, aunque haya aceptado que le avisemos.
+
+Regla: el estado del lead dice qué pasa con la persona, no con un inmueble.

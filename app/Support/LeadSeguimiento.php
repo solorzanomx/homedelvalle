@@ -24,7 +24,7 @@ class LeadSeguimiento
         'whatsapp_enviado'      => ['Le escribí por WhatsApp', 'whatsapp', true],
         'llamada_sin_respuesta' => ['Llamé, no contestó', 'call', true],
         'contesto'              => ['Contestó', 'call', false],
-        'no_interesa'           => ['No le interesa', 'note', false],
+        'no_interesa'           => ['Ya no busca (no le interesa)', 'note', false],   // «no le gustó ESTE inmueble» va por RechazosInmueble (2026-12-16)
         'numero_equivocado'     => ['Número equivocado', 'note', false],
         // 2026-12-14: su teléfono no tiene WhatsApp → bandeja «📞 Por llamar» (SinWhatsApp); no cierra ni cuenta como intento sin respuesta
         'sin_whatsapp'          => ['Su número no tiene WhatsApp: hay que llamarle', 'note', false],
@@ -43,7 +43,7 @@ class LeadSeguimiento
 
     public const MOTIVOS_PERDIDO = [
         'no_responde' => 'No responde',
-        'no_interesa' => 'No le interesa',
+        'no_interesa' => 'Ya no busca / no le interesa',
         'numero_equivocado' => 'Número equivocado',
         'ya_lo_resolvio' => 'Ya lo resolvió con alguien más',
         'fuera_de_zona' => 'Fuera de nuestra zona',
