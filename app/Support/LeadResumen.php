@@ -369,6 +369,8 @@ class LeadResumen
         foreach ($mensajes as $m) {
             $estado = match (true) {
                 $m->status === 'failed' => 'Falló',
+                // Un clic sin apertura registrada pasa seguido (el píxel de apertura se bloquea; el clic no): 2026-12-17
+                (bool) $m->clicked_at || $m->status === 'clicked' => 'Abrió y dio clic' . ($m->click_count > 1 ? " ({$m->click_count})" : ''),
                 (bool) $m->opened_at => 'Abierto' . ($m->open_count > 1 ? " {$m->open_count}×" : ''),
                 $m->status === 'replied' => 'Respondió',
                 $m->status === 'queued' => 'En cola',

@@ -57,8 +57,9 @@ class Message extends Model
 
     // ── Helpers ───────────────────────────────────────
     public function markSent(): void    { $this->update(['status' => 'sent', 'sent_at' => now()]); }
-    public function markOpened(): void  { $this->increment('open_count'); $this->update(['status' => 'opened', 'opened_at' => $this->opened_at ?? now()]); }
-    public function markClicked(): void { $this->increment('click_count'); $this->update(['status' => 'clicked', 'clicked_at' => $this->clicked_at ?? now()]); }
+    public function markOpened(): void  { $this->increment('open_count'); $this->update(['status' => $this->status === 'clicked' ? 'clicked' : 'opened', 'opened_at' => $this->opened_at ?? now()]); }   // no baja un «clic» a «abierto» si los avisos llegan en otro orden
+    // Un clic implica que lo abrió (2026-12-17: el píxel de apertura suele bloquearse y la ficha se quedaba en «Enviado»)
+    public function markClicked(): void { $this->increment('click_count'); $this->update(['status' => 'clicked', 'clicked_at' => $this->clicked_at ?? now(), 'opened_at' => $this->opened_at ?? now()]); }
     public function markReplied(): void { $this->update(['status' => 'replied', 'replied_at' => now()]); }
     public function markFailed(): void  { $this->update(['status' => 'failed']); }
     /** Texto legible del cuerpo para listas (los correos guardan el HTML completo, con <head> y estilos). */

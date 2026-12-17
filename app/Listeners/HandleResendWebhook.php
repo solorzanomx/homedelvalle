@@ -47,7 +47,23 @@ class HandleResendWebhook
 
     public function handleClicked(EmailClicked $event): void
     {
-        $this->findMessage($event->payload)?->markClicked();
+        $message = $this->findMessage($event->payload);
+        if (! $message) {
+            return;
+        }
+        $primero = is_null($message->clicked_at);
+        $message->markClicked();
+
+        // Primer clic de un lead (2026-12-17, caso real: Resend decía «clicked» y la ficha «Enviado»): es la mejor señal para
+        // escribirle → caliente + nota en su historial
+        if ($primero && $message->trackable_type === \App\Models\FormSubmission::class && ($lead = \App\Models\FormSubmission::find($message->trackable_id))) {
+            if ($lead->lead_temperature !== 'hot' && ! in_array($lead->status, ['lost', 'won'], true)) {
+                $lead->update(['lead_temperature' => 'hot']);
+            }
+            \App\Models\Interaction::create(['form_submission_id' => $lead->id, 'client_id' => $lead->client_id,
+                'user_id' => \App\Support\LeadNutricion::responsableId($lead), 'type' => 'note',
+                'description' => '🖱 Abrió el correo «' . \Illuminate\Support\Str::limit((string) $message->subject, 80) . '» y dio clic (buen momento para escribirle).']);
+        }
     }
 
     public function handleDelivered(EmailDelivered $event): void

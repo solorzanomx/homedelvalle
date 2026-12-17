@@ -142,3 +142,10 @@ Caso real: un comprador rechazó un departamento pero había aceptado recibir op
 - `MOTIVOS_FUERA` (y la cartera) suman `ya_lo_resolvio`: quien ya compró/rentó con otro deja de recibir.
 - Ficha del inmueble: **👎 Lo descartaron N interesados** por motivo (`properties/_rechazos`), con aviso si 2+ fueron por precio
   (argumento para revisar el precio con el dueño). Prueba: `RechazosInmuebleTest` y el caso en `EnviarAInteresadosTest`.
+
+## Correos con clic (2026-12-17)
+Caso real: Resend marcaba «clicked» el «Tu análisis de predio» y el historial del lead seguía en «Enviado» (la etiqueta no
+contemplaba el clic y el píxel de apertura suele bloquearse). Ahora: `LeadResumen` → «Abrió y dio clic»; `Message::markClicked`
+también pone `opened_at`; `markOpened` no baja un «clicked»; `HandleResendWebhook::handleClicked` en el PRIMER clic de un lead →
+caliente + nota «🖱 Abrió el correo… y dio clic». Requisitos para que llegue: el correo sale por la API de Resend (guarda
+`external_id`) y el webhook está dado de alta en Resend (`/resend/webhook`, `RESEND_WEBHOOK_SECRET`). Prueba: `CorreoClicTest`.
