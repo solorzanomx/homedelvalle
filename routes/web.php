@@ -230,6 +230,8 @@ Route::get('/c/{codigo}', [\App\Http\Controllers\CartaLigaController::class, 'ab
 // Calculadora "¿Cuánto vale tu inmueble?" (docs/funcionalidades/calculadora-valor.md)
 Route::view('/cuanto-vale-mi-inmueble', 'public.cuanto-vale-mi-inmueble')->name('landing.calculadora-valor');
 Route::get('/analiza-tu-predio/reporte/{submission}', [LandingController::class, 'reportePredio'])->middleware('signed')->name('landing.analiza-predio.reporte');
+// Panorama de valor de su casa: rango amplio con datos públicos, liga personal firmada (2026-12-17)
+Route::get('/panorama-de-valor/{submission}', [\App\Http\Controllers\PanoramaValorController::class, 'ver'])->middleware(['signed:relative', 'throttle:30,1'])->name('panorama-valor.ver');
 // «Prefiero que me llamen» desde el resumen (2026-12-17): misma firma que el resumen
 Route::post('/analiza-tu-predio/reporte/{submission}/llamar', [LandingController::class, 'reportePredioLlamar'])->middleware(['signed', 'throttle:5,1'])->name('landing.analiza-predio.llamar');
 Route::get('/rentar', [LandingController::class, 'rentar'])->name('landing.rentar');

@@ -445,6 +445,21 @@
                 @foreach($analisisPredio as [$k, $v])
                 <div class="kv" style="background:#F8FBFF"><span>{{ $k }}</span><span>{{ $v }}</span></div>
                 @endforeach
+                {{-- 📄 Panorama de valor de su casa (2026-12-17): rango amplio con catastro + Observatorio, para quien no da datos --}}
+                @php $pano = \App\Support\PanoramaValor::datos($submission); @endphp
+                <div style="padding:.6rem 1rem .7rem;border-top:1px solid var(--border);font-size:.8rem">
+                    <strong>📄 Panorama de valor de su casa</strong>
+                    @if($pano)
+                        <span style="color:var(--text-muted)">· para ti: {{ '$' . number_format($pano['bajo']) }} – {{ '$' . number_format($pano['alto']) }} (rango amplio, {{ $pano['metodo'] === 'comparables' ? 'con comparables' : 'con la zona' }}; el cliente lo ve solo en su página)</span>
+                        <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.35rem">
+                            <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode(\App\Support\PanoramaValor::mensaje($submission)) }});this.textContent='✓ Mensaje copiado'">Copiar mensaje con la liga</button>
+                            <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode(\App\Support\PanoramaValor::url($submission)) }});this.textContent='✓ Liga copiada'">Copiar solo la liga</button>
+                        </div>
+                        <div style="color:var(--text-muted);font-size:.74rem;margin-top:.25rem">Para quien no quiere dar datos: le das un panorama y el gancho para pedirle fotos y metros. Cuando lo abra, lo verás en su historial.</div>
+                    @else
+                        <span style="color:var(--text-muted)">· {{ \App\Support\PanoramaValor::motivoSin($submission) }}</span>
+                    @endif
+                </div>
                 @endif
                 <details style="border-top:1px solid var(--border)">
                     <summary style="padding:.6rem 1.2rem;font-size:.78rem;color:var(--text-muted);cursor:pointer">Detalles técnicos</summary>

@@ -99,6 +99,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Revisé tu predio con calma y te soy directo: por su tamaño, hoy no es el perfil que buscan las constructoras. La buena noticia es que casas como la tuya en {colonia} tienen buen mercado entre familias e inversionistas, y suelen valer más vendidas como casa. Si me compartes unos datos (metros de terreno y construcción, recámaras, baños, conservación y unas fotos), te preparo sin costo una opinión de valor preliminar. ¿Me los mandas por aquí?
 
 **Qué sigue:**
+- Si no quiere dar datos: «📄 Panorama de valor» desde su ficha (rango amplio con catastro y el Observatorio, en su página con liga personal) y el gancho: si su casa tiene más metros o está remodelada, sube; con fotos, la opinión específica.
 - Con sus datos: opinión de valor preliminar como casa, en RANGO y marcada preliminar; se manda en PDF con su liga (nunca el número en el chat).
 - Al entregarla: «el número fino depende del estado; lo afinamos en una visita de 30 minutos» con dos horarios.
 - Pregunta por sus colindantes: si un vecino también vende, juntos sí pueden interesar a una constructora (y es otro predio para Prospección).

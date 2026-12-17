@@ -46,3 +46,12 @@ En **Leads & Formularios** aparece como **Predio → Desarrolladora** con la eti
 - Si el dueño abre el resumen de su predio que le llega por correo, en su historial aparece **«👀 Abrió su resumen del predio»** y el lead pasa a caliente: buen momento para escribirle.
 - El resumen le explica **qué sigue** en 3 pasos: platicamos, revisión de 30 minutos, y le entregamos cuánto vale como casa y como terreno y sus opciones. Todo sin pesos.
 - También puede pedir **«Llámenme»** (en la mañana o en la tarde). Te llega una **tarea para hoy** y un aviso al celular. Llámale con el objetivo de agendar la revisión de 30 minutos, y nunca le des pesos por teléfono.
+
+
+## Panorama de valor: para quien no quiere dar datos
+Si el dueño no quiere mandarte metros ni fotos, en su ficha, bajo el análisis del predio, está **📄 Panorama de valor de su casa**. Con los datos públicos (catastro y los precios publicados del Observatorio) arma un **rango amplio** de lo que vale como casa:
+- **Copiar mensaje con la liga** y se lo mandas por WhatsApp. El rango solo lo ve en su página personal, nunca en el chat.
+- En su página ve el rango, lo que sabemos de su casa y el gancho: «si tu casa tiene más metros de los que registra catastro o está remodelada, el valor sube». Ahí mismo tiene un botón para pedir su opinión de valor específica.
+- Cuando la abre, lo ves en su historial y el lead pasa a caliente.
+
+Si su zona todavía no tiene datos publicados, o está en condominio, el sistema no inventa un rango: te lo dice, y en ese caso ofrécele la visita.

@@ -105,3 +105,16 @@ de valor muy simple para que considere vender como habitacional a familias o inv
   verdad con la buena noticia (suele valer más como casa), pedir datos y fotos, opinión de valor PRELIMINAR en rango solo en PDF,
   visita para afinar y preguntar por los vecinos (fusión de predios). Manual regenerado (`leads:manual-procedimientos`).
 - `LeadWhatsAppMessage`: primer toque y día 3 propios (tipo `predio_chico`). Rezago: grupo «predios». Prueba: `PredioChicoTest`.
+
+## 📄 Panorama de valor de su casa, para quien no da datos (2026-12-17)
+Alejandro: «si no mandan sus datos… con estos datos que diste te doy un panorama muy amplio, y ahí aprovechar para que dé todos sus
+datos y hacer una más específica».
+- `App\Support\PanoramaValor`: con lo que ya trae el análisis (catastro: m² de construcción y año; su colonia del catálogo) y el
+  mismo motor de la calculadora (`EstimadorValor::estimar`, casa sola) → rango AMPLIO ±15 % en cierre. Sin m², sin año, en
+  condominio o sin datos publicados de su zona: `motivoSin` y no se inventa nada.
+- Página pública personal `/panorama-de-valor/{id}` (firma relativa + liga corta, `PanoramaValorController`): rango, «lo que ya
+  sabemos según catastro», qué lo mueve, el gancho («catastro registra N m²; si tiene más o está remodelada, sube») y WhatsApp con
+  su folio para pedir la opinión específica. Abrirla → «👀 Abrió su panorama de valor» y caliente. No es opinión de valor ni avalúo;
+  nunca en el chat; nunca nombrar portales.
+- Ficha del lead (bajo el análisis del predio): el rango para el asesor + «Copiar mensaje con la liga» / «Copiar solo la liga».
+  Procedimiento `predio_chico` lo menciona. Prueba: `PanoramaValorTest`.
