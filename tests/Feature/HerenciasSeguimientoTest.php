@@ -37,7 +37,8 @@ class HerenciasSeguimientoTest extends TestCase
 
         // Nutrición: por WhatsApp solo con permiso o si ya contestó
         $nut = file_get_contents(app_path('Support/LeadNutricion.php'));
-        $this->assertStringContainsString('$waPermitido = $prefiereWa || $lead->permiso_nutricion_at || $lead->responded_at;', $nut);
+        // Misma regla (WhatsApp solo con permiso o si contestó) + quien rechazó un inmueble va solo por correo (2026-12-16)
+        $this->assertStringContainsString('$waPermitido = ! $soloCorreo && ($prefiereWa || $lead->permiso_nutricion_at || $lead->responded_at);', $nut);
         $this->assertStringNotContainsString('GuiaIntestado::url', $nut);
     }
 }

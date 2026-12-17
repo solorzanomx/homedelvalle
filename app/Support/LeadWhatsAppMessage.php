@@ -42,8 +42,9 @@ class LeadWhatsAppMessage
     /** Abrió en los últimos 14 días la liga de un inmueble que le mandamos (Enviar a interesados): mensaje de ese inmueble. */
     private static function porClic(FormSubmission $lead, string $hola, string $quien, ?User $asesor): ?string
     {
-        $r = \App\Models\PropertySendRecipient::with('property')->where('form_submission_id', $lead->id)->whereNotNull('clicked_at')
-            ->where('clicked_at', '>=', now()->subDays(14))->latest('clicked_at')->first();
+        // rescue: bases mínimas de pruebas sin la tabla de envíos (el mensaje sigue con su camino normal)
+        $r = rescue(fn () => \App\Models\PropertySendRecipient::with('property')->where('form_submission_id', $lead->id)->whereNotNull('clicked_at')
+            ->where('clicked_at', '>=', now()->subDays(14))->latest('clicked_at')->first(), null, false);
         $p = $r?->property;
         if (! $p || ! in_array($p->status, ['available', 'reserved'], true)) {
             return null;
