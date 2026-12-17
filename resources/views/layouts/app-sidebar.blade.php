@@ -528,6 +528,11 @@
                             <span class="nav-icon"><x-icon name="target" class="w-4 h-4" /></span> Cartera y nutrición
                         </a>
                         @endif
+                        @if($mkAdmin && Route::has('admin.relacion.index'))
+                        <a href="{{ route('admin.relacion.index') }}" class="nav-item {{ request()->routeIs('admin.relacion.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="mail" class="w-4 h-4" /></span> Relación a largo plazo
+                        </a>
+                        @endif
                         @if(Route::has('admin.messages.index'))
                         <a href="{{ route('admin.messages.index') }}" class="nav-item {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="message-circle" class="w-4 h-4" /></span> Envíos

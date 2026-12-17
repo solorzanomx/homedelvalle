@@ -159,3 +159,6 @@ Schedule::command('cartera:invitar --max=30')->dailyAt('10:30')->withoutOverlapp
 // Nutrición de leads: una vez al mes contenido de su tema; sin correo → tarea con el WhatsApp listo
 // (docs/funcionalidades/nutricion-leads.md). Pasa por EmailService (modo prueba).
 Schedule::command('leads:nutrir --max=40')->dailyAt('11:00')->withoutOverlapping();
+
+// Relación a largo plazo (2026-12-16, docs/funcionalidades/relacion-largo-plazo.md): compraron hace 3+ años → tarea «ofrécele una opinión de valor»
+Schedule::call(fn () => \App\Support\RelacionLargoPlazo::avisarFuturosVendedores())->name('relacion-futuros-vendedores')->monthlyOn(1, '09:00')->withoutOverlapping();

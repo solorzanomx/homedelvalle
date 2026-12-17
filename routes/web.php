@@ -154,6 +154,8 @@ Route::get('/guias/desglose-sucesion', [\App\Http\Controllers\GuiaController::cl
 Route::get('/guias/herencia-sin-testamento', [\App\Http\Controllers\GuiaController::class, 'intestado'])->middleware('throttle:30,1')->name('guias.intestado');
 Route::get('/guias/{slug}', [\App\Http\Controllers\GuiaController::class, 'ver'])->whereIn('slug', ['herencia-con-testamento', 'documentos-sucesion', 'vender-casa-heredada'])->middleware('throttle:30,1')->name('guias.ver');
 // Nutrición de leads: baja desde el correo, solo POST la confirma (docs/funcionalidades/nutricion-leads.md)
+// Boletín de relación: liga con rastro (2026-12-16)
+Route::get('/r/{token}/{que}', [\App\Http\Controllers\Admin\RelacionController::class, 'ir'])->middleware('throttle:60,1')->name('relacion.ir');
 Route::get('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'show'])->middleware('throttle:60,1')->name('nutricion.baja');
 Route::post('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'confirmar'])->middleware('throttle:20,1')->name('nutricion.baja.confirmar');
 // Enviar a interesados: liga personal (clic) y baja — docs/funcionalidades/enviar-a-interesados.md
@@ -688,6 +690,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     // 📎 Material de apoyo: mandar un artículo con liga personal desde la ficha (2026-12-14)
     Route::post('/material-apoyo/{post}/correo', [\App\Http\Controllers\MaterialApoyoController::class, 'correo'])->name('material-apoyo.correo');
     Route::get('/material-apoyo/{post}/enviar', [\App\Http\Controllers\MaterialApoyoController::class, 'enviar'])->name('material-apoyo.enviar');
+    // 🏠 ¿Tiene inmueble propio? / compró en… → futuro vendedor (2026-12-16)
+    Route::post('/form-submissions/{formSubmission}/inmueble-propio', [\App\Http\Controllers\Admin\RelacionController::class, 'inmueblePropio'])->name('form-submissions.inmueble-propio');
     // 👎 No le gustó este inmueble, pero sigue buscando (2026-12-16)
     Route::post('/form-submissions/{formSubmission}/rechazo', [\App\Http\Controllers\Admin\RechazoInmuebleController::class, 'store'])->name('form-submissions.rechazo');
     // 📥 Pegar lo que contestó por WhatsApp → anota y sugiere la siguiente respuesta (2026-12-16)
@@ -1020,6 +1024,9 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::get('/marketing/messages', [MessageController::class, 'index'])->name('messages.index');
         // Menú Marketing reorganizado (2026-12-15, docs/funcionalidades/marketing-revision.md)
         Route::get('/marketing/cartera', [\App\Http\Controllers\Admin\MarketingPanelController::class, 'cartera'])->name('marketing.cartera');
+        // Relación a largo plazo: boletín trimestral y futuros vendedores (2026-12-16, docs/funcionalidades/relacion-largo-plazo.md)
+        Route::get('/marketing/relacion', [\App\Http\Controllers\Admin\RelacionController::class, 'index'])->name('relacion.index');
+        Route::post('/marketing/relacion/enviar', [\App\Http\Controllers\Admin\RelacionController::class, 'enviar'])->name('relacion.enviar')->middleware('throttle:3,1');
         Route::get('/marketing/anteriores', [\App\Http\Controllers\Admin\MarketingPanelController::class, 'anteriores'])->name('marketing.anteriores');
 
         // Newsletter
