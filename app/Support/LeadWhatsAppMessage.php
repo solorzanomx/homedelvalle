@@ -39,6 +39,14 @@ class LeadWhatsAppMessage
         return min(4, (int) $lead->unanswered_attempts + 1);
     }
 
+    /** Su último resultado fue «no le gustó un inmueble» (RechazosInmueble): el seguimiento es «¿sigues buscando?». */
+    private static function trasRechazo(FormSubmission $lead): bool
+    {
+        $ultimo = \App\Models\Interaction::where('form_submission_id', $lead->id)->whereIn('outcome', ['contesto', 'whatsapp_enviado'])->latest('id')->value('description');
+
+        return str_contains((string) $ultimo, RechazosInmueble::MARCA);
+    }
+
     /**
      * ¿Propone un día que ya pasó? («¿Te queda el martes 15 a las 5:00 pm…?» guardado días antes, 2026-12-16: la caja seguía
      * ofreciendo el martes 15 el miércoles 16). Busca «día N» y lo ubica en ±40 días; si alguno solo cae en el pasado, venció.
@@ -111,7 +119,9 @@ class LeadWhatsAppMessage
             4 => "{$hola} {$quien} Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
             // Herencia que ya contestó: el mensaje del paso de la ruta en que va (RutaHerencia, 2026-12-13)
             // Respuesta sugerida a lo que acaba de contestar (📥 Pegar lo que contestó, 2026-12-16)
-            default => ConversacionLead::sugerenciaVigente($lead) ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : "{$hola} {$quien} Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?"),
+            default => ConversacionLead::sugerenciaVigente($lead) ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : (self::trasRechazo($lead)
+                ? "{$hola} {$quien} ¿Sigues buscando? Si quieres, ajustamos lo que buscas para mandarte solo lo que de verdad valga la pena. ¿Qué es lo que no puede faltar en tu próximo inmueble?"
+                : "{$hola} {$quien} Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?")),
         };
     }
 

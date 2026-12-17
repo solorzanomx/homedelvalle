@@ -21,8 +21,15 @@ use Illuminate\Support\Collection;
  */
 class RechazosInmueble
 {
-    /** Días al siguiente seguimiento: mandarle otras opciones. */
-    public const DIAS_SEGUIMIENTO = 5;
+    /**
+     * Red de seguridad (Alejandro, 2026-12-16: «ya no debería haber seguimiento a menos que le llegue otro inmueble y se
+     * interese»): lo que lo mueve es el inventario (Enviar a interesados; su clic = caliente + tarea hoy). Si en 30 días no
+     * pasó nada, un mensaje suave: «¿sigues buscando? ajustamos la búsqueda».
+     */
+    public const DIAS_SEGUIMIENTO = 30;
+
+    /** Marca en el historial para reconocer el rechazo (mensaje del seguimiento de los 30 días). */
+    public const MARCA = '👎 No le gustó';
 
     /** Tolerancia de «caro»: no se ofrece nada de 97 % del precio rechazado para arriba. */
     public const MARGEN_PRECIO = 0.97;
@@ -44,10 +51,10 @@ class RechazosInmueble
         ]);
 
         $cual = $inmueble ? '«' . $inmueble->title . '»' : ($texto ? '«' . trim($texto) . '»' : 'el inmueble');
-        $desc = '👎 No le gustó ' . $cual . ': ' . mb_strtolower(InmuebleRechazo::MOTIVOS[$motivo]) . ($nota ? ' — ' . trim($nota) : '') . '. Sigue buscando.';
+        $desc = self::MARCA . ' ' . $cual . ': ' . mb_strtolower(InmuebleRechazo::MOTIVOS[$motivo]) . ($nota ? ' — ' . trim($nota) : '') . '. Sigue buscando.';
 
         if ($esLead) {
-            // Nos dijo algo = contestó; sigue abierto y lo que sigue es mandarle otras opciones
+            // Nos dijo algo = contestó; sigue abierto. Lo mueve el inventario; a los 30 días, solo si no pasó nada, un mensaje suave
             LeadSeguimiento::registrar($para, 'contesto', $desc, $user);
             $para->update(['next_follow_up_at' => now()->addDays(self::DIAS_SEGUIMIENTO)->setTime(10, 0)]);
         } else {

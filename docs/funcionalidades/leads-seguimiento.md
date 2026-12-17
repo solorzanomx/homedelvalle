@@ -128,8 +128,8 @@ Caso real: un comprador rechazó un departamento pero había aceptado recibir op
 - `✋ No le interesa…` (parcial `admin/form-submissions/_rechazo`, ficha y app) abre dos caminos:
   - **👎 No le gustó un inmueble, pero sigue buscando** → `admin.form-submissions.rechazo` (`RechazoInmuebleController`) →
     `RechazosInmueble::registrar`: fila en `inmueble_rechazos` (inmueble —el que consultó o los que le mandamos, `opciones()`— o
-    texto libre, precio y colonia del momento, motivo de `InmuebleRechazo::MOTIVOS`, nota); cuenta como **Contestó** (no se cierra) y
-    el siguiente seguimiento es en 5 días: mandarle otras opciones.
+    texto libre, precio y colonia del momento, motivo de `InmuebleRechazo::MOTIVOS`, nota); cuenta como **Contestó** (no se cierra); lo mueve el inventario (Enviar a interesados, su clic = tarea hoy) y solo como red
+    de seguridad, a los **30 días**, el seguimiento «¿Sigues buscando? ajustamos la búsqueda» (`LeadWhatsAppMessage::trasRechazo`).
   - **🚪 Ya no busca nada** → `no_interesa` (ahora «Ya no busca (no le interesa)»): se cierra y deja de recibir aunque haya
     aceptado la cartera.
 - `RechazosInmueble::motivoParaNoOfrecer`: ese inmueble nunca; «caro» → nada ≥ 97 % de ese precio; «zona» → nada en esa colonia.

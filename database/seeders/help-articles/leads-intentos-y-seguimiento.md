@@ -117,7 +117,7 @@ Al pulsar **✋ No le interesa…** eliges qué pasó:
 - **👎 No le gustó un inmueble, pero sigue buscando.** Elige cuál (el que consultó o los que le mandaste) y por qué: caro, zona, tamaño, estado, distribución u otro. El lead **no se cierra**:
   - ese inmueble ya no se le ofrece;
   - si fue por precio, tampoco otros de ese precio o más; si fue por la zona, tampoco otros en esa colonia;
-  - en 5 días te toca mandarle otras opciones;
+  - no hay que perseguirlo: le llega lo nuevo que le cuadre y, si da clic, te sale una tarea ese día; si en 30 días no pasa nada, te toca un mensaje suave para preguntarle si sigue buscando;
   - el rechazo también se suma en la ficha del inmueble («Lo descartaron N interesados»), que te sirve para hablar del precio con el dueño.
 - **🚪 Ya no busca nada.** Se cierra y deja de recibir opciones, aunque haya aceptado que le avisemos.
 
