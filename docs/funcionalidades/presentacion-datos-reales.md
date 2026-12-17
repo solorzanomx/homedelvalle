@@ -31,3 +31,19 @@ Toda cifra sale del **Observatorio publicado** o del **CRM**, y dice su fuente. 
 
 ## Pendientes
 - Si Alejandro quiere más cifras propias (ventas cerradas, días reales de venta), salen de `Operation` cuando haya suficientes.
+
+## Presentación de la empresa para venta (2026-12-17)
+Caso real: un dueño que evaluaba cambiarse de inmobiliaria pidió por escrito equipo, plan del primer mes, seguimiento con ejemplo
+de reporte, metas y revisión, precio, condiciones y acompañamiento hasta la escritura. Decisiones de Alejandro y Ana Laura: metas
+realistas (se promete el trabajo, nunca la venta), vigencia 90 días, home staging incluido, sin fotos del equipo; Ana Laura =
+legal y fiscal, Alejandro = venta, publicidad y sistema.
+- `pdf/presentations/_venta-metodo.blade.php` (solo venta, después de «Lo que proponemos»): equipo y método; seguimiento, reportes
+  y revisión (ejemplo de reporte marcado «no es un cliente real», compromiso de trabajo vs. indicadores, línea de tiempo); legal y fiscal.
+- `_layout`: «Nuestro proceso» solo renta; 45 días = meta de oferta aceptada (único plazo); tú; servicios con home staging; comisión
+  «más IVA»; pasos con vigencia 90 días; compromiso mutuo. **`PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO = false`**: la frase «si no
+  cumplimos… puedes terminar sin penalización» solo sale cuando el Acuerdo de Representación tenga esa cláusula (pendiente de Ana Laura).
+- `pdf/_requisitos-compradores` con `rcPresentacion`: sin «Falta», extranjero solo si `vendedor_extranjero`, sin casillas, orden por
+  precio (≥ $4M: contado, bancario, Cofinavit primero). La hoja suelta y el Paquete de entrega no cambian.
+- Portada sin foto → los 3 pasos del método; sin etiqueta «General»; colonia = `marketColonia->name`. Mercado sin dato de su zona →
+  `RelacionLargoPlazo::mercado()` (panorama BJ publicado).
+- INVARIANTES: ninguna cifra inventada (el reporte es ejemplo marcado); nunca prometer la venta; un solo plazo; «opinión de valor».

@@ -307,9 +307,7 @@ strong { color: #1e293b; }
         </div>
         @endif
       </div>
-    @else
-      <div class="cover-photo-ph">Fotografía del inmueble</div>
-    @endif
+    @endif{{-- sin foto: portada limpia (antes un recuadro vacío «Fotografía del inmueble») --}}
 
     <div class="cover-tag">Presentación Inicial · Uso Confidencial</div>
     <h1 class="cover-title">Propuesta de<br>comercialización</h1>
@@ -321,6 +319,18 @@ strong { color: #1e293b; }
       <div style="font-size:18px;font-weight:800;color:#fff;line-height:1.35;letter-spacing:-.2px;">Pocos inmuebles.<br>Más control.<br>Mejores resultados.</div>
     </div>
 
+    @if(empty($photoUrl) && ! $esRenta)
+    {{-- Sin foto (2026-12-17): el método en la portada en vez de un hueco --}}
+    <div style="margin-top:26px;display:flex;flex-direction:column;gap:12px;">
+      @foreach([['1', 'Expediente en orden', 'Revisado antes de salir al mercado.'], ['2', 'El precio correcto', 'Frente a la mayor cantidad de compradores reales.'], ['3', 'El comprador correcto', 'Home staging, fotos, video y anuncios pensados para él.']] as [$n, $t, $d])
+      <div style="display:flex;gap:14px;align-items:center;">
+        <div style="width:30px;height:30px;border-radius:50%;background:#2563eb;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">{{ $n }}</div>
+        <div><div style="font-size:14px;font-weight:700;color:#fff;">{{ $t }}</div><div style="font-size:10.5px;color:rgba(255,255,255,.6);">{{ $d }}</div></div>
+      </div>
+      @endforeach
+    </div>
+    @endif
+
     <div class="cover-spacer"></div>
 
     <div class="cover-prop-box">
@@ -329,7 +339,7 @@ strong { color: #1e293b; }
         <div class="value">{{ $inmuebleTipo }}{{ $inmuebleColonia ? ' · ' . $inmuebleColonia : '' }}</div>
       </div>
       <div class="cover-prop-right">
-        <span class="intent-badge">{{ $captacion->intent_label }}</span>
+        @if(($captacion->intent ?? 'general') !== 'general')<span class="intent-badge">{{ $captacion->intent_label }}</span>@endif
       </div>
     </div>
 
@@ -431,7 +441,19 @@ strong { color: #1e293b; }
         </div>
         <p class="chart-note">Fuente: Observatorio de Precios de Home del Valle — anuncios reales de la zona, verificados uno por uno, sin repetidos ni valores atípicos. La franja es la mitad central del mercado (del 25 % al 75 %). Metodología: homedelvalle.mx/precios/metodologia</p>
         @else
+        @php $bjZonas = $isRenta ? [] : (\App\Support\RelacionLargoPlazo::mercado()['filas'] ?? []); @endphp
+        @if($bjZonas)
+        {{-- Sin dato publicado de SU zona (2026-12-17): el panorama de Benito Juárez con datos publicados, en vez de una página vacía --}}
+        <div class="chart-title">Departamentos en venta: precio publicado por m² en Benito Juárez</div>
+        <table style="width:100%;font-size:11px;border-collapse:collapse;margin:4px 0 8px;">
+          @foreach(array_slice($bjZonas, 0, 8) as $z)
+          <tr><td style="padding:5px 0;border-bottom:1px solid #f1f5f9;">{{ $z['zona'] }} <span style="color:#94a3b8;font-size:9.5px;">· {{ $z['edad'] }}</span></td><td style="padding:5px 0;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;">${{ number_format($z['m2']) }}/m²</td></tr>
+          @endforeach
+        </table>
+        <p class="chart-note">Fuente: Observatorio de Precios de Home del Valle — mediana de anuncios reales, sin repetidos ni atípicos. Para tu tipo de inmueble en tu zona aún no publicamos un dato (pedimos al menos 5 anuncios comparables): en la visita armamos tu opinión de valor con comparables revisados uno por uno.</p>
+        @else
         <p class="chart-note">Todavía no publicamos un dato confiable de tu zona para este tipo de inmueble (pedimos al menos 5 anuncios comparables). En la visita armamos tu opinión de valor con comparables revisados uno por uno.</p>
+        @endif
         @endif
       @endif
 
@@ -500,7 +522,7 @@ strong { color: #1e293b; }
       <h2 class="section-h2">¿Por qué Home del Valle?</h2>
       <div class="accent-bar"></div>
 
-      <p>{{ $saludoPropietario ?? 'Hola,' }} <strong>{{ $nombrePropietario }}</strong>, gracias por considerar a Home del Valle para su propiedad. Llevamos <strong>más de 30 años</strong> trabajando en Benito Juárez. No somos una agencia de volumen: seleccionamos cada caso para trabajarlo con el nivel de atención que merece.</p>
+      <p>{{ $saludoPropietario ?? 'Hola,' }} <strong>{{ $nombrePropietario }}</strong>, gracias por considerar a Home del Valle para tu inmueble. Llevamos <strong>más de 30 años</strong> trabajando en Benito Juárez. No somos una agencia de volumen: seleccionamos cada caso para trabajarlo con el nivel de atención que merece.</p>
 
       @php
         $nPromo = \App\Support\PresentacionDatos::enPromocion();
@@ -527,8 +549,8 @@ strong { color: #1e293b; }
           <div class="stat-num">15–30</div>
           <div class="stat-lbl">Días, nuestro objetivo<br>para colocar</div>
           @else
-          <div class="stat-num">45–60</div>
-          <div class="stat-lbl">Días, nuestro objetivo<br>de venta con precio correcto</div>
+          <div class="stat-num">45</div>
+          <div class="stat-lbl">Días, nuestra meta para una<br>oferta aceptada con precio correcto</div>
           @endif
         </div>
         <div class="stat-box">
@@ -559,7 +581,7 @@ strong { color: #1e293b; }
           </tr>
           <tr>
             <td>Legal tercerizado o sin cobertura</td>
-            <td>Contratos y documentos legales revisados en cada paso</td>
+            <td>{{ $esRenta ? 'Contratos y documentos legales revisados en cada paso' : 'Legal y fiscal a cargo de nuestra directora, Ana Laura Monsivais' }}</td>
           </tr>
           <tr>
             <td>Sin seguimiento post-cierre</td>
@@ -634,6 +656,13 @@ strong { color: #1e293b; }
   </div>
 </div>
 
+{{-- Venta: equipo y método, seguimiento y revisión, estrategia legal y fiscal (2026-12-17) --}}
+@unless($esRenta)
+@include('pdf.presentations._venta-metodo')
+@endunless
+
+{{-- En venta, el proceso va en «Tu equipo y cómo vendemos» y «Seguimiento y revisión» (2026-12-17): esta página solo en renta --}}
+@if($esRenta)
 {{-- ═════════════════════════════════════════════
      PÁGINA 5 — NUESTRO PROCESO
      Timeline visual + plan de marketing
@@ -661,41 +690,42 @@ strong { color: #1e293b; }
       <div class="tl">
         <div class="tl-step">
           <div class="tl-circle active">1</div>
-          <div class="tl-name">Valuación<br>técnica</div>
-          <div class="tl-days">1–3 días</div>
+          <div class="tl-name">{!! $isRentaP ? 'Opinión<br>de valor' : 'Expediente<br>y precio' !!}</div>
+          <div class="tl-days">{{ $isRentaP ? '1–3 días' : 'Semana 1' }}</div>
         </div>
         <div class="tl-step">
           <div class="tl-circle">2</div>
-          <div class="tl-name">Preparación<br>del inmueble</div>
-          <div class="tl-days">1 semana</div>
+          <div class="tl-name">{!! $isRentaP ? 'Preparación<br>del inmueble' : 'Home staging,<br>fotos y video' !!}</div>
+          <div class="tl-days">{{ $isRentaP ? '1 semana' : 'Semanas 1–2' }}</div>
         </div>
         <div class="tl-step">
           <div class="tl-circle">3</div>
           <div class="tl-name">{!! $isRentaP ? 'Búsqueda de<br>candidatos' : 'Publicación<br>y difusión' !!}</div>
-          <div class="tl-days">1–2 semanas</div>
+          <div class="tl-days">{{ $isRentaP ? '1–2 semanas' : 'Semana 2' }}</div>
         </div>
         <div class="tl-step">
           <div class="tl-circle">4</div>
           <div class="tl-name">{!! $isRentaP ? 'Calificación<br>y selección' : 'Visitas y<br>negociación' !!}</div>
-          <div class="tl-days">{{ $isRentaP ? '1 semana' : '2–4 semanas' }}</div>
+          <div class="tl-days">{{ $isRentaP ? '1 semana' : 'Semanas 2–6' }}</div>
         </div>
         <div class="tl-step">
           <div class="tl-circle">5</div>
           <div class="tl-name">{!! $isRentaP ? 'Firma de<br>contrato' : 'Escrituración<br>y cierre' !!}</div>
-          <div class="tl-days">{{ $isRentaP ? '1–3 días' : '1–3 semanas' }}</div>
+          <div class="tl-days">{{ $isRentaP ? '1–3 días' : '3–6 semanas tras la oferta' }}</div>
         </div>
       </div>
 
       <p style="font-size:11px;color:#64748b;text-align:center;margin-bottom:16px;">
-        Tiempo total estimado: <strong style="color:var(--hdv-navy);">{{ $isRentaP ? '30–45 días' : '60–90 días' }}</strong> de la firma de exclusiva al cierre.
+        @if($isRentaP)Tiempo total estimado: <strong style="color:var(--hdv-navy);">30–45 días</strong> de la firma de exclusiva al cierre.
+        @else Con el precio correcto, <strong style="color:var(--hdv-navy);">nuestra meta es una oferta aceptada en 45 días</strong>; la escritura llega de 3 a 6 semanas después, según la notaría y el banco del comprador.@endif
       </p>
 
       {{-- Plan de marketing visual --}}
       <div class="section-tag" style="margin-top:4px;">Plan de acción</div>
       <div class="mkt-grid">
         <div class="mkt-item">
-          <h4>📸 Fotografía y video profesional</h4>
-          <p>Sesión con fotógrafo especializado en inmuebles y video tour.</p>
+          <h4>📸 {{ $isRentaP ? 'Fotografía y video profesional' : 'Home staging, fotos y video' }}</h4>
+          <p>{{ $isRentaP ? 'Sesión con fotógrafo especializado en inmuebles y video tour.' : 'Acomodamos y decoramos para el comprador ideal; luego fotos y video tour profesionales.' }}</p>
         </div>
         <div class="mkt-item">
           <h4>📋 Ficha boutique</h4>
@@ -726,6 +756,8 @@ strong { color: #1e293b; }
   </div>
 </div>
 
+@endif
+
 {{-- ═════════════════════════════════════════════
      PÁGINA 6 — SERVICIOS INCLUIDOS
 ════════════════════════════════════════════════ --}}
@@ -752,7 +784,7 @@ strong { color: #1e293b; }
       <div class="svc-grid">
         <div class="svc-card">
           <span class="svc-icon">📊</span>
-          <h4>Valuación de renta</h4>
+          <h4>Precio de renta sugerido</h4>
           <p>Precio óptimo de renta basado en datos reales del Observatorio HDV.</p>
         </div>
         <div class="svc-card">
@@ -793,6 +825,16 @@ strong { color: #1e293b; }
           <p>Precio sugerido con comparables reales del Observatorio HDV.</p>
         </div>
         <div class="svc-card">
+          <span class="svc-icon">🛋️</span>
+          <h4>Home staging</h4>
+          <p>Acomodo y decoración para que tu inmueble se vea como lo imagina su comprador ideal. Incluido.</p>
+        </div>
+        <div class="svc-card">
+          <span class="svc-icon">📸</span>
+          <h4>Fotos, video y anuncios</h4>
+          <p>Producción profesional y anuncios dirigidos al comprador correcto.</p>
+        </div>
+        <div class="svc-card">
           <span class="svc-icon">⚖️</span>
           <h4>Blindaje legal</h4>
           <p>Contratos y revisión jurídica por nuestro equipo interno.</p>
@@ -805,7 +847,7 @@ strong { color: #1e293b; }
         <div class="svc-card">
           <span class="svc-icon">💰</span>
           <h4>Asesoría fiscal</h4>
-          <p>Orientación sobre ISR, IVA y deducciones de tu operación.</p>
+          <p>Orientación sobre ISR, exenciones y deducciones de tu venta.</p>
         </div>
         <div class="svc-card">
           <span class="svc-icon">🏛️</span>
@@ -815,7 +857,7 @@ strong { color: #1e293b; }
         <div class="svc-card">
           <span class="svc-icon">📱</span>
           <h4>Portal del Propietario</h4>
-          <p>Seguimiento 24/7 desde tu celular: documentos, avances y pagos.</p>
+          <p>Seguimiento 24/7 desde tu celular: documentos, visitas, avances y ofertas.</p>
         </div>
       </div>
       @endif
@@ -855,7 +897,7 @@ strong { color: #1e293b; }
       <div class="section-tag">Tus compradores</div>
       <h2 class="section-h2">¿Qué compradores<br>aceptas?</h2>
       <div class="accent-bar"></div>
-      @include('pdf._requisitos-compradores', ['rcProp' => \App\Support\CaminoVendedor::inmueble($captacion), 'rcUsted' => false])
+      @include('pdf._requisitos-compradores', ['rcProp' => \App\Support\CaminoVendedor::inmueble($captacion), 'rcUsted' => false, 'rcPresentacion' => true])
     </div>
   </div>
   <div class="page-foot">
@@ -895,7 +937,7 @@ strong { color: #1e293b; }
       @else
       <div class="com-hero">
         <div class="com-pct">{{ $comisionLabel }}</div>
-        <div class="com-desc">Comisión sobre precio de cierre · Sin anticipos · Sin cargos extras</div>
+        <div class="com-desc">Más IVA · Sobre el precio de cierre · Sin anticipos · Sin cargos extras (home staging incluido)</div>
       </div>
       @endif
 
@@ -911,10 +953,10 @@ strong { color: #1e293b; }
         @endforeach
         @else
         @foreach([
-          'Agendamos la visita técnica al inmueble esta semana',
-          'Presentamos nuestra valuación y confirmamos el precio de salida',
-          'Firmamos el Acuerdo de Representación',
-          'Iniciamos la estrategia de marketing de inmediato',
+          'Revisamos juntos tu expediente y la opinión de valor',
+          'Definimos el precio de salida con datos',
+          'Firmamos el Acuerdo de Representación (vigencia de 90 días)',
+          'Home staging, fotos y video, y lanzamiento a la venta',
         ] as $i => $paso)
         <li><span class="step-n">{{ $i + 1 }}</span>{{ $paso }}</li>
         @endforeach
@@ -933,11 +975,19 @@ strong { color: #1e293b; }
       <div class="cta-box">
         <div class="cta-text">
           <h4>¿Listo para empezar?</h4>
-          <p>Agenda la visita técnica esta semana y en 3 días tendrás tu valuación.</p>
+          <p>Agenda la visita técnica esta semana y revisamos juntos tu opinión de valor y la estrategia.</p>
         </div>
         <div class="cta-badge">Agendar visita →</div>
       </div>
       @endif
+
+      @unless($esRenta)
+      {{-- Compromiso mutuo (2026-12-17): se promete el trabajo, no la venta. La salida por incumplimiento solo se muestra cuando
+           el Acuerdo de Representación ya la tenga (PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO, lo valida Ana Laura). --}}
+      <div class="svc-note" style="margin-bottom:10px;">
+        <strong>Vigencia de 90 días y compromiso mutuo.</strong> Nosotros nos comprometemos al trabajo descrito en esta propuesta, con revisiones a los 15 y 30 días; tú, a la estrategia de precio que revisamos juntos con datos.@if(\App\Support\PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO || ! empty($mostrarSalida)) Si no cumplimos lo que nos comprometemos a hacer, puedes dar por terminado el acuerdo sin penalización.@endif
+      </div>
+      @endunless
 
       <div class="agent-card">
         <div class="agent-av">{{ strtoupper(substr($nombreAgente, 0, 1)) }}</div>

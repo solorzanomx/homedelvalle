@@ -16,6 +16,12 @@ use App\Models\Testimonial;
  */
 class PresentacionDatos
 {
+    /**
+     * «Si no cumplimos lo que nos comprometemos a hacer, puedes terminar sin penalización» (2026-12-17). Solo se muestra en la
+     * Presentación cuando el Acuerdo de Representación ya tenga esa cláusula (la valida Ana Laura): hasta entonces, false.
+     */
+    public const SALIDA_POR_INCUMPLIMIENTO = false;
+
     /** Años de Home del Valle en Benito Juárez: cifra oficial (docs/posicionamiento-marca.md, llms.txt). */
     public const ANIOS = 30;
 

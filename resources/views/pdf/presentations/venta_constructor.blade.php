@@ -33,12 +33,12 @@ $proposicion = '
             <div style="font-size:18px;font-weight:800;color:#78350f;line-height:1;">' . $m2Construibles . ' m²</div>
         </div>
     </div>
-    <p style="font-size:9.5px;color:#92400e;margin:8px 0 0;font-style:italic;">* Estimación preliminar sujeta a verificación de uso de suelo oficial. La valuación técnica determinará el potencial exacto.</p>
+    <p style="font-size:9.5px;color:#92400e;margin:8px 0 0;font-style:italic;">* Estimación preliminar sujeta a verificación de uso de suelo oficial. La opinión de valor determinará el potencial exacto.</p>
 </div>
 ' : '
 <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:13px 18px;margin:12px 0;">
     <div style="font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#92400e;margin-bottom:6px;">Potencial constructivo</div>
-    <p style="font-size:11.5px;color:#78350f;margin:0;line-height:1.6;">Los predios con zonificación H5/H6 en Benito Juárez permiten construir 3.5–5.5× el área del terreno. La valuación técnica determinará el potencial exacto de tu inmueble y el precio óptimo por m² construible.</p>
+    <p style="font-size:11.5px;color:#78350f;margin:0;line-height:1.6;">Los predios con zonificación H5/H6 en Benito Juárez permiten construir 3.5–5.5× el área del terreno. La opinión de valor determinará el potencial exacto de tu inmueble y el precio óptimo por m² construible.</p>
 </div>
 ');
 @endphp

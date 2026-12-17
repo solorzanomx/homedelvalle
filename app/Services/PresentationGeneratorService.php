@@ -604,7 +604,8 @@ class PresentationGeneratorService
             'nombrePropietario'  => $client?->name ?? '',
             'saludoPropietario'  => $saludo, // null => usar saludo neutro "Hola" en la vista
             'inmuebleTipo'       => $property ? ($property->property_type_label ?? $property->property_type) : '',
-            'inmuebleColonia'    => $property?->colony ?? $captacion->property_address ?? '',
+            // Nombre del catálogo («Del Valle Centro»), no como lo capturaron («valle») — 2026-12-17
+            'inmuebleColonia'    => $property?->marketColonia?->name ?: ($property?->colony ? mb_convert_case(mb_strtolower($property->colony), MB_CASE_TITLE) : ($captacion->property_address ?? '')),
             'zonaMercado'        => $zonaMercado,                    // ['zona', 'nuevo', 'seminuevo', 'antiguo'] o null
             'zonaNombre'         => $zonaMercado['zona'] ?? null,    // ej. "Narvarte & Vértiz" — null si no se pudo resolver
             'estimadoInmueble'   => $estimadoInmueble,               // ['m2','low','high'] o null

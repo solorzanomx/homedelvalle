@@ -23,4 +23,22 @@ class PresentacionDatosRealesTest extends TestCase
         $this->assertStringContainsString('PresentacionDatos::renglonesZona(', $layout);   // la zona sale del Observatorio publicado
         $this->assertStringContainsString('PresentacionDatos::enPromocion()', $layout);   // inmuebles en promoción, del CRM
     }
+
+    /** Presentación de la empresa para venta (2026-12-17). */
+    public function test_presentacion_empresa_venta(): void
+    {
+        $m = file_get_contents(resource_path('views/pdf/presentations/_venta-metodo.blade.php'));
+        $this->assertStringContainsString('Ana Laura Monsivais Flores', $m);
+        $this->assertStringContainsString('EJEMPLO ILUSTRATIVO', $m);                 // el reporte no es un cliente real
+        $this->assertStringContainsString('Lo que sí prometemos', $m);               // se promete el trabajo, no la venta
+        $l = file_get_contents(resource_path('views/pdf/presentations/_layout.blade.php'));
+        $this->assertStringNotContainsString('45–60', $l);                            // un solo plazo
+        $this->assertStringNotContainsString('para su propiedad', $l);                // tú
+        $this->assertStringNotContainsString('en 3 días tendrás tu valuación', $l);
+        $this->assertStringContainsString("'rcPresentacion' => true", $l);
+        $this->assertFalse(\App\Support\PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO);   // hasta que el Acuerdo tenga la cláusula
+        foreach (glob(resource_path('views/pdf/presentations/*.blade.php')) as $f) {
+            $this->assertStringNotContainsString('valuación técnica', file_get_contents($f), basename($f));
+        }
+    }
 }
