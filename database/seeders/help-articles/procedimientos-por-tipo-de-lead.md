@@ -21,6 +21,7 @@ Qué hacer con cada lead según de dónde llegó: quién lo atiende, qué busca 
 |---|---|
 | Vende a desarrolladora | Coordinadora de atención (leads del sitio) |
 | Analiza tu predio | Coordinadora de atención (leads del sitio) |
+| Predio chico: venderlo como casa | Coordinadora de atención (leads del sitio) |
 | Respondió la carta «Al propietario» | Coordinadora de atención (leads del sitio) |
 | Herencia (calculadora de sucesión y artículos de herencias) | Coordinadora de atención (leads del sitio) |
 | ¿Cuánto vale tu inmueble? (calculadora) | Coordinadora de atención (leads del sitio) |
@@ -84,6 +85,33 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Pásalo al broker cuando:**
 - Agendó la visita.
 - Predio grande o de alto potencial aunque no quiera visita.
+
+---
+
+## Predio chico: venderlo como casa
+**Cómo llega:** Usó Analiza tu predio o Vende a desarrolladora, pero su terreno es chico (menos de 250 m² o menos de 6 departamentos): hoy no es perfil de constructora.
+
+**Qué busca la persona:** Saber si una constructora le compraría y cuánto vale. Espera oír «sí»: hay que decirle la verdad con una buena noticia.
+
+**Objetivo del primer contacto:** Decirle con honestidad que hoy no es perfil de constructora, que casas como la suya tienen mercado entre familias e inversionistas y suelen valer más como casa, y pedirle los datos (m² de terreno y construcción, recámaras, baños, conservación, fotos) para una OPINIÓN DE VALOR PRELIMINAR sin costo. El rango va solo en el PDF; luego la visita de 30 minutos para afinarla.
+
+**Primer mensaje (guía):**
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Revisé tu predio con calma y te soy directo: por su tamaño, hoy no es el perfil que buscan las constructoras. La buena noticia es que casas como la tuya en {colonia} tienen buen mercado entre familias e inversionistas, y suelen valer más vendidas como casa. Si me compartes unos datos (metros de terreno y construcción, recámaras, baños, conservación y unas fotos), te preparo sin costo una opinión de valor preliminar. ¿Me los mandas por aquí?
+
+**Qué sigue:**
+- Con sus datos: opinión de valor preliminar como casa, en RANGO y marcada preliminar; se manda en PDF con su liga (nunca el número en el chat).
+- Al entregarla: «el número fino depende del estado; lo afinamos en una visita de 30 minutos» con dos horarios.
+- Pregunta por sus colindantes: si un vecino también vende, juntos sí pueden interesar a una constructora (y es otro predio para Prospección).
+- Si no vende ahora: nutrición por correo y relación a largo plazo.
+
+**Nunca:**
+- Decir que su predio «no sirve»: hoy no es perfil de constructora, pero tiene otro mercado.
+- Dar precio o rango por WhatsApp o teléfono: solo en el documento.
+- Prometer que una constructora lo compraría.
+
+**Pásalo al broker cuando:**
+- Un vecino también quiere vender (posible fusión de predios).
+- Agendó la visita.
 
 ---
 

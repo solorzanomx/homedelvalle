@@ -55,6 +55,22 @@ class ProtocoloLeads
             'nunca' => ['Dar precio o valor.', 'Presionar con una cita si dijo que solo quiere saber.'],
             'broker' => ['Agendó la visita.', 'Predio grande o de alto potencial aunque no quiera visita.'],
         ],
+        'predio_chico' => [
+            'nombre' => 'Predio chico: venderlo como casa',
+            'llega' => 'Usó Analiza tu predio o Vende a desarrolladora, pero su terreno es chico (menos de 250 m² o menos de 6 departamentos): hoy no es perfil de constructora.',
+            'quien' => 'sitio',
+            'busca' => 'Saber si una constructora le compraría y cuánto vale. Espera oír «sí»: hay que decirle la verdad con una buena noticia.',
+            'objetivo' => 'Decirle con honestidad que hoy no es perfil de constructora, que casas como la suya tienen mercado entre familias e inversionistas y suelen valer más como casa, y pedirle los datos (m² de terreno y construcción, recámaras, baños, conservación, fotos) para una OPINIÓN DE VALOR PRELIMINAR sin costo. El rango va solo en el PDF; luego la visita de 30 minutos para afinarla.',
+            'mensaje' => 'Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Revisé tu predio con calma y te soy directo: por su tamaño, hoy no es el perfil que buscan las constructoras. La buena noticia es que casas como la tuya en {colonia} tienen buen mercado entre familias e inversionistas, y suelen valer más vendidas como casa. Si me compartes unos datos (metros de terreno y construcción, recámaras, baños, conservación y unas fotos), te preparo sin costo una opinión de valor preliminar. ¿Me los mandas por aquí?',
+            'despues' => [
+                'Con sus datos: opinión de valor preliminar como casa, en RANGO y marcada preliminar; se manda en PDF con su liga (nunca el número en el chat).',
+                'Al entregarla: «el número fino depende del estado; lo afinamos en una visita de 30 minutos» con dos horarios.',
+                'Pregunta por sus colindantes: si un vecino también vende, juntos sí pueden interesar a una constructora (y es otro predio para Prospección).',
+                'Si no vende ahora: nutrición por correo y relación a largo plazo.',
+            ],
+            'nunca' => ['Decir que su predio «no sirve»: hoy no es perfil de constructora, pero tiene otro mercado.', 'Dar precio o rango por WhatsApp o teléfono: solo en el documento.', 'Prometer que una constructora lo compraría.'],
+            'broker' => ['Un vecino también quiere vender (posible fusión de predios).', 'Agendó la visita.'],
+        ],
         'predio_carta' => [
             'nombre' => 'Respondió la carta «Al propietario»',
             'llega' => 'Escaneó el QR de la carta (página de «usted» con sus números) o escribió por WhatsApp con la referencia (ej. MSC-59740A).',
@@ -209,6 +225,8 @@ class ProtocoloLeads
             $l->lead_tag === 'LEAD_BROKER' => 'broker',
             RepartoLeads::esDePortal($l) => 'portal',
             $l->lead_tag === 'LEAD_ANALIZA_PREDIO' && str_contains($origen, 'Carta') => 'predio_carta',
+            // Predio chico (2026-12-17): mismo criterio que «Ideal para constructora» — venta como casa
+            in_array($l->lead_tag, ['LEAD_ANALIZA_PREDIO', 'LEAD_PREDIO'], true) && AnalisisPredio::paraConstructora($p) === false => 'predio_chico',
             ($l->lead_tag === 'LEAD_ANALIZA_PREDIO' && ($origen === 'Vende a desarrolladora' || $l->source_page === '/vende-a-desarrolladora'))
                 || $l->lead_tag === 'LEAD_PREDIO' => 'predio_vende',
             $l->lead_tag === 'LEAD_ANALIZA_PREDIO' => 'predio_analiza',

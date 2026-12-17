@@ -44,7 +44,7 @@ class RezagoLeads
         }
 
         return match ($caso) {
-            'predio_vende', 'predio_analiza', 'predio_carta' => 'predios',
+            'predio_vende', 'predio_analiza', 'predio_carta', 'predio_chico' => 'predios',
             'calculadora_valor', 'vendedor' => self::esCasa($l) ? 'predios' : 'deptos',
             'sucesion' => 'herencias',
             'propietario_renta' => 'renta',

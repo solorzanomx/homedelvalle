@@ -95,3 +95,13 @@ Caso real: el dueño abrió su resumen desde el correo (Resend «clicked») y el
   `landing.analiza-predio.llamar` (firmada, throttle 5/min) → `pideLlamada`: tarea alta para hoy al responsable («nunca dar pesos
   por teléfono»), seguimiento hoy, caliente y aviso al celular; una vez al día. `data-form-name` + aviso corto.
 - Prueba: `AnalizaPredioSiguientePasoTest`.
+
+## Predio chico → venderlo como casa (2026-12-17)
+Caso real (Miravalle, H 4/20, hasta 5 departamentos): no califica para constructora. Alejandro: «darle ese feedback y una opinión
+de valor muy simple para que considere vender como habitacional a familias o inversionistas, con un reporte como gancho».
+- `AnalisisPredio::paraConstructora($payload)`: mismo criterio que «Ideal para constructora» en Prospección (terreno ≥ 250 m² y
+  ≥ 6 departamentos); false = chico, null = sin datos. La lectura del análisis lo dice en la ficha.
+- `ProtocoloLeads` caso **`predio_chico`** (antes de `predio_vende`/`predio_analiza`; las cartas siguen con `predio_carta`): decir la
+  verdad con la buena noticia (suele valer más como casa), pedir datos y fotos, opinión de valor PRELIMINAR en rango solo en PDF,
+  visita para afinar y preguntar por los vecinos (fusión de predios). Manual regenerado (`leads:manual-procedimientos`).
+- `LeadWhatsAppMessage`: primer toque y día 3 propios (tipo `predio_chico`). Rezago: grupo «predios». Prueba: `PredioChicoTest`.

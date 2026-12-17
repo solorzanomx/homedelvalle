@@ -112,6 +112,9 @@ class LeadWhatsAppMessage
             in_array($lead->form_type, ['comprador', 'arrendatario', 'easybroker', 'inmuebles24', 'interes_inmueble'], true) || $aviso => 'busca',
             default => 'otro',
         };
+        if ($tipo === 'predio' && ProtocoloLeads::caso($lead) === 'predio_chico') {
+            $tipo = 'predio_chico';   // terreno chico: venta como casa, no constructora (2026-12-17)
+        }
         $buscando = $lead->form_type === 'arrendatario' || ($payload['eb_operacion'] ?? null) === 'renta' ? 'rentar' : 'comprar';
 
         return match (self::toque($lead)) {
@@ -158,6 +161,7 @@ class LeadWhatsAppMessage
         }
 
         return match ($tipo) {
+            'predio_chico' => "{$hola} {$quien} Revisé tu predio{$en} con calma y te soy directo: por su tamaño, hoy no es el perfil que buscan las constructoras. La buena noticia es que casas así tienen buen mercado entre familias e inversionistas, y suelen valer más vendidas como casa. Si me compartes los metros de terreno y construcción, recámaras, baños y unas fotos, te preparo sin costo una opinión de valor preliminar. ¿Me los mandas por aquí?",
             'predio' => "{$hola} {$quien} Me llegó el análisis de tu predio{$en} que hiciste en nuestro sitio. Con una revisión de 10 minutos te confirmo lo que permite construir y qué buscan hoy las constructoras en tu zona. ¿Te marco hoy o mañana?",
             'propietario' => "{$hola} {$quien} Recibí tu solicitud sobre tu inmueble{$en}. ¿Tienes 5 minutos para platicar de él?",
             'busca' => "{$hola} {$quien} Recibí tu búsqueda para {$buscando}{$en}. ¿Te marco 5 minutos para entender bien lo que necesitas?",
@@ -168,7 +172,7 @@ class LeadWhatsAppMessage
     private static function tercero(string $hola, string $quien, string $tipo, FormSubmission $lead): string
     {
         return match ($tipo) {
-            'predio', 'propietario' => "{$hola} {$quien} No quiero insistir: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante?",
+            'predio', 'predio_chico', 'propietario' => "{$hola} {$quien} No quiero insistir: ¿sigues pensando en " . ($lead->form_type === 'propietario_renta' ? 'rentar' : 'vender') . " o lo dejamos para más adelante?",
             default => "{$hola} {$quien} ¿Sigues buscando o pauso tu búsqueda? Si ya lo resolviste, con un \"ya\" me basta y no te escribo más.",
         };
     }
@@ -189,6 +193,7 @@ class LeadWhatsAppMessage
     private static function segundo(string $hola, string $quien, string $tipo, ?string $aviso, string $en, string $buscando): string
     {
         return match ($tipo) {
+            'predio_chico' => "{$hola} {$quien} Te escribo de nuevo por tu casa{$en}: con los metros, recámaras y unas fotos te preparo sin costo una opinión de valor preliminar, para que sepas con qué cuentas. ¿Te la preparo?",
             'predio' => "{$hola} {$quien} Sobre tu predio{$en}: te puedo confirmar con la ficha oficial de SEDUVI qué permite construir y tus opciones. ¿Te lo mando por aquí?",
             'propietario' => "{$hola} {$quien} Te escribo de nuevo: si me compartes la dirección o los m² aproximados de tu inmueble, te preparo una opinión de valor con lo que se está vendiendo{$en}. Sin costo ni compromiso.",
             'busca' => $aviso
