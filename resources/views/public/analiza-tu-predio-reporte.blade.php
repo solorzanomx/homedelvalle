@@ -39,11 +39,44 @@
                 <p class="mt-4 text-sm text-gray-600">Estamos revisando tu predio a mano con la cuenta catastral. Te escribimos con el análisis.</p>
             @endif
 
+            {{-- ¿Qué sigue? (2026-12-17): los pasos que va a vivir, sin pesos; y otro camino para quien no quiere escribir --}}
+            @php $asesorP = \App\Support\AnalizaPredioSeguimiento::asesor($submission); @endphp
+            <div style="margin-top:22px;">
+                <p class="text-sm font-bold text-gray-900">¿Qué sigue?</p>
+                @foreach([
+                    ['Platicamos', 'Nos escribes por WhatsApp o te llamamos' . ($asesorP ? ' (te atiende ' . $asesorP . ')' : '') . '.'],
+                    ['Revisión de 30 minutos', 'Visitamos tu predio para confirmar lo que permite construir: frente, forma del terreno y restricciones.'],
+                    ['Tus números y tus opciones', 'Te entregamos cuánto vale como casa y cuánto como terreno, y tus caminos: venderla así, de contado a una constructora o a cambio de departamentos.'],
+                ] as $i => [$t, $d])
+                <div style="display:flex;gap:12px;margin-top:12px;">
+                    <div style="width:26px;height:26px;border-radius:50%;background:#1d4ed8;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">{{ $i + 1 }}</div>
+                    <div><p class="text-sm font-semibold text-gray-900">{{ $t }}</p><p class="text-sm text-gray-500">{{ $d }}</p></div>
+                </div>
+                @endforeach
+                <p class="mt-3 text-xs text-gray-500">Sin costo y sin compromiso. Tú decides si seguimos.</p>
+            </div>
+
             @if($waUrl)
                 <a href="{{ $waUrl }}" target="_blank" rel="noopener" data-track-location="analiza_predio_reporte"
                    class="mt-6 flex items-center justify-center w-full rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-emerald-700 transition-colors">
                     Quiero mi revisión por WhatsApp
                 </a>
+            @endif
+
+            @if(session('predio_llamada'))
+                <p style="margin-top:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;padding:12px 16px;font-size:14px;color:#1e3a8a;">✓ Listo. {{ $asesorP ? $asesorP . ' te llama' : 'Te llamamos' }} {{ session('predio_llamada') === 'a cualquier hora' ? 'hoy' : 'hoy ' . session('predio_llamada') }} al número que nos dejaste.</p>
+            @else
+                <form method="POST" action="{{ URL::signedRoute('landing.analiza-predio.llamar', $submission) }}" data-form-name="analiza_predio_llamar" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;">
+                    @csrf
+                    <span class="text-sm text-gray-600">¿Prefieres que te llamemos?</span>
+                    <select name="turno" style="font-size:16px;padding:6px 10px;border:1px solid #d1d5db;border-radius:10px;background:#fff;">
+                        <option value="cualquiera">Cuando puedan</option>
+                        <option value="manana">En la mañana</option>
+                        <option value="tarde">En la tarde</option>
+                    </select>
+                    <button type="submit" style="font-size:14px;font-weight:700;padding:8px 14px;border-radius:10px;border:1.5px solid #1d4ed8;color:#1d4ed8;background:#fff;cursor:pointer;">Llámenme</button>
+                </form>
+                <div style="margin-top:6px;text-align:center;"><x-public.aviso-corto /></div>
             @endif
             <p class="mt-4 text-xs text-gray-400">No sustituye el Certificado Único de Zonificación.</p>
         </div>

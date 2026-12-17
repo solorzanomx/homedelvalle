@@ -159,12 +159,24 @@ class LandingController extends Controller
     {
         abort_unless($submission->lead_tag === 'LEAD_ANALIZA_PREDIO', 404);
         $folio = 'HDV-' . strtoupper(substr(md5($submission->id . 'analiza_predio'), 0, 4)) . '-' . $submission->id;
+        // Abrió su resumen (liga firmada del correo): nota en su historial y caliente (2026-12-17)
+        \App\Support\AnalizaPredioSeguimiento::abrio($submission);
 
         return view('public.analiza-tu-predio-reporte', [
             'submission' => $submission,
             'folio' => $folio,
             'waUrl' => \App\Livewire\Forms\PredioAnalyzer::whatsappUrl($folio, ['colonia' => $submission->payload['predio_colonia'] ?? null]),
         ]);
+    }
+
+    /** «Prefiero que me llamen» desde el resumen de su predio (2026-12-17): tarea para hoy al responsable. */
+    public function reportePredioLlamar(Request $request, \App\Models\FormSubmission $submission)
+    {
+        abort_unless($submission->lead_tag === 'LEAD_ANALIZA_PREDIO', 404);
+        $turno = (string) $request->input('turno', 'cualquiera');
+        \App\Support\AnalizaPredioSeguimiento::pideLlamada($submission, array_key_exists($turno, \App\Support\AnalizaPredioSeguimiento::TURNOS) ? $turno : 'cualquiera');
+
+        return back()->with('predio_llamada', \App\Support\AnalizaPredioSeguimiento::TURNOS[$turno] ?? 'hoy');
     }
 
     public function vendeDesarrolladora(Request $request)

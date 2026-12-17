@@ -41,3 +41,8 @@ En **Leads & Formularios** aparece como **Predio → Desarrolladora** con la eti
 
 - Son datos informativos: no sustituyen el Certificado Único de Zonificación.
 - Cada persona puede hacer hasta 15 búsquedas por hora (protege la base de SEDUVI y catastro).
+
+## Cuando abre su resumen o pide que le llamen
+- Si el dueño abre el resumen de su predio que le llega por correo, en su historial aparece **«👀 Abrió su resumen del predio»** y el lead pasa a caliente: buen momento para escribirle.
+- El resumen le explica **qué sigue** en 3 pasos: platicamos, revisión de 30 minutos, y le entregamos cuánto vale como casa y como terreno y sus opciones. Todo sin pesos.
+- También puede pedir **«Llámenme»** (en la mañana o en la tarde). Te llega una **tarea para hoy** y un aviso al celular. Llámale con el objetivo de agendar la revisión de 30 minutos, y nunca le des pesos por teléfono.

@@ -85,3 +85,13 @@ Con `?c=` válido, `PredioAnalyzer::$deCarta = true` y la página cambia (manual
 
 Protocolo de atención: artículo de Ayuda `atender-leads-vende-a-desarrolladora`. Test: `AnalizaTuPredioTest::test_modo_vende_a_desarrolladora`.
 **INVARIANTE:** nunca pesos ni valor en pantalla. El valor se entrega en persona.
+
+## Qué sigue después del resumen (2026-12-17)
+Caso real: el dueño abrió su resumen desde el correo (Resend «clicked») y el CRM no se enteraba; la página solo tenía WhatsApp.
+- `AnalizaPredioSeguimiento::abrio` (desde `LandingController::reportePredio`, liga firmada): nota «👀 Abrió su resumen del predio»
+  (una vez al día) y caliente.
+- Página del resumen: **¿Qué sigue?** en 3 pasos (platicamos —con el nombre del responsable—, revisión de 30 minutos, cuánto vale
+  como casa y como terreno y sus caminos), sin pesos; WhatsApp + **«¿Prefieres que te llamemos?»** con turno (mañana/tarde) →
+  `landing.analiza-predio.llamar` (firmada, throttle 5/min) → `pideLlamada`: tarea alta para hoy al responsable («nunca dar pesos
+  por teléfono»), seguimiento hoy, caliente y aviso al celular; una vez al día. `data-form-name` + aviso corto.
+- Prueba: `AnalizaPredioSiguientePasoTest`.
