@@ -125,3 +125,6 @@ Regla: el estado del lead dice qué pasa con la persona, no con un inmueble.
 
 ## Ligas cortas
 Las ligas personales que le mandas a un lead (guías, desglose de sucesión, artículos de apoyo, opinión de valor) salen cortas, con nuestro dominio: **homedelvalle.mx/l/…**. Siguen siendo personales: cuando la abre, queda registrado en su historial igual que antes.
+
+## Buscar por folio
+Si alguien te escribe con su folio (por ejemplo, **HDV-8DB8-376**, que les da el sitio al dejar sus datos), escríbelo en el buscador de **Leads**, en el CRM o en la app, y te sale su lead. También puedes buscar **L376** o **#376**. Si ya es cliente, la app te muestra su ficha de cliente.

@@ -152,6 +152,17 @@ class FormSubmissionsTable extends Component
         session()->flash('success', $msg);
     }
 
+    /** El lead del folio / referencia buscada y, si se unió a otro por repetido, también su lead principal (2026-12-17). */
+    private function idsBusqueda(): array
+    {
+        $id = $this->search !== '' ? \App\Support\WhatsAppEntrante::idDeBusqueda($this->search) : null;
+        if (! $id) {
+            return [];
+        }
+
+        return array_values(array_filter([$id, FormSubmission::whereKey($id)->value('duplicate_of_id')]));
+    }
+
     private function getQuery()
     {
         return FormSubmission::query()
@@ -162,6 +173,7 @@ class FormSubmissionsTable extends Component
                 $q2->where('full_name', 'like', "%{$this->search}%")
                    ->orWhere('email',    'like', "%{$this->search}%")
                    ->orWhere('phone',    'like', "%{$this->search}%")
+                   ->when($this->idsBusqueda(), fn($w, $ids) => $w->orWhereIn('id', $ids))   // folio HDV-…, L376, #376
             ))
             ->when($this->type === 'brokers', fn($q) => $q->where('lead_tag', 'LEAD_BROKER'))
             ->when($this->type && $this->type !== 'brokers', fn($q) => $q->where('form_type', $this->type))
@@ -188,7 +200,8 @@ class FormSubmissionsTable extends Component
         // Conteo por bandeja (con los filtros de búsqueda/tipo/origen, sin la bandeja misma)
         $base = fn () => FormSubmission::query()
             ->when($this->search, fn($q) => $q->where(fn($q2) =>
-                $q2->where('full_name', 'like', "%{$this->search}%")->orWhere('email', 'like', "%{$this->search}%")->orWhere('phone', 'like', "%{$this->search}%")))
+                $q2->where('full_name', 'like', "%{$this->search}%")->orWhere('email', 'like', "%{$this->search}%")->orWhere('phone', 'like', "%{$this->search}%")
+                    ->when($this->idsBusqueda(), fn($w, $ids) => $w->orWhereIn('id', $ids))))
             ->when($this->type === 'brokers', fn($q) => $q->where('lead_tag', 'LEAD_BROKER'))
             ->when($this->type && $this->type !== 'brokers', fn($q) => $q->where('form_type', $this->type))
             ->when($this->origen, fn($q) => \App\Support\LeadResumen::aplicarOrigen($q, $this->origen))

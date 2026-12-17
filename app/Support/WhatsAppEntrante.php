@@ -61,6 +61,18 @@ class WhatsAppEntrante
         return preg_match('/\bFolio\s+HDV-(\d+)\b/i', $m, $g) ? (int) $g[1] : null;   // calculadora de valor (sin código)
     }
 
+    /**
+     * Número de lead a partir de lo que se escribe en un buscador (CRM y app, 2026-12-17: «busco HDV-8DB8-376 y no me encuentra
+     * nada»): el folio de los formularios (verificado), la referencia del WhatsApp del blog «L376» o «#376».
+     */
+    public static function idDeBusqueda(string $texto): ?int
+    {
+        $t = trim($texto);
+
+        return self::leadDeFolio($t)
+            ?? (preg_match('/^(?:L|#)\s*(\d+)$/i', $t, $m) ? (int) $m[1] : null);
+    }
+
     /** Datos para el lead nuevo (alta manual desde la app: sin eventos, ella ya está atendiéndolo). */
     public static function datosLead(array $r, string $tel, ?string $nombre, User $u): array
     {

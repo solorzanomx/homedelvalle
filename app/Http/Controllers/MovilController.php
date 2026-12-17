@@ -36,13 +36,19 @@ class MovilController extends Controller
         if (mb_strlen($buscar) >= 2) {
             // Por nombre, por teléfono (dígitos) o por la referencia del WhatsApp del blog ("L456")
             $digitos = preg_replace('/\D/', '', $buscar);
-            $refLead = preg_match('/\bL(\d+)\b/i', $buscar, $mm) ? (int) $mm[1] : null;
+            $refLead = \App\Support\WhatsAppEntrante::idDeBusqueda($buscar) ?? (preg_match('/\bL(\d+)\b/i', $buscar, $mm) ? (int) $mm[1] : null);
+            if ($refLead && ($l0 = FormSubmission::find($refLead))) {
+                $refLead = $l0->duplicate_of_id ?: $refLead;   // repetido → su lead principal
+                if ($l0->client_id) {   // ya es cliente: que salga el cliente
+                    $encontradoCliente = Client::find($l0->client_id);
+                }
+            }
             $encontrados = FormSubmission::where(fn ($q) => $q->where('full_name', 'like', "%{$buscar}%")
                 ->when(strlen($digitos) >= 7, fn ($w) => $w->orWhere('phone', 'like', '%' . substr($digitos, -10) . '%'))
                 ->when($refLead, fn ($w) => $w->orWhere('id', $refLead)))
                 ->whereNull('client_id')->whereNull('duplicate_of_id')->latest()->limit(8)->get()
                 ->map(fn ($l) => ['nombre' => SeguimientoMovil::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l), 'url' => route('movil.lead', $l)])
-                ->concat(Client::where('name', 'like', "%{$buscar}%")->latest()->limit(8)->get()
+                ->concat(Client::where('name', 'like', "%{$buscar}%")->when($encontradoCliente ?? null, fn ($w, $c) => $w->orWhere('id', $c->id))->latest()->limit(8)->get()
                     ->map(fn ($c) => ['nombre' => SeguimientoMovil::nombre($c->name), 'linea' => 'Cliente', 'url' => route('movil.cliente', $c)]));
         }
 
@@ -65,7 +71,12 @@ class MovilController extends Controller
             default => $q->where('status', '!=', 'lost')->where(fn ($w) => $w->where('assigned_to', $request->user()->id)->orWhereNull('assigned_to')),
         };
         if (mb_strlen($b = trim((string) $request->input('q'))) >= 2) {
-            $q->where(fn ($w) => $w->where('full_name', 'like', "%{$b}%")->orWhere('phone', 'like', "%{$b}%"));
+            $idB = \App\Support\WhatsAppEntrante::idDeBusqueda($b);   // folio HDV-…, L376, #376 (2026-12-17)
+            if ($idB) {
+                $q = FormSubmission::query()->whereKey(array_filter([$idB, FormSubmission::whereKey($idB)->value('duplicate_of_id')]));   // sin filtros: lo buscas a él
+            } else {
+                $q->where(fn ($w) => $w->where('full_name', 'like', "%{$b}%")->orWhere('phone', 'like', "%{$b}%"));
+            }
         }
         $leads = $q->latest()->limit(60)->get();
 

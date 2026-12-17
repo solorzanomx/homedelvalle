@@ -36,3 +36,6 @@ Caso real: «Hola, acabo de revisar mi predio en Miravalle y quiero saber cuánt
 que da Analiza tu predio). `WhatsAppEntrante::leadDeFolio`: `HDV-{4 hex}-{id}` (con prefijo B2B/PR/RENTA en algunos
 formularios) verificando que el código = md5(id + tipo de formulario), y `Folio HDV-{id}` de la calculadora de valor. La app 📥
 lo liga a su lead como con `L456`. Prueba: `WhatsAppFolioTest`.
+- **Buscadores** (2026-12-17): `WhatsAppEntrante::idDeBusqueda` (folio verificado, «L376», «#376») en Leads del CRM
+  (`FormSubmissionsTable::idsBusqueda`, también su lead principal si se unió por repetido) y en la app (Hoy y Leads; si ya es
+  cliente, sale el cliente). Un número suelto sigue buscando por teléfono.
