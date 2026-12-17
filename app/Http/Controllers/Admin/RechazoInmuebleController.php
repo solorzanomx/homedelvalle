@@ -27,6 +27,6 @@ class RechazoInmuebleController extends Controller
         RechazosInmueble::registrar($formSubmission, $p, $d['inmueble_texto'] ?? null, $d['motivo'], $d['nota'] ?? null, $request->user());
 
         return back()->with('success', 'Anotado: no le gustó' . ($p ? ' «' . $p->title . '»' : '') . ' (' . mb_strtolower(InmuebleRechazo::MOTIVOS[$d['motivo']]) . '). Sigue buscando: ya no se le ofrece'
-            . (in_array($d['motivo'], ['precio', 'zona'], true) ? ' ni otros iguales' : '') . '. Le llegará lo nuevo que le cuadre; si en ' . RechazosInmueble::DIAS_SEGUIMIENTO . ' días no pasa nada, te toca preguntarle si sigue buscando.');
+            . (in_array($d['motivo'], ['precio', 'zona'], true) ? ' ni otros iguales' : '') . '. Sin seguimiento por WhatsApp: le llega lo nuevo que le cuadre' . (\App\Support\LeadResumen::correoReal($formSubmission->email) ? ' y, mientras, un artículo al mes por correo.' : ' (no tiene correo para nutrición).'));
     }
 }

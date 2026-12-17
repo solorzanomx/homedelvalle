@@ -25,7 +25,7 @@
                 </select>
                 <input type="text" name="nota" maxlength="500" placeholder="Lo que dijo (opcional)" style="{{ $selR }}">
                 <button type="submit" class="{{ $movil ? 'btn azul' : 'btn btn-sm btn-primary' }}">Guardar: sigue buscando</button>
-                <div style="color:#64748b;font-size:.9em;">No se cierra: ese inmueble ya no se le ofrece{{ ' ' }}(y si fue por precio o zona, tampoco otros iguales). Le llega lo nuevo que le cuadre (si da clic, te sale tarea ese día); si en {{ \App\Support\RechazosInmueble::DIAS_SEGUIMIENTO }} días no pasa nada, te toca preguntarle si sigue buscando.</div>
+                <div style="color:#64748b;font-size:.9em;">No se cierra: ese inmueble ya no se le ofrece{{ ' ' }}(y si fue por precio o zona, tampoco otros iguales). Sin seguimiento por WhatsApp: le llega lo nuevo que le cuadre (si da clic, se reactiva y te sale tarea ese día) y, si tiene correo, un artículo al mes por correo.</div>
             </form>
             <div style="border-top:1px solid #fee2e2;margin:.55rem 0 .45rem;"></div>
         @endif

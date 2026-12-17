@@ -37,8 +37,15 @@ class RechazosInmuebleTest extends TestCase
         $r = file_get_contents(app_path('Support/RechazosInmueble.php'));
         $this->assertStringContainsString("LeadSeguimiento::registrar(\$para, 'contesto'", $r);   // no se cierra: contestó y sigue
         $this->assertStringNotContainsString("'lost'", $r);
-        $this->assertSame(30, RechazosInmueble::DIAS_SEGUIMIENTO);   // lo mueve el inventario; 30 días = red de seguridad
-        $this->assertStringContainsString('trasRechazo($lead)', file_get_contents(app_path('Support/LeadWhatsAppMessage.php')));
+        // Sin seguimiento por WhatsApp: next_follow_up_at null, nutrición solo por correo, lo reactiva el clic (2026-12-16)
+        $this->assertStringContainsString("'next_follow_up_at' => null", $r);
+        $this->assertStringContainsString("'nutricion_solo_correo'", $r);
+        $n = file_get_contents(app_path('Support/LeadNutricion.php'));
+        $this->assertStringContainsString('$waPermitido = ! $soloCorreo &&', $n);   // nunca tarea de WhatsApp
+        $is = file_get_contents(app_path('Services/InteresadosService.php'));
+        $this->assertStringContainsString("LeadNutricion::salir(\$r->lead, 'le interesó un inmueble", $is);
+        $this->assertStringContainsString("'next_follow_up_at' => now()", $is);       // el clic lo pone en Seguimiento hoy
+        $this->assertStringContainsString('self::porClic($lead', file_get_contents(app_path('Support/LeadWhatsAppMessage.php')));
         $i = file_get_contents(app_path('Services/InteresadosService.php'));
         $this->assertStringContainsString('RechazosInmueble::motivoParaNoOfrecer', $i);
         $this->assertStringContainsString("'ya_lo_resolvio']", $i);                                 // «ya lo resolvió con otro» deja de recibir

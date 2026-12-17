@@ -49,7 +49,7 @@ class EnviarAInteresadosTest extends TestCase
             $t->text('payload')->nullable(); $t->string('status')->default('new'); $t->string('client_type')->nullable(); $t->string('lead_temperature')->default('warm');
             $t->decimal('budget_min', 14, 2)->nullable(); $t->decimal('budget_max', 14, 2)->nullable(); $t->string('property_type')->nullable();
             $t->text('interest_types')->nullable(); $t->string('utm_source')->nullable(); $t->unsignedBigInteger('client_id')->nullable();
-            $t->unsignedBigInteger('assigned_to')->nullable(); $t->string('lost_reason')->nullable(); $t->string('zona')->nullable(); $t->timestamp('contacted_at')->nullable(); $t->timestamps();
+            $t->unsignedBigInteger('assigned_to')->nullable(); $t->string('lost_reason')->nullable(); $t->string('zona')->nullable(); $t->timestamp('contacted_at')->nullable(); $t->timestamp('next_follow_up_at')->nullable(); $t->timestamp('nutricion_desde')->nullable(); $t->timestamps();
         });
         Schema::create('messages', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('user_id')->nullable(); $t->string('channel')->nullable();

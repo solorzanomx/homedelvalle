@@ -599,7 +599,9 @@ class InteresadosService
         $p = $r->property;
         $responsable = null;
         if ($r->lead) {
-            $r->lead->update(['lead_temperature' => 'hot']);
+            // Se reactiva (2026-12-16): caliente, le toca seguimiento hoy y sale de la nutrición (ya hay algo que le interesa)
+            $r->lead->update(['lead_temperature' => 'hot', 'next_follow_up_at' => now()]);
+            \App\Support\LeadNutricion::salir($r->lead, 'le interesó un inmueble que le mandamos (' . Str::limit($p->title, 40) . ')');
             $responsable = $r->lead->assigned_to;
         }
         if ($r->client) {

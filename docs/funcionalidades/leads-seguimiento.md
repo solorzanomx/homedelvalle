@@ -128,8 +128,12 @@ Caso real: un comprador rechazó un departamento pero había aceptado recibir op
 - `✋ No le interesa…` (parcial `admin/form-submissions/_rechazo`, ficha y app) abre dos caminos:
   - **👎 No le gustó un inmueble, pero sigue buscando** → `admin.form-submissions.rechazo` (`RechazoInmuebleController`) →
     `RechazosInmueble::registrar`: fila en `inmueble_rechazos` (inmueble —el que consultó o los que le mandamos, `opciones()`— o
-    texto libre, precio y colonia del momento, motivo de `InmuebleRechazo::MOTIVOS`, nota); cuenta como **Contestó** (no se cierra); lo mueve el inventario (Enviar a interesados, su clic = tarea hoy) y solo como red
-    de seguridad, a los **30 días**, el seguimiento «¿Sigues buscando? ajustamos la búsqueda» (`LeadWhatsAppMessage::trasRechazo`).
+    texto libre, precio y colonia del momento, motivo de `InmuebleRechazo::MOTIVOS`, nota); cuenta como **Contestó** (no se cierra) y queda **sin seguimiento** (`next_follow_up_at` null). Alejandro: «no tenemos tantos
+    inmuebles; dar seguimiento a leads a los que no tenemos nada que ofrecer no es bueno… nutrición por mail, no por WhatsApp»:
+    con correo → nutrición **solo por correo** (`payload.nutricion_solo_correo`: `LeadNutricion::tocar` nunca crea tarea de
+    WhatsApp; si no sale el correo, reintenta el mes siguiente); sin correo → solo espera. **Lo reactiva el inventario**:
+    `InteresadosService::registrarClic` → caliente, seguimiento hoy, sale de la nutrición, tarea «llámale hoy»; el WhatsApp de ese
+    seguimiento habla de ESE inmueble con 2 horarios (`LeadWhatsAppMessage::porClic`, clic de los últimos 14 días).
   - **🚪 Ya no busca nada** → `no_interesa` (ahora «Ya no busca (no le interesa)»): se cierra y deja de recibir aunque haya
     aceptado la cartera.
 - `RechazosInmueble::motivoParaNoOfrecer`: ese inmueble nunca; «caro» → nada ≥ 97 % de ese precio; «zona» → nada en esa colonia.

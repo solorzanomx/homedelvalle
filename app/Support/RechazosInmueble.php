@@ -22,11 +22,12 @@ use Illuminate\Support\Collection;
 class RechazosInmueble
 {
     /**
-     * Red de seguridad (Alejandro, 2026-12-16: «ya no debería haber seguimiento a menos que le llegue otro inmueble y se
-     * interese»): lo que lo mueve es el inventario (Enviar a interesados; su clic = caliente + tarea hoy). Si en 30 días no
-     * pasó nada, un mensaje suave: «¿sigues buscando? ajustamos la búsqueda».
+     * Sin seguimiento por WhatsApp (Alejandro, 2026-12-16: «no tenemos tantos inmuebles y estar dando seguimiento a leads que
+     * no tenemos nada que ofrecer no creo que sea bueno… la nutrición que los mantenga cautivos por mail, pero no por WhatsApp»):
+     *  - lo reactiva el inventario: Enviar a interesados → su clic = caliente + tarea hoy + seguimiento hoy (registrarClic);
+     *  - mientras, con correo: nutrición SOLO POR CORREO (`payload.nutricion_solo_correo`), un artículo al mes;
+     *  - sin correo: espera a que haya algo que le cuadre (el WhatsApp lo mandas tú desde Enviar a interesados).
      */
-    public const DIAS_SEGUIMIENTO = 30;
 
     /** Marca en el historial para reconocer el rechazo (mensaje del seguimiento de los 30 días). */
     public const MARCA = '👎 No le gustó';
@@ -54,14 +55,36 @@ class RechazosInmueble
         $desc = self::MARCA . ' ' . $cual . ': ' . mb_strtolower(InmuebleRechazo::MOTIVOS[$motivo]) . ($nota ? ' — ' . trim($nota) : '') . '. Sigue buscando.';
 
         if ($esLead) {
-            // Nos dijo algo = contestó; sigue abierto. Lo mueve el inventario; a los 30 días, solo si no pasó nada, un mensaje suave
+            // Nos dijo algo = contestó; sigue abierto, pero sin seguimiento: lo reactiva el inventario
             LeadSeguimiento::registrar($para, 'contesto', $desc, $user);
-            $para->update(['next_follow_up_at' => now()->addDays(self::DIAS_SEGUIMIENTO)->setTime(10, 0)]);
+            $para->refresh();
+            $para->update(['next_follow_up_at' => null]);
+            self::nutrirPorCorreo($para, $user);
         } else {
             \App\Models\Interaction::create(['client_id' => $para->id, 'user_id' => $user?->id ?? auth()->id(), 'type' => 'note', 'description' => $desc]);
         }
 
         return $r;
+    }
+
+    /** Con correo (y sin baja): nutrición solo por correo mientras llega algo que le cuadre. Sin correo, solo espera. */
+    public static function nutrirPorCorreo(FormSubmission $lead, ?User $user): bool
+    {
+        $correo = LeadResumen::correoReal($lead->email);
+        if (! $correo || in_array(\App\Models\ContactConsent::estado($lead->email, $lead->phone)['email'], ['optout', 'bounced'], true)) {
+            LeadSeguimiento::nota($lead, '⏸ Sin seguimiento: le avisamos solo cuando haya un inmueble que le cuadre (no tiene correo para nutrición).', $user);
+
+            return false;
+        }
+        $p = $lead->payload ?? [];
+        $p['nutricion_solo_correo'] = true;
+        $lead->payload = $p;
+        $lead->saveQuietly();
+        if (! LeadNutricion::activa($lead)) {
+            LeadNutricion::iniciar($lead, $user);
+        }
+
+        return true;
     }
 
     /** Inmuebles que se le pueden marcar: el que consultó y los que le mandamos (más recientes primero). */

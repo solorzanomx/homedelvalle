@@ -165,10 +165,17 @@ class LeadNutricion
 
         // Canal (2026-12-13, docs/funcionalidades/herencias-seguimiento.md): se respeta el que eligió; por WhatsApp solo
         // si dio permiso o ya contestó (un WhatsApp que no pidió se siente invasivo y arriesga el número).
-        $prefiereWa = $lead->canal_preferido === 'whatsapp';
-        $waPermitido = $prefiereWa || $lead->permiso_nutricion_at || $lead->responded_at;
+        // Quien rechazó un inmueble y sigue buscando: solo por correo, nunca tareas de WhatsApp (RechazosInmueble, 2026-12-16)
+        $soloCorreo = ! empty(($lead->payload ?? [])['nutricion_solo_correo']);
+        $prefiereWa = ! $soloCorreo && $lead->canal_preferido === 'whatsapp';
+        $waPermitido = ! $soloCorreo && ($prefiereWa || $lead->permiso_nutricion_at || $lead->responded_at);
         if (! $prefiereWa && $correo && $post && ! in_array($estado['email'], ['optout', 'bounced'], true) && self::mandarCorreo($lead, $post, $asesor, $correo)) {
             $resultado = 'correo';
+        } elseif ($soloCorreo) {
+            // Sin artículo nuevo o el correo no salió: este mes no se toca (nunca WhatsApp); se reintenta el próximo
+            $lead->update(['nutricion_proximo' => now()->addDays(self::DIAS_ENTRE_TOQUES)->toDateString()]);
+
+            return 'nada';
         } elseif (! $waPermitido) {
             self::salir($lead, 'sin correo y sin permiso para WhatsApp (no contestó)');
 

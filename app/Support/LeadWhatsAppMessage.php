@@ -39,12 +39,19 @@ class LeadWhatsAppMessage
         return min(4, (int) $lead->unanswered_attempts + 1);
     }
 
-    /** Su último resultado fue «no le gustó un inmueble» (RechazosInmueble): el seguimiento es «¿sigues buscando?». */
-    private static function trasRechazo(FormSubmission $lead): bool
+    /** Abrió en los últimos 14 días la liga de un inmueble que le mandamos (Enviar a interesados): mensaje de ese inmueble. */
+    private static function porClic(FormSubmission $lead, string $hola, string $quien, ?User $asesor): ?string
     {
-        $ultimo = \App\Models\Interaction::where('form_submission_id', $lead->id)->whereIn('outcome', ['contesto', 'whatsapp_enviado'])->latest('id')->value('description');
+        $r = \App\Models\PropertySendRecipient::with('property')->where('form_submission_id', $lead->id)->whereNotNull('clicked_at')
+            ->where('clicked_at', '>=', now()->subDays(14))->latest('clicked_at')->first();
+        $p = $r?->property;
+        if (! $p || ! in_array($p->status, ['available', 'reserved'], true)) {
+            return null;
+        }
+        $horarios = HorariosVisita::frase($asesor, $p);
 
-        return str_contains((string) $ultimo, RechazosInmueble::MARCA);
+        return "{$hola} {$quien} Te escribo por «{$p->title}», el inmueble que te compartimos. Sigue disponible y con gusto te lo enseño. "
+            . ($horarios ? "¿Te queda verlo {$horarios}?" : '¿Te gustaría verlo esta semana?');
     }
 
     /**
@@ -119,9 +126,10 @@ class LeadWhatsAppMessage
             4 => "{$hola} {$quien} Para no llenarte de mensajes, dejo tu solicitud en pausa. Si más adelante lo retomas, solo escríbeme.",
             // Herencia que ya contestó: el mensaje del paso de la ruta en que va (RutaHerencia, 2026-12-13)
             // Respuesta sugerida a lo que acaba de contestar (📥 Pegar lo que contestó, 2026-12-16)
-            default => ConversacionLead::sugerenciaVigente($lead) ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor) : (self::trasRechazo($lead)
-                ? "{$hola} {$quien} ¿Sigues buscando? Si quieres, ajustamos lo que buscas para mandarte solo lo que de verdad valga la pena. ¿Qué es lo que no puede faltar en tu próximo inmueble?"
-                : "{$hola} {$quien} Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?")),
+            // Respuesta sugerida a lo que acaba de contestar (📥 Pegar lo que contestó, 2026-12-16); si se reactivó porque
+            // le interesó un inmueble que le mandamos, el mensaje es de ESE inmueble (sin «vi que»)
+            default => ConversacionLead::sugerenciaVigente($lead) ?? self::porClic($lead, $hola, $quien, $asesor) ?? ($herencia ? RutaHerencia::mensaje($lead, $asesor)
+                : "{$hola} {$quien} Te escribo para darle seguimiento a lo que platicamos. ¿Cómo vas? ¿Seguimos con el siguiente paso?"),
         };
     }
 
