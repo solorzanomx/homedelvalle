@@ -31,8 +31,8 @@ class MaterialApoyo
         $k = $para instanceof Client ? 'c' : 'l';
 
         // Firma relativa + dominio público (mismo patrón que las guías: el CRM vive en otro host)
-        return \App\Services\InteresadosService::urlPublica(URL::signedRoute('blog.show', ['slug' => $post->slug, $k => $para->id,
-            'utm_source' => 'crm', 'utm_medium' => 'material', 'utm_campaign' => 'material-p' . $post->id], null, false));
+        return LigasCortas::para(\App\Services\InteresadosService::urlPublica(URL::signedRoute('blog.show', ['slug' => $post->slug, $k => $para->id,
+            'utm_source' => 'crm', 'utm_medium' => 'material', 'utm_campaign' => 'material-p' . $post->id], null, false)));   // corta (2026-12-17)
     }
 
     public static function mensaje(Post $post, FormSubmission|Client $para): string

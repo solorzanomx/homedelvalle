@@ -20,7 +20,7 @@ class GuiaIntestado
     {
         $path = $lead ? URL::signedRoute('guias.intestado', ['l' => $lead->id], null, false) : route('guias.intestado', [], false);
 
-        return InteresadosService::urlPublica($path);
+        return LigasCortas::para(InteresadosService::urlPublica($path));   // homedelvalle.mx/l/… (2026-12-17)
     }
 
     /** PDF guardado; se vuelve a generar solo si cambió la plantilla. */

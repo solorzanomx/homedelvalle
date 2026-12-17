@@ -111,8 +111,8 @@ class EntregaOpinionValor
     /** Liga pública firmada (60 días) para descargar el PDF desde WhatsApp. Firma relativa + dominio público. */
     public static function liga(PropertyValuation $v): string
     {
-        return \App\Services\InteresadosService::urlPublica(
-            URL::temporarySignedRoute('opinion-valor.descargar', now()->addDays(60), ['valuation' => $v->id], false));
+        return LigasCortas::para(\App\Services\InteresadosService::urlPublica(
+            URL::temporarySignedRoute('opinion-valor.descargar', now()->addDays(60), ['valuation' => $v->id], false)));   // corta (2026-12-17)
     }
 
     /**

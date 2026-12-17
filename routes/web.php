@@ -154,6 +154,8 @@ Route::get('/guias/desglose-sucesion', [\App\Http\Controllers\GuiaController::cl
 Route::get('/guias/herencia-sin-testamento', [\App\Http\Controllers\GuiaController::class, 'intestado'])->middleware('throttle:30,1')->name('guias.intestado');
 Route::get('/guias/{slug}', [\App\Http\Controllers\GuiaController::class, 'ver'])->whereIn('slug', ['herencia-con-testamento', 'documentos-sucesion', 'vender-casa-heredada'])->middleware('throttle:30,1')->name('guias.ver');
 // Nutrición de leads: baja desde el correo, solo POST la confirma (docs/funcionalidades/nutricion-leads.md)
+// Ligas cortas propias: homedelvalle.mx/l/Ab3xK9q (2026-12-17, docs/funcionalidades/ligas-cortas.md)
+Route::get('/l/{codigo}', \App\Http\Controllers\LigaCortaController::class)->where('codigo', '[A-Za-z0-9]{5,12}')->middleware('throttle:120,1')->name('liga-corta');
 // Boletín de relación: liga con rastro (2026-12-16)
 Route::get('/r/{token}/{que}', [\App\Http\Controllers\Admin\RelacionController::class, 'ir'])->middleware('throttle:60,1')->name('relacion.ir');
 Route::get('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'show'])->middleware('throttle:60,1')->name('nutricion.baja');

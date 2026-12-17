@@ -59,7 +59,7 @@ class GuiasLeads
         }
         $path = $lead ? URL::signedRoute('guias.ver', ['slug' => $slug, 'l' => $lead->id], null, false) : route('guias.ver', ['slug' => $slug], false);
 
-        return InteresadosService::urlPublica($path);
+        return LigasCortas::para(InteresadosService::urlPublica($path));   // homedelvalle.mx/l/… (2026-12-17)
     }
 
     /** PDF guardado; se vuelve a generar solo si cambió la plantilla o el layout. */

@@ -59,7 +59,7 @@ class DesgloseSucesion
     /** Liga personal (firmada) para mandarle por WhatsApp o correo. */
     public static function url(FormSubmission $l): string
     {
-        return InteresadosService::urlPublica(URL::signedRoute('guias.desglose', ['l' => $l->id], null, false));
+        return LigasCortas::para(InteresadosService::urlPublica(URL::signedRoute('guias.desglose', ['l' => $l->id], null, false)));   // corta (2026-12-17)
     }
 
     /** PDF guardado; se regenera si cambian sus datos o la plantilla. */

@@ -122,3 +122,6 @@ Al pulsar **✋ No le interesa…** eliges qué pasó:
 - **🚪 Ya no busca nada.** Se cierra y deja de recibir opciones, aunque haya aceptado que le avisemos.
 
 Regla: el estado del lead dice qué pasa con la persona, no con un inmueble.
+
+## Ligas cortas
+Las ligas personales que le mandas a un lead (guías, desglose de sucesión, artículos de apoyo, opinión de valor) salen cortas, con nuestro dominio: **homedelvalle.mx/l/…**. Siguen siendo personales: cuando la abre, queda registrado en su historial igual que antes.
