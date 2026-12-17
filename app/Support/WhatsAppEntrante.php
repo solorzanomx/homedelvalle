@@ -22,6 +22,7 @@ class WhatsAppEntrante
         $post = preg_match('/ref:\s*p(\d+)/i', $m, $a) ? Post::find((int) $a[1]) : null;
         $clic = preg_match('/ref:\s*p\d+-([A-Z0-9]{4})/i', $m, $b) ? BlogWaClic::where('code', strtoupper($b[1]))->first() : null;
         $lead = preg_match('/\bL(\d+)\b/', $m, $c) ? (int) $c[1] : null;
+        $lead ??= self::leadDeFolio($m);   // «Folio HDV-8DB8-376» de los formularios del sitio (2026-12-17)
         $est = preg_match('/estimado fue de \$([\d,\.]+) a \$([\d,\.]+)/i', $m, $e)
             ? [(int) preg_replace('/\D/', '', $e[1]), (int) preg_replace('/\D/', '', $e[2])] : null;
         $post ??= $clic?->post;
@@ -31,6 +32,33 @@ class WhatsAppEntrante
         $texto = trim(preg_replace('/\s*\(ref:[^)]*\)\s*/i', ' ', $m));
 
         return ['texto' => $texto, 'post' => $post, 'clic' => $clic, 'lead_id' => $lead, 'estimado' => $est, 'inmueble' => $inmueble, 'clic_inmueble' => $clicInm];
+    }
+
+    /**
+     * El folio que dan los formularios del sitio al terminar (`HDV-{4 hex}-{id}`, con prefijo B2B/PR/RENTA en algunos) y la
+     * calculadora de valor (`HDV-{id}`). Caso real: «Hola, acabo de revisar mi predio en Miravalle… Folio HDV-8DB8-376» (Analiza
+     * tu predio). Se verifica que el código corresponda al número (no se liga un lead por adivinar un id).
+     */
+    public static function leadDeFolio(string $m): ?int
+    {
+        if (preg_match('/\bHDV-(?:(B2B|PR|RENTA)-)?([A-F0-9]{4})-(\d+)\b/i', $m, $f)) {
+            $id = (int) $f[3];
+            $sufijos = match (strtoupper($f[1])) {
+                'B2B' => ['b2b'],
+                'PR' => ['propietario_renta'],
+                'RENTA' => ['arrendatario'],
+                default => ['analiza_predio', 'vendedor_predio', 'vendedor', 'contacto', 'comprador', ''],
+            };
+            foreach ($sufijos as $suf) {
+                if (strtoupper(substr(md5($id . $suf), 0, 4)) === strtoupper($f[2])) {
+                    return $id;
+                }
+            }
+
+            return null;
+        }
+
+        return preg_match('/\bFolio\s+HDV-(\d+)\b/i', $m, $g) ? (int) $g[1] : null;   // calculadora de valor (sin código)
     }
 
     /** Datos para el lead nuevo (alta manual desde la app: sin eventos, ella ya está atendiéndolo). */

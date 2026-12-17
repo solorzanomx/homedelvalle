@@ -30,3 +30,9 @@ nada en el CRM: el "ref" solo decía el artículo. Y para la calculadora de suce
 
 ## Cómo probarlo
 `php artisan test --filter=BlogWhatsappRastroTest`.
+
+## Folios de los formularios (2026-12-17)
+Caso real: «Hola, acabo de revisar mi predio en Miravalle y quiero saber cuánto vale como terreno. Folio HDV-8DB8-376» (folio
+que da Analiza tu predio). `WhatsAppEntrante::leadDeFolio`: `HDV-{4 hex}-{id}` (con prefijo B2B/PR/RENTA en algunos
+formularios) verificando que el código = md5(id + tipo de formulario), y `Folio HDV-{id}` de la calculadora de valor. La app 📥
+lo liga a su lead como con `L456`. Prueba: `WhatsAppFolioTest`.
