@@ -112,7 +112,7 @@
                 }
                 $unseen = !$sub->seen_at;
                 $n = (int) $sub->unanswered_attempts;
-                $iniciales = collect(preg_split('/\s+/', trim((string) $sub->full_name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: '?';
+                $iniciales = collect(preg_split('/\s+/', trim((string) (\App\Support\LeadSituacion::nombreReal($sub) ?? ''))))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: '?';
                 $elegida = in_array((string) $sub->id, $selected);
             @endphp
             <div wire:key="sub-{{ $sub->id }}" class="ui-bandeja-fila {{ $elegida ? 'elegida' : ($unseen ? 'sin-ver' : '') }}"
@@ -121,7 +121,7 @@
                 <div class="ui-avatar {{ $caliente ? 'caliente' : '' }}" title="{{ $caliente ? 'Caliente' : '' }}">{{ $caliente ? '🔥' : $iniciales }}@if($unseen)<span class="punto" title="No visto"></span>@endif</div>
                 <div class="ui-celda">
                     <div style="display:flex;align-items:center;gap:.35rem;font-weight:{{ $unseen ? '800' : '700' }};font-size:.88rem;color:var(--ui-texto)">
-                        <span style="overflow:hidden;text-overflow:ellipsis">{{ $sub->full_name }}</span>
+                        <span style="overflow:hidden;text-overflow:ellipsis">{{ \App\Support\LeadResumen::nombreLista($sub) }}</span>
                         @if($sub->client_id)<span class="ui-etq" title="Ya es cliente" style="background:var(--ui-verde-suave);color:var(--ui-verde)">CLIENTE</span>@endif
                         @if($sub->zona === 'fuera')<span class="ui-etq" title="Su colonia no es de Benito Juárez" style="background:var(--ui-fondo-suave);color:var(--ui-tenue-2)">FUERA BJ</span>@endif
                         @if(($dups[$sub->id] ?? 0) > 0)<span class="ui-etq" title="La misma persona dejó {{ $dups[$sub->id] }} lead(s) más" style="background:var(--ui-indigo-suave);color:var(--ui-indigo-fuerte)">+{{ $dups[$sub->id] }}</span>@endif

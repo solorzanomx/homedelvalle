@@ -49,7 +49,7 @@ class SeguimientoMovil
         // 3) Leads nuevos sin contactar (suyos o sin responsable) y 4) seguimientos de hoy o atrasados (suyos)
         $nuevos = LeadResumen::aplicarBandeja(FormSubmission::query(), 'por_contactar')->where($mios)->where('created_at', '>=', now()->subDays(30))->latest()->limit(30)->get();
         foreach ($nuevos as $l) {
-            $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => self::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l),
+            $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => LeadResumen::nombreLista($l), 'linea' => LeadResumen::queQuiere($l),
                 'cuando' => 'Nuevo · llegó ' . $l->created_at->locale('es')->diffForHumans(), 'accion' => self::accionLead($l),
                 'orden' => 1, 'urgente' => $l->created_at->lt(now()->subHours(2)), 'url' => route('movil.lead', $l), 'sin_responsable' => ! $l->assigned_to,
                 'llego' => $l->created_at->timestamp]
@@ -58,7 +58,7 @@ class SeguimientoMovil
         $hoy = LeadResumen::aplicarBandeja(FormSubmission::query(), 'hoy')->where('assigned_to', $u->id)->orderBy('next_follow_up_at')->limit(30)->get();
         foreach ($hoy as $l) {
             $atrasado = $l->next_follow_up_at->lt(now()->startOfDay());
-            $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => self::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l),
+            $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => LeadResumen::nombreLista($l), 'linea' => LeadResumen::queQuiere($l),
                 'cuando' => $atrasado ? 'Atrasado desde ' . $l->next_follow_up_at->locale('es')->isoFormat('D [de] MMMM') : 'Hoy le toca',
                 'accion' => self::accionLead($l), 'orden' => 2, 'urgente' => $atrasado, 'url' => route('movil.lead', $l), 'sin_responsable' => false]
                 + self::contexto($l));
@@ -67,14 +67,14 @@ class SeguimientoMovil
         // 5) Pendientes (tareas) de hoy o atrasados
         foreach (Task::with(['client', 'formSubmission'])->where('user_id', $u->id)->whereNotIn('status', ['completed', 'cancelled'])->whereNotNull('due_date')
             ->whereDate('due_date', '<=', today())->orderBy('due_date')->limit(20)->get() as $t) {
-            $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : ($t->formSubmission ? self::nombre($t->formSubmission->full_name) : 'Pendiente'), 'linea' => $t->title,
+            $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : ($t->formSubmission ? LeadResumen::nombreLista($t->formSubmission) : 'Pendiente'), 'linea' => $t->title,
                 'cuando' => $t->due_date->isToday() ? 'Para hoy' : 'Atrasado desde ' . $t->due_date->locale('es')->isoFormat('D [de] MMMM'),
                 'accion' => $t->wa_url ? 'Mándale el WhatsApp (ya está escrito) y márcalo' : 'Hazlo y márcalo como hecho', 'orden' => 4, 'urgente' => $t->due_date->lt(today()), 'url' => route('movil.tarea', $t), 'sin_responsable' => false]);
         }
 
         // 6) Recordatorios de MAÑANA puestos con un mes o más de anticipación: aviso un día antes (docs/funcionalidades/recordatorios.md)
         foreach (\App\Support\Recordatorios::paraAvisarManana($u->id) as $t) {
-            $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : ($t->formSubmission ? self::nombre($t->formSubmission->full_name) : 'Pendiente'),
+            $items->push(['tipo' => 'tarea', 'id' => $t->id, 'nombre' => $t->client ? self::nombre($t->client->name) : ($t->formSubmission ? LeadResumen::nombreLista($t->formSubmission) : 'Pendiente'),
                 'linea' => $t->title, 'cuando' => 'Mañana le hablas (lo agendaste el ' . $t->created_at->locale('es')->isoFormat('D [de] MMMM') . ')',
                 'accion' => 'Repasa su ficha hoy para llegar con contexto', 'orden' => 5, 'urgente' => false, 'url' => route('movil.tarea', $t), 'sin_responsable' => false]);
         }

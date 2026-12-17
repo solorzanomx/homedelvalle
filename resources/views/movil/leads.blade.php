@@ -11,7 +11,7 @@
         @php($ctx = \App\Support\SeguimientoMovil::contexto($l))
         <a class="tarjeta" href="{{ route('movil.lead', $l) }}">
             @if($ctx['foto'])<img src="{{ $ctx['foto'] }}" alt="" loading="lazy" class="mini">@endif
-            <div class="nom">{{ \App\Support\SeguimientoMovil::nombre($l->full_name) }}</div>
+            <div class="nom">{{ \App\Support\LeadResumen::nombreLista($l) }}</div>
             <div class="lin">{{ \App\Support\LeadResumen::queQuiere($l) }}</div>
             @if($ctx['detalle'])<div class="det">{{ $ctx['detalle'] }}</div>@endif
             <div class="ori">{{ $ctx['origen'] }}</div>

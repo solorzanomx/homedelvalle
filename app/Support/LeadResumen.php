@@ -401,6 +401,22 @@ class LeadResumen
         return $q->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE({$col}, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') LIKE ?", ['%' . $tel10]);
     }
 
+    /**
+     * Nombre para listas: el real, o si no dejó, «Sin nombre · 33…0951 · Jalisco» (2026-12-17: dos «Lead del blog» de la misma
+     * calculadora parecían la misma persona y eran de Guadalajara y de la CDMX).
+     */
+    public static function nombreLista(FormSubmission $l): string
+    {
+        if ($n = LeadSituacion::nombreReal($l)) {
+            return mb_convert_case(Str::limit($n, 40, ''), MB_CASE_TITLE);
+        }
+        $t = self::tel10($l->phone);
+        $lada = LeadSituacion::lada($l->phone);
+        $lugar = $lada ? trim(preg_split('/\s*[\(\/]/', $lada)[0]) : null;
+
+        return 'Sin nombre' . ($t ? ' · ' . substr($t, 0, 2) . '…' . substr($t, -4) : '') . ($lugar && $lugar !== 'posible número del extranjero' ? ' · ' . $lugar : '');
+    }
+
     public static function tel10(?string $phone): ?string
     {
         $d = preg_replace('/\D/', '', (string) $phone);

@@ -47,7 +47,7 @@ class MovilController extends Controller
                 ->when(strlen($digitos) >= 7, fn ($w) => $w->orWhere('phone', 'like', '%' . substr($digitos, -10) . '%'))
                 ->when($refLead, fn ($w) => $w->orWhere('id', $refLead)))
                 ->whereNull('client_id')->whereNull('duplicate_of_id')->latest()->limit(8)->get()
-                ->map(fn ($l) => ['nombre' => SeguimientoMovil::nombre($l->full_name), 'linea' => LeadResumen::queQuiere($l), 'url' => route('movil.lead', $l)])
+                ->map(fn ($l) => ['nombre' => LeadResumen::nombreLista($l), 'linea' => LeadResumen::queQuiere($l), 'url' => route('movil.lead', $l)])
                 ->concat(Client::where('name', 'like', "%{$buscar}%")->when($encontradoCliente ?? null, fn ($w, $c) => $w->orWhere('id', $c->id))->latest()->limit(8)->get()
                     ->map(fn ($c) => ['nombre' => SeguimientoMovil::nombre($c->name), 'linea' => 'Cliente', 'url' => route('movil.cliente', $c)]));
         }

@@ -149,3 +149,8 @@ contemplaba el clic y el píxel de apertura suele bloquearse). Ahora: `LeadResum
 también pone `opened_at`; `markOpened` no baja un «clicked»; `HandleResendWebhook::handleClicked` en el PRIMER clic de un lead →
 caliente + nota «🖱 Abrió el correo… y dio clic». Requisitos para que llegue: el correo sale por la API de Resend (guarda
 `external_id`) y el webhook está dado de alta en Resend (`/resend/webhook`, `RESEND_WEBHOOK_SECRET`). Prueba: `CorreoClicTest`.
+
+## Leads sin nombre se distinguen (2026-12-17)
+Caso real: dos «Lead del blog» de la calculadora de sucesión parecían la misma persona; eran de Guadalajara y de la CDMX.
+`LeadResumen::nombreLista`: el nombre real o «Sin nombre · 33…0951 · Jalisco» (primeros 2 y últimos 4 dígitos + estado por la
+lada). Se usa en la lista de Leads, el título de la ficha y la app (Hoy, Leads, buscador, título). Prueba: `NombreListaTest`.

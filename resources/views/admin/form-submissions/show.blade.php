@@ -1,5 +1,5 @@
 @extends('layouts.app-sidebar')
-@section('title', 'Lead: ' . $submission->full_name)
+@section('title', 'Lead: ' . \App\Support\LeadResumen::nombreLista($submission))
 
 {{-- CSS crudo: @yield('styles') vive DENTRO de un <style> del layout — no anidar etiquetas <style> aquí --}}
 @section('styles')

@@ -1,5 +1,5 @@
 @extends('movil._layout')
-@section('titulo', $lead->full_name ? \App\Support\SeguimientoMovil::nombre($lead->full_name) : 'Lead')
+@section('titulo', \App\Support\LeadResumen::nombreLista($lead))
 @section('atras', route('movil.hoy'))
 @section('contenido')
     @if($preguntar)
