@@ -9,6 +9,14 @@ use Tests\TestCase;
 /** Oferta firmada fuera del CRM (DocuSign) + aceptar con una sola regla + portales de vendedores y compradores (2026-12-20). */
 class OfertaFirmadaTest extends TestCase
 {
+    public function test_los_pagos_deben_sumar_el_precio(): void
+    {
+        // Caso real: se capturó 50,000 + 500,000 + 3,720,000 con precio 4,250,000; el firmado decía 375,000 + 3,825,000
+        $this->assertNotNull(OfertaAceptada::descuadre(['precio_ofertado' => 4250000, 'monto_apartado' => 50000, 'pago_firma_contrato' => 500000, 'pago_firma_escritura' => 3720000]));
+        $this->assertNull(OfertaAceptada::descuadre(['precio_ofertado' => 4250000, 'monto_apartado' => 50000, 'pago_firma_contrato' => 375000, 'pago_firma_escritura' => 3825000]));
+        $this->assertNull(OfertaAceptada::descuadre(['precio_ofertado' => 4250000, 'monto_apartado' => 50000]));   // faltan datos: no se exige
+    }
+
     public function test_rutas_y_reglas(): void
     {
         $this->assertTrue(Route::has('operations.purchase-offer.firmada'));

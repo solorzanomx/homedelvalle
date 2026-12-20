@@ -263,6 +263,61 @@ class OfertaAceptada
             'description' => '✍️ Aceptación firmada por los propietarios (' . \Carbon\Carbon::parse($fecha)->format('d/m/Y') . ') de la oferta ' . self::folio($o)]);
     }
 
+    /** Campos que se corrigen con lo que dice el documento firmado. */
+    public const CORREGIBLES = ['precio_ofertado' => 'Precio', 'monto_apartado' => 'Apartado', 'pago_firma_contrato' => 'Pago a la firma del contrato',
+        'pago_firma_escritura' => 'Saldo a la escritura', 'forma_pago' => 'Forma de pago', 'vigencia_dias' => 'Vigencia (días)',
+        'firmada_at' => 'Fecha de firma de la oferta', 'aceptacion_at' => 'Fecha de aceptación'];
+
+    /**
+     * Los pagos tienen que sumar el precio (caso real: se capturaron $500,000 + $3,720,000 donde el firmado decía $375,000 +
+     * $3,825,000, y sumaba $4,270,000 con precio de $4,250,000). null si cuadra o faltan datos; si no, el mensaje.
+     */
+    public static function descuadre(array $d): ?string
+    {
+        $partes = [$d['monto_apartado'] ?? null, $d['pago_firma_contrato'] ?? null, $d['pago_firma_escritura'] ?? null];
+        if (empty($d['precio_ofertado']) || in_array(null, $partes, true) || in_array('', $partes, true)) {
+            return null;
+        }
+        $suma = array_sum(array_map('floatval', $partes));
+
+        return abs($suma - (float) $d['precio_ofertado']) > 1
+            ? 'Apartado + pago a la firma del contrato + saldo a la escritura suman $' . number_format($suma, 0) . ', pero el precio es $' . number_format((float) $d['precio_ofertado'], 0) . '. Revisa los montos contra el documento firmado.'
+            : null;
+    }
+
+    /** Corrige la oferta con lo que dice el documento firmado; deja en el historial qué cambió (antes → ahora). */
+    public static function corregir(Operation $op, PurchaseOffer $o, array $d, ?User $user): array
+    {
+        $cambios = [];
+        $nuevo = [];
+        foreach (self::CORREGIBLES as $k => $lbl) {
+            if (! array_key_exists($k, $d)) {
+                continue;
+            }
+            $v = $d[$k] === '' ? null : $d[$k];
+            $antes = $o->{$k};
+            $fmt = fn ($x) => $x === null ? '—' : (in_array($k, ['firmada_at', 'aceptacion_at'], true) ? \Carbon\Carbon::parse($x)->format('d/m/Y')
+                : (in_array($k, ['forma_pago', 'vigencia_dias'], true) ? (string) $x : '$' . number_format((float) $x, 0)));
+            if ($fmt($antes) !== $fmt($v)) {
+                $cambios[] = $lbl . ': ' . $fmt($antes) . ' → ' . $fmt($v);
+                $nuevo[$k] = $v;
+            }
+        }
+        if ($nuevo) {
+            if (array_key_exists('firmada_at', $nuevo) && $nuevo['firmada_at']) {
+                $nuevo['offered_at'] = \Carbon\Carbon::parse($nuevo['firmada_at']);
+            }
+            $o->update($nuevo);
+            if ($o->status === 'accepted' && isset($nuevo['precio_ofertado'])) {
+                $op->update(['amount' => $nuevo['precio_ofertado']]);
+            }
+            Interaction::create(['client_id' => $op->client_id, 'user_id' => $user?->id, 'property_id' => $op->property_id, 'type' => 'note',
+                'description' => '✎ Oferta ' . self::folio($o) . ' corregida con el documento firmado: ' . implode('; ', $cambios)]);
+        }
+
+        return $cambios;
+    }
+
     /** Corregir las fechas reales (la oferta se firmó un día; la aceptación, otro). */
     public static function corregirFechas(PurchaseOffer $o, ?string $firmada, ?string $aceptacion): void
     {

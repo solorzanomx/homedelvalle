@@ -621,11 +621,25 @@ class OperationController extends Controller
     public function updateOfferDates(Request $request, Operation $operation, PurchaseOffer $purchaseOffer)
     {
         abort_unless($purchaseOffer->operation_id === $operation->id, 404);
-        $d = $request->validate(['firmada_at' => 'nullable|date|before_or_equal:today', 'aceptacion_at' => 'nullable|date|before_or_equal:today|after_or_equal:firmada_at'],
-            ['aceptacion_at.after_or_equal' => 'La aceptación no puede ser antes de que se firmara la oferta.']);
-        \App\Support\OfertaAceptada::corregirFechas($purchaseOffer, $d['firmada_at'] ?? null, $d['aceptacion_at'] ?? null);
+        // Corregir la oferta con lo que dice el documento firmado: montos, forma de pago, vigencia y fechas (2026-12-20)
+        $d = $request->validate([
+            'precio_ofertado' => 'sometimes|required|numeric|min:1',
+            'monto_apartado' => 'sometimes|nullable|numeric|min:0',
+            'pago_firma_contrato' => 'sometimes|nullable|numeric|min:0',
+            'pago_firma_escritura' => 'sometimes|nullable|numeric|min:0',
+            'forma_pago' => 'sometimes|nullable|string|max:255',
+            'vigencia_dias' => 'sometimes|nullable|integer|min:1|max:120',
+            'firmada_at' => 'sometimes|nullable|date|before_or_equal:today',
+            'aceptacion_at' => 'sometimes|nullable|date|before_or_equal:today|after_or_equal:firmada_at',
+        ], ['aceptacion_at.after_or_equal' => 'La aceptación no puede ser antes de que se firmara la oferta.']);
+        $todo = array_merge($purchaseOffer->only(['precio_ofertado', 'monto_apartado', 'pago_firma_contrato', 'pago_firma_escritura']), $d);
+        if ($msg = \App\Support\OfertaAceptada::descuadre($todo)) {
+            return back()->withInput()->withErrors(['pago_firma_escritura' => $msg])->with('corregir_oferta', $purchaseOffer->id);
+        }
+        $cambios = \App\Support\OfertaAceptada::corregir($operation, $purchaseOffer, $d, Auth::user());
 
-        return redirect()->to(route('operations.show', $operation) . '#avisos-oferta')->with('success', 'Fechas corregidas.');
+        return redirect()->to(route('operations.show', $operation) . '#avisos-oferta')
+            ->with('success', $cambios ? 'Oferta corregida: ' . implode('; ', $cambios) . '. El Portal ya lo muestra así.' : 'No había nada que cambiar.');
     }
 
     /** Recibo de apartado firmado fuera del CRM (PDF) con su monto real. docs/funcionalidades/oferta-firmada-y-aceptada.md */
@@ -669,6 +683,9 @@ class OperationController extends Controller
             'aceptacion_at' => 'nullable|date|before_or_equal:today',
         ], ['pdf.mimes' => 'Sube el PDF firmado (por ejemplo, el que te mandó DocuSign).', 'firmada_at.before_or_equal' => 'La fecha de firma no puede ser futura.']);
 
+        if ($msg = \App\Support\OfertaAceptada::descuadre($d)) {
+            return back()->withInput()->withErrors(['pago_firma_escritura' => $msg]);
+        }
         $o = \App\Support\OfertaAceptada::subirFirmada($operation, $request->file('pdf'), $d, Auth::user());
         if ($request->hasFile('aceptacion_pdf')) {
             \App\Support\OfertaAceptada::subirAceptacion($operation, $o, $request->file('aceptacion_pdf'), $d['aceptacion_at'] ?? $d['firmada_at'], Auth::user());

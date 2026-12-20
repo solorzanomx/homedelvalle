@@ -8,6 +8,12 @@
     $aceptadaOp = $OA::aceptada($operation);
 @endphp
 
+@if($errors->hasAny(['pdf', 'precio_ofertado', 'monto_apartado', 'pago_firma_contrato', 'pago_firma_escritura', 'firmada_at', 'aceptacion_at', 'client_id', 'monto', 'fecha', 'metodo', 'aceptacion_pdf']))
+    <div style="margin:.6rem 0;padding:.6rem .8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:#991b1b;font-size:.8rem;">
+        <strong>No se guardó:</strong>
+        <ul style="margin:.25rem 0 0 1.1rem;padding:0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+    </div>
+@endif
 <form id="oferta-firmada-form" method="POST" action="{{ route('operations.purchase-offer.firmada', $operation) }}" enctype="multipart/form-data"
       style="{{ $abrirFirmada ? '' : 'display:none;' }}margin:.6rem 0 .8rem;padding:.8rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:.8rem;">
     @csrf
@@ -84,11 +90,19 @@
                     </details>
                 @endif
             </div>
-            <details><summary style="cursor:pointer;font-size:.76rem;color:var(--text-muted)">✎ Corregir fechas de firma</summary>
-                <form method="POST" action="{{ route('operations.purchase-offer.fechas', [$operation->id, $aceptadaOp->id]) }}" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:end;margin-top:.4rem">@csrf
-                    <label style="font-size:.74rem">Se firmó la oferta<input type="date" name="firmada_at" max="{{ today()->toDateString() }}" class="form-input" value="{{ $aceptadaOp->firmada_at?->toDateString() }}" style="width:auto"></label>
-                    <label style="font-size:.74rem">Se aceptó<input type="date" name="aceptacion_at" max="{{ today()->toDateString() }}" class="form-input" value="{{ $aceptadaOp->aceptacion_at?->toDateString() }}" style="width:auto"></label>
-                    <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
+            @php $abrirCorr = session('corregir_oferta') === $aceptadaOp->id || $errors->has('aceptacion_at'); $ov = fn ($k, $v) => old($k, $v); @endphp
+            <details @if($abrirCorr) open @endif><summary style="cursor:pointer;font-size:.78rem;color:#2563eb;font-weight:600">✎ Corregir datos con lo que dice el documento firmado</summary>
+                <form method="POST" action="{{ route('operations.purchase-offer.fechas', [$operation->id, $aceptadaOp->id]) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.45rem;align-items:end;margin-top:.45rem">@csrf
+                    <label style="font-size:.74rem">Precio<input type="number" name="precio_ofertado" step="any" min="1" class="form-input" value="{{ $ov('precio_ofertado', (int) $aceptadaOp->precio_ofertado) }}" required></label>
+                    <label style="font-size:.74rem">Apartado<input type="number" name="monto_apartado" step="any" min="0" class="form-input" value="{{ $ov('monto_apartado', $aceptadaOp->monto_apartado !== null ? (int) $aceptadaOp->monto_apartado : '') }}"></label>
+                    <label style="font-size:.74rem">Pago a la firma del contrato<input type="number" name="pago_firma_contrato" step="any" min="0" class="form-input" value="{{ $ov('pago_firma_contrato', $aceptadaOp->pago_firma_contrato !== null ? (int) $aceptadaOp->pago_firma_contrato : '') }}"></label>
+                    <label style="font-size:.74rem">Saldo a la escritura<input type="number" name="pago_firma_escritura" step="any" min="0" class="form-input" value="{{ $ov('pago_firma_escritura', $aceptadaOp->pago_firma_escritura !== null ? (int) $aceptadaOp->pago_firma_escritura : '') }}"></label>
+                    <label style="font-size:.74rem;grid-column:span 2">Forma de pago<input name="forma_pago" maxlength="255" class="form-input" value="{{ $ov('forma_pago', $aceptadaOp->forma_pago) }}"></label>
+                    <label style="font-size:.74rem">Vigencia (días)<input type="number" name="vigencia_dias" min="1" max="120" class="form-input" value="{{ $ov('vigencia_dias', $aceptadaOp->vigencia_dias) }}"></label>
+                    <label style="font-size:.74rem">Se firmó la oferta<input type="date" name="firmada_at" max="{{ today()->toDateString() }}" class="form-input" value="{{ $ov('firmada_at', $aceptadaOp->firmada_at?->toDateString()) }}"></label>
+                    <label style="font-size:.74rem">Se aceptó<input type="date" name="aceptacion_at" max="{{ today()->toDateString() }}" class="form-input" value="{{ $ov('aceptacion_at', $aceptadaOp->aceptacion_at?->toDateString()) }}"></label>
+                    <div style="grid-column:1/-1;font-size:.72rem;color:var(--text-muted)">Apartado + pago a la firma + saldo a la escritura deben sumar el precio. Lo que cambies queda en el historial (antes → ahora) y el Portal lo muestra al momento.</div>
+                    <div><button type="submit" class="btn btn-sm btn-primary">Guardar</button></div>
                 </form>
             </details>
         </div>

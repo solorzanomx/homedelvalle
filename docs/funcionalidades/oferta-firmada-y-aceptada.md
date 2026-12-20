@@ -35,3 +35,9 @@ En el panel de la oferta aceptada, **💳 Apartado → 📎 Subir recibo de apar
 Caso real: Andrés firmó la oferta el 14 y los dueños la aceptación el 16, en otro PDF. `purchase_offers.aceptacion_path/aceptacion_at`: se sube junto con la oferta firmada o después («📎 Subir la aceptación firmada» en el panel), y «✎ Corregir fechas de firma» corrige `firmada_at` (antes quedaba el día en que se subió) y `aceptacion_at` (nunca antes de la oferta). CRM, Portal del comprador y del vendedor muestran los dos con su fecha y su botón (`?doc=aceptacion`).
 
 **Portal: documentos del comprador adicional.** La identificación ya subida (INE en un archivo, frente + vuelta, pasaporte, tarjeta de residente; en el Portal o en el CRM) se muestra con ✓ en vez de pedir «INE frente / vuelta» (`CaminoComprador::identificacion`).
+
+## Corregir con lo que dice el documento firmado + los pagos deben sumar el precio (2026-12-20)
+Caso real CO-00019: el PDF firmado decía contrato $375,000 / escritura $3,825,000 / firmada el 14/12 / vigencia 5 días, y quedó capturado $500,000 / $3,720,000 / 20/12 / 30 días (y sumaba $4,270,000 con precio de $4,250,000). Ahora:
+- **✎ Corregir datos con lo que dice el documento firmado** (panel de la oferta aceptada, ruta `operations.purchase-offer.fechas`): precio, apartado, pagos, forma de pago, vigencia y fechas. Deja en el historial «antes → ahora» (`OfertaAceptada::corregir`); si cambia el precio de la aceptada, también el monto del trato.
+- `OfertaAceptada::descuadre`: al subir la firmada y al corregir, apartado + pago a la firma + saldo a la escritura deben sumar el precio (tolerancia $1); si faltan datos no se exige.
+- Los errores de validación se muestran en el propio panel (el layout del CRM no los pinta).
