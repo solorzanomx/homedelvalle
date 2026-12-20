@@ -194,12 +194,14 @@
             @if($offer->status === 'accepted')
                 @php $coms = \App\Support\PartesOperacion::compradores($operation, $offer); @endphp
                 @if($coms->count() > 1)<tr><td>Compran</td><td>{{ $coms->pluck('name')->implode(' y ') }}</td></tr>@endif
-                @if($offer->firmada_path)<tr><td>Firmada</td><td>✍️ {{ \App\Support\OfertaAceptada::VIAS[$offer->firmada_via] ?? 'Sí' }}{{ $offer->firmada_at ? ' · ' . $offer->firmada_at->format('d/m/Y') : '' }}</td></tr>@endif
+                @if($offer->firmada_path)<tr><td>Firmaste la oferta</td><td>✍️ {{ $offer->firmada_at ? $offer->firmada_at->format('d/m/Y') : 'Sí' }} · {{ \App\Support\OfertaAceptada::VIAS[$offer->firmada_via] ?? '' }}</td></tr>@endif
+                @if($offer->aceptacion_at)<tr><td>La aceptaron los propietarios</td><td>✍️ {{ $offer->aceptacion_at->format('d/m/Y') }}</td></tr>@endif
             @endif
             @if($offer->status === 'pending')<tr><td>Vigente hasta</td><td>{{ $offer->vigente_hasta->format('d/m/Y') }}</td></tr>@endif
         </table>
         <div class="mc-btns">
-            <a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="mc-btn sec">📄 Ver PDF{{ $offer->firmada_path ? ' firmado' : '' }}</a>
+            <a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}" target="_blank" class="mc-btn sec">📄 {{ $offer->firmada_path ? 'Ver oferta firmada' : 'Ver PDF' }}</a>
+            @if($offer->status === 'accepted' && $offer->aceptacion_path)<a href="{{ route('portal.mi-compra.oferta-pdf', $offer) }}?doc=aceptacion" target="_blank" class="mc-btn sec">✍️ Ver aceptación</a>@endif
             @if(\App\Support\PortalOferta::puedeCorregir($offer))
                 <form method="POST" action="{{ route('portal.mi-compra.corregir', $offer) }}" onsubmit="return confirm('Tu oferta {{ $offer->folio }} se anula y llenas una nueva con estos mismos datos para corregirlos. ¿Seguimos?');">@csrf
                     <button class="mc-btn sec">✏️ Corregir mi oferta</button>
@@ -366,8 +368,23 @@
             <div class="mc-eyebrow">Documentos de {{ $coNom }}</div>
             <p style="font-size:.88rem;">{{ $coNom }} también compra, así que la notaría y el crédito piden sus documentos. Súbelos aquí: quedan a su nombre y no necesita cuenta propia.</p>
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.75rem;">
+                {{-- Identificación: misma regla que el paso «Identifícate» (CaminoComprador::identificacion). Si ya está (INE en un
+                     archivo, frente + vuelta, pasaporte o tarjeta de residente, subida aquí o en el CRM), se muestra ESA; antes
+                     pedía frente y vuelta aunque ya estuviera (2026-12-20). --}}
+                @php
+                    $coDocs = \App\Support\CaminoComprador::docs($co);
+                    $coIdCats = \App\Support\CaminoComprador::identificacion($co, $coDocs)
+                        ? array_values(array_filter(['ine_ambas', 'ine_frente', 'ine_reverso', 'pasaporte', 'identificacion', 'documento_migratorio'], fn ($k) => collect($coDocs->get($k, []))->isNotEmpty()))
+                        : [];
+                @endphp
+                @if($coIdCats)
+                    @foreach($coIdCats as $cat)
+                        <div><small>{{ \App\Models\Document::CATEGORIES[$cat] ?? 'Identificación' }} ✓</small>@livewire('portal.document-uploader', $coUp([$cat]), key('co-' . $co->id . '-id-' . $cat))</div>
+                    @endforeach
+                @else
                 <div><small>INE — frente</small>@livewire('portal.document-uploader', $coUp(['ine_frente']), key('co-' . $co->id . '-ine-f'))</div>
                 <div><small>INE — vuelta</small>@livewire('portal.document-uploader', $coUp(['ine_reverso']), key('co-' . $co->id . '-ine-r'))</div>
+                @endif
                 <div><small>CURP</small>@livewire('portal.document-uploader', $coUp(['curp']), key('co-' . $co->id . '-curp'))</div>
                 <div><small>Constancia de Situación Fiscal (RFC)</small>@livewire('portal.document-uploader', $coUp(['constancia_situacion_fiscal']), key('co-' . $co->id . '-csf'))</div>
                 <div><small>Comprobante de domicilio</small>@livewire('portal.document-uploader', $coUp(['comprobante_domicilio']), key('co-' . $co->id . '-dom'))</div>

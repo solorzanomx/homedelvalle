@@ -606,6 +606,28 @@ class OperationController extends Controller
             ->with('success', 'Oferta aceptada.' . ($r['rechazadas']->isNotEmpty() ? ' Las otras ofertas pendientes quedaron como no aceptadas.' : '') . ' Avisa a vendedores y compradores con los botones de abajo.');
     }
 
+    /** La aceptación firmada por los propietarios, cuando es otro PDF que la oferta (y otra fecha). */
+    public function storeOfferAcceptance(Request $request, Operation $operation, PurchaseOffer $purchaseOffer)
+    {
+        abort_unless($purchaseOffer->operation_id === $operation->id, 404);
+        $d = $request->validate(['pdf' => 'required|file|mimes:pdf,jpg,jpeg,png|max:20480', 'fecha' => 'required|date|before_or_equal:today'],
+            ['pdf.mimes' => 'Sube la aceptación firmada en PDF (o foto).']);
+        \App\Support\OfertaAceptada::subirAceptacion($operation, $purchaseOffer, $request->file('pdf'), $d['fecha'], Auth::user());
+
+        return redirect()->to(route('operations.show', $operation) . '#avisos-oferta')->with('success', 'Aceptación firmada subida. Compradores y vendedores ya la ven en su Portal.');
+    }
+
+    /** Corregir las fechas reales de firma de la oferta y de la aceptación. */
+    public function updateOfferDates(Request $request, Operation $operation, PurchaseOffer $purchaseOffer)
+    {
+        abort_unless($purchaseOffer->operation_id === $operation->id, 404);
+        $d = $request->validate(['firmada_at' => 'nullable|date|before_or_equal:today', 'aceptacion_at' => 'nullable|date|before_or_equal:today|after_or_equal:firmada_at'],
+            ['aceptacion_at.after_or_equal' => 'La aceptación no puede ser antes de que se firmara la oferta.']);
+        \App\Support\OfertaAceptada::corregirFechas($purchaseOffer, $d['firmada_at'] ?? null, $d['aceptacion_at'] ?? null);
+
+        return redirect()->to(route('operations.show', $operation) . '#avisos-oferta')->with('success', 'Fechas corregidas.');
+    }
+
     /** Recibo de apartado firmado fuera del CRM (PDF) con su monto real. docs/funcionalidades/oferta-firmada-y-aceptada.md */
     public function storeSignedApartado(Request $request, Operation $operation)
     {
@@ -643,9 +665,14 @@ class OperationController extends Controller
             'comentarios' => 'nullable|string|max:2000',
             'aceptar' => 'nullable|boolean',
             'reservar' => 'nullable|boolean',
+            'aceptacion_pdf' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:20480',
+            'aceptacion_at' => 'nullable|date|before_or_equal:today',
         ], ['pdf.mimes' => 'Sube el PDF firmado (por ejemplo, el que te mandó DocuSign).', 'firmada_at.before_or_equal' => 'La fecha de firma no puede ser futura.']);
 
         $o = \App\Support\OfertaAceptada::subirFirmada($operation, $request->file('pdf'), $d, Auth::user());
+        if ($request->hasFile('aceptacion_pdf')) {
+            \App\Support\OfertaAceptada::subirAceptacion($operation, $o, $request->file('aceptacion_pdf'), $d['aceptacion_at'] ?? $d['firmada_at'], Auth::user());
+        }
         if ($request->boolean('aceptar')) {
             \App\Support\OfertaAceptada::aceptar($operation, $o, Auth::user(), $request->boolean('reservar'),
                 fn ($op, $nota) => $this->checklistService->changeStage($op, 'oferta_aceptada', Auth::user(), $nota));
@@ -727,13 +754,14 @@ class OperationController extends Controller
     {
         abort_unless($purchaseOffer->operation_id === $operation->id, 404);
 
-        // La firmada (DocuSign, papel) manda sobre la generada (2026-12-20)
-        $path = \App\Support\OfertaAceptada::pdf($purchaseOffer);
+        // La firmada (DocuSign, papel) manda sobre la generada; ?doc=aceptacion = la aceptación de los propietarios (2026-12-20)
+        $esAcept = request('doc') === 'aceptacion';
+        $path = $esAcept ? \App\Support\OfertaAceptada::pdfAceptacion($purchaseOffer) : \App\Support\OfertaAceptada::pdf($purchaseOffer);
         abort_unless($path, 404, 'PDF no encontrado.');
 
         return Response::make(file_get_contents($path), 200, [
-            'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . ($purchaseOffer->firmada_path ? 'oferta-firmada-' : 'oferta-compra-') . \App\Support\OfertaAceptada::folio($purchaseOffer) . '.pdf"',
+            'Content-Type'        => mime_content_type($path) ?: 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . ($esAcept ? 'aceptacion-' : ($purchaseOffer->firmada_path ? 'oferta-firmada-' : 'oferta-compra-')) . \App\Support\OfertaAceptada::folio($purchaseOffer) . '.pdf"',
         ]);
     }
 }

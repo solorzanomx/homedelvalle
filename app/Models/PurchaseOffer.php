@@ -16,7 +16,7 @@ class PurchaseOffer extends Model
         // Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
         'origen', 'confirmada_at', 'confirmada_ip', 'hecha_por',
         // Firmada fuera del CRM (DocuSign, papel) y aceptada (2026-12-20, docs/funcionalidades/oferta-firmada-y-aceptada.md)
-        'firmada_path', 'firmada_at', 'firmada_via', 'aceptada_at',
+        'firmada_path', 'firmada_at', 'firmada_via', 'aceptada_at', 'aceptacion_path', 'aceptacion_at',
     ];
 
     const STATUS_LABELS = [
@@ -38,6 +38,7 @@ class PurchaseOffer extends Model
             'offered_at'           => 'datetime',
             'firmada_at'           => 'date',
             'aceptada_at'          => 'datetime',
+            'aceptacion_at'        => 'date',
             'revision_digital'     => 'boolean',
             'revision_checks'      => 'array',
             'sala_documentos'      => 'array',

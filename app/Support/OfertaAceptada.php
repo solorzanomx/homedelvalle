@@ -241,7 +241,38 @@ class OfertaAceptada
             'vendedores' => PartesOperacion::vendedores($op)->pluck('name')->all(),
             'forma_pago' => $o->forma_pago, 'apartado' => $o->monto_apartado ? (float) $o->monto_apartado : null,
             'firmada' => (bool) $o->firmada_path, 'via' => self::VIAS[$o->firmada_via] ?? null,
-            'fecha' => $o->firmada_at ?? $o->aceptada_at ?? $o->updated_at];
+            'fecha' => $o->firmada_at ?? $o->aceptada_at ?? $o->updated_at,
+            'aceptacion' => (bool) $o->aceptacion_path, 'aceptacion_at' => $o->aceptacion_at];
+    }
+
+    /**
+     * La aceptación firmada por los propietarios cuando es OTRO documento que la oferta (caso real: oferta firmada por el
+     * comprador el 14, aceptación de los dueños el 16). Queda en la oferta y como documento del trato.
+     */
+    public static function subirAceptacion(Operation $op, PurchaseOffer $o, UploadedFile $pdf, string $fecha, ?User $user): void
+    {
+        $path = SecureFiles::store($pdf, 'ofertas-firmadas/' . $op->id);
+        $o->update(['aceptacion_path' => $path, 'aceptacion_at' => $fecha]);
+        rescue(fn () => Document::create([
+            'operation_id' => $op->id, 'client_id' => $o->client_id, 'property_id' => $op->property_id, 'uploaded_by' => $user?->id,
+            'category' => 'oferta_compra', 'label' => 'Aceptación de la oferta firmada por los propietarios · ' . self::folio($o) . ' · ' . \Carbon\Carbon::parse($fecha)->format('d/m/Y'),
+            'file_path' => $path, 'file_name' => 'aceptacion-' . self::folio($o) . '.pdf', 'mime_type' => $pdf->getMimeType() ?: 'application/pdf',
+            'file_size' => $pdf->getSize(), 'status' => 'verified', 'verified_at' => now(), 'verified_by' => $user?->id,
+        ]), null, true);
+        Interaction::create(['client_id' => $op->client_id, 'user_id' => $user?->id, 'property_id' => $op->property_id, 'type' => 'note',
+            'description' => '✍️ Aceptación firmada por los propietarios (' . \Carbon\Carbon::parse($fecha)->format('d/m/Y') . ') de la oferta ' . self::folio($o)]);
+    }
+
+    /** Corregir las fechas reales (la oferta se firmó un día; la aceptación, otro). */
+    public static function corregirFechas(PurchaseOffer $o, ?string $firmada, ?string $aceptacion): void
+    {
+        $o->update(array_filter(['firmada_at' => $firmada, 'aceptacion_at' => $aceptacion, 'offered_at' => $firmada ? \Carbon\Carbon::parse($firmada) : null]));
+    }
+
+    /** PDF de la aceptación (o null). */
+    public static function pdfAceptacion(PurchaseOffer $o): ?string
+    {
+        return $o->aceptacion_path ? SecureFiles::locate($o->aceptacion_path) : null;
     }
 
     /** Ruta del PDF que vale: el firmado si existe; si no, el generado por el CRM. */

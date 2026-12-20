@@ -478,6 +478,8 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('operations/{operation}/oferta-compra/{purchaseOffer}', [OperationController::class, 'showPurchaseOffer'])->name('operations.purchase-offer.show');
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/adendum', [OperationController::class, 'storeOfferAddendum'])->name('operations.purchase-offer.adendum.store');
     Route::get('operations/{operation}/oferta-compra/{purchaseOffer}/adendum/{addendum}', [OperationController::class, 'showOfferAddendum'])->name('operations.purchase-offer.adendum.show');
+    Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/aceptacion', [OperationController::class, 'storeOfferAcceptance'])->name('operations.purchase-offer.aceptacion');
+    Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/fechas', [OperationController::class, 'updateOfferDates'])->name('operations.purchase-offer.fechas');
     Route::post('operations/{operation}/apartado-firmado', [OperationController::class, 'storeSignedApartado'])->name('operations.apartado.firmado');
     Route::post('operations/{operation}/oferta-compra-firmada', [OperationController::class, 'storeSignedOffer'])->name('operations.purchase-offer.firmada');   // docs/funcionalidades/oferta-firmada-y-aceptada.md
     Route::post('operations/{operation}/oferta-compra/{purchaseOffer}/accept', [OperationController::class, 'acceptPurchaseOffer'])->name('operations.purchase-offer.accept');

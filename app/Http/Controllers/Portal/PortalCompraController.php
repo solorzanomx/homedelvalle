@@ -115,10 +115,14 @@ class PortalCompraController extends Controller
             && \App\Support\OfertaAceptada::rolDe($comprador, $offer->operation) === 'comprador';   // comprador adicional: la aceptada (2026-12-20)
         abort_unless($comprador && ((int) $offer->client_id === (int) $comprador->id || $deUnComprador), 404);
         // La firmada (DocuSign, papel) manda; si no, el formato vigente (sin nombre del propietario)
-        $path = $offer->firmada_path ? \App\Support\OfertaAceptada::pdf($offer) : app(\App\Services\PurchaseOfferGeneratorService::class)->pdfVigente($offer);
+        $path = match (true) {
+            request('doc') === 'aceptacion' => $offer->status === 'accepted' ? \App\Support\OfertaAceptada::pdfAceptacion($offer) : null,
+            (bool) $offer->firmada_path => \App\Support\OfertaAceptada::pdf($offer),
+            default => app(\App\Services\PurchaseOfferGeneratorService::class)->pdfVigente($offer),
+        };
         abort_unless($path, 404);
 
-        return response()->file($path, ['Content-Type' => 'application/pdf',
+        return response()->file($path, ['Content-Type' => mime_content_type($path) ?: 'application/pdf',
             'Content-Disposition' => 'inline; filename="Carta-Oferta-' . $offer->folio . '.pdf"']);
     }
 
@@ -128,10 +132,10 @@ class PortalCompraController extends Controller
         $client = $this->portalService->getClientForUser(Auth::user());
         abort_unless($client && \App\Support\OfertaAceptada::rolDe($client, $operation) === 'vendedor', 404);
         $o = \App\Support\OfertaAceptada::aceptada($operation);
-        $path = $o ? \App\Support\OfertaAceptada::pdf($o) : null;
+        $path = $o ? (request('doc') === 'aceptacion' ? \App\Support\OfertaAceptada::pdfAceptacion($o) : \App\Support\OfertaAceptada::pdf($o)) : null;
         abort_unless($path, 404);
 
-        return response()->file($path, ['Content-Type' => 'application/pdf',
+        return response()->file($path, ['Content-Type' => mime_content_type($path) ?: 'application/pdf',
             'Content-Disposition' => 'inline; filename="Oferta-aceptada-' . \App\Support\OfertaAceptada::folio($o) . '.pdf"']);
     }
 

@@ -21,3 +21,6 @@ Lo que sigue en el CRM lo marca la tarjeta **Para escriturar te falta**: recibo 
 
 ## Recibo de apartado firmado fuera
 Si el recibo de apartado también se firmó fuera del CRM, súbelo en el panel de la oferta aceptada: **💳 Apartado → 📎 Subir recibo de apartado firmado**. Pon el monto que de verdad se recibió, la fecha y cómo se pagó. Queda marcado «Apartado recibido» y, si el monto es distinto al de la oferta, la oferta toma el monto real.
+
+## Si la aceptación se firmó en otro documento
+Muchas veces el comprador firma la oferta un día y los propietarios firman la aceptación otro día, en otro PDF. En el panel de la oferta aceptada sube **📎 la aceptación firmada** con su fecha. Si alguna fecha quedó mal (por ejemplo, la del día en que la subiste), usa **✎ Corregir fechas de firma**. Compradores y vendedores ven en su Portal los dos documentos, cada uno con su fecha.

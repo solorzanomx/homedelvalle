@@ -30,3 +30,8 @@
 
 ## Recibo de apartado firmado fuera (2026-12-20)
 En el panel de la oferta aceptada, **💳 Apartado → 📎 Subir recibo de apartado firmado** (PDF o foto, monto, fecha, cómo se pagó, nota). Crea un documento `recibo_apartado` del trato (monto, fecha y método en `ai_extracted_data`), marca «Apartado recibido» en «Para escriturar te falta» y, si el monto difiere del de la oferta aceptada, la oferta toma el monto real (nota en el historial con ambos). `OfertaAceptada::subirReciboApartado`, ruta `operations.apartado.firmado`.
+
+## Oferta y aceptación: dos documentos, dos fechas (2026-12-20)
+Caso real: Andrés firmó la oferta el 14 y los dueños la aceptación el 16, en otro PDF. `purchase_offers.aceptacion_path/aceptacion_at`: se sube junto con la oferta firmada o después («📎 Subir la aceptación firmada» en el panel), y «✎ Corregir fechas de firma» corrige `firmada_at` (antes quedaba el día en que se subió) y `aceptacion_at` (nunca antes de la oferta). CRM, Portal del comprador y del vendedor muestran los dos con su fecha y su botón (`?doc=aceptacion`).
+
+**Portal: documentos del comprador adicional.** La identificación ya subida (INE en un archivo, frente + vuelta, pasaporte, tarjeta de residente; en el Portal o en el CRM) se muestra con ✓ en vez de pedir «INE frente / vuelta» (`CaminoComprador::identificacion`).

@@ -30,7 +30,7 @@
         <div class="form-group" style="margin:0;"><label class="form-label">Pago a la firma del contrato</label><input type="number" name="pago_firma_contrato" step="any" min="0" class="form-input" value="{{ old('pago_firma_contrato', $base?->pago_firma_contrato ? (int) $base->pago_firma_contrato : '') }}"></div>
         <div class="form-group" style="margin:0;"><label class="form-label">Pago a la firma de la escritura</label><input type="number" name="pago_firma_escritura" step="any" min="0" class="form-input" value="{{ old('pago_firma_escritura', $base?->pago_firma_escritura ? (int) $base->pago_firma_escritura : '') }}"></div>
         <div class="form-group" style="margin:0;grid-column:span 2"><label class="form-label">Forma de pago</label><input name="forma_pago" maxlength="255" class="form-input" value="{{ old('forma_pago', $base?->forma_pago) }}" placeholder="Ej. Recursos propios + crédito bancario"></div>
-        <div class="form-group" style="margin:0;"><label class="form-label">Fecha de firma</label><input type="date" name="firmada_at" max="{{ today()->toDateString() }}" class="form-input" required value="{{ old('firmada_at', today()->toDateString()) }}"></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Fecha en que se firmó la oferta</label><input type="date" name="firmada_at" max="{{ today()->toDateString() }}" class="form-input" required value="{{ old('firmada_at', today()->toDateString()) }}"></div>
         <div class="form-group" style="margin:0;"><label class="form-label">Firmada por</label>
             <select name="firmada_via" class="form-select">@foreach($OA::VIAS as $k => $lbl)<option value="{{ $k }}" @selected(old('firmada_via', 'docusign') === $k)>{{ $lbl }}</option>@endforeach</select></div>
         <div class="form-group" style="margin:0;"><label class="form-label">Vigencia (días)</label><input type="number" name="vigencia_dias" min="1" max="120" class="form-input" value="{{ old('vigencia_dias', $base?->vigencia_dias ?? 15) }}"></div>
@@ -41,6 +41,8 @@
                     <option value="{{ $po->id }}" @selected((int) old('reemplaza_id', $base?->id) === $po->id)>{{ $OA::folio($po) }} · {{ $po->client?->name }} · ${{ number_format($po->precio_ofertado) }} · {{ $po->status_label }}</option>
                 @endforeach
             </select></div>
+        <div class="form-group" style="margin:0;grid-column:span 2"><label class="form-label">Aceptación de los propietarios (si es otro PDF)</label><input type="file" name="aceptacion_pdf" accept="application/pdf,image/*" class="form-input"></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Fecha de la aceptación</label><input type="date" name="aceptacion_at" max="{{ today()->toDateString() }}" class="form-input" value="{{ old('aceptacion_at') }}"></div>
         <div class="form-group" style="margin:0;grid-column:1/-1"><label class="form-label">Qué cambió (opcional)</label><input name="comentarios" maxlength="2000" class="form-input" value="{{ old('comentarios') }}" placeholder="Ej. Bajó a $4,250,000 y el apartado pasó a $100,000"></div>
     </div>
     <div style="display:flex;gap:1rem;flex-wrap:wrap;margin:.6rem 0;">
@@ -61,6 +63,35 @@
             <a href="{{ route('operations.purchase-offer.show', [$operation->id, $aceptadaOp->id]) }}" target="_blank">Ver PDF {{ $resOp['firmada'] ? 'firmado' : '' }} →</a>
         </div>
         <div style="color:#065f46;margin:.2rem 0 .5rem">Venden: {{ implode(' y ', $resOp['vendedores']) ?: '—' }} · Compran: {{ implode(' y ', $resOp['compradores']) ?: '—' }}</div>
+        {{-- Los dos documentos firmados: la oferta (comprador) y la aceptación (propietarios), cada uno con su fecha --}}
+        <div style="display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem">
+            <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;background:#fff;border-radius:8px;padding:.35rem .55rem">
+                <span>📄 <strong>Oferta</strong>{{ $aceptadaOp->firmada_path ? ' firmada por el comprador' : ' (generada en el CRM)' }}{{ $aceptadaOp->firmada_at ? ' · ' . $aceptadaOp->firmada_at->format('d/m/Y') : '' }}</span>
+                <a href="{{ route('operations.purchase-offer.show', [$operation->id, $aceptadaOp->id]) }}" target="_blank" class="btn btn-sm btn-outline">Ver</a>
+            </div>
+            <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;background:#fff;border-radius:8px;padding:.35rem .55rem">
+                @if($aceptadaOp->aceptacion_path)
+                    <span>✍️ <strong>Aceptación</strong> firmada por los propietarios{{ $aceptadaOp->aceptacion_at ? ' · ' . $aceptadaOp->aceptacion_at->format('d/m/Y') : '' }}</span>
+                    <a href="{{ route('operations.purchase-offer.show', [$operation->id, $aceptadaOp->id]) }}?doc=aceptacion" target="_blank" class="btn btn-sm btn-outline">Ver</a>
+                @else
+                    <span style="color:#b45309">✍️ Aceptación de los propietarios: si la firmaron en otro PDF, súbela</span>
+                    <details style="flex-basis:100%"><summary style="cursor:pointer;color:#2563eb;font-weight:600">📎 Subir la aceptación firmada</summary>
+                        <form method="POST" action="{{ route('operations.purchase-offer.aceptacion', [$operation->id, $aceptadaOp->id]) }}" enctype="multipart/form-data" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:end;margin-top:.4rem">@csrf
+                            <input type="file" name="pdf" accept="application/pdf,image/*" class="form-input" required style="flex:1;min-width:220px">
+                            <label style="font-size:.74rem">Fecha<input type="date" name="fecha" max="{{ today()->toDateString() }}" class="form-input" required style="width:auto"></label>
+                            <button type="submit" class="btn btn-sm btn-primary">Subir</button>
+                        </form>
+                    </details>
+                @endif
+            </div>
+            <details><summary style="cursor:pointer;font-size:.76rem;color:var(--text-muted)">✎ Corregir fechas de firma</summary>
+                <form method="POST" action="{{ route('operations.purchase-offer.fechas', [$operation->id, $aceptadaOp->id]) }}" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:end;margin-top:.4rem">@csrf
+                    <label style="font-size:.74rem">Se firmó la oferta<input type="date" name="firmada_at" max="{{ today()->toDateString() }}" class="form-input" value="{{ $aceptadaOp->firmada_at?->toDateString() }}" style="width:auto"></label>
+                    <label style="font-size:.74rem">Se aceptó<input type="date" name="aceptacion_at" max="{{ today()->toDateString() }}" class="form-input" value="{{ $aceptadaOp->aceptacion_at?->toDateString() }}" style="width:auto"></label>
+                    <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
+                </form>
+            </details>
+        </div>
         <div style="font-weight:700;margin-bottom:.3rem">📣 Avísales (cada uno ya ve la oferta y lo que sigue en su Portal)</div>
         <div style="display:flex;flex-direction:column;gap:.3rem">
             @foreach($avisosOp as $av)

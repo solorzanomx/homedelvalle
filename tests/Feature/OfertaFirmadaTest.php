@@ -13,7 +13,12 @@ class OfertaFirmadaTest extends TestCase
     {
         $this->assertTrue(Route::has('operations.purchase-offer.firmada'));
         $this->assertTrue(Route::has('portal.mi-venta.oferta-pdf'));
-        $this->assertTrue(Route::has('operations.apartado.firmado'));   // recibo de apartado firmado fuera (2026-12-20)
+        $this->assertTrue(Route::has('operations.apartado.firmado'));
+        // La aceptación de los propietarios es otro documento con otra fecha (oferta 14, aceptación 16)
+        $this->assertTrue(Route::has('operations.purchase-offer.aceptacion'));
+        $this->assertTrue(Route::has('operations.purchase-offer.fechas'));
+        // El comprador adicional ve su identificación ya subida (misma regla que «Identifícate»)
+        $this->assertStringContainsString('CaminoComprador::identificacion($co', file_get_contents(resource_path('views/portal/mi-compra.blade.php')));   // recibo de apartado firmado fuera (2026-12-20)
         // El recibo cuenta para «Apartado recibido» (categoría que lee VentaPendientes)
         $this->assertStringContainsString("'category' => 'recibo_apartado'", file_get_contents(app_path('Support/OfertaAceptada.php')));
         $this->assertArrayHasKey('docusign', OfertaAceptada::VIAS);
