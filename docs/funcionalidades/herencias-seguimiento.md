@@ -39,7 +39,7 @@ material de apoyo por tema; validar si conviene nutrir por WhatsApp o por correo
    de la respuesta sugerida. Cada cambio deja nota «🧭 Ruta de la herencia». Medición: `pasos` en `HerenciasSeguimiento`.
 
 ## INVARIANTES
-- Conservar o solo resolver: rama regularización; nunca se les ofrece vender ni opinión de valor, y el precio de la regularización nunca va en el mensaje (se cotiza por caso y se explica en llamada).
+- Conservar o solo resolver: rama regularización; nunca se les ofrece vender ni opinión de valor, y los honorarios ($15,000 por el servicio legal, `RutaHerencia::HONORARIOS`, aparte del notario; sin costo si vendemos) se dicen solo si preguntan cuánto cuesta o en la propuesta, nunca en el primer mensaje (2026-12-20).
 - Una pregunta por mensaje; el paso 2 nunca repregunta lo que dijo en la calculadora.
 - El primer mensaje de herencia nunca vende, nunca pide documentos y no repite la cifra de la calculadora.
 - Una guía nueva no llega a ningún lead hasta que Alejandro la valida.

@@ -116,6 +116,8 @@
 </x-ui.aviso>
 @endif
 
+@include('admin.form-submissions._camino', ['lead' => $submission])
+
 <div class="lead-grid ui-ficha">
 
     {{-- Main --}}

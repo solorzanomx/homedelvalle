@@ -40,7 +40,7 @@ class RutaHerenciaTest extends TestCase
             $this->assertSame('Ofrecer la regularización', RutaHerencia::pasosPara($l)[4]['titulo']);
             $this->assertArrayNotHasKey('opinion', RutaHerencia::marcasPara($l));
             $this->assertStringContainsString('nunca hables de vender', RutaHerencia::textoParaIA($l));
-            $this->assertStringContainsString('nunca des un precio', RutaHerencia::textoParaIA($l));
+            $this->assertStringContainsString('nunca en el primer mensaje', RutaHerencia::textoParaIA($l));
         }
         $base = ['intencion_inmueble' => 'conservar', 'ruta_herencia' => $completos + ['orientado' => 'x', 'quiere_propuesta' => 'x']];
         $this->assertSame(5, RutaHerencia::paso($this->lead($base)));

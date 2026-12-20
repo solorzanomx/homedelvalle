@@ -699,6 +699,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     // 🏠 ¿Tiene inmueble propio? / compró en… → futuro vendedor (2026-12-16)
     Route::post('/form-submissions/{formSubmission}/inmueble-propio', [\App\Http\Controllers\Admin\RelacionController::class, 'inmueblePropio'])->name('form-submissions.inmueble-propio');
     // 👎 No le gustó este inmueble, pero sigue buscando (2026-12-16)
+    Route::post('/form-submissions/{formSubmission}/camino', [\App\Http\Controllers\Admin\CaminoLeadController::class, 'store'])->name('form-submissions.camino');
     Route::post('/form-submissions/{formSubmission}/rechazo', [\App\Http\Controllers\Admin\RechazoInmuebleController::class, 'store'])->name('form-submissions.rechazo');
     // 📥 Pegar lo que contestó por WhatsApp → anota y sugiere la siguiente respuesta (2026-12-16)
     Route::post('/form-submissions/{formSubmission}/conversacion', [\App\Http\Controllers\Admin\ConversacionLeadController::class, 'store'])->name('form-submissions.conversacion')->middleware('throttle:20,1');

@@ -48,6 +48,14 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Revisé el análisis de tu predio en {calle}: tiene potencial para las constructoras con las que trabajamos. Para entregarte cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Contacto:** Lectura breve de su análisis, sin pesos, y la visita de diagnóstico con dos horarios. _(Herramienta: Respuesta sugerida.)_
+2. **Visita de diagnóstico:** 30 minutos: frente, colindancias y estado. Llévate boleta predial y copia de escritura; cierra con fecha de entrega. _(Herramienta: Agendar visita.)_
+3. **Opinión con valor por terreno:** Opinión de valor con SEDUVI y valor por terreno, finalizada. _(Herramienta: Opinión de valor.)_
+4. **Entrega en persona:** Paquete de entrega: lo que permite su predio, casa vs. terreno, 3 rutas y neto en mano. _(Herramienta: Paquete de entrega.)_
+5. **Acuerdo:** Acuerdo de Representación firmado. _(Herramienta: Acuerdo de Representación.)_
+6. **Constructoras:** Ficha técnica sin número exterior a la cartera; ofertas y negociación. _(Herramienta: Ficha técnica para constructoras.)_
+
 **Qué sigue:**
 - Visita: escucha, revisa frente y papeles, llévate boleta predial y copia de escritura, cierra con fecha de entrega.
 - Entrega en persona: ficha con SEDUVI, valor como casa vs. como terreno, 3 rutas, neto en mano. Cierre con el Acuerdo de Representación.
@@ -74,6 +82,14 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó el análisis de tu predio que hiciste en nuestro sitio: {una lectura breve de lo que significa, sin pesos}. {Si piensa vender: «Para decirte cuánto vale como terreno necesito verlo unos 30 minutos, ¿te queda {horario 1} o {horario 2}?»; si no: una pregunta sobre qué le gustaría saber.}
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Contacto:** Lectura breve de su análisis, sin pesos, y la visita de diagnóstico con dos horarios. _(Herramienta: Respuesta sugerida.)_
+2. **Visita de diagnóstico:** 30 minutos: frente, colindancias y estado. Llévate boleta predial y copia de escritura; cierra con fecha de entrega. _(Herramienta: Agendar visita.)_
+3. **Opinión con valor por terreno:** Opinión de valor con SEDUVI y valor por terreno, finalizada. _(Herramienta: Opinión de valor.)_
+4. **Entrega en persona:** Paquete de entrega: lo que permite su predio, casa vs. terreno, 3 rutas y neto en mano. _(Herramienta: Paquete de entrega.)_
+5. **Acuerdo:** Acuerdo de Representación firmado. _(Herramienta: Acuerdo de Representación.)_
+6. **Constructoras:** Ficha técnica sin número exterior a la cartera; ofertas y negociación. _(Herramienta: Ficha técnica para constructoras.)_
+
 **Qué sigue:**
 - Igual que «Vende a desarrolladora»: visita, entrega en persona y Acuerdo.
 - Si no está listo: nutrición (un artículo útil al mes) y la fecha que él diga.
@@ -97,6 +113,13 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Revisé tu predio con calma y te soy directo: por su tamaño, hoy no es el perfil que buscan las constructoras. La buena noticia es que casas como la tuya en {colonia} tienen buen mercado entre familias e inversionistas, y suelen valer más vendidas como casa. Si me compartes unos datos (metros de terreno y construcción, recámaras, baños, conservación y unas fotos), te preparo sin costo una opinión de valor preliminar. ¿Me los mandas por aquí?
+
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **La verdad, con la buena noticia:** «Por su tamaño hoy no es perfil de constructora; casas así tienen buen mercado.» Pide metros, recámaras, baños y fotos. _(Herramienta: Respuesta sugerida.)_
+2. **Datos o panorama:** Con sus datos, la opinión preliminar. Si no los da, el 📄 panorama de valor como gancho. _(Herramienta: Panorama de valor.)_
+3. **Opinión preliminar como casa:** En rango, marcada preliminar, solo en el PDF (nunca el número en el chat). _(Herramienta: Opinión de valor.)_
+4. **Visita para afinar:** 30 minutos con dos horarios. Pregunta por los vecinos: juntos sí pueden interesar a una constructora. _(Herramienta: Agendar visita.)_
+5. **Presentación y Acuerdo:** Igual que quien pide su valuación: Presentación Inicial y Acuerdo de Representación. _(Herramienta: Presentación Inicial.)_
 
 **Qué sigue:**
 - Si no quiere dar datos: «📄 Panorama de valor» desde su ficha (rango amplio con catastro y el Observatorio, en su página con liga personal) y el gancho: si su casa tiene más metros o está remodelada, sube; con fotos, la opinión específica.
@@ -126,6 +149,12 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Le saluda {asesor}, de Home del Valle; gracias por responder a nuestra carta sobre su casa en {calle}. Para decirle cuánto vale como terreno necesito ver el frente y las colindancias, unos 30 minutos. ¿Le acomoda {horario 1} o {horario 2}?
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Agradecer y proponer visita:** De usted: «Gracias por responder a nuestra carta…» y la visita de 30 minutos con dos horarios. _(Herramienta: Ficha para la llamada.)_
+2. **Visita:** Igual que el predio para constructora; en Prospección pásalo a «Visita». _(Herramienta: Prospección de predios.)_
+3. **Entrega:** Paquete de entrega en persona; en Prospección pásalo a «Entrega». _(Herramienta: Paquete de entrega.)_
+4. **Acuerdo:** Acuerdo de Representación. _(Herramienta: Acuerdo de Representación.)_
+
 **Qué sigue:**
 - Mismo método del manual «Captar exclusivas por carta»: visita, entrega y Acuerdo.
 - El predio pasa solo a Interesado; muévelo a Visita y a Entrega en Prospección.
@@ -151,18 +180,29 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó tu consulta desde la calculadora de sucesión de nuestro sitio. Cada familia lo resuelve distinto, así que antes de orientarte te hago una sola pregunta: ¿la idea es conservar la propiedad, ponerla a nombre de los herederos o venderla una vez que esté regularizada? {Si ya lo dijo en la calculadora, sáltala y haz la pregunta del paso 2.}
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Qué quieren hacer con la propiedad:** Saber si la quieren conservar, solo resolver la sucesión o vender. Una sola pregunta, con tres caminos.
+2. **Su situación familiar y de papeles:** Entender si pueden ir ante notario: si hay testamento, si están de acuerdo, si todos son mayores de edad, quién tiene la escritura y si hay albacea. Una pregunta por mensaje; lo de la familia (👪) se anota cuando lo cuenta.
+3. **Orientación:** Explicarle su camino en una frase, mandarle la guía de su caso y, si les sirve, conectarlos con el notario.
+4. **Oportunidad inmobiliaria:** Solo si quieren vender o aún no deciden: ofrecer la opinión de valor sin costo (cuánto vale hoy y cuánto le quedaría a cada heredero).
+5. **Reunión y Acuerdo:** Conocer el inmueble con TODOS los que deciden, entregar la opinión de valor y proponer el Acuerdo de Representación.
+
+Si quieren conservarla o solo resolver la sucesión, los pasos 4 y 5 cambian:
+4. **Ofrecer la regularización:** Ya vieron lo que implica: ofrecer que nosotros coordinemos la sucesión y los papeles con el notario, y prepararles una propuesta para su caso. Sin precio en el mensaje.
+5. **Propuesta y contrato:** Propuesta con los honorarios ($15,000 por el servicio legal, aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada breve y cerrar el contrato de servicios.
+
 **Qué sigue:**
 - Paso 1 · Qué quieren hacer: conservarla, solo resolver la sucesión (ponerla a su nombre) o venderla. Regístralo en la ruta.
 - Paso 2 · Su situación, UNA pregunta por mensaje, con el porqué ANTES de la pregunta: «si todos están de acuerdo, casi siempre se resuelve ante notario, sin juicio; ¿en qué punto van entre los herederos?» → ¿todos son mayores de edad? («porque cambia el trámite») → ¿quién tiene la escritura? («con una copia basta para empezar») → ¿hay albacea?
 - Paso 3 · Orientación: su camino en una frase (ante notario o ante juez, papeles), la guía de su caso (Leads → 📘 Guías y herencias; pregunta si la quiere por WhatsApp o por correo) y, si les sirve, el contacto del notario. Marca «Ya lo orienté».
-- Conservar o solo resolver → rama REGULARIZACIÓN. Paso 4: ya que vieron lo que implica, ofrecer que nosotros coordinemos con el notario la sucesión y los papeles («¿Les preparo una propuesta para su caso?»), sin precio en el mensaje. Paso 5: cotizar su caso (el costo es por caso; anótalo en la ruta), explicarla en una llamada de 10 minutos y cerrar el contrato. Nunca se les ofrece vender.
+- Conservar o solo resolver → rama REGULARIZACIÓN. Paso 4: ya que vieron lo que implica, ofrecer que nosotros coordinemos con el notario la sucesión y los papeles («¿Les preparo una propuesta para su caso?»), sin precio en el mensaje. Paso 5: propuesta con los honorarios ($15,000 por el servicio legal, aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada de 10 minutos y cerrar el contrato. Nunca se les ofrece vender.
 - En las dos ramas: pregunta cuándo esperan terminar la sucesión y anótalo; ese día llega la tarea para preguntar qué harán con la casa (habitarla, rentarla o venderla).
 - Paso 4 · Solo si quieren vender o aún no saben: opinión de valor sin costo («cuánto vale hoy y cuánto le quedaría a cada uno»). Quieren vender: sucesión, regularización y venta como un solo proyecto.
 - Paso 5 · Reunión: conocer el inmueble con TODOS los que deciden (dos horarios), entregar la opinión de valor y proponer el Acuerdo de Representación.
 
 **Nunca:**
 - Ofrecer opinión de valor ni hablar de vender antes del paso 4, ni a quien quiere conservar (a ellos se les ofrece la regularización).
-- Dar el precio de la regularización por WhatsApp sin haber cotizado su caso.
+- Dar los honorarios ($15,000, aparte del notario) en el primer mensaje: solo si preguntan cuánto cuesta o ya en la propuesta.
 - Hacer dos preguntas en el mismo mensaje o pedir documentos al principio.
 - Repetir la cifra de la calculadora.
 - Dar cifras de ISR o ISAI: las calcula el notario.
@@ -183,6 +223,13 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó tu consulta sobre el valor de tu inmueble, desde nuestro sitio. El rango que viste se afina con 3 datos que no ve la calculadora (piso, estado y vista). ¿Te preparo tu opinión de valor completa, sin costo?
+
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Contacto el mismo día:** Saludo y ofrecer la opinión de valor completa sin costo. No repitas el rango que ya vio. _(Herramienta: Respuesta sugerida.)_
+2. **Datos o visita:** Metros, recámaras, baños, estado y fotos, o la visita de 30 minutos con dos horarios. Si no da datos: el panorama de valor. _(Herramienta: Panorama de valor.)_
+3. **Opinión de valor:** Entrégala (📤 Entregar en la valuación) con el artículo de precio incluido. _(Herramienta: Opinión de valor.)_
+4. **Presentación y reunión:** Presentación Inicial: método, precio correcto, seguimiento, legal y fiscal. Reunión para resolver dudas. _(Herramienta: Presentación Inicial.)_
+5. **Acuerdo:** Acuerdo de Representación (90 días) y arranque: expediente, home staging y fotos. _(Herramienta: Acuerdo de Representación.)_
 
 **Qué sigue:**
 - Opinión de Valor en el CRM y entrega (PDF y explicación).
@@ -206,6 +253,13 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí tu solicitud para vender tu {tipo} en {colonia}. Para darte tu opinión de valor necesito verlo unos 30 minutos. ¿Te queda {horario 1} o {horario 2}?
+
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Contacto el mismo día:** Saludo y ofrecer la opinión de valor completa sin costo. No repitas el rango que ya vio. _(Herramienta: Respuesta sugerida.)_
+2. **Datos o visita:** Metros, recámaras, baños, estado y fotos, o la visita de 30 minutos con dos horarios. Si no da datos: el panorama de valor. _(Herramienta: Panorama de valor.)_
+3. **Opinión de valor:** Entrégala (📤 Entregar en la valuación) con el artículo de precio incluido. _(Herramienta: Opinión de valor.)_
+4. **Presentación y reunión:** Presentación Inicial: método, precio correcto, seguimiento, legal y fiscal. Reunión para resolver dudas. _(Herramienta: Presentación Inicial.)_
+5. **Acuerdo:** Acuerdo de Representación (90 días) y arranque: expediente, home staging y fotos. _(Herramienta: Acuerdo de Representación.)_
 
 **Qué sigue:**
 - Visita, Opinión de Valor, precio de salida y Acuerdo de Representación.
@@ -231,6 +285,13 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle; trabajamos rentas en {colonia}. Te ayudamos a rentarlo bien: precio correcto, inquilino revisado y contrato con garantía. ¿Te mando nuestra propuesta de servicios?
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Valor primero:** Ayuda concreta y ofrecer la propuesta de servicios; sin pedir datos todavía. _(Herramienta: Respuesta sugerida.)_
+2. **Propuesta de servicios:** Comisión de colocación y administración opcional. _(Herramienta: Propuesta de Servicios.)_
+3. **Datos y visita:** Dirección exacta, fotos y renta estimada. _(Herramienta: Agendar visita.)_
+4. **Publicación:** Ficha, anuncios e inquilinos calificados. _(Herramienta: Propiedades.)_
+5. **Contrato:** Investigación, garantía (póliza o aval), contrato y entrega con inventario. _(Herramienta: Trato de renta.)_
+
 **Qué sigue:**
 - Propuesta de servicios, datos del inmueble, visita y fotos.
 - Pasa a ventas y rentas para publicar y atender inquilinos.
@@ -253,6 +314,13 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones curadas en máximo 72 horas. ¿Lo compras con crédito o de contado?
+
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Calificar:** Confirma solo lo que falte: presupuesto, forma de pago (contado, crédito, Infonavit) y para cuándo. _(Herramienta: Respuesta sugerida.)_
+2. **Opciones en 72 horas:** 3 a 5 inmuebles que le cuadran y ofrecerle la cartera («¿te aviso de opciones parecidas?»). _(Herramienta: Inmuebles que le cuadran.)_
+3. **Visitas:** Visitas acompañadas; su opinión después de cada una. _(Herramienta: Agendar visita.)_
+4. **Oferta:** Carta Oferta desde el Portal y requisitos de su crédito. _(Herramienta: Oferta desde el Portal.)_
+5. **Cierre:** Sala de documentos, notaría, escritura y entrega. _(Herramienta: Expediente de la venta.)_
 
 **Qué sigue:**
 - Opciones que le cuadran (ficha del cliente), visitas y oferta desde el Portal.
@@ -277,6 +345,13 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscas en {zona}. Te comparto de 3 a 5 opciones en máximo 72 horas. ¿Para cuándo te quieres mudar?
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Calificar:** Fecha de mudanza, presupuesto y garantía (póliza o aval). _(Herramienta: Respuesta sugerida.)_
+2. **Opciones en 72 horas:** 3 a 5 inmuebles disponibles que le cuadran. _(Herramienta: Inmuebles que le cuadran.)_
+3. **Visita:** Visitas acompañadas. _(Herramienta: Agendar visita.)_
+4. **Apartado e investigación:** Apartado, documentos e investigación (nace el trato de renta). _(Herramienta: Trato de renta.)_
+5. **Contrato y entrega:** Garantía, contrato, pagarés si aplica e inventario. _(Herramienta: Trato de renta.)_
+
 **Qué sigue:**
 - Opciones, visitas y apartado: trato de renta.
 - Pasa a ventas y rentas.
@@ -298,6 +373,12 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle; gracias por tu interés en {inmueble}. {Gancho del inmueble}. ¿Te queda verlo {horario 1} o {horario 2}?
+
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Respuesta con gancho:** El gancho del inmueble y dos horarios libres. Si ya no está disponible: opciones parecidas. _(Herramienta: Respuesta sugerida.)_
+2. **Visita:** Confírmala el mismo día y acompáñalo. _(Herramienta: Agendar visita.)_
+3. **Opinión después de la visita:** Se le pide sola. Si no le gustó: 👎 «No le gustó este inmueble» con motivo, y sigue buscando. _(Herramienta: Opiniones de visitas.)_
+4. **Oferta u otras opciones:** Carta Oferta (o apartado si es renta); si no, inmuebles que le cuadran. _(Herramienta: Oferta desde el Portal.)_
 
 **Qué sigue:**
 - Visita y opinión del visitante: la app le pide su opinión solo.
@@ -322,6 +403,11 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos de SEDUVI y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Llamada de perfil:** Zona, m², zonificación, tipo de proyecto y presupuesto. Lo atiende el broker. _(Herramienta: Llamada.)_
+2. **Alta en Constructoras:** Darlo de alta con su perfil de búsqueda. _(Herramienta: Constructoras.)_
+3. **Fichas que encajen:** Fichas técnicas de predios que encajen: nunca el análisis interno ni el número exterior. _(Herramienta: Ficha técnica para constructoras.)_
+
 **Qué sigue:**
 - Alta en Constructoras con su perfil.
 - Fichas técnicas de predios que encajen: nunca el análisis interno ni el número exterior.
@@ -344,6 +430,9 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Con gusto: te comunico con nuestro broker para ver condiciones. ¿Me compartes de qué inmueble o cliente se trata?
 
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Cortesía y al broker:** Respuesta breve y pasarlo al broker, que decide si se comparte la operación. _(Herramienta: Respuesta sugerida.)_
+
 **Qué sigue:**
 - El broker define si se comparte la operación.
 
@@ -364,6 +453,10 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí tu mensaje. {Respuesta breve a su duda}. ¿Es para vender, comprar o rentar?
+
+**Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
+1. **Entender qué necesita:** Una pregunta para saber si quiere vender, rentar, comprar, un predio o una herencia. _(Herramienta: Respuesta sugerida.)_
+2. **Llevarlo a su caso:** Corrige «Qué quiere» del lead: desde ahí sigue el camino de ese caso. _(Herramienta: Editar lead.)_
 
 **Qué sigue:**
 - En cuanto se sepa qué quiere, se sigue el procedimiento de ese caso.

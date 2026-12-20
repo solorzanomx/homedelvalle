@@ -16,8 +16,8 @@ use App\Models\User;
  *   4. Oportunidad inmobiliaria: SOLO si quieren vender o aún no saben → opinión de valor sin costo
  *   5. Reunión con todos los que deciden, opinión de valor y Acuerdo de Representación
  * Conservar / solo resolver: rama REGULARIZACIÓN (2026-12-13, Alejandro: «venderles el servicio de regularizar sus
- * documentos si no quieren vender; el costo es por caso»): 4) ofrecer que nosotros coordinemos la sucesión y los papeles
- * con el notario (sin precio en el mensaje), 5) propuesta para su caso (monto que se cotiza a mano) y contrato. Nunca se
+ * documentos si no quieren vender»; honorarios $15,000 en casos legales, 2026-12-17): 4) ofrecer que nosotros coordinemos la sucesión y los papeles
+ * con el notario (sin precio en el mensaje), 5) propuesta para su caso (HONORARIOS = $15,000, aparte del notario) y contrato. Nunca se
  * les ofrece vender. En las dos ramas: «¿cuándo esperan terminar?» (`fin_estimado`) → `herencias:fin-sucesion` crea la
  * tarea ese día para preguntar qué harán con la casa (habitarla, rentarla o venderla).
  *
@@ -35,10 +35,12 @@ class RutaHerencia
         5 => ['titulo' => 'Reunión y Acuerdo', 'objetivo' => 'Conocer el inmueble con TODOS los que deciden, entregar la opinión de valor y proponer el Acuerdo de Representación.'],
     ];
 
-    /** Pasos 4 y 5 cuando quieren conservar o solo resolver: vender el servicio de regularización (costo por caso). */
+    /** Pasos 4 y 5 cuando quieren conservar o solo resolver: vender el servicio de regularización (honorarios HONORARIOS). */
+    public const HONORARIOS = 15000;
+
     public const PASOS_REGULARIZACION = [
         4 => ['titulo' => 'Ofrecer la regularización', 'objetivo' => 'Ya vieron lo que implica: ofrecer que nosotros coordinemos la sucesión y los papeles con el notario, y prepararles una propuesta para su caso. Sin precio en el mensaje.'],
-        5 => ['titulo' => 'Propuesta y contrato', 'objetivo' => 'Cotizar su caso (el monto se anota aquí), explicarla en una llamada breve y cerrar el contrato de servicios.'],
+        5 => ['titulo' => 'Propuesta y contrato', 'objetivo' => 'Propuesta con los honorarios ($15,000 por el servicio legal, aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada breve y cerrar el contrato de servicios.'],
     ];
 
     /** Lo que piensan hacer. «resolver» = ponerla a nombre de los herederos sin decidir más. */
@@ -321,7 +323,7 @@ class RutaHerencia
             $t .= ' Su camino: ' . self::camino($l) . '.';
         }
         if (! self::hayOportunidad($l) && self::intencion($l) !== null) {
-            $t .= ' Quieren conservarla o solo resolver: nunca hables de vender ni de opinión de valor; lo que se les ofrece es que coordinemos la regularización (costo por caso: nunca des un precio, se cotiza aparte).';
+            $t .= ' Quieren conservarla o solo resolver: nunca hables de vender ni de opinión de valor; lo que se les ofrece es que coordinemos la regularización (honorarios: $15,000 por el servicio legal, aparte de los gastos del notario; solo si preguntan cuánto cuesta o ya en la propuesta, nunca en el primer mensaje).';
         }
 
         return $t;

@@ -66,7 +66,7 @@
         @endforeach
         @if($rama === 'regularizacion')
             <label style="display:block;">Propuesta de regularización (costo de su caso)
-                <input type="number" name="monto" min="0" step="100" value="{{ ($lead->payload ?? [])['ruta_herencia']['monto_regularizacion'] ?? '' }}" placeholder="$" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
+                <input type="number" name="monto" min="0" step="100" value="{{ ($lead->payload ?? [])['ruta_herencia']['monto_regularizacion'] ?? \App\Support\RutaHerencia::HONORARIOS }}" placeholder="$" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
             </label>
         @endif
         <label style="display:block;">¿Cuándo esperan terminar la sucesión?

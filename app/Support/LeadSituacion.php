@@ -289,7 +289,7 @@ class LeadSituacion
     private static function calculadoraValor(array $p): array
     {
         $int = (string) ($p['intencion'] ?? '');
-        $sit = ["Vio en pantalla un rango de {$p['rango_visto']} para su " . mb_strtolower((string) ($p['tipo_inmueble'] ?? 'inmueble'))
+        $sit = [(isset($p['rango_visto']) ? "Vio en pantalla un rango de {$p['rango_visto']}" : 'Usó la calculadora de valor') . " para su " . mb_strtolower((string) ($p['tipo_inmueble'] ?? 'inmueble'))
             . (isset($p['m2']) ? " de {$p['m2']} m²" : '') . (isset($p['colonia']) ? " en {$p['colonia']}" : '') . ': no se lo repitas como novedad.'];
         if ($int !== '') {
             $sit[] = "Sobre qué piensa hacer dijo: «{$int}».";
