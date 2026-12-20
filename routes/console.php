@@ -165,3 +165,6 @@ Schedule::call(fn () => \App\Support\RelacionLargoPlazo::avisarFuturosVendedores
 
 // Llamadas y videollamadas agendadas: aviso al celular 10 minutos antes (docs/funcionalidades/agenda-llamadas-y-calendario.md)
 Schedule::command('llamadas:avisar')->everyFiveMinutes()->withoutOverlapping(10)->onFailure(fn () => \Illuminate\Support\Facades\Log::error('llamadas:avisar failed'));
+
+// Gastos fijos (Inmuebles24, EasyBroker, ATT…): registra los cargos del día en Finanzas (docs/funcionalidades/finanzas-gastos-fijos.md)
+Schedule::command('finanzas:gastos-fijos')->dailyAt('06:30')->withoutOverlapping()->onFailure(fn () => \Illuminate\Support\Facades\Log::error('finanzas:gastos-fijos failed'));

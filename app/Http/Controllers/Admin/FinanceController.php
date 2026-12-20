@@ -44,17 +44,21 @@ class FinanceController extends Controller
             ];
         }
 
-        $recentTransactions = Transaction::with(['deal', 'operation.property', 'property', 'broker'])->latest('date')->limit(10)->get();
+        $recentTransactions = Transaction::with(['deal', 'operation.property', 'property', 'broker'])->latest('date')->latest('id')->limit(40)->get();
         $pendingCommissions = Commission::with(['deal.property', 'operation.property', 'broker'])->where('status', 'pending')->latest()->limit(10)->get();
 
-        $aiUsageMonth = AiUsageLog::whereMonth('created_at', $currentMonth)->whereYear('created_at', $currentYear)->get();
-        $aiUsageBreakdown = $aiUsageMonth->groupBy('service')
-            ->map(fn ($g) => (float) $g->sum('cost_usd'))
-            ->sortDesc();
-        $aiUsageTotalUsd = (float) $aiUsageMonth->sum('cost_usd');
-        $aiUsageTotalMxn = round($aiUsageTotalUsd * (float) config('ai_pricing.usd_mxn_rate', 18.5), 2);
+        // IA en pesos y por uso (2026-12-20: antes por servicio en centavos de dólar)
+        $ia = \App\Support\GastoIA::delMes($currentYear, $currentMonth);
+        // Gastos fijos y en qué se va el dinero este mes
+        $fijos = \App\Support\GastosFijos::resumen();
+        $proximos = \App\Support\GastosFijos::proximos(10);
+        $porConfirmar = rescue(fn () => Transaction::where('por_confirmar', true)->count(), 0, false);
+        $egresosCategoria = Transaction::where('type', 'expense')->whereMonth('date', $currentMonth)->whereYear('date', $currentYear)
+            ->selectRaw('category, SUM(amount) as total')->groupBy('category')->pluck('total', 'category')->map(fn ($v) => (float) $v)->sortDesc();
+        $stats['utilidad_month'] = $stats['income_month'] - $stats['expense_month'];
+        $recentTransactions = $recentTransactions->reject(fn ($t) => $t->category === 'ai_tools')->take(8)->values();
 
-        return view('admin.finance.dashboard', compact('stats', 'monthlyData', 'recentTransactions', 'pendingCommissions', 'aiUsageBreakdown', 'aiUsageTotalUsd', 'aiUsageTotalMxn'));
+        return view('admin.finance.dashboard', compact('stats', 'monthlyData', 'recentTransactions', 'pendingCommissions', 'ia', 'fijos', 'proximos', 'porConfirmar', 'egresosCategoria'));
     }
 
     public function transactions(Request $request)
@@ -65,14 +69,22 @@ class FinanceController extends Controller
         if ($request->category) $query->where('category', $request->category);
         if ($request->from) $query->whereDate('date', '>=', $request->from);
         if ($request->to) $query->whereDate('date', '<=', $request->to);
+        if ($request->q_fijo) $query->where('gasto_recurrente_id', (int) $request->q_fijo);
 
-        // Totales de lo filtrado, para la franja (2026-12-15)
+        // Totales de lo filtrado, para la franja (2026-12-15) — incluyen la IA aunque se vea agrupada
         $totalesFiltro = ['ingresos' => (float) (clone $query)->reorder()->where('type', 'income')->sum('amount'),
             'egresos' => (float) (clone $query)->reorder()->where('type', 'expense')->sum('amount')];
-        $transactions = $query->paginate(20)->appends($request->query());
-        $categories = ['commission', 'rent', 'maintenance', 'marketing', 'salary', 'office', 'tax', 'ai_tools', 'other'];
+        // IA: un renglón por mes; el detalle por día solo si se pide (?ia=detalle o filtrando la categoría). 2026-12-20
+        $iaDetalle = $request->input('ia') === 'detalle' || $request->category === 'ai_tools';
+        $iaMeses = $iaDetalle || $request->type === 'income' ? collect() : \App\Support\GastoIA::porMes($query);
+        if (! $iaDetalle) {
+            $query->where('category', '!=', 'ai_tools');
+        }
+        $transactions = $query->latest('id')->paginate(25)->appends($request->query());
+        $categories = array_keys(Transaction::CATEGORIAS);
+        $porConfirmar = rescue(fn () => Transaction::where('por_confirmar', true)->count(), 0, false);
 
-        return view('admin.finance.transactions', compact('transactions', 'categories', 'totalesFiltro'));
+        return view('admin.finance.transactions', compact('transactions', 'categories', 'totalesFiltro', 'iaMeses', 'iaDetalle', 'porConfirmar'));
     }
 
     public function createTransaction()
@@ -80,7 +92,7 @@ class FinanceController extends Controller
         $deals = Deal::all();
         $properties = Property::all();
         $brokers = Broker::all();
-        $categories = ['commission' => 'Comision', 'rent' => 'Renta', 'maintenance' => 'Mantenimiento', 'marketing' => 'Marketing', 'salary' => 'Salario', 'office' => 'Oficina', 'tax' => 'Impuesto', 'ai_tools' => 'Herramientas IA', 'other' => 'Otro'];
+        $categories = Transaction::CATEGORIAS;
         return view('admin.finance.transaction-form', compact('deals', 'properties', 'brokers', 'categories'));
     }
 
@@ -101,9 +113,14 @@ class FinanceController extends Controller
             'notes' => 'nullable|string',
         ]);
         $validated['user_id'] = auth()->id();
+        unset($validated['es_fijo']);
 
-        Transaction::create($validated);
-        return redirect()->route('admin.finance.transactions')->with('success', 'Transaccion registrada exitosamente');
+        $t = Transaction::create($validated);
+        if ($request->boolean('es_fijo') && $t->type === 'expense') {
+            return redirect()->route('admin.finance.fijos', ['desde_tx' => $t->id])->with('success', 'Gasto registrado. Revisa los datos para que se registre solo cada mes.');
+        }
+
+        return redirect()->route('admin.finance.transactions')->with('success', 'Transacción registrada');
     }
 
     public function editTransaction(string $id)
@@ -112,7 +129,7 @@ class FinanceController extends Controller
         $deals = Deal::all();
         $properties = Property::all();
         $brokers = Broker::all();
-        $categories = ['commission' => 'Comision', 'rent' => 'Renta', 'maintenance' => 'Mantenimiento', 'marketing' => 'Marketing', 'salary' => 'Salario', 'office' => 'Oficina', 'tax' => 'Impuesto', 'ai_tools' => 'Herramientas IA', 'other' => 'Otro'];
+        $categories = Transaction::CATEGORIAS;
         return view('admin.finance.transaction-form', compact('transaction', 'deals', 'properties', 'brokers', 'categories'));
     }
 

@@ -139,13 +139,44 @@
     @endif
 </form>
 
+@if(($porConfirmar ?? 0) > 0)
+    <x-ui.aviso color="ambar">⏳ {{ $porConfirmar }} {{ $porConfirmar === 1 ? 'gasto fijo variable espera' : 'gastos fijos variables esperan' }} que confirmes el monto real. <a href="{{ route('admin.finance.fijos') }}">Confirmar →</a></x-ui.aviso>
+@endif
+@if(request('q_fijo'))
+    <x-ui.aviso color="indigo">🔁 Solo los cargos de un gasto fijo. <a href="{{ route('admin.finance.transactions') }}">Ver todo</a></x-ui.aviso>
+@endif
+
+{{-- IA: un renglón por mes en pesos; el detalle por día solo si se pide (2026-12-20) --}}
+@if($iaDetalle)
+    <x-ui.aviso color="indigo">🤖 Estás viendo el detalle de la inteligencia artificial día por día (el desglose por servicio está en las notas de cada uno). <a href="{{ route('admin.finance.transactions', request()->except(['ia', 'category'])) }}">Volver a agruparla por mes</a></x-ui.aviso>
+@elseif($iaMeses->isNotEmpty())
+<div class="tx-list" style="margin-bottom:1rem">
+    @foreach($iaMeses as $im)
+        <div class="tx-item">
+            <div class="tx-icon expense">🤖</div>
+            <div class="tx-info">
+                <div class="tx-desc">Inteligencia artificial · {{ $im['mes'] }}</div>
+                <div class="tx-sub"><span>{{ $im['dias'] }} {{ $im['dias'] === 1 ? 'día' : 'días' }} con uso</span><span>&middot; se registra sola cada día</span></div>
+            </div>
+            <div class="tx-right">
+                <div class="tx-amount expense-amt">-${{ number_format($im['total'], 0) }} <span style="font-size:0.68rem; font-weight:400; color:var(--text-muted);">MXN</span></div>
+                <a href="{{ route('admin.finance.transactions', ['ia' => 'detalle', 'category' => 'ai_tools', 'from' => $im['desde'], 'to' => $im['hasta']]) }}" class="btn btn-sm btn-outline" style="padding:0.2rem 0.55rem; font-size:0.72rem;">Ver detalle</a>
+            </div>
+        </div>
+    @endforeach
+</div>
+@endif
+
 {{-- Transaction List --}}
 <div class="tx-list">
     @forelse($transactions as $tx)
         <div class="tx-item">
             <div class="tx-icon {{ $tx->type }}">{{ $tx->type === 'income' ? '▲' : '▼' }}</div>
             <div class="tx-info">
-                <div class="tx-desc">{{ $tx->description }}</div>
+                <div class="tx-desc">{{ $tx->description }}
+                    @if($tx->gasto_recurrente_id)<span class="ui-pildora" style="font-size:.62rem;background:#eff6ff;color:#1d4ed8" title="Se registra solo cada mes">🔁 Fijo</span>@endif
+                    @if($tx->por_confirmar)<span class="ui-pildora" style="font-size:.62rem;background:#fef3c7;color:#92400e">monto por confirmar</span>@endif
+                </div>
                 <div class="tx-sub">
                     <span>{{ \Carbon\Carbon::parse($tx->date)->format('d/m/Y') }}</span>
                     <span>&middot; {{ \App\Models\Transaction::CATEGORIAS[$tx->category] ?? ucfirst($tx->category) }}</span>
@@ -160,6 +191,9 @@
                     <span style="font-size:0.68rem; font-weight:400; color:var(--text-muted);">{{ $tx->currency }}</span>
                 </div>
                 <div class="tx-actions">
+                    @if($tx->type === 'expense' && ! $tx->gasto_recurrente_id && $tx->category !== 'ai_tools')
+                        <a href="{{ route('admin.finance.fijos', ['desde_tx' => $tx->id]) }}#gf-form" class="btn btn-sm btn-outline" style="padding:0.2rem 0.5rem; font-size:0.72rem;" title="Se repite cada mes: que se registre solo">🔁</a>
+                    @endif
                     <a href="{{ route('admin.finance.transactions.edit', $tx->id) }}" class="btn btn-sm btn-outline" style="padding:0.2rem 0.5rem; font-size:0.72rem;">&#9998;</a>
                     <form action="{{ route('admin.finance.transactions.destroy', $tx->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Eliminar esta transaccion?')">
                         @csrf @method('DELETE')

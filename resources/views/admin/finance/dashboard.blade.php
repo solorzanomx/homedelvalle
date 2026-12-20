@@ -76,7 +76,8 @@
     </x-slot:derecha>
     <div class="ui-franja-cifras" style="gap:.6rem">
         <a href="{{ route('admin.finance.transactions', ['type' => 'income']) }}" class="ui-franja-cifra"><div class="ui-lbl">Ingresos del mes</div><div class="ui-num sm" style="color:#6ee7b7">${{ number_format($stats['income_month'], 0) }}</div><div class="ui-sub" style="color:rgba(255,255,255,.6)">${{ number_format($stats['ingresos_anio'], 0) }} en {{ now()->year }}</div></a>
-        <a href="{{ route('admin.finance.transactions', ['type' => 'expense']) }}" class="ui-franja-cifra"><div class="ui-lbl">Egresos del mes</div><div class="ui-num sm" style="color:{{ $stats['expense_month'] ? '#fca5a5' : '#fff' }}">${{ number_format($stats['expense_month'], 0) }}</div></a>
+        <a href="{{ route('admin.finance.transactions', ['type' => 'expense', 'from' => now()->startOfMonth()->toDateString()]) }}" class="ui-franja-cifra"><div class="ui-lbl">Egresos del mes</div><div class="ui-num sm" style="color:{{ $stats['expense_month'] ? '#fca5a5' : '#fff' }}">${{ number_format($stats['expense_month'], 0) }}</div></a>
+        <div class="ui-franja-cifra"><div class="ui-lbl">Utilidad del mes</div><div class="ui-num sm" style="color:{{ $stats['utilidad_month'] >= 0 ? '#6ee7b7' : '#fca5a5' }}">{{ $stats['utilidad_month'] < 0 ? '−' : '' }}${{ number_format(abs($stats['utilidad_month']), 0) }}</div></div>
         <a href="{{ route('admin.finance.commissions', ['ver' => 'por_cobrar']) }}" class="ui-franja-cifra"><div class="ui-lbl">Comisiones por cobrar</div><div class="ui-num sm" style="color:{{ $stats['por_cobrar'] ? '#fcd34d' : '#fff' }}">${{ number_format($stats['por_cobrar'], 0) }}</div>@if($stats['por_pagar'] > 0)<div class="ui-sub" style="color:rgba(255,255,255,.6)">${{ number_format($stats['por_pagar'], 0) }} por pagar a otros brókers</div>@endif</a>
         <a href="{{ route('admin.finance.commissions') }}" class="ui-franja-cifra"><div class="ui-lbl">Cobradas por HDV</div><div class="ui-num sm">${{ number_format($stats['cobradas_hdv'], 0) }}</div>@if($stats['compartidas'] > 0)<div class="ui-sub" style="color:rgba(255,255,255,.6)">+ ${{ number_format($stats['compartidas'], 0) }} compartidas</div>@endif</a>
     </div>
@@ -115,26 +116,58 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 @endpush
 
-{{-- AI usage --}}
-<div class="fin-card ui-tarjeta" style="margin-bottom:1.25rem;padding:0">
-    <div class="fin-card-header">
-        <span>Gasto de IA (mes)</span>
-        <span style="font-weight:600;font-size:0.85rem;">${{ number_format($aiUsageTotalMxn, 2) }} MXN <span style="color:var(--text-muted);font-weight:400;">(${{ number_format($aiUsageTotalUsd, 2) }} USD)</span></span>
-    </div>
-    @forelse($aiUsageBreakdown as $service => $usd)
-        @php $pct = $aiUsageTotalUsd > 0 ? ($usd / $aiUsageTotalUsd) * 100 : 0; @endphp
-        <div class="tx-item">
-            <div class="tx-info">
-                <div class="tx-desc">{{ $service }}</div>
-                <div style="background:var(--border);border-radius:4px;height:5px;margin-top:4px;overflow:hidden;">
-                    <div style="background:var(--primary);height:100%;width:{{ $pct }}%;"></div>
-                </div>
-            </div>
-            <div class="tx-amount">${{ number_format($usd, 3) }}</div>
+@if($porConfirmar > 0)
+    <x-ui.aviso color="ambar">⏳ {{ $porConfirmar }} {{ $porConfirmar === 1 ? 'gasto fijo variable espera' : 'gastos fijos variables esperan' }} que confirmes el monto real. <a href="{{ route('admin.finance.fijos') }}">Confirmar →</a></x-ui.aviso>
+@endif
+
+@php
+    $catsFin = \App\Models\Transaction::CATEGORIAS;
+    $maxCat = max(1, (float) $egresosCategoria->max());
+@endphp
+<div class="fin-columns" style="margin-bottom:1.25rem">
+    {{-- Gastos fijos: cuánto cuesta mantener la oficina --}}
+    <div class="ui-tarjeta">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5rem">
+            <div class="ui-lbl">🔁 Gastos fijos</div>
+            <a href="{{ route('admin.finance.fijos') }}" style="font-size:.78rem">{{ $fijos['activos'] ? 'Administrar →' : 'Dar de alta →' }}</a>
         </div>
-    @empty
-        <div class="fin-empty">Sin uso de IA registrado este mes</div>
-    @endforelse
+        @if($fijos['activos'])
+            <div style="font-size:1.6rem;font-weight:800">${{ number_format($fijos['al_mes'], 0) }} <span style="font-size:.85rem;font-weight:500;color:var(--ui-tenue-2)">al mes · ${{ number_format($fijos['al_anio'], 0) }} al año</span></div>
+            <div style="font-size:.8rem;color:var(--ui-tenue-2);margin:.2rem 0 .6rem">Lo mínimo que hay que cubrir cada mes, antes de cualquier otro gasto.</div>
+            @forelse($proximos as $p)
+                <div style="display:flex;justify-content:space-between;font-size:.82rem;padding:.3rem 0;border-top:1px solid #f1f4f8"><span>{{ ucfirst($p['fecha']->locale('es')->isoFormat('ddd D MMM')) }} · {{ $p['gasto']->nombre }}</span><strong>${{ number_format($p['monto'], 0) }}</strong></div>
+            @empty
+                <div style="font-size:.82rem;color:var(--ui-tenue-2)">Ningún cobro en los próximos 10 días.</div>
+            @endforelse
+        @else
+            <div style="font-size:.86rem;color:var(--ui-tenue-2);line-height:1.5">Da de alta Inmuebles24, EasyBroker, el teléfono y lo que pagas cada mes: se registran solos en su día y aquí ves cuánto cuesta mantener la oficina.</div>
+        @endif
+    </div>
+
+    {{-- En qué se va el dinero este mes --}}
+    <div class="ui-tarjeta">
+        <div class="ui-lbl" style="margin-bottom:.5rem">En qué se fue el dinero en {{ now()->locale('es')->isoFormat('MMMM') }}</div>
+        @forelse($egresosCategoria as $cat => $mxn)
+            <a href="{{ route('admin.finance.transactions', ['type' => 'expense', 'category' => $cat, 'from' => now()->startOfMonth()->toDateString()]) }}" style="display:flex;align-items:center;gap:.6rem;margin:.35rem 0;font-size:.82rem;color:inherit;text-decoration:none">
+                <span style="width:150px">{{ $catsFin[$cat] ?? $cat }}</span>
+                <div style="flex:1;background:#f1f5f9;border-radius:99px;height:8px;overflow:hidden"><div style="width:{{ $mxn / $maxCat * 100 }}%;background:{{ $cat === 'ai_tools' ? '#8b5cf6' : '#f87171' }};height:100%"></div></div>
+                <span style="width:80px;text-align:right;font-weight:700">${{ number_format($mxn, 0) }}</span>
+            </a>
+        @empty
+            <div style="font-size:.82rem;color:var(--ui-tenue-2)">Sin egresos este mes.</div>
+        @endforelse
+        {{-- IA: un número en pesos; el detalle por uso, plegado --}}
+        <details style="margin-top:.6rem;padding-top:.5rem;border-top:1px dashed var(--ui-linea);font-size:.82rem">
+            <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;list-style:none">
+                <span>🤖 ¿En qué se usó la inteligencia artificial? <span style="color:var(--ui-tenue-2)">· ver</span></span>
+            </summary>
+            @foreach($ia['usos'] as $uso => $mxn)
+                <div style="display:flex;justify-content:space-between;padding:.25rem 0;color:var(--ui-tenue-2)"><span>{{ $uso }}</span><span>${{ number_format($mxn, $mxn < 10 ? 2 : 0) }}</span></div>
+            @endforeach
+            <div style="font-size:.72rem;color:var(--ui-tenue-2);margin-top:.2rem">En lo que va del mes, incluido hoy (el gasto del día se registra en Finanzas a la mañana siguiente).</div>
+            <a href="{{ route('admin.finance.transactions', ['ia' => 'detalle', 'category' => 'ai_tools', 'from' => now()->startOfMonth()->toDateString()]) }}" style="font-size:.76rem">Ver día por día →</a>
+        </details>
+    </div>
 </div>
 
 {{-- Two columns --}}

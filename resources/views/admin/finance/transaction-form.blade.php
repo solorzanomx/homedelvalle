@@ -167,6 +167,12 @@
             <div class="form-group">
                 <textarea name="notes" class="form-textarea" rows="3" placeholder="Notas adicionales...">{{ old('notes', $transaction->notes ?? '') }}</textarea>
             </div>
+            @unless(isset($transaction))
+            <label style="display:flex;gap:.45rem;align-items:flex-start;font-size:.84rem;margin-top:.4rem;cursor:pointer">
+                <input type="checkbox" name="es_fijo" value="1" @checked(old('es_fijo')) style="margin-top:.2rem">
+                <span><strong>🔁 Se repite cada mes</strong> (Inmuebles24, EasyBroker, el teléfono…): después de registrarlo te llevo a dejarlo como gasto fijo para que se registre solo.</span>
+            </label>
+            @endunless
 
         </form>
 

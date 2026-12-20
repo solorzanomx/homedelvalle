@@ -909,6 +909,13 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::put('/finance/transactions/{transaction}', [FinanceController::class, 'updateTransaction'])->name('finance.transactions.update');
         Route::delete('/finance/transactions/{transaction}', [FinanceController::class, 'destroyTransaction'])->name('finance.transactions.destroy');
         Route::get('/finance/commissions', [FinanceController::class, 'commissions'])->name('finance.commissions');
+        // Gastos fijos: Inmuebles24, EasyBroker, ATT… se registran solos (docs/funcionalidades/finanzas-gastos-fijos.md)
+        Route::get('/finance/gastos-fijos', [\App\Http\Controllers\Admin\GastosFijosController::class, 'index'])->name('finance.fijos');
+        Route::post('/finance/gastos-fijos', [\App\Http\Controllers\Admin\GastosFijosController::class, 'store'])->name('finance.fijos.store');
+        Route::put('/finance/gastos-fijos/{gasto}', [\App\Http\Controllers\Admin\GastosFijosController::class, 'update'])->name('finance.fijos.update');
+        Route::post('/finance/gastos-fijos/{gasto}/pausar', [\App\Http\Controllers\Admin\GastosFijosController::class, 'pausar'])->name('finance.fijos.pausar');
+        Route::delete('/finance/gastos-fijos/{gasto}', [\App\Http\Controllers\Admin\GastosFijosController::class, 'destroy'])->name('finance.fijos.destroy');
+        Route::post('/finance/transactions/{transaction}/confirmar', [\App\Http\Controllers\Admin\GastosFijosController::class, 'confirmar'])->name('finance.transactions.confirmar');
         Route::post('/finance/commissions/{commission}/approve', [FinanceController::class, 'approveCommission'])->name('finance.commissions.approve');
         Route::post('/finance/commissions/{commission}/pay', [FinanceController::class, 'payCommission'])->name('finance.commissions.pay');
 

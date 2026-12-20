@@ -38,7 +38,8 @@ class RollUpAiUsageDaily extends Command
             ->map(fn ($g) => round((float) $g->sum('cost_usd'), 4))
             ->sortDesc();
 
-        $description = "Gasto de IA {$day} — " . $breakdown->map(fn ($usd, $service) => "{$service}: \${$usd}")->implode(', ');
+        // Descripción corta (2026-12-20): el desglose por servicio en centavos de dólar va en las notas, no en la lista
+        $description = 'Inteligencia artificial · ' . $date->locale('es')->isoFormat('D [de] MMMM');
 
         $reference = "ai-usage:{$day}";
 
@@ -52,7 +53,7 @@ class RollUpAiUsageDaily extends Command
             'currency'    => 'MXN',
             'date'        => $day,
             'reference'   => $reference,
-            'notes'       => "USD: \${$totalUsd} · tipo de cambio {$rate} · " . $logs->count() . ' llamadas',
+            'notes'       => "USD: \${$totalUsd} · tipo de cambio {$rate} · " . $logs->count() . ' llamadas · ' . $breakdown->map(fn ($usd, $service) => "{$service}: \${$usd}")->implode(', '),
             'user_id'     => User::where('role', 'admin')->value('id') ?? 1,
         ];
 
