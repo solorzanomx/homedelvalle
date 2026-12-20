@@ -40,6 +40,7 @@
     @endif
 
     <div class="titulo">Dejar una nota</div>
+    @include('partials._llamadas', ['para' => $client, 'movil' => true])
     <form method="POST" action="{{ route('movil.nota', ['cliente', $client->id]) }}" class="caja">@csrf
         <textarea name="texto" rows="3" placeholder="Toca aquí y luego el 🎤 del teclado para dictar"></textarea>
         <button class="btn azul" type="submit" style="margin:10px 0 0;">Guardar nota</button>

@@ -139,6 +139,7 @@
     <div class="ui-chips" style="margin:0">
         <button type="button" class="ui-chip activo" data-vista="lista">☰ Lista</button>
         <button type="button" class="ui-chip" data-vista="semana">▦ Semana</button>
+        <a href="{{ route('tasks.calendario', array_filter(['quien' => $quien !== 'mias' ? $quien : null])) }}" class="ui-chip" style="font-weight:700">📅 Calendario</a>
     </div>
     <div class="esp"></div>
     <form method="GET" action="{{ route('tasks.index') }}" style="margin:0">
@@ -167,6 +168,7 @@
         <button type="button" data-d="7">+1 sem</button>
     </div>
     <input type="date" name="due_date" id="tkFecha" class="form-input" style="width:auto;font-size:.8rem" value="{{ today()->toDateString() }}">
+    <input type="time" name="hora" step="900" class="form-input" style="width:auto;font-size:.8rem" title="Hora (opcional)">
     <select name="user_id" class="form-select" style="width:auto;font-size:.8rem" title="Responsable">
         @foreach($equipo as $u)<option value="{{ $u->id }}" {{ $u->id === auth()->id() ? 'selected' : '' }}>{{ $u->id === auth()->id() ? 'Para mí' : 'Para ' . $u->name }}</option>@endforeach
     </select>

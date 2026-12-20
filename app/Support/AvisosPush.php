@@ -23,6 +23,7 @@ class AvisosPush
         'opiniones' => 'Llegó la opinión de una visita',
         'ofertas' => 'Un comprador hizo su oferta en el Portal',
         'redes' => 'Piloto de redes: lo que sale mañana y el reporte semanal',
+        'llamadas' => 'Una llamada o videollamada agendada empieza en 10 minutos',
     ];
 
     public static function configurado(): bool

@@ -649,6 +649,7 @@
         </div>
 
         {{-- 📅 Recordatorios: misma tarjeta que en la ficha del cliente (docs/funcionalidades/recordatorios.md) --}}
+        @include('partials._llamadas', ['para' => $submission])
         @include('partials._recordatorio', ['para' => $submission])
 
         {{-- Visitas: agendar manualmente (sin auto-agendado público, decisión 2026-09-21),

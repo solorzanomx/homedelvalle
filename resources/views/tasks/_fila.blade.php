@@ -37,7 +37,7 @@
             <span class="tk-fecha">Hecha {{ $t->completed_at?->translatedFormat('D d') }}</span>
         @else
             @if($t->due_date)
-                <span class="tk-fecha {{ $g === 'vencidas' ? 'rojo' : '' }}">{{ $g === 'vencidas' ? $t->due_date->diffForHumans() : ($g === 'hoy' ? 'Hoy' : $t->due_date->translatedFormat('D d M')) }}</span>
+                <span class="tk-fecha {{ $g === 'vencidas' ? 'rojo' : '' }}">{{ $g === 'vencidas' ? $t->due_date->diffForHumans() : ($g === 'hoy' ? 'Hoy' : $t->due_date->translatedFormat('D d M')) }}{{ $t->hora ? ' · ' . \Carbon\Carbon::parse($t->hora)->format('g:i a') : '' }}</span>
             @endif
             @foreach([1 => '+1 día', 7 => '+1 sem'] as $d => $lbl)
             <form method="POST" action="{{ route('tasks.posponer', $t) }}" class="tk-pos">

@@ -17,6 +17,7 @@ class Interaction extends Model
         'outcome',
         // Lo que se le mandó de esta visita: [{tipo, via, at, user}] (2026-12-04)
         'envios',
+        'modalidad', 'meeting_url', 'duracion_min',   // llamadas y videollamadas agendadas (2026-12-20)
         // Cuestionario más útil (2026-12-05): qué mencionó, en cuánto lo vería bien, lo que comentó en la visita
         'feedback_tags', 'price_suggested', 'comentario_visita',
         // El comentario llega al dueño solo ya revisado (2026-12-05): pendiente | aprobado | oculto

@@ -269,6 +269,9 @@ Route::middleware('auth')->post('/logout', [LoginController::class, 'logout'])->
 Route::middleware('auth')->get('contracts/{contract}/download', [ContractController::class, 'download'])->name('contracts.download');
 
 // Rutas autenticadas del CRM (solo personal)
+// Feed .ics privado del calendario (Google Calendar / iPhone se suscriben; el token se renueva en Tareas → Calendario)
+Route::get('/calendario/{token}.ics', [\App\Http\Controllers\CalendarioController::class, 'feed'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('calendario.feed');
+
 Route::middleware(['auth', 'viewer'])->group(function () {
 
     // "Mis seguimientos" en el celular (2026-12-03, docs/funcionalidades/seguimiento-movil.md)
@@ -614,6 +617,17 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('contract-suggestions/{suggestion}/reject', [ContractClauseSuggestionController::class, 'reject'])->name('contract-suggestions.reject');
 
     // Tareas
+    // Calendario de trabajo + llamadas y videollamadas con hora (docs/funcionalidades/agenda-llamadas-y-calendario.md). Antes del resource (tasks/{task}).
+    Route::get('tasks/calendario', [\App\Http\Controllers\CalendarioController::class, 'index'])->name('tasks.calendario');
+    Route::post('tasks/calendario/mover', [\App\Http\Controllers\CalendarioController::class, 'mover'])->name('tasks.calendario.mover');
+    Route::post('tasks/calendario/tarea', [\App\Http\Controllers\CalendarioController::class, 'tarea'])->name('tasks.calendario.tarea');
+    Route::get('tasks/calendario/buscar', [\App\Http\Controllers\CalendarioController::class, 'buscar'])->name('tasks.calendario.buscar');
+    Route::post('tasks/calendario/renovar', [\App\Http\Controllers\CalendarioController::class, 'renovar'])->name('tasks.calendario.renovar');
+    Route::post('llamadas', [\App\Http\Controllers\LlamadaController::class, 'store'])->name('llamadas.store');
+    Route::post('llamadas/{llamada}/resultado', [\App\Http\Controllers\LlamadaController::class, 'resultado'])->name('llamadas.resultado');
+    Route::post('llamadas/{llamada}/cambiar', [\App\Http\Controllers\LlamadaController::class, 'cambiar'])->name('llamadas.cambiar');
+    Route::post('llamadas/{llamada}/correo', [\App\Http\Controllers\LlamadaController::class, 'correo'])->name('llamadas.correo');
+    Route::get('llamadas/{llamada}/whatsapp', [\App\Http\Controllers\LlamadaController::class, 'whatsapp'])->name('llamadas.whatsapp');
     Route::resource('tasks', TaskController::class);
     Route::post('recordatorios', [\App\Http\Controllers\RecordatorioController::class, 'store'])->name('recordatorios.store');   // docs/funcionalidades/recordatorios.md
     Route::patch('tasks/{task}/toggle-complete', [TaskController::class, 'toggleComplete'])->name('tasks.toggleComplete');

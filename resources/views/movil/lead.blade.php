@@ -108,6 +108,7 @@
     {{-- 📥 Pegar lo que contestó → la IA anota y sugiere la respuesta (2026-12-16) --}}
     <div class="titulo">💬 Conversación</div>
     @include('admin.form-submissions._camino', ['lead' => $lead, 'movil' => true])
+    @include('partials._llamadas', ['para' => $lead, 'movil' => true])
     @include('admin.form-submissions._conversacion', ['lead' => $lead, 'movil' => true])
 
     @if(\App\Support\RutaHerencia::aplica($lead))

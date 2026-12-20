@@ -85,7 +85,7 @@ class ClientController extends Controller
         if (in_array($sinContacto, [7, 15, 30, 60], true)) {
             $corte = now()->subDays($sinContacto);
             $query->where('created_at', '<', $corte)
-                ->whereDoesntHave('interactions', fn ($q) => $q->where('created_at', '>=', $corte))
+                ->whereDoesntHave('interactions', fn ($q) => $q->where('created_at', '>=', $corte)->where('type', '!=', 'llamada'))
                 ->whereDoesntHave('emails', fn ($q) => $q->where('created_at', '>=', $corte)->where('status', '!=', 'failed'))
                 ->whereDoesntHave('messages', fn ($q) => $q->where('created_at', '>=', $corte)->whereNotNull('user_id')
                     ->whereNotIn('status', ['failed', 'skipped', 'queued']));
@@ -437,6 +437,7 @@ class ClientController extends Controller
         $typeConfig = [
             'note'                  => ['dot' => 'note',         'color' => '#8b5cf6', 'label' => 'Nota'],
             'call'                  => ['dot' => 'call',         'color' => '#10b981', 'label' => 'Llamada'],
+            'llamada'               => ['dot' => 'call',         'color' => '#2563eb', 'label' => 'Llamada agendada'],
             'visit'                 => ['dot' => 'visit',        'color' => '#f59e0b', 'label' => 'Visita'],
             'meeting'               => ['dot' => 'meeting',      'color' => '#ef4444', 'label' => 'Reunión'],
             'whatsapp'              => ['dot' => 'whatsapp',     'color' => '#25d366', 'label' => 'WhatsApp'],

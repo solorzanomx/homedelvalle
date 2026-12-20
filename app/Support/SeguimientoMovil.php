@@ -46,6 +46,19 @@ class SeguimientoMovil
             $items->push(self::item($v, 'opinion', 'Pregúntale qué le pareció la visita', 'Visitó ' . $v->scheduled_at->locale('es')->diffForHumans(), 3, false));
         }
 
+        // 2b) Llamadas y videollamadas de hoy (y las que ya pasaron sin resultado, hasta 2 días): primero en la lista
+        foreach (rescue(fn () => Interaction::with(['client', 'formSubmission'])->where('type', Llamadas::TIPO)->where('user_id', $u->id)->whereNull('completed_at')
+            ->whereBetween('scheduled_at', [now()->subDays(2)->startOfDay(), now()->endOfDay()])->orderBy('scheduled_at')->get(), collect(), false) as $ll) {
+            $paso = $ll->scheduled_at->copy()->addMinutes($ll->duracion_min ?: 30)->isPast();
+            $items->push(['tipo' => 'llamada', 'id' => $ll->id, 'nombre' => Llamadas::nombre($ll),
+                'linea' => \Illuminate\Support\Str::contains((string) $ll->description, ': ') ? \Illuminate\Support\Str::after($ll->description, ': ') : Llamadas::titulo($ll->modalidad),
+                'cuando' => ($ll->scheduled_at->isToday() ? 'Hoy' : ucfirst($ll->scheduled_at->locale('es')->isoFormat('dddd D'))) . ' a las ' . $ll->scheduled_at->format('g:i a'),
+                'accion' => $paso ? 'Anota cómo te fue (¿hablaron?)' : ($ll->modalidad === 'video' ? 'Entra a la videollamada a tiempo' : 'Llámale a las ' . $ll->scheduled_at->format('g:i a')),
+                'orden' => 0, 'urgente' => $paso, 'sin_responsable' => false,
+                'url' => ($ll->client_id && ! $ll->form_submission_id ? route('movil.cliente', $ll->client_id) : ($ll->form_submission_id ? route('movil.lead', $ll->form_submission_id) : route('movil.hoy'))) . '#llamadas',
+                'llego' => -$ll->scheduled_at->timestamp]);
+        }
+
         // 3) Leads nuevos sin contactar (suyos o sin responsable) y 4) seguimientos de hoy o atrasados (suyos)
         $nuevos = LeadResumen::aplicarBandeja(FormSubmission::query(), 'por_contactar')->where($mios)->where('created_at', '>=', now()->subDays(30))->latest()->limit(30)->get();
         foreach ($nuevos as $l) {

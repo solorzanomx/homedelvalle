@@ -26,7 +26,7 @@ class Recordatorios
     /** Días de anticipación desde los que se avisa también un día antes (para llegar con contexto). */
     public const AVISO_PREVIO_DESDE = 30;
 
-    public static function crear(FormSubmission|Client $para, Carbon $cuando, string $motivo, ?int $responsableId, ?User $autor, bool $pausa = false): Task
+    public static function crear(FormSubmission|Client $para, Carbon $cuando, string $motivo, ?int $responsableId, ?User $autor, bool $pausa = false, ?string $hora = null): Task
     {
         $esLead = $para instanceof FormSubmission;
         $motivo = trim($motivo);
@@ -41,6 +41,7 @@ class Recordatorios
             'client_id' => $esLead ? $para->client_id : $para->id,
             'form_submission_id' => $esLead ? $para->id : null,
             'due_date' => $cuando->toDateString(),
+            ...(Calendario::horaValida($hora) ? ['hora' => $hora] : []),   // hora opcional (2026-12-20)
             'priority' => 'medium',
             'status' => 'pending',
         ]);

@@ -272,7 +272,7 @@ class LeadResumen
     {
         $c = collect()
             // Una nota interna (note sin outcome) no es contactar al lead; un cierre tampoco.
-            ->concat($interacciones->reject(fn ($i) => $i->type === 'note' && in_array($i->outcome, [null, 'cerrado'], true))
+            ->concat($interacciones->reject(fn ($i) => ($i->type === 'note' && in_array($i->outcome, [null, 'cerrado'], true)) || $i->type === 'llamada')
                 ->map(fn ($i) => ['fecha' => $i->created_at,
                 'canal' => LeadSeguimiento::etiquetaResultado($i->outcome)
                     ?? match ($i->type) { 'visit' => 'Visita agendada', 'call' => 'Llamada', 'whatsapp' => 'WhatsApp', 'meeting' => 'Reunión', default => 'Contacto' }]))
@@ -371,7 +371,7 @@ class LeadResumen
                 'contesto' => '#16a34a', 'whatsapp_enviado' => '#25d366', 'llamada_sin_respuesta' => '#94a3b8',
                 'no_interesa', 'numero_equivocado', 'cerrado' => '#dc2626', default => '#8b5cf6',
             };
-            $tituloBase = $res ?? match ($i->type) { 'call' => 'Llamada', 'whatsapp' => 'WhatsApp', 'note' => 'Nota', default => ucfirst((string) $i->type) };
+            $tituloBase = $res ?? match ($i->type) { 'llamada' => Llamadas::titulo($i->modalidad) . ' agendada', 'call' => 'Llamada', 'whatsapp' => 'WhatsApp', 'note' => 'Nota', default => ucfirst((string) $i->type) };
             $detalle = $i->description;
             if ($res && Str::startsWith((string) $detalle, $res)) {
                 $detalle = ltrim(Str::after($detalle, $res), ' —') ?: null;   // la nota que escribió, sin repetir la etiqueta

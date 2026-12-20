@@ -99,6 +99,7 @@ class TaskController extends Controller
             'status' => 'nullable|in:pending,in_progress,completed,cancelled',
             'hecha' => 'nullable|boolean',
             'due_date' => 'nullable|date',
+            'hora' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],   // opcional: sin hora = todo el día (calendario, 2026-12-20)
             'deal_id' => 'nullable|exists:deals,id',
             'client_id' => 'nullable|exists:clients,id',
             'property_id' => 'nullable|exists:properties,id',
@@ -112,6 +113,9 @@ class TaskController extends Controller
         $validated = $request->validate($this->reglas());
         $validated['user_id'] = $validated['user_id'] ?? auth()->id();
         $validated['priority'] = $validated['priority'] ?? 'medium';
+        if (empty($validated['hora'])) {
+            unset($validated['hora']);
+        }
         $validated['status'] = $request->boolean('hecha') ? 'completed' : ($validated['status'] ?? 'pending');
         unset($validated['hecha']);
 

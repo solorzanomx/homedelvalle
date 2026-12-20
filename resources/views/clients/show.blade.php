@@ -294,6 +294,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
     {{-- 📅 Recordatorios: misma tarjeta que en la ficha del lead (docs/funcionalidades/recordatorios.md). Antes: «📋 Tarea»
          escondida con título/fecha/prioridad. Visible si ya tiene recordatorios pendientes. --}}
     <div id="quick-rec" style="margin-top:12px;max-width:560px;{{ \App\Support\Recordatorios::pendientes($client)->isEmpty() ? 'display:none' : '' }}">
+        @include('partials._llamadas', ['para' => $client])
         @include('partials._recordatorio', ['para' => $client])
     </div>
 </div>

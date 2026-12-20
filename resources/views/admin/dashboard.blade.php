@@ -7,7 +7,7 @@
 @php
     $saludo = now()->hour < 12 ? 'Buenos días' : (now()->hour < 19 ? 'Buenas tardes' : 'Buenas noches');
     $visitasHoy = $visitas->filter(fn ($v) => $v->scheduled_at->isToday() && ! $v->completed_at)->count();
-    $pendientes = $tareas->count() + $seguimientosTotal + $visitasHoy + ($porContactarTotal ?? 0);
+    $pendientes = $tareas->count() + $seguimientosTotal + $visitasHoy + ($llamadasHoy ?? collect())->count() + ($porContactarTotal ?? 0);
     $vencidosSeg = $seguimientosVencidos;   // conteo real, no la lista de 15 (2026-12-20)
     $ligaSeg = route('admin.form-submissions.index', array_filter(['bandeja' => 'hoy', 'responsable' => $equipo ? null : 'mios']));
     $vencidasTar = $tareas->filter(fn ($t) => $t->due_date->lt(today()))->count();
@@ -65,7 +65,29 @@
     {{-- ══ Izquierda: tu día ══ --}}
     <div class="ui-pila">
         <div class="ui-lista" id="tu-dia">
-            <div class="ui-lista-cab"><h3>☀️ Tu día {{ $equipo ? '(equipo)' : '' }}</h3><a href="{{ route('tasks.index') }}">Todas las tareas →</a></div>
+            <div class="ui-lista-cab"><h3>☀️ Tu día {{ $equipo ? '(equipo)' : '' }}</h3><span><a href="{{ route('tasks.calendario') }}">📅 Mi semana</a> · <a href="{{ route('tasks.index') }}">Todas las tareas →</a></span></div>
+
+            @if(($llamadasHoy ?? collect())->isNotEmpty())
+                <div class="ui-subtitulo">Llamadas y videollamadas</div>
+                @foreach($llamadasHoy as $ll)
+                    @php
+                        $pasoLl = $ll->scheduled_at->copy()->addMinutes($ll->duracion_min ?: 30)->isPast();
+                        $telLl = \App\Support\Llamadas::telefono($ll);
+                    @endphp
+                    <div class="ui-renglon">
+                        <div class="ui-renglon-ico {{ $pasoLl ? 'ambar' : 'indigo' }}">{{ $ll->modalidad === 'video' ? '🎥' : '📞' }}</div>
+                        <div class="ui-renglon-cuerpo">
+                            <div class="ui-renglon-tit"><a href="{{ \App\Support\Calendario::urlCita($ll) }}">{{ \App\Support\Llamadas::nombre($ll) }}</a> <span class="ui-renglon-sub" style="font-weight:400">· {{ $ll->scheduled_at->format('g:i a') }}</span></div>
+                            <div class="ui-renglon-sub">{{ \Illuminate\Support\Str::contains((string) $ll->description, ': ') ? \Illuminate\Support\Str::after($ll->description, ': ') : \App\Support\Llamadas::titulo($ll->modalidad) }}{{ $pasoLl ? ' · ya pasó: anota cómo te fue' : '' }}</div>
+                        </div>
+                        <div class="ui-acciones">
+                            @if($ll->modalidad === 'video' && $ll->meeting_url)<a href="{{ $ll->meeting_url }}" target="_blank" rel="noopener" class="ui-btn-mini" title="Abrir videollamada">🎥</a>
+                            @elseif($telLl)<a href="tel:{{ $telLl }}" class="ui-btn-mini" title="Llamar">📞</a>@endif
+                            <a href="{{ \App\Support\Calendario::urlCita($ll) }}" class="ui-btn-mini" title="Abrir">→</a>
+                        </div>
+                    </div>
+                @endforeach
+            @endif
 
             @if($visitas->isNotEmpty())
                 <div class="ui-subtitulo">Visitas</div>
@@ -165,7 +187,7 @@
                     $nombre = $a->contactName() ?? '—';
                     $url = $a->client_id ? route('clients.show', $a->client_id) : ($a->form_submission_id ? route('admin.form-submissions.show', $a->form_submission_id) : null);
                     $que = \App\Support\LeadSeguimiento::etiquetaResultado($a->outcome)
-                        ?? ['note' => 'Nota', 'call' => 'Llamada', 'visit' => 'Visita', 'meeting' => 'Reunión', 'whatsapp' => 'WhatsApp', 'email' => 'Correo', 'valuation' => 'Opinión de valor', 'presentation_email' => 'Presentación por correo', 'presentation_whatsapp' => 'Presentación por WhatsApp'][$a->type] ?? ucfirst((string) $a->type);
+                        ?? ['note' => 'Nota', 'call' => 'Llamada', 'llamada' => 'Llamada agendada', 'visit' => 'Visita', 'meeting' => 'Reunión', 'whatsapp' => 'WhatsApp', 'email' => 'Correo', 'valuation' => 'Opinión de valor', 'presentation_email' => 'Presentación por correo', 'presentation_whatsapp' => 'Presentación por WhatsApp'][$a->type] ?? ucfirst((string) $a->type);
                 @endphp
                 <div class="ui-renglon">
                     <div class="ui-renglon-cuerpo">

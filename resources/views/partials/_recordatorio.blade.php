@@ -19,7 +19,7 @@
             @php $venc = $r->due_date && $r->due_date->lt(today()); @endphp
             <div style="display:flex;gap:.5rem;align-items:flex-start;padding:.5rem .6rem;border-radius:10px;margin-bottom:.4rem;background:{{ $venc ? '#fef2f2' : '#eff6ff' }}">
                 <div style="flex:1;min-width:0">
-                    <div style="font-weight:700;color:{{ $venc ? '#b91c1c' : '#1d4ed8' }}">{{ $r->due_date?->locale('es')->isoFormat('ddd D [de] MMM YYYY') }}{{ $venc ? ' · ya pasó' : '' }}</div>
+                    <div style="font-weight:700;color:{{ $venc ? '#b91c1c' : '#1d4ed8' }}">{{ $r->due_date?->locale('es')->isoFormat('ddd D [de] MMM YYYY') }}{{ $r->hora ? ' · ' . \Carbon\Carbon::parse($r->hora)->format('g:i a') : '' }}{{ $venc ? ' · ya pasó' : '' }}</div>
                     <div style="color:var(--text);margin-top:.1rem">{{ \App\Support\Recordatorios::motivo($r) }}</div>
                     @if($r->user && $r->user_id !== auth()->id())<div style="font-size:.72rem;color:var(--text-muted)">Para {{ $r->user->name }}</div>@endif
                 </div>
@@ -41,7 +41,10 @@
                         <button type="button" class="btn btn-sm btn-outline" style="font-size:.72rem;padding:.2rem .55rem" onclick="this.form.cuando.value='{{ $f->toDateString() }}'">{{ $lbl }}</button>
                     @endforeach
                 </div>
-                <input type="date" name="cuando" class="form-input" min="{{ now()->addDay()->toDateString() }}" required style="font-size:.82rem">
+                <div style="display:flex;gap:.35rem">
+                    <input type="date" name="cuando" class="form-input" min="{{ now()->addDay()->toDateString() }}" required style="font-size:.82rem;flex:1">
+                    <input type="time" name="hora" class="form-input" step="900" title="Hora (opcional)" style="font-size:.82rem;width:auto">
+                </div>
                 <textarea name="motivo" class="form-input" rows="2" maxlength="240" required style="font-size:.82rem" placeholder="¿Por qué le vas a hablar? Ej. Su depa se desocupa en enero; preguntarle si ya lo quiere rentar"></textarea>
                 <select name="user_id" class="form-select" style="font-size:.8rem">
                     @foreach($equipoRec as $u)<option value="{{ $u->id }}" @selected($u->id === $respRec)>{{ $u->id === auth()->id() ? 'Para mí' : 'Para ' . $u->name }}</option>@endforeach

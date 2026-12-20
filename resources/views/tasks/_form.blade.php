@@ -28,6 +28,7 @@
         <label class="form-label">Cuándo</label>
         <div style="display:flex;gap:.3rem;align-items:center;flex-wrap:wrap">
             <input type="date" name="due_date" id="tfFecha" value="{{ old('due_date', $t?->due_date?->format('Y-m-d') ?? ($t ? '' : today()->toDateString())) }}" class="form-input" style="width:auto">
+            <input type="time" name="hora" step="900" value="{{ old('hora', $t?->hora) }}" class="form-input" style="width:auto" title="Hora (opcional): sin hora es para todo el día">
             @foreach([0 => 'Hoy', 1 => 'Mañana', 7 => 'Próx. semana'] as $d => $l)
             <button type="button" class="btn btn-sm btn-outline" onclick="tfFecha({{ $d }})">{{ $l }}</button>
             @endforeach

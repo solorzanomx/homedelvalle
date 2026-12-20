@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Task extends Model
 {
-    protected $fillable = ['user_id', 'deal_id', 'rental_process_id', 'operation_id', 'client_id', 'form_submission_id', 'property_id', 'title', 'description', 'priority', 'status', 'due_date', 'completed_at', 'source', 'tipo'];
+    protected $fillable = ['user_id', 'deal_id', 'rental_process_id', 'operation_id', 'client_id', 'form_submission_id', 'property_id', 'title', 'description', 'priority', 'status', 'due_date', 'completed_at', 'source', 'tipo', 'hora'];
     protected function casts(): array
     {
         return [

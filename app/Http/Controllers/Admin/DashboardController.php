@@ -60,6 +60,11 @@ class DashboardController extends Controller
         $seguimientosVencidos = (clone $segQ)->where('next_follow_up_at', '<', today())->count();
         $seguimientos = $segQ->with('assignedUser:id,name')->take(15)->get();
 
+        // Llamadas y videollamadas de hoy (docs/funcionalidades/agenda-llamadas-y-calendario.md)
+        $llamadasHoy = rescue(fn () => Interaction::with(['client:id,name,phone,whatsapp', 'formSubmission:id,full_name,phone,payload,email'])
+            ->where('type', \App\Support\Llamadas::TIPO)->whereNull('completed_at')->whereBetween('scheduled_at', [now()->startOfDay(), now()->endOfDay()])
+            ->when(! $equipo, fn ($q) => $q->where('user_id', $user->id))->orderBy('scheduled_at')->get(), collect(), false);
+
         $docsPorRevisar = rescue(fn () => DocumentReviewInbox::count(), 0, false);
         // Observatorio: casillas del mes retenidas para revisión (solo admins aprueban el cierre)
         $observatorioPorRevisar = $esAdmin ? rescue(fn () => \App\Models\MarketZoneSnapshot::porRevisarDelMes(), 0, false) : 0;
@@ -133,7 +138,7 @@ class DashboardController extends Controller
             ->latest()->take(8)->get();
 
         return view('admin.dashboard', compact(
-            'user', 'esAdmin', 'equipo', 'tareas', 'visitas', 'seguimientos', 'seguimientosTotal', 'seguimientosVencidos', 'docsPorRevisar', 'observatorioPorRevisar',
+            'user', 'esAdmin', 'equipo', 'tareas', 'visitas', 'seguimientos', 'seguimientosTotal', 'seguimientosVencidos', 'llamadasHoy', 'docsPorRevisar', 'observatorioPorRevisar',
             'porContactar', 'porContactarTotal', 'predios', 'estancados', 'estancadosTotal',
             'rentasPorVencer', 'numeros', 'actividad',
         ));

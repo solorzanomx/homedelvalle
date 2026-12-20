@@ -162,3 +162,6 @@ Schedule::command('leads:nutrir --max=40')->dailyAt('11:00')->withoutOverlapping
 
 // Relación a largo plazo (2026-12-16, docs/funcionalidades/relacion-largo-plazo.md): compraron hace 3+ años → tarea «ofrécele una opinión de valor»
 Schedule::call(fn () => \App\Support\RelacionLargoPlazo::avisarFuturosVendedores())->name('relacion-futuros-vendedores')->monthlyOn(1, '09:00')->withoutOverlapping();
+
+// Llamadas y videollamadas agendadas: aviso al celular 10 minutos antes (docs/funcionalidades/agenda-llamadas-y-calendario.md)
+Schedule::command('llamadas:avisar')->everyFiveMinutes()->withoutOverlapping(10)->onFailure(fn () => \Illuminate\Support\Facades\Log::error('llamadas:avisar failed'));

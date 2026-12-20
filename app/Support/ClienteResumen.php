@@ -44,7 +44,7 @@ class ClienteResumen
     public const PRIORIDAD = ['alta' => 'Prioridad alta', 'media' => 'Prioridad media', 'baja' => 'Prioridad baja'];
 
     private const CANAL = [
-        'note' => 'Nota', 'call' => 'Llamada', 'visit' => 'Visita', 'meeting' => 'Reunión', 'whatsapp' => 'WhatsApp',
+        'note' => 'Nota', 'call' => 'Llamada', 'llamada' => 'Llamada agendada', 'visit' => 'Visita', 'meeting' => 'Reunión', 'whatsapp' => 'WhatsApp',
         'email' => 'Correo', 'presentation_email' => 'Presentación por correo',
         'presentation_whatsapp' => 'Presentación por WhatsApp', 'valuation' => 'Opinión de valor',
     ];
@@ -243,7 +243,8 @@ class ClienteResumen
     public static function ultimoContacto(Collection $interactions, Collection $emails, Collection $messages): ?array
     {
         $candidatos = collect()
-            ->concat($interactions->map(fn ($i) => ['fecha' => $i->created_at, 'canal' => self::CANAL[$i->type] ?? ucfirst((string) $i->type)]))
+            // Una llamada AGENDADA no es contactar (su resultado sí entra)
+            ->concat($interactions->where('type', '!=', 'llamada')->map(fn ($i) => ['fecha' => $i->created_at, 'canal' => self::CANAL[$i->type] ?? ucfirst((string) $i->type)]))
             ->concat($emails->where('status', '!=', 'failed')->map(fn ($e) => ['fecha' => $e->created_at, 'canal' => 'Correo']))
             ->concat($messages->whereNotNull('user_id')->whereNotIn('status', ['failed', 'skipped', 'queued'])
                 ->map(fn ($m) => ['fecha' => $m->created_at, 'canal' => $m->channel === 'whatsapp' ? 'WhatsApp' : 'Correo']))
