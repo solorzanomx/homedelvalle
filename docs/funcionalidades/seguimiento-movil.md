@@ -124,3 +124,7 @@ el tramo **desde que entra el lead hasta que se agenda la cita**, y los seguimie
 
 ## Pendientes (fase 2)
 - Entrar sin contraseña con liga por WhatsApp si se cierra la sesión.
+
+
+## Misma regla de seguimientos que Hoy (2026-12-20)
+**Seguimientos de leads = UNA regla** (`LeadResumen::seguimientos($user)`, 2026-12-20): bandeja «hoy» (hoy o vencidos), míos = asignados a mí **o sin responsable**. La usan Hoy (cifra = conteo real, lista de los 15 más atrasados + «Ver los N»), la app /m (hasta 100) y el aviso de Tareas; la bandeja con `responsable=mios` cuenta igual. Antes: Hoy decía «15 vencidos» con 45 reales y la app cortaba en 30 sin los sin responsable. Tareas canceladas no cuentan en ninguna pantalla.

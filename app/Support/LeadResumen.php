@@ -130,6 +130,19 @@ class LeadResumen
      * Filtra la consulta a una bandeja. Abiertos = ni ganados, ni perdidos, ni convertidos.
      * Mismos criterios que LeadSeguimiento (unanswered_attempts, next_follow_up_at).
      */
+    /**
+     * Seguimientos de leads de hoy o vencidos de una persona (2026-12-20): LA regla de Hoy (CRM), la app /m y el enlace a la
+     * bandeja. «Míos» = asignados a mí O sin responsable (los sin responsable no deben quedarse sin dueño). Antes: el tablero
+     * cortaba en 15 y decía «15 vencidos» habiendo 45, la app cortaba en 30 y no veía los sin responsable.
+     * $u = null → todo el equipo.
+     */
+    public static function seguimientos(?\App\Models\User $u)
+    {
+        return self::aplicarBandeja(FormSubmission::query(), 'hoy')
+            ->when($u, fn ($q) => $q->where(fn ($w) => $w->where('assigned_to', $u->id)->orWhereNull('assigned_to')))
+            ->orderBy('next_follow_up_at');
+    }
+
     public static function aplicarBandeja($q, string $bandeja)
     {
         $abiertos = fn ($q2) => $q2->whereNotIn('status', ['lost', 'won'])->whereNull('client_id');

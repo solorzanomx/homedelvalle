@@ -63,7 +63,12 @@ class TaskController extends Controller
             'hoy' => $hoy->dayOfWeekIso === $d,
         ]);
 
-        return view('tasks.index', compact('grupos', 'hechas', 'equipo', 'quien', 'pendientes', 'hechasHoy', 'semana'));
+        // Los seguimientos de leads NO son tareas (viven en el lead): aquí solo se avisan, con la misma regla que Hoy (2026-12-20)
+        $segUser = match (true) { $quien === 'equipo' => null, ctype_digit($quien) => User::find((int) $quien), default => auth()->user() };
+        $seguimientosTotal = rescue(fn () => \App\Support\LeadResumen::seguimientos($segUser)->count(), 0, false);
+        $ligaSeguimientos = route('admin.form-submissions.index', array_filter(['bandeja' => 'hoy', 'responsable' => $quien === 'equipo' ? null : ($segUser?->id === auth()->id() ? 'mios' : $segUser?->id)]));
+
+        return view('tasks.index', compact('grupos', 'hechas', 'equipo', 'quien', 'pendientes', 'hechasHoy', 'semana', 'seguimientosTotal', 'ligaSeguimientos'));
     }
 
     public function create(Request $request)

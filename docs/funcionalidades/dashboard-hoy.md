@@ -17,6 +17,7 @@
 `app/Http/Controllers/Admin/DashboardController.php`, `resources/views/admin/dashboard.blade.php`, `tests/Feature/DashboardHoyTest.php`. Ruta `admin.dashboard`.
 
 ## INVARIANTES
+- **Seguimientos de leads = UNA regla** (`LeadResumen::seguimientos($user)`, 2026-12-20): bandeja «hoy» (hoy o vencidos), míos = asignados a mí **o sin responsable**. La usan Hoy (cifra = conteo real, lista de los 15 más atrasados + «Ver los N»), la app /m (hasta 100) y el aviso de Tareas; la bandeja con `responsable=mios` cuenta igual. Antes: Hoy decía «15 vencidos» con 45 reales y la app cortaba en 30 sin los sin responsable. Tareas canceladas no cuentan en ninguna pantalla.
 - **Leads = `FormSubmission`** con los mismos criterios que la bandeja (`LeadResumen::aplicarBandeja`). Nunca volver a contar `Client` como lead.
 - "+ Nuevo lead" → `admin.form-submissions.create`; "+ Nuevo cliente" aparte.
 - Tareas y seguimientos: **míos por default** (o sin asignar); el equipo solo admin con `?equipo=1`.

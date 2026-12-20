@@ -7,8 +7,9 @@
 @php
     $saludo = now()->hour < 12 ? 'Buenos días' : (now()->hour < 19 ? 'Buenas tardes' : 'Buenas noches');
     $visitasHoy = $visitas->filter(fn ($v) => $v->scheduled_at->isToday() && ! $v->completed_at)->count();
-    $pendientes = $tareas->count() + $seguimientos->count() + $visitasHoy + ($porContactarTotal ?? 0);
-    $vencidosSeg = $seguimientos->filter(fn ($l) => $l->next_follow_up_at->lt(today()))->count();
+    $pendientes = $tareas->count() + $seguimientosTotal + $visitasHoy + ($porContactarTotal ?? 0);
+    $vencidosSeg = $seguimientosVencidos;   // conteo real, no la lista de 15 (2026-12-20)
+    $ligaSeg = route('admin.form-submissions.index', array_filter(['bandeja' => 'hoy', 'responsable' => $equipo ? null : 'mios']));
     $vencidasTar = $tareas->filter(fn ($t) => $t->due_date->lt(today()))->count();
     $origenUrl = fn ($o) => route('admin.form-submissions.index', ['origen' => $o]);
     $pct24 = $numeros['pct_24h'];
@@ -24,7 +25,7 @@
     @endif
     <div class="ui-franja-cifras" style="gap:.6rem">
         <x-ui.cifra etiqueta="Visitas hoy" :valor="$visitasHoy" color="#93c5fd" href="#tu-dia">{{ $visitas->count() - $visitasHoy > 0 ? '+ ' . ($visitas->count() - $visitasHoy) . ' mañana o hechas' : 'en tu día' }}</x-ui.cifra>
-        <x-ui.cifra etiqueta="Seguimientos" :valor="$seguimientos->count()" :color="$vencidosSeg ? '#fca5a5' : '#fff'" :href="route('admin.form-submissions.index', ['bandeja' => 'hoy'])">{{ $vencidosSeg ? $vencidosSeg . ($vencidosSeg === 1 ? ' vencido' : ' vencidos') : 'de hoy' }}</x-ui.cifra>
+        <x-ui.cifra etiqueta="Seguimientos" :valor="$seguimientosTotal" :color="$vencidosSeg ? '#fca5a5' : '#fff'" :href="$ligaSeg">{{ $vencidosSeg ? $vencidosSeg . ($vencidosSeg === 1 ? ' vencido' : ' vencidos') : 'de hoy' }}</x-ui.cifra>
         <x-ui.cifra etiqueta="Tareas" :valor="$tareas->count()" :color="$vencidasTar ? '#fca5a5' : '#fff'" :href="route('tasks.index')">{{ $vencidasTar ? $vencidasTar . ($vencidasTar === 1 ? ' vencida' : ' vencidas') : 'para hoy' }}</x-ui.cifra>
         <x-ui.cifra etiqueta="Por contactar" :valor="$porContactarTotal" :color="$porContactarTotal ? '#fcd34d' : '#6ee7b7'" :href="route('admin.form-submissions.index', ['bandeja' => 'por_contactar'])">leads sin ningún intento</x-ui.cifra>
     </div>
@@ -91,13 +92,13 @@
             @endif
 
             @if($seguimientos->isNotEmpty())
-                <div class="ui-subtitulo">Seguimiento de leads</div>
+                <div class="ui-subtitulo">Seguimiento de leads{{ $seguimientosTotal > $seguimientos->count() ? ' · los ' . $seguimientos->count() . ' más atrasados de ' . $seguimientosTotal : '' }}</div>
                 @foreach($seguimientos as $l)
                     @php $vencido = $l->next_follow_up_at->lt(today()); @endphp
                     <div class="ui-renglon">
                         <div class="ui-renglon-ico {{ $vencido ? 'rojo' : 'ambar' }}">🔁</div>
                         <div class="ui-renglon-cuerpo">
-                            <div class="ui-renglon-tit"><a href="{{ route('admin.form-submissions.show', $l) }}">{{ $l->full_name }}</a> <span class="ui-renglon-sub" style="font-weight:400">· {{ \App\Support\LeadResumen::queQuiere($l) }}</span></div>
+                            <div class="ui-renglon-tit"><a href="{{ route('admin.form-submissions.show', $l) }}">{{ \App\Support\LeadResumen::nombreLista($l) }}</a> <span class="ui-renglon-sub" style="font-weight:400">· {{ \App\Support\LeadResumen::queQuiere($l) }}</span></div>
                             <div class="ui-renglon-sub">{{ $l->unanswered_attempts ? $l->unanswered_attempts . ' sin respuesta' : 'Contestó' }} · @if($equipo){{ $l->assignedUser?->name ?? 'Sin asignar' }} · @endif{{ $vencido ? 'vencido ' . $l->next_follow_up_at->translatedFormat('d M') : 'hoy' }}</div>
                         </div>
                         @if($vencido)<x-ui.pildora color="rojo">Vencido</x-ui.pildora>@endif
@@ -109,6 +110,9 @@
                         </div>
                     </div>
                 @endforeach
+                @if($seguimientosTotal > $seguimientos->count())
+                    <div style="padding:.5rem 0 .2rem;"><a href="{{ $ligaSeg }}">Ver los {{ $seguimientosTotal }} seguimientos →</a></div>
+                @endif
             @endif
 
             <div class="ui-subtitulo">Tareas {{ $equipo ? 'del equipo' : '' }}</div>

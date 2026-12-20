@@ -55,12 +55,12 @@ class SeguimientoMovil
                 'llego' => $l->created_at->timestamp]
                 + self::contexto($l));
         }
-        $hoy = LeadResumen::aplicarBandeja(FormSubmission::query(), 'hoy')->where('assigned_to', $u->id)->orderBy('next_follow_up_at')->limit(30)->get();
+        $hoy = LeadResumen::seguimientos($u)->limit(100)->get();   // misma regla que Hoy del CRM (antes 30 y sin los «sin responsable»)
         foreach ($hoy as $l) {
             $atrasado = $l->next_follow_up_at->lt(now()->startOfDay());
             $items->push(['tipo' => 'lead', 'id' => $l->id, 'nombre' => LeadResumen::nombreLista($l), 'linea' => LeadResumen::queQuiere($l),
                 'cuando' => $atrasado ? 'Atrasado desde ' . $l->next_follow_up_at->locale('es')->isoFormat('D [de] MMMM') : 'Hoy le toca',
-                'accion' => self::accionLead($l), 'orden' => 2, 'urgente' => $atrasado, 'url' => route('movil.lead', $l), 'sin_responsable' => false]
+                'accion' => self::accionLead($l), 'orden' => 2, 'urgente' => $atrasado, 'url' => route('movil.lead', $l), 'sin_responsable' => ! $l->assigned_to]
                 + self::contexto($l));
         }
 

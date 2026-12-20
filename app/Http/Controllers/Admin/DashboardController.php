@@ -42,7 +42,7 @@ class DashboardController extends Controller
         // ── AGENDA DE HOY ──
         $finHoy = now()->endOfDay();
         $tareas = Task::with(['client:id,name', 'operation:id,type', 'property:id,title'])
-            ->where('status', '!=', 'completed')->whereNotNull('due_date')
+            ->whereNotIn('status', ['completed', 'cancelled'])->whereNotNull('due_date')   // sin canceladas, igual que Tareas y la app (2026-12-20)
             ->whereDate('due_date', '<=', today())
             ->where($mias)->orderBy('due_date')->take(20)->get();
 
@@ -54,10 +54,11 @@ class DashboardController extends Controller
             ->orderBy('scheduled_at')->take(15)->get()
             ->sortBy(fn ($v) => [$v->completed_at ? 1 : 0, $v->scheduled_at->timestamp])->values();
 
-        $seguimientos = LeadResumen::aplicarBandeja(FormSubmission::query(), 'hoy')
-            ->with('assignedUser:id,name')
-            ->when(! $equipo, fn ($q) => $q->where(fn ($q2) => $q2->where('assigned_to', $user->id)->orWhereNull('assigned_to')))
-            ->orderBy('next_follow_up_at')->take(15)->get();
+        // Conteo real aparte de la lista (antes la cifra era la lista cortada en 15, 2026-12-20)
+        $segQ = LeadResumen::seguimientos($equipo ? null : $user);
+        $seguimientosTotal = (clone $segQ)->count();
+        $seguimientosVencidos = (clone $segQ)->where('next_follow_up_at', '<', today())->count();
+        $seguimientos = $segQ->with('assignedUser:id,name')->take(15)->get();
 
         $docsPorRevisar = rescue(fn () => DocumentReviewInbox::count(), 0, false);
         // Observatorio: casillas del mes retenidas para revisión (solo admins aprueban el cierre)
@@ -132,7 +133,7 @@ class DashboardController extends Controller
             ->latest()->take(8)->get();
 
         return view('admin.dashboard', compact(
-            'user', 'esAdmin', 'equipo', 'tareas', 'visitas', 'seguimientos', 'docsPorRevisar', 'observatorioPorRevisar',
+            'user', 'esAdmin', 'equipo', 'tareas', 'visitas', 'seguimientos', 'seguimientosTotal', 'seguimientosVencidos', 'docsPorRevisar', 'observatorioPorRevisar',
             'porContactar', 'porContactarTotal', 'predios', 'estancados', 'estancadosTotal',
             'rentasPorVencer', 'numeros', 'actividad',
         ));

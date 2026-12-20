@@ -32,3 +32,7 @@
 - **Alta rápida que entiende la fecha**: «hoy», «mañana», «pasado mañana», «el viernes», «en 3 días», «la próxima semana»;
   muestra el día detectado y lo quita del título al guardar.
 - INVARIANTE: `posponer` y `mover` también responden JSON; `mover` valida `after_or_equal:today`.
+
+
+## Misma regla de seguimientos que Hoy (2026-12-20)
+**Seguimientos de leads = UNA regla** (`LeadResumen::seguimientos($user)`, 2026-12-20): bandeja «hoy» (hoy o vencidos), míos = asignados a mí **o sin responsable**. La usan Hoy (cifra = conteo real, lista de los 15 más atrasados + «Ver los N»), la app /m (hasta 100) y el aviso de Tareas; la bandeja con `responsable=mios` cuenta igual. Antes: Hoy decía «15 vencidos» con 45 reales y la app cortaba en 30 sin los sin responsable. Tareas canceladas no cuentan en ninguna pantalla.

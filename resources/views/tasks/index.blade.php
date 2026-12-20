@@ -131,6 +131,10 @@
     </div>
 </x-ui.franja>
 
+@if(($seguimientosTotal ?? 0) > 0)
+    <x-ui.aviso color="ambar">🔁 Además {{ $quien === 'equipo' ? 'el equipo tiene' : 'tienes' }} <strong>{{ $seguimientosTotal }} {{ $seguimientosTotal === 1 ? 'seguimiento de lead' : 'seguimientos de leads' }}</strong> para hoy o vencidos. No son tareas: viven en cada lead y se atienden desde la bandeja. <a href="{{ $ligaSeguimientos }}">Verlos →</a></x-ui.aviso>
+@endif
+
 <div class="tk-barra">
     <div class="ui-chips" style="margin:0">
         <button type="button" class="ui-chip activo" data-vista="lista">☰ Lista</button>

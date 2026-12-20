@@ -56,7 +56,7 @@ class FormSubmissionsTable extends Component
     private function filtrarResponsable($q)
     {
         return match (true) {
-            $this->responsable === 'mios' => $q->where('assigned_to', auth()->id()),
+            $this->responsable === 'mios' => $q->where(fn ($w) => $w->where('assigned_to', auth()->id())->orWhereNull('assigned_to')),   // míos = asignados a mí o sin responsable (igual que Hoy y la app)
             $this->responsable === 'ninguno' => $q->whereNull('assigned_to'),
             ctype_digit($this->responsable) => $q->where('assigned_to', (int) $this->responsable),
             default => $q,

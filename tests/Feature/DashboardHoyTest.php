@@ -15,7 +15,7 @@ class DashboardHoyTest extends TestCase
     {
         $c = file_get_contents(app_path('Http/Controllers/Admin/DashboardController.php'));
         $this->assertStringContainsString("aplicarBandeja(FormSubmission::query(), 'por_contactar')", $c);
-        $this->assertStringContainsString("aplicarBandeja(FormSubmission::query(), 'hoy')", $c);
+        $this->assertStringContainsString('LeadResumen::seguimientos(', $c);   // misma regla que la app y Tareas (2026-12-20)
         $this->assertStringNotContainsString('whereDoesntHave(\'interactions\')', $c);   // el viejo "clientes sin contactar"
 
         $v = file_get_contents(resource_path('views/admin/dashboard.blade.php'));
