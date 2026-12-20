@@ -187,7 +187,8 @@
         </div>
         <table class="mc-resumen">
             <tr><td>Precio que ofreciste</td><td>{{ $m($offer->precio_ofertado) }}</td></tr>
-            <tr><td>Apartado</td><td>{{ $m($offer->monto_apartado) }}</td></tr>
+            @php $recAp = $offer->status === 'accepted' ? \App\Support\OfertaAceptada::recibosApartado($operation)->first() : null; @endphp
+            <tr><td>Apartado</td><td>{{ $m($offer->monto_apartado) }}@if($recAp)<br><span style="color:#16a34a;font-size:.8rem;">✓ Recibido{{ ($recAp->ai_extracted_data['fecha'] ?? null) ? ' el ' . \Carbon\Carbon::parse($recAp->ai_extracted_data['fecha'])->format('d/m/Y') : '' }} · <a href="{{ route('portal.mi-compra.recibo-apartado', $operation) }}" target="_blank">ver recibo</a></span>@endif</td></tr>
             <tr><td>A la firma del contrato</td><td>{{ $m($offer->pago_firma_contrato) }}</td></tr>
             <tr><td>A la firma de la escritura</td><td>{{ $m($offer->pago_firma_escritura) }}</td></tr>
             <tr><td>Cómo pagas</td><td>{{ $offer->forma_pago ?: '—' }}</td></tr>

@@ -24,6 +24,9 @@ class OfertaFirmadaTest extends TestCase
         $this->assertTrue(Route::has('operations.apartado.firmado'));
         // La aceptación de los propietarios es otro documento con otra fecha (oferta 14, aceptación 16)
         $this->assertTrue(Route::has('operations.purchase-offer.aceptacion'));
+        // El camino del comprador reconoce el recibo de apartado subido (no solo el recibo de pago parcial generado)
+        $this->assertTrue(Route::has('portal.mi-compra.recibo-apartado'));
+        $this->assertStringContainsString('OfertaAceptada::recibosApartado($op)', file_get_contents(app_path('Support/CaminoComprador.php')));
         $this->assertTrue(Route::has('operations.purchase-offer.fechas'));
         // El comprador adicional ve su identificación ya subida (misma regla que «Identifícate»)
         $this->assertStringContainsString('CaminoComprador::identificacion($co', file_get_contents(resource_path('views/portal/mi-compra.blade.php')));   // recibo de apartado firmado fuera (2026-12-20)

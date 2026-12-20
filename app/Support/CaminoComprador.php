@@ -80,7 +80,10 @@ class CaminoComprador
         $idx = $gano ? self::ORDEN[$etapa] : -1;
         $perdio = in_array($etapa, ['no_aceptada', 'vencida'], true);
 
-        $apartado = $gano && Document::where('operation_id', $op->id)->where('category', 'recibo_pago_parcial')->exists();
+        // Apartado recibido: recibo generado (pago parcial) o el recibo/comprobante de apartado subido, p. ej. firmado por
+        // DocuSign (2026-12-20: antes solo contaba el recibo generado y el comprador se quedaba en «Apartado»)
+        $reciboAp = $gano ? OfertaAceptada::recibosApartado($op)->first() : null;
+        $apartado = $gano && ($reciboAp || Document::where('operation_id', $op->id)->where('category', 'recibo_pago_parcial')->exists());
         $sala = $gano && $oferta && SalaDocumentos::abierta($oferta);
         $firma = $op->expected_close_date;
 
@@ -109,7 +112,8 @@ class CaminoComprador
                     default => 'Aquí verás si el propietario la acepta.' }],
             ['key' => 'apartado', 'titulo' => 'Apartado',
                 'estado' => ! $gano ? 'bloqueado' : ($apartado || $idx >= 2 ? 'hecho' : 'ahora'),
-                'detalle' => $apartado || $idx >= 2 ? 'Recibimos tu apartado.' : 'Con el apartado el inmueble deja de mostrarse a otros compradores. Entrégalo solo a la cuenta que tu asesor te indique por escrito.'],
+                'detalle' => $apartado || $idx >= 2 ? 'Recibimos tu apartado' . (($m = $reciboAp?->ai_extracted_data['monto'] ?? null) ? ' de $' . number_format((float) $m, 0) : '')
+                    . (($f = $reciboAp?->ai_extracted_data['fecha'] ?? null) ? ' el ' . \Carbon\Carbon::parse($f)->format('d/m/Y') : '') . '.' : 'Con el apartado el inmueble deja de mostrarse a otros compradores. Entrégalo solo a la cuenta que tu asesor te indique por escrito.'],
             ['key' => 'papeles', 'titulo' => 'Revisa los papeles del inmueble',
                 'estado' => ! $gano ? 'bloqueado' : ($idx >= 2 ? 'hecho' : ($sala ? 'ahora' : 'espera')),
                 'detalle' => $idx >= 2 ? 'Revisión terminada.' : ($sala ? 'Los documentos están listos para que los revises.' : 'Tu asesor te comparte la escritura y los demás papeles para revisarlos.')],

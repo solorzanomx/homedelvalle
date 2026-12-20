@@ -94,6 +94,8 @@ Route::middleware(['auth', 'client', 'portal.legal'])->name('portal.')->group(fu
     // Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
     Route::post('/mi-proceso-de-compra/oferta', [\App\Http\Controllers\Portal\PortalCompraController::class, 'ofertar'])->middleware('throttle:10,60')->name('mi-compra.ofertar');
     // Vendedor (dueño registrado o cliente del trato): la oferta aceptada de su inmueble, firmada si se subió (2026-12-20)
+    // Recibo de apartado del trato: lo ven compradores (principal y adicional) y vendedores (2026-12-20)
+    Route::get('/mi-compra/recibo-apartado/{operation}', [\App\Http\Controllers\Portal\PortalCompraController::class, 'reciboApartado'])->name('mi-compra.recibo-apartado');
     Route::get('/mi-venta/oferta-aceptada/{operation}', [\App\Http\Controllers\Portal\PortalCompraController::class, 'ofertaAceptadaVendedor'])->name('mi-venta.oferta-pdf');
     Route::get('/mi-proceso-de-compra/oferta/{offer}', [\App\Http\Controllers\Portal\PortalCompraController::class, 'descargarOferta'])->name('mi-compra.oferta-pdf');
     Route::post('/mi-proceso-de-compra/oferta/{offer}/corregir', [\App\Http\Controllers\Portal\PortalCompraController::class, 'corregirOferta'])->middleware('throttle:10,60')->name('mi-compra.corregir');

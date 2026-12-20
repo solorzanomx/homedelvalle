@@ -41,3 +41,6 @@ Caso real CO-00019: el PDF firmado decía contrato $375,000 / escritura $3,825,0
 - **✎ Corregir datos con lo que dice el documento firmado** (panel de la oferta aceptada, ruta `operations.purchase-offer.fechas`): precio, apartado, pagos, forma de pago, vigencia y fechas. Deja en el historial «antes → ahora» (`OfertaAceptada::corregir`); si cambia el precio de la aceptada, también el monto del trato.
 - `OfertaAceptada::descuadre`: al subir la firmada y al corregir, apartado + pago a la firma + saldo a la escritura deben sumar el precio (tolerancia $1); si faltan datos no se exige.
 - Los errores de validación se muestran en el propio panel (el layout del CRM no los pinta).
+
+## El apartado en los portales (2026-12-20)
+`CaminoComprador` marcaba «Apartado» solo con un `recibo_pago_parcial` generado; un recibo de apartado subido (firmado por DocuSign) no contaba y el comprador se quedaba en el paso 4. Ahora cuenta cualquier recibo/comprobante de apartado del trato (`OfertaAceptada::recibosApartado`), con «Recibimos tu apartado de $X el dd/mm». Compradores (principal y adicional) y vendedores ven «✓ Recibido el … · ver recibo» (`portal.mi-compra.recibo-apartado`, autoriza por `rolDe`).

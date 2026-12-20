@@ -332,7 +332,8 @@
                 <div><strong>Precio:</strong> ${{ number_format($resVenta['precio']) }}</div>
                 <div><strong>{{ count($resVenta['compradores']) > 1 ? 'Compradores' : 'Comprador' }}:</strong> {{ implode(' y ', $resVenta['compradores']) }}</div>
                 @if($resVenta['forma_pago'])<div><strong>Cómo paga:</strong> {{ $resVenta['forma_pago'] }}</div>@endif
-                @if($resVenta['apartado'])<div><strong>Apartado:</strong> ${{ number_format($resVenta['apartado']) }}</div>@endif
+                @php $recApV = \App\Support\OfertaAceptada::recibosApartado($opVendida)->first(); @endphp
+                @if($resVenta['apartado'])<div><strong>Apartado:</strong> ${{ number_format($resVenta['apartado']) }}@if($recApV) · <span style="color:#16a34a;">✓ recibido{{ ($recApV->ai_extracted_data['fecha'] ?? null) ? ' el ' . \Carbon\Carbon::parse($recApV->ai_extracted_data['fecha'])->format('d/m/Y') : '' }}</span> · <a href="{{ route('portal.mi-compra.recibo-apartado', $opVendida) }}" target="_blank">ver recibo</a>@endif</div>@endif
                 @if($resVenta['firmada'])<div><strong>Oferta firmada:</strong> {{ $resVenta['fecha'] ? \Illuminate\Support\Carbon::parse($resVenta['fecha'])->format('d/m/Y') : '' }} · {{ $resVenta['via'] }}</div>@endif
                 @if($resVenta['aceptacion_at'])<div><strong>La aceptaste:</strong> {{ \Illuminate\Support\Carbon::parse($resVenta['aceptacion_at'])->format('d/m/Y') }}</div>@endif
                 <div style="margin:.6rem 0;color:var(--text-muted);">Lo que sigue: recibir el apartado, que el comprador revise los papeles del inmueble y, con la notaría, firmar el contrato y la escritura. Tu asesor te acompaña en cada paso.</div>

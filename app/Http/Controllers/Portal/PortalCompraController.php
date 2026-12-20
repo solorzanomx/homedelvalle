@@ -126,6 +126,20 @@ class PortalCompraController extends Controller
             'Content-Disposition' => 'inline; filename="Carta-Oferta-' . $offer->folio . '.pdf"']);
     }
 
+    /** El recibo de apartado del trato (firmado fuera o generado): solo compradores y vendedores de ESE trato. */
+    public function reciboApartado(\App\Models\Operation $operation)
+    {
+        $client = $this->portalService->getClientForUser(Auth::user());
+        $comprador = $client ? (\App\Support\PortalOferta::acompanaA($client) ?? $client) : null;
+        abort_unless($comprador && \App\Support\OfertaAceptada::rolDe($comprador, $operation), 404);
+        $doc = \App\Support\OfertaAceptada::recibosApartado($operation)->first();
+        $path = $doc ? \App\Support\SecureFiles::locate($doc->file_path) : null;
+        abort_unless($path, 404);
+
+        return response()->file($path, ['Content-Type' => mime_content_type($path) ?: 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Recibo-de-apartado.' . (pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf') . '"']);
+    }
+
     /** El vendedor ve la Carta Oferta aceptada de su inmueble (solo si es vendedor de ESE trato). */
     public function ofertaAceptadaVendedor(\App\Models\Operation $operation)
     {
