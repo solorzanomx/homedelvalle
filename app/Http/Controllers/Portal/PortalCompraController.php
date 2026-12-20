@@ -32,6 +32,10 @@ class PortalCompraController extends Controller
         $property = $operation->property;
         // Solo SUS ofertas y SU estado: nunca las de otros compradores ni la etapa del trato del vendedor
         $offer    = \App\Support\PortalOferta::ofertaDe($operation, $client);
+        // Comprador adicional (pareja, socio): ve la oferta aceptada del trato (2026-12-20)
+        if (! $offer && \App\Support\OfertaAceptada::rolDe($client, $operation) === 'comprador') {
+            $offer = \App\Support\OfertaAceptada::aceptada($operation);
+        }
         $stage    = \App\Support\PortalOferta::etapa($operation, $client, $offer);
         $bloqueo  = \App\Support\PortalOferta::bloqueo($operation, $client);   // $client = el comprador (también para su acompañante)
         $asesor   = \App\Support\AsesorPortal::para($client, $operation->user, 'Hola, soy ' . $titular->name . '. Tengo una pregunta sobre ' . ($soloLectura ? 'la compra de ' . $client->name : 'mi oferta') . ($property ? ' por ' . $property->title : '') . '.');
@@ -107,12 +111,28 @@ class PortalCompraController extends Controller
     {
         $client = $this->portalService->getClientForUser(Auth::user());
         $comprador = $client ? (\App\Support\PortalOferta::acompanaA($client) ?? $client) : null;
-        abort_unless($comprador && (int) $offer->client_id === (int) $comprador->id, 404);
-        $path = app(\App\Services\PurchaseOfferGeneratorService::class)->pdfVigente($offer);   // formato vigente (sin nombre del propietario)
+        $deUnComprador = $comprador && $offer->status === 'accepted' && $offer->operation
+            && \App\Support\OfertaAceptada::rolDe($comprador, $offer->operation) === 'comprador';   // comprador adicional: la aceptada (2026-12-20)
+        abort_unless($comprador && ((int) $offer->client_id === (int) $comprador->id || $deUnComprador), 404);
+        // La firmada (DocuSign, papel) manda; si no, el formato vigente (sin nombre del propietario)
+        $path = $offer->firmada_path ? \App\Support\OfertaAceptada::pdf($offer) : app(\App\Services\PurchaseOfferGeneratorService::class)->pdfVigente($offer);
         abort_unless($path, 404);
 
         return response()->file($path, ['Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="Carta-Oferta-' . $offer->folio . '.pdf"']);
+    }
+
+    /** El vendedor ve la Carta Oferta aceptada de su inmueble (solo si es vendedor de ESE trato). */
+    public function ofertaAceptadaVendedor(\App\Models\Operation $operation)
+    {
+        $client = $this->portalService->getClientForUser(Auth::user());
+        abort_unless($client && \App\Support\OfertaAceptada::rolDe($client, $operation) === 'vendedor', 404);
+        $o = \App\Support\OfertaAceptada::aceptada($operation);
+        $path = $o ? \App\Support\OfertaAceptada::pdf($o) : null;
+        abort_unless($path, 404);
+
+        return response()->file($path, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Oferta-aceptada-' . \App\Support\OfertaAceptada::folio($o) . '.pdf"']);
     }
 
     /** "Me equivoqué": anula la oferta en revisión y abre el formulario con sus datos para corregirlos (2026-12-08). */

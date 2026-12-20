@@ -1,0 +1,31 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Support\OfertaAceptada;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+/** Oferta firmada fuera del CRM (DocuSign) + aceptar con una sola regla + portales de vendedores y compradores (2026-12-20). */
+class OfertaFirmadaTest extends TestCase
+{
+    public function test_rutas_y_reglas(): void
+    {
+        $this->assertTrue(Route::has('operations.purchase-offer.firmada'));
+        $this->assertTrue(Route::has('portal.mi-venta.oferta-pdf'));
+        $this->assertArrayHasKey('docusign', OfertaAceptada::VIAS);
+        // Aceptar = una sola regla (botón y firmada)
+        $c = file_get_contents(app_path('Http/Controllers/OperationController.php'));
+        $this->assertSame(2, substr_count($c, 'OfertaAceptada::aceptar('));
+        // El PDF firmado manda sobre el generado, en el CRM y en el Portal
+        $this->assertStringContainsString('OfertaAceptada::pdf($purchaseOffer)', $c);
+        $this->assertStringContainsString('OfertaAceptada::pdf($offer)', file_get_contents(app_path('Http/Controllers/Portal/PortalCompraController.php')));
+        // El comprador adicional ve la compra; el vendedor solo la de SU trato
+        $this->assertStringContainsString('operation_buyers', file_get_contents(app_path('Support/PortalOferta.php')));
+        $this->assertStringContainsString("rolDe(\$client, \$operation) === 'vendedor'", file_get_contents(app_path('Http/Controllers/Portal/PortalCompraController.php')));
+        // La anterior nunca se borra: queda «corregida»
+        $this->assertStringContainsString("\$anterior->update(['status' => 'corregida'])", file_get_contents(app_path('Support/OfertaAceptada.php')));
+        // El documento usa un estado válido de Document
+        $this->assertStringContainsString("'status' => 'verified'", file_get_contents(app_path('Support/OfertaAceptada.php')));
+    }
+}

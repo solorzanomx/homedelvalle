@@ -1,0 +1,80 @@
+{{-- Oferta firmada fuera del CRM (DocuSign, papel) + avisos al aceptar. docs/funcionalidades/oferta-firmada-y-aceptada.md --}}
+@php
+    $OA = \App\Support\OfertaAceptada::class;
+    $compradoresOp = \App\Support\PartesOperacion::compradores($operation)
+        ->concat($operation->purchaseOffers->pluck('client')->filter())->unique('id')->values();
+    $base = $operation->purchaseOffers->whereIn('status', ['accepted', 'pending'])->sortByDesc('offered_at')->first();
+    $abrirFirmada = $errors->hasAny(['pdf', 'precio_ofertado', 'firmada_at', 'client_id', 'firmada_via']) && old('firmada_via');
+    $aceptadaOp = $OA::aceptada($operation);
+@endphp
+
+<form id="oferta-firmada-form" method="POST" action="{{ route('operations.purchase-offer.firmada', $operation) }}" enctype="multipart/form-data"
+      style="{{ $abrirFirmada ? '' : 'display:none;' }}margin:.6rem 0 .8rem;padding:.8rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:.8rem;">
+    @csrf
+    <div style="font-weight:700;margin-bottom:.2rem;">📎 Subir la Carta Oferta que se firmó</div>
+    <div style="color:var(--text-muted);margin-bottom:.6rem;">Si los términos cambiaron y se firmó otro PDF (DocuSign o en papel), súbelo aquí con lo que dice <strong>el firmado</strong>. Reemplaza a la oferta del CRM (esa queda como «Corregida», no se borra) y «Ver PDF» mostrará el firmado.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.5rem;">
+        <div class="form-group" style="margin:0;grid-column:1/-1">
+            <label class="form-label">PDF firmado</label>
+            <input type="file" name="pdf" accept="application/pdf" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label class="form-label">Comprador principal</label>
+            <select name="client_id" class="form-select" required>
+                @foreach($compradoresOp as $cb)<option value="{{ $cb->id }}" @selected((int) old('client_id', $base?->client_id ?? $operation->secondary_client_id) === $cb->id)>{{ $cb->name }}</option>@endforeach
+            </select>
+            @if($compradoresOp->count() > 1)<div style="font-size:.7rem;color:var(--text-muted);margin-top:.15rem;">Los demás compradores del trato quedan como compradores de esta oferta.</div>@endif
+        </div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Precio firmado</label><input type="number" name="precio_ofertado" step="1000" min="1" class="form-input" required value="{{ old('precio_ofertado', $base ? (int) $base->precio_ofertado : '') }}"></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Apartado</label><input type="number" name="monto_apartado" step="1000" min="0" class="form-input" value="{{ old('monto_apartado', $base?->monto_apartado ? (int) $base->monto_apartado : '') }}"></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Pago a la firma del contrato</label><input type="number" name="pago_firma_contrato" step="1000" min="0" class="form-input" value="{{ old('pago_firma_contrato', $base?->pago_firma_contrato ? (int) $base->pago_firma_contrato : '') }}"></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Pago a la firma de la escritura</label><input type="number" name="pago_firma_escritura" step="1000" min="0" class="form-input" value="{{ old('pago_firma_escritura', $base?->pago_firma_escritura ? (int) $base->pago_firma_escritura : '') }}"></div>
+        <div class="form-group" style="margin:0;grid-column:span 2"><label class="form-label">Forma de pago</label><input name="forma_pago" maxlength="255" class="form-input" value="{{ old('forma_pago', $base?->forma_pago) }}" placeholder="Ej. Recursos propios + crédito bancario"></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Fecha de firma</label><input type="date" name="firmada_at" max="{{ today()->toDateString() }}" class="form-input" required value="{{ old('firmada_at', today()->toDateString()) }}"></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Firmada por</label>
+            <select name="firmada_via" class="form-select">@foreach($OA::VIAS as $k => $lbl)<option value="{{ $k }}" @selected(old('firmada_via', 'docusign') === $k)>{{ $lbl }}</option>@endforeach</select></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Vigencia (días)</label><input type="number" name="vigencia_dias" min="1" max="120" class="form-input" value="{{ old('vigencia_dias', $base?->vigencia_dias ?? 15) }}"></div>
+        <div class="form-group" style="margin:0;grid-column:span 2"><label class="form-label">Reemplaza a</label>
+            <select name="reemplaza_id" class="form-select">
+                <option value="">Ninguna (es nueva)</option>
+                @foreach($operation->purchaseOffers->whereIn('status', ['pending', 'accepted'])->sortByDesc('offered_at') as $po)
+                    <option value="{{ $po->id }}" @selected((int) old('reemplaza_id', $base?->id) === $po->id)>{{ $OA::folio($po) }} · {{ $po->client?->name }} · ${{ number_format($po->precio_ofertado) }} · {{ $po->status_label }}</option>
+                @endforeach
+            </select></div>
+        <div class="form-group" style="margin:0;grid-column:1/-1"><label class="form-label">Qué cambió (opcional)</label><input name="comentarios" maxlength="2000" class="form-input" value="{{ old('comentarios') }}" placeholder="Ej. Bajó a $4,250,000 y el apartado pasó a $100,000"></div>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;margin:.6rem 0;">
+        <label style="display:flex;gap:.35rem;align-items:center"><input type="checkbox" name="aceptar" value="1" @checked(old('aceptar', '1'))> <strong>Ya la firmaron vendedores y compradores: aceptarla</strong></label>
+        <label style="display:flex;gap:.35rem;align-items:center"><input type="checkbox" name="reservar" value="1" @checked(old('reservar', '1'))> Marcar el inmueble como Reservado en el sitio</label>
+    </div>
+    <button type="submit" class="btn btn-sm btn-primary">Subir oferta firmada</button>
+</form>
+
+@if($aceptadaOp)
+    @php
+        $avisosOp = $OA::avisos($operation, $aceptadaOp, $operation->purchaseOffers->where('status', 'rejected'), auth()->user());
+        $resOp = $OA::resumen($operation);
+    @endphp
+    <div id="avisos-oferta" style="margin:.6rem 0 .8rem;padding:.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:.8rem;">
+        <div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:baseline">
+            <strong style="color:#065f46">🤝 Oferta aceptada {{ $resOp['folio'] }} · ${{ number_format($resOp['precio']) }}{{ $resOp['firmada'] ? ' · ✍️ ' . $resOp['via'] : '' }}</strong>
+            <a href="{{ route('operations.purchase-offer.show', [$operation->id, $aceptadaOp->id]) }}" target="_blank">Ver PDF {{ $resOp['firmada'] ? 'firmado' : '' }} →</a>
+        </div>
+        <div style="color:#065f46;margin:.2rem 0 .5rem">Venden: {{ implode(' y ', $resOp['vendedores']) ?: '—' }} · Compran: {{ implode(' y ', $resOp['compradores']) ?: '—' }}</div>
+        <div style="font-weight:700;margin-bottom:.3rem">📣 Avísales (cada uno ya ve la oferta y lo que sigue en su Portal)</div>
+        <div style="display:flex;flex-direction:column;gap:.3rem">
+            @foreach($avisosOp as $av)
+                <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;background:#fff;border-radius:8px;padding:.35rem .55rem">
+                    <span style="min-width:150px"><strong>{{ $av['nombre'] }}</strong> <span style="color:var(--text-muted)">· {{ $av['quien'] }}</span></span>
+                    @if($av['wa'])
+                        <a href="{{ $av['wa'] }}" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16a34a;color:#fff">💬 WhatsApp</a>
+                    @else
+                        <span style="color:#b45309">Sin teléfono</span>
+                    @endif
+                    <button type="button" class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText({{ json_encode($av['texto']) }});this.textContent='✓ Copiado'">Copiar mensaje</button>
+                </div>
+            @endforeach
+        </div>
+        <div style="margin-top:.5rem;color:var(--text-muted)">Siguiente: recibo de apartado, Sala de documentos para el comprador y notaría (tarjeta «Para escriturar te falta»).</div>
+    </div>
+@endif

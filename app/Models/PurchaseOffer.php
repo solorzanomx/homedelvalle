@@ -15,6 +15,8 @@ class PurchaseOffer extends Model
         'revision_digital', 'plazo_revision_dias', 'revision_checks', 'sala_token', 'sala_abierta_at', 'sala_expira_at', 'sala_documentos',
         // Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md)
         'origen', 'confirmada_at', 'confirmada_ip', 'hecha_por',
+        // Firmada fuera del CRM (DocuSign, papel) y aceptada (2026-12-20, docs/funcionalidades/oferta-firmada-y-aceptada.md)
+        'firmada_path', 'firmada_at', 'firmada_via', 'aceptada_at',
     ];
 
     const STATUS_LABELS = [
@@ -34,6 +36,8 @@ class PurchaseOffer extends Model
             'pago_firma_escritura' => 'decimal:2',
             'vigencia_dias'        => 'integer',
             'offered_at'           => 'datetime',
+            'firmada_at'           => 'date',
+            'aceptada_at'          => 'datetime',
             'revision_digital'     => 'boolean',
             'revision_checks'      => 'array',
             'sala_documentos'      => 'array',

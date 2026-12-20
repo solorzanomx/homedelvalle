@@ -323,6 +323,23 @@
         </a>
         @endif
 
+        {{-- Oferta aceptada de su inmueble (2026-12-20, docs/funcionalidades/oferta-firmada-y-aceptada.md): dueños registrados incluidos --}}
+        @php $opVendida = \App\Support\OfertaAceptada::ventaConOfertaDe($client); $resVenta = $opVendida ? \App\Support\OfertaAceptada::resumen($opVendida) : null; @endphp
+        @if($resVenta)
+        <div class="section-card" style="border:1px solid #a7f3d0;">
+            <div class="section-hd"><span class="section-hd-title">🎉 Aceptaste una oferta por tu inmueble</span></div>
+            <div class="section-body" style="font-size:.9rem;line-height:1.6;">
+                <div><strong>Precio:</strong> ${{ number_format($resVenta['precio']) }}</div>
+                <div><strong>{{ count($resVenta['compradores']) > 1 ? 'Compradores' : 'Comprador' }}:</strong> {{ implode(' y ', $resVenta['compradores']) }}</div>
+                @if($resVenta['forma_pago'])<div><strong>Cómo paga:</strong> {{ $resVenta['forma_pago'] }}</div>@endif
+                @if($resVenta['apartado'])<div><strong>Apartado:</strong> ${{ number_format($resVenta['apartado']) }}</div>@endif
+                @if($resVenta['firmada'])<div><strong>Firmada:</strong> {{ $resVenta['via'] }}{{ $resVenta['fecha'] ? ' · ' . \Illuminate\Support\Carbon::parse($resVenta['fecha'])->format('d/m/Y') : '' }}</div>@endif
+                <div style="margin:.6rem 0;color:var(--text-muted);">Lo que sigue: recibir el apartado, que el comprador revise los papeles del inmueble y, con la notaría, firmar el contrato y la escritura. Tu asesor te acompaña en cada paso.</div>
+                <a href="{{ route('portal.mi-venta.oferta-pdf', $opVendida) }}" target="_blank" class="btn-hdv">📄 Ver la oferta{{ $resVenta['firmada'] ? ' firmada' : '' }}</a>
+            </div>
+        </div>
+        @endif
+
         @if($nextAction)
         <div class="action-card">
             <div class="action-eyebrow">{{ $nextAction['eyebrow'] }}</div>

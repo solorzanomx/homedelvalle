@@ -594,29 +594,51 @@ class OperationController extends Controller
      * el monto de la Operation se actualiza al precio aceptado, y la
      * Operation avanza a la etapa "oferta_aceptada" si no había llegado ahí.
      */
-    public function acceptPurchaseOffer(Operation $operation, PurchaseOffer $purchaseOffer)
+    public function acceptPurchaseOffer(Request $request, Operation $operation, PurchaseOffer $purchaseOffer)
     {
         abort_unless($purchaseOffer->operation_id === $operation->id, 404);
 
-        $purchaseOffer->update(['status' => 'accepted']);
+        // Una sola regla (OfertaAceptada::aceptar, 2026-12-20): también la usa la oferta firmada que se sube
+        $r = \App\Support\OfertaAceptada::aceptar($operation, $purchaseOffer, Auth::user(), $request->boolean('reservar'),
+            fn ($op, $nota) => $this->checklistService->changeStage($op, 'oferta_aceptada', Auth::user(), $nota));
 
-        $operation->purchaseOffers()
-            ->where('id', '!=', $purchaseOffer->id)
-            ->where('status', 'pending')
-            ->update(['status' => 'rejected']);
+        return redirect()->to(route('operations.show', $operation) . '#avisos-oferta')
+            ->with('success', 'Oferta aceptada.' . ($r['rechazadas']->isNotEmpty() ? ' Las otras ofertas pendientes quedaron como no aceptadas.' : '') . ' Avisa a vendedores y compradores con los botones de abajo.');
+    }
 
-        $operation->update(array_filter([
-            'amount'              => $purchaseOffer->precio_ofertado,
-            'secondary_client_id' => $purchaseOffer->client_id,
-        ]));
+    /**
+     * Subir la Carta Oferta que de verdad se firmó (DocuSign, papel) con sus términos reales; reemplaza a la del CRM y,
+     * si ya la firmaron ambas partes, queda aceptada. docs/funcionalidades/oferta-firmada-y-aceptada.md
+     */
+    public function storeSignedOffer(Request $request, Operation $operation)
+    {
+        $d = $request->validate([
+            'pdf' => 'required|file|mimes:pdf|max:20480',
+            'client_id' => 'required|exists:clients,id',
+            'precio_ofertado' => 'required|numeric|min:1',
+            'monto_apartado' => 'nullable|numeric|min:0',
+            'pago_firma_contrato' => 'nullable|numeric|min:0',
+            'pago_firma_escritura' => 'nullable|numeric|min:0',
+            'forma_pago' => 'nullable|string|max:255',
+            'vigencia_dias' => 'nullable|integer|min:1|max:120',
+            'firmada_at' => 'required|date|before_or_equal:today',
+            'firmada_via' => 'required|in:' . implode(',', array_keys(\App\Support\OfertaAceptada::VIAS)),
+            'reemplaza_id' => 'nullable|integer',
+            'comentarios' => 'nullable|string|max:2000',
+            'aceptar' => 'nullable|boolean',
+            'reservar' => 'nullable|boolean',
+        ], ['pdf.mimes' => 'Sube el PDF firmado (por ejemplo, el que te mandó DocuSign).', 'firmada_at.before_or_equal' => 'La fecha de firma no puede ser futura.']);
 
-        $order = array_flip(Operation::VENTA_STAGES);
-        if (($order[$operation->stage] ?? 0) < ($order['oferta_aceptada'] ?? 0)) {
-            $folio = 'CO-' . str_pad((string) $purchaseOffer->id, 5, '0', STR_PAD_LEFT);
-            $this->checklistService->changeStage($operation, 'oferta_aceptada', Auth::user(), "Oferta aceptada — folio {$folio}");
+        $o = \App\Support\OfertaAceptada::subirFirmada($operation, $request->file('pdf'), $d, Auth::user());
+        if ($request->boolean('aceptar')) {
+            \App\Support\OfertaAceptada::aceptar($operation, $o, Auth::user(), $request->boolean('reservar'),
+                fn ($op, $nota) => $this->checklistService->changeStage($op, 'oferta_aceptada', Auth::user(), $nota));
+
+            return redirect()->to(route('operations.show', $operation) . '#avisos-oferta')
+                ->with('success', 'Oferta firmada subida y aceptada (' . \App\Support\OfertaAceptada::folio($o) . '). Avisa a vendedores y compradores con los botones de abajo.');
         }
 
-        return back()->with('success', 'Oferta aceptada. Las demás ofertas pendientes se marcaron como rechazadas.');
+        return redirect()->route('operations.show', $operation)->with('success', 'Oferta firmada subida (' . \App\Support\OfertaAceptada::folio($o) . '). Acéptala cuando la firmen los vendedores.');
     }
 
     public function rejectPurchaseOffer(Operation $operation, PurchaseOffer $purchaseOffer)
@@ -689,12 +711,13 @@ class OperationController extends Controller
     {
         abort_unless($purchaseOffer->operation_id === $operation->id, 404);
 
-        $path = app(PurchaseOfferGeneratorService::class)->pdfVigente($purchaseOffer);
+        // La firmada (DocuSign, papel) manda sobre la generada (2026-12-20)
+        $path = \App\Support\OfertaAceptada::pdf($purchaseOffer);
         abort_unless($path, 404, 'PDF no encontrado.');
 
         return Response::make(file_get_contents($path), 200, [
             'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="oferta-compra.pdf"',
+            'Content-Disposition' => 'inline; filename="' . ($purchaseOffer->firmada_path ? 'oferta-firmada-' : 'oferta-compra-') . \App\Support\OfertaAceptada::folio($purchaseOffer) . '.pdf"',
         ]);
     }
 }

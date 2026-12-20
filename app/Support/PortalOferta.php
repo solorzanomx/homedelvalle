@@ -57,8 +57,11 @@ class PortalOferta
         if ($comprador = self::acompanaA($c)) {
             return self::operacionDe($comprador);
         }
+        // También el comprador ADICIONAL de un trato (pareja, socio: operation_buyers, 2026-12-20)
+        $coCompra = rescue(fn () => \Illuminate\Support\Facades\DB::table('operation_buyers')->where('client_id', $c->id)->pluck('operation_id'), collect(), false);
         $conOferta = Operation::where('secondary_client_id', $c->id)
             ->orWhereHas('purchaseOffers', fn ($q) => $q->where('client_id', $c->id))
+            ->when($coCompra->isNotEmpty(), fn ($q) => $q->orWhereIn('id', $coCompra))
             ->latest()->first();
 
         return $conOferta ?? self::habilitadas($c)->first();
@@ -175,7 +178,9 @@ class PortalOferta
      */
     public static function etapa(Operation $op, Client $c, ?PurchaseOffer $oferta = null): string
     {
-        if ((int) $op->secondary_client_id === (int) $c->id) {
+        $coComprador = rescue(fn () => \Illuminate\Support\Facades\DB::table('operation_buyers')->where('operation_id', $op->id)->where('client_id', $c->id)->exists(), false, false)
+            && $op->purchaseOffers()->where('status', 'accepted')->exists();
+        if ((int) $op->secondary_client_id === (int) $c->id || $coComprador) {
             return in_array($op->stage, ['oferta_aceptada', 'investigacion', 'contrato', 'entrega', 'cierre'], true) ? $op->stage : 'oferta_aceptada';
         }
         $oferta ??= self::ofertaDe($op, $c);

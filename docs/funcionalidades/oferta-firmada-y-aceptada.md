@@ -1,0 +1,29 @@
+# Oferta firmada (DocuSign) y qué pasa al aceptar (2026-12-20)
+
+**Qué resuelve.** Caso real: 2 vendedores y 2 compradores; la Carta Oferta del CRM se cambió y lo que se firmó por DocuSign fue otro PDF. No había forma de subirlo; al aceptar, nadie se enteraba, la segunda compradora no veía la compra en su Portal, el vendedor solo veía una línea en su actividad y el inmueble seguía «Disponible».
+
+## Lo que hace
+- **📎 Subir oferta firmada** (ficha del trato de venta, tarjeta Carta Oferta): PDF + términos reales (comprador principal, precio, apartado, pagos, forma de pago, fecha y vía de firma, vigencia, a cuál reemplaza). Crea una oferta `origen = firmada` con `firmada_path`; la que reemplaza queda «Corregida» (nunca se borra). El PDF firmado también queda como documento `oferta_compra` del trato.
+- **Aceptar** (botón o al subir la firmada) = `OfertaAceptada::aceptar`: aceptada con fecha, las demás pendientes «no aceptadas», una aceptada anterior pasa a «Corregida», monto y comprador del trato, etapa «Oferta aceptada», nota en el historial y, si se marca, el inmueble **Reservado** (letrero en el sitio).
+- **📣 Avisa a todos**: panel en la ficha con WhatsApp listo para cada vendedor, cada comprador y quien ofertó y no ganó (lo manda el asesor).
+- **Ver PDF** sirve el firmado si existe (CRM y Portal).
+- **Portal del comprador** (principal y adicionales de `operation_buyers`): «Mi proceso de compra» en «oferta aceptada» con el resumen (compran A y B, firmada por DocuSign) y el PDF firmado.
+- **Portal del vendedor** (dueños registrados en `property_owners` o cliente del trato): tarjeta «🎉 Aceptaste una oferta por tu inmueble» con precio, compradores, forma de pago, apartado, lo que sigue y el PDF.
+
+## Mapa de archivos
+- `app/Support/OfertaAceptada.php` (subirFirmada, aceptar, avisos, rolDe, ventaConOfertaDe, resumen, pdf)
+- `OperationController::acceptPurchaseOffer / storeSignedOffer / showPurchaseOffer`, ruta `operations.purchase-offer.firmada`
+- `resources/views/operations/_oferta-firmada.blade.php` (formulario + panel de avisos), `operations/show` (botón, insignia, «Reservar inmueble» al aceptar)
+- Portal: `PortalOferta::operacionDe/etapa` (comprador adicional), `PortalCompraController::show/descargarOferta/ofertaAceptadaVendedor`, ruta `portal.mi-venta.oferta-pdf`, `portal/mi-compra`, `portal/dashboard`
+- Migración `2026_12_20_150000_oferta_firmada` (purchase_offers: firmada_path, firmada_at, firmada_via, aceptada_at)
+- Prueba `tests/Feature/OfertaFirmadaTest.php`; ayuda `oferta-firmada-y-aceptada.md`
+
+## INVARIANTES
+- Aceptar una oferta pasa SIEMPRE por `OfertaAceptada::aceptar` (botón y firmada).
+- Solo hay una oferta aceptada por trato; las otras nunca se borran (rechazada / corregida).
+- El PDF firmado manda sobre el generado. Se guarda con `SecureFiles` (privado).
+- En el Portal, cada quien ve solo lo de SU trato: el vendedor por `rolDe = vendedor`, el comprador principal o adicional por `rolDe = comprador`. Otros compradores nunca ven la oferta ganadora.
+- Avisar a las partes es manual (WhatsApp con un clic): nada sale solo.
+
+## Pendientes
+- El co-vendedor necesita su propia cuenta del Portal para ver la tarjeta (hoy: si tiene cuenta, la ve).

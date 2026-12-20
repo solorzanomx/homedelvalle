@@ -557,10 +557,14 @@
                 <div class="card-body" style="padding:0.85rem;">
                     <div style="display:flex;justify-content:space-between;align-items:center;{{ $operation->purchaseOffers->isEmpty() ? '' : 'margin-bottom:.75rem;' }}">
                         <span style="font-size:0.82rem;font-weight:600;">&#128220; Carta Oferta de Compra</span>
+                        <span style="display:flex;gap:.4rem;flex-wrap:wrap">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="var f=document.getElementById('oferta-firmada-form');f.style.display=f.style.display==='none'?'block':'none';" title="La que se firmó fuera del CRM (DocuSign o en papel)">📎 Subir oferta firmada</button>
                         <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('offer-form').style.display = document.getElementById('offer-form').style.display === 'none' ? 'block' : 'none';">
                             + Generar oferta
                         </button>
+                        </span>
                     </div>
+                    @include('operations._oferta-firmada')
 
                     {{-- Oferta desde el Portal (2026-12-07, docs/funcionalidades/oferta-desde-portal.md) --}}
                     @if($operation->property_id)
@@ -629,6 +633,7 @@
                             <div style="display:flex;justify-content:space-between;align-items:center;">
                             <div>
                                 <strong>{{ $offer->client?->name ?? 'Sin candidato vinculado' }}</strong> &middot; <strong>${{ number_format($offer->precio_ofertado) }}</strong>
+                                @if($offer->firmada_path)<span class="badge badge-green" title="Firmada el {{ $offer->firmada_at?->format('d/m/Y') }}">✍️ Firmada · {{ \App\Support\OfertaAceptada::VIAS[$offer->firmada_via] ?? 'firma' }}</span>@endif
                                 @if(in_array($offer->origen, ['portal', 'familiar'], true))<span class="badge badge-blue" title="Hecha en el Portal{{ $offer->confirmada_at ? ' el ' . $offer->confirmada_at->format('d/m/Y H:i') : '' }}">📱 Portal</span>@endif
                                 @if($offer->forma_pago)<span style="color:var(--text-muted);"> &middot; {{ $offer->forma_pago }}</span>@endif
                                 @foreach(\App\Support\RequisitosCompradores::alertasOferta($offer, $operation->property) as $rcA)
@@ -656,8 +661,9 @@
                                 <a href="{{ route('operations.oferta-portal.whatsapp', [$operation->id, $offer->id, 'respuesta']) }}" target="_blank" class="btn btn-sm btn-outline" title="Mensaje listo para avisarle la respuesta del propietario">💬 Avisarle</a>
                                 @endif
                                 @if($offer->status === 'pending')
-                                <form method="POST" action="{{ route('operations.purchase-offer.accept', [$operation->id, $offer->id]) }}" style="display:inline;">
+                                <form method="POST" action="{{ route('operations.purchase-offer.accept', [$operation->id, $offer->id]) }}" style="display:inline-flex;align-items:center;gap:.3rem;" onsubmit="return confirm('¿Los vendedores aceptaron esta oferta de ${{ number_format($offer->precio_ofertado) }}? Las demás pendientes quedarán como no aceptadas.')">
                                     @csrf
+                                    <label style="font-size:.7rem;color:var(--text-muted);display:flex;gap:.2rem;align-items:center" title="En el sitio se ve con el letrero «Reservado»"><input type="checkbox" name="reservar" value="1" checked> Reservar inmueble</label>
                                     <button type="submit" class="btn btn-sm" style="background:#16a34a;color:#fff;">&#10003; Aceptar</button>
                                 </form>
                                 <form method="POST" action="{{ route('operations.purchase-offer.reject', [$operation->id, $offer->id]) }}" style="display:inline;">

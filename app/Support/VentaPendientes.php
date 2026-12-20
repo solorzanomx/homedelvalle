@@ -31,7 +31,7 @@ class VentaPendientes
     private const FINANCIAMIENTO = ['contado' => 'De contado', 'hipotecario' => 'Crédito hipotecario', 'infonavit' => 'Crédito Infonavit',
         'fovissste' => 'Crédito Fovissste', 'cofinanciamiento' => 'Cofinanciamiento (crédito)'];
 
-    private const CREDITO = '/cr[eé]dito|infonavit|fovissste|hipotec|bancari[oa]|cofinavit|banco/iu';
+    public const CREDITO = '/cr[eé]dito|infonavit|fovissste|hipotec|bancari[oa]|cofinavit|banco/iu';
 
     public static function bloqueDe(string $stage): ?string
     {
