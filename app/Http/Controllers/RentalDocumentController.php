@@ -75,8 +75,14 @@ class RentalDocumentController extends Controller
         $file = $request->file('file');
         $path = \App\Support\SecureFiles::store($file, 'documents/operation-' . $operation->id);
 
+        // Dónde vive (2026-12-20, Alejandro: «los documentos de los propietarios queden en su perfil»): lo personal de una
+        // persona va a SU ficha y lo del inmueble al inmueble, sin trato, para que sirvan en cualquier trato futuro;
+        // el trato los muestra igual («De su ficha» / «Del inmueble», DocumentoOrigen::compartidos).
+        $personal = ! empty($validated['client_id']) && in_array($validated['category'], \App\Support\DocumentoOrigen::PERSONALES_COMPARTIDOS, true);
+        $delInmueble = empty($validated['client_id']) && $operation->property_id && in_array($validated['category'], \App\Support\DocumentoOrigen::DEL_INMUEBLE, true);
         $doc = Document::create([
-            'operation_id' => $operation->id,
+            'operation_id' => $personal || $delInmueble ? null : $operation->id,
+            'property_id' => $delInmueble ? $operation->property_id : null,
             'client_id' => $validated['client_id'] ?? null,
             'uploaded_by' => Auth::id(),
             'category' => $validated['category'],
@@ -95,7 +101,9 @@ class RentalDocumentController extends Controller
             $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
         }
 
-        return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
+        $donde = $personal ? ' Quedó en su ficha (sirve para cualquier trato).' : ($delInmueble ? ' Quedó en el inmueble (sirve para cualquier trato).' : '');
+
+        return back()->with('success', 'Documento subido correctamente.' . $donde . ($aviso ? ' ' . $aviso : ''));
     }
 
     public function updateStatus(Request $request, string $documentId)

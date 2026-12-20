@@ -37,3 +37,12 @@ Un broker con una clienta de 3 inmuebles reportó:
 ## Pendientes
 - El Portal del cliente todavía no agrupa por inmueble.
 - Contratos generados en el CRM sin trato (desde `/contracts`) no tienen inmueble: no aparecen en la ficha.
+
+## Subir desde el trato = queda en la ficha o en el inmueble (2026-12-20)
+Alejandro: «los documentos de los propietarios queden en su perfil». En un trato de venta/compra/renta (`RentalDocumentController::storeForOperation`):
+- Un documento **personal** (`DocumentoOrigen::PERSONALES_COMPARTIDOS`: INE, CURP, constancia fiscal, comprobante de domicilio, actas…) de una persona del trato se guarda en **su ficha** (`operation_id` null). El trato lo muestra con «📁 De su ficha» y sirve en cualquier trato futuro.
+- Un documento **del inmueble** (`DEL_INMUEBLE`: escritura, predial…) subido sin persona va al **inmueble** (`property_id`, sin trato): «🏠 Del inmueble».
+- Lo del trato (apartado, contratos, ofertas, estado de cuenta) se queda en el trato.
+- Lo subido antes: `php artisan documentos:pasar-a-ficha --dry-run` (y sin `--dry-run`; `--operation=ID` para uno). Nunca borra.
+
+**«Sin subir» e identificación** (`DocumentChecklist::sinAlternativasDeIdentificacion`): con una identificación válida (INE en un archivo, INE frente + vuelta, pasaporte o identificación oficial) ya no pide las demás; con un solo lado de la INE pide solo el otro; sin ninguna pide «INE» o «Pasaporte». Un documento rechazado no cuenta. Aplica a ventas y rentas.
