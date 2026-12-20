@@ -606,6 +606,22 @@ class OperationController extends Controller
             ->with('success', 'Oferta aceptada.' . ($r['rechazadas']->isNotEmpty() ? ' Las otras ofertas pendientes quedaron como no aceptadas.' : '') . ' Avisa a vendedores y compradores con los botones de abajo.');
     }
 
+    /** Recibo de apartado firmado fuera del CRM (PDF) con su monto real. docs/funcionalidades/oferta-firmada-y-aceptada.md */
+    public function storeSignedApartado(Request $request, Operation $operation)
+    {
+        $d = $request->validate([
+            'pdf' => 'required|file|mimes:pdf,jpg,jpeg,png|max:20480',
+            'monto' => 'required|numeric|min:1',
+            'fecha' => 'required|date|before_or_equal:today',
+            'metodo' => 'required|in:' . implode(',', array_keys(\App\Support\OfertaAceptada::METODOS_PAGO)),
+            'nota' => 'nullable|string|max:500',
+        ], ['pdf.mimes' => 'Sube el recibo firmado en PDF (o foto).', 'fecha.before_or_equal' => 'La fecha del pago no puede ser futura.']);
+        \App\Support\OfertaAceptada::subirReciboApartado($operation, $request->file('pdf'), $d, Auth::user());
+
+        return redirect()->to(route('operations.show', $operation) . '#avisos-oferta')
+            ->with('success', 'Recibo de apartado por $' . number_format((float) $d['monto'], 0) . ' subido. «Apartado recibido» ya queda marcado.');
+    }
+
     /**
      * Subir la Carta Oferta que de verdad se firmó (DocuSign, papel) con sus términos reales; reemplaza a la del CRM y,
      * si ya la firmaron ambas partes, queda aceptada. docs/funcionalidades/oferta-firmada-y-aceptada.md

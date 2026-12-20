@@ -13,6 +13,9 @@ class OfertaFirmadaTest extends TestCase
     {
         $this->assertTrue(Route::has('operations.purchase-offer.firmada'));
         $this->assertTrue(Route::has('portal.mi-venta.oferta-pdf'));
+        $this->assertTrue(Route::has('operations.apartado.firmado'));   // recibo de apartado firmado fuera (2026-12-20)
+        // El recibo cuenta para «Apartado recibido» (categoría que lee VentaPendientes)
+        $this->assertStringContainsString("'category' => 'recibo_apartado'", file_get_contents(app_path('Support/OfertaAceptada.php')));
         $this->assertArrayHasKey('docusign', OfertaAceptada::VIAS);
         // Aceptar = una sola regla (botón y firmada)
         $c = file_get_contents(app_path('Http/Controllers/OperationController.php'));

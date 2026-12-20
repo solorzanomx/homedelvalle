@@ -27,3 +27,6 @@
 
 ## Pendientes
 - El co-vendedor necesita su propia cuenta del Portal para ver la tarjeta (hoy: si tiene cuenta, la ve).
+
+## Recibo de apartado firmado fuera (2026-12-20)
+En el panel de la oferta aceptada, **💳 Apartado → 📎 Subir recibo de apartado firmado** (PDF o foto, monto, fecha, cómo se pagó, nota). Crea un documento `recibo_apartado` del trato (monto, fecha y método en `ai_extracted_data`), marca «Apartado recibido» en «Para escriturar te falta» y, si el monto difiere del de la oferta aceptada, la oferta toma el monto real (nota en el historial con ambos). `OfertaAceptada::subirReciboApartado`, ruta `operations.apartado.firmado`.

@@ -75,6 +75,33 @@
                 </div>
             @endforeach
         </div>
-        <div style="margin-top:.5rem;color:var(--text-muted)">Siguiente: recibo de apartado, Sala de documentos para el comprador y notaría (tarjeta «Para escriturar te falta»).</div>
+        {{-- 💳 Apartado: recibo firmado fuera del CRM con su monto real (2026-12-20) --}}
+        @php $recibosAp = $OA::recibosApartado($operation); @endphp
+        <div style="margin-top:.7rem;padding-top:.6rem;border-top:1px dashed #a7f3d0">
+            <div style="font-weight:700;margin-bottom:.3rem">💳 Apartado{{ $aceptadaOp->monto_apartado ? ' · $' . number_format($aceptadaOp->monto_apartado) : '' }}</div>
+            @forelse($recibosAp as $ra)
+                <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;background:#fff;border-radius:8px;padding:.35rem .55rem;margin-bottom:.3rem">
+                    <span>✓ {{ $ra->label }}</span>
+                    <a href="{{ route('documents.download', $ra) }}" target="_blank" class="btn btn-sm btn-outline">Ver</a>
+                </div>
+            @empty
+                <div style="color:#b45309;margin-bottom:.3rem">Aún no hay recibo de apartado.</div>
+            @endforelse
+            <details @if($errors->hasAny(['monto', 'fecha', 'metodo']) || ($errors->has('pdf') && old('monto'))) open @endif>
+                <summary style="cursor:pointer;color:#2563eb;font-weight:600">📎 Subir recibo de apartado firmado</summary>
+                <form method="POST" action="{{ route('operations.apartado.firmado', $operation) }}" enctype="multipart/form-data" style="margin-top:.45rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.45rem;align-items:end">
+                    @csrf
+                    <div class="form-group" style="margin:0;grid-column:1/-1"><label class="form-label">Recibo firmado (PDF o foto)</label><input type="file" name="pdf" accept="application/pdf,image/*" class="form-input" required></div>
+                    <div class="form-group" style="margin:0"><label class="form-label">Monto recibido</label><input type="number" name="monto" step="any" min="1" class="form-input" required value="{{ old('monto', $aceptadaOp->monto_apartado ? (int) $aceptadaOp->monto_apartado : '') }}"></div>
+                    <div class="form-group" style="margin:0"><label class="form-label">Fecha del pago</label><input type="date" name="fecha" max="{{ today()->toDateString() }}" class="form-input" required value="{{ old('fecha', today()->toDateString()) }}"></div>
+                    <div class="form-group" style="margin:0"><label class="form-label">Cómo se pagó</label><select name="metodo" class="form-select">@foreach($OA::METODOS_PAGO as $k => $lbl)<option value="{{ $k }}" @selected(old('metodo', 'transferencia') === $k)>{{ $lbl }}</option>@endforeach</select></div>
+                    <div class="form-group" style="margin:0;grid-column:1/-1"><label class="form-label">Nota (opcional)</label><input name="nota" maxlength="500" class="form-input" value="{{ old('nota') }}" placeholder="Ej. Lo recibió Eric en su cuenta Banorte"></div>
+                    <div style="grid-column:1/-1;font-size:.74rem;color:var(--text-muted)">Si el monto es distinto al de la oferta, la oferta toma el monto real (queda nota con los dos).</div>
+                    <div><button type="submit" class="btn btn-sm btn-primary">Subir recibo</button></div>
+                </form>
+            </details>
+        </div>
+
+        <div style="margin-top:.5rem;color:var(--text-muted)">Siguiente: Sala de documentos para el comprador y notaría (tarjeta «Para escriturar te falta»).</div>
     </div>
 @endif

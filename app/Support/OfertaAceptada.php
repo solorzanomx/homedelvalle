@@ -163,6 +163,48 @@ class OfertaAceptada
         }, $out);
     }
 
+    // ── Apartado firmado fuera del CRM (2026-12-20) ──
+
+    public const METODOS_PAGO = ['transferencia' => 'Transferencia', 'deposito' => 'Depósito', 'cheque' => 'Cheque', 'efectivo' => 'Efectivo'];
+
+    /** Recibos de apartado del trato (subidos o generados), el más reciente primero. */
+    public static function recibosApartado(Operation $op): Collection
+    {
+        return Document::where('operation_id', $op->id)->whereIn('category', ['recibo_apartado', 'comprobante_apartado'])
+            ->where('status', '!=', 'rejected')->latest()->get();
+    }
+
+    /**
+     * Sube el recibo de apartado que se firmó fuera (PDF) con su monto real. Si difiere del apartado de la oferta aceptada,
+     * la oferta toma el real (lo que ven el checklist y los portales) y queda la nota con ambos montos.
+     *
+     * @param array{monto: float, fecha: string, metodo: string, nota?: ?string} $d
+     */
+    public static function subirReciboApartado(Operation $op, UploadedFile $pdf, array $d, ?User $user): Document
+    {
+        $path = SecureFiles::store($pdf, 'documents/operation-' . $op->id);
+        $monto = (float) $d['monto'];
+        $fecha = \Carbon\Carbon::parse($d['fecha']);
+        $doc = Document::create([
+            'operation_id' => $op->id, 'client_id' => $op->secondary_client_id, 'uploaded_by' => $user?->id, 'category' => 'recibo_apartado',
+            'label' => 'Recibo de apartado firmado · $' . number_format($monto, 0) . ' · ' . $fecha->format('d/m/Y'),
+            'file_path' => $path, 'file_name' => $pdf->getClientOriginalName() ?: 'recibo-apartado.pdf', 'mime_type' => 'application/pdf',
+            'file_size' => $pdf->getSize(), 'status' => 'verified', 'verified_at' => now(), 'verified_by' => $user?->id,
+            'ai_extracted_data' => ['monto' => $monto, 'fecha' => $fecha->toDateString(), 'metodo' => $d['metodo'], 'origen' => 'firmado_fuera', 'nota' => $d['nota'] ?? null],
+        ]);
+        $oferta = self::aceptada($op);
+        $antes = $oferta?->monto_apartado !== null ? (float) $oferta->monto_apartado : null;
+        if ($oferta && $antes !== $monto) {
+            $oferta->update(['monto_apartado' => $monto]);
+        }
+        Interaction::create(['client_id' => $op->client_id, 'user_id' => $user?->id, 'property_id' => $op->property_id, 'type' => 'note',
+            'description' => '💳 Apartado recibido: $' . number_format($monto, 0) . ' (' . (self::METODOS_PAGO[$d['metodo']] ?? $d['metodo']) . ', ' . $fecha->format('d/m/Y') . '), recibo firmado subido'
+                . ($oferta && $antes !== null && $antes !== $monto ? ' · la oferta decía $' . number_format($antes, 0) . ', se actualizó al monto real' : '')
+                . (! empty($d['nota']) ? ' — ' . $d['nota'] : '')]);
+
+        return $doc;
+    }
+
     // ── Portales ──
 
     /** ¿Este cliente es parte (vendedor o comprador) de la operación? */
