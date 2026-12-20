@@ -3,7 +3,7 @@
     $g = \App\Support\DocumentUploadGuide::for($category ?? null);
     $open = $open ?? in_array($g['kind'], ['statement', 'utility'], true);
 @endphp
-<details class="up-tips" @if($open) open @endif style="margin:.5rem 0 .25rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:.5rem .75rem;">
+<details class="up-tips" data-up-kind="{{ $g['kind'] }}" @if($open) open @endif style="margin:.5rem 0 .25rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:.5rem .75rem;">
     <summary style="cursor:pointer;font-size:.75rem;font-weight:700;color:#1D4ED8;list-style:none;">
         💡 {{ $g['headline'] }} <span style="font-weight:500;color:#94a3b8;">· ver consejos</span>
     </summary>

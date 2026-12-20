@@ -96,3 +96,6 @@
 5. Servir los archivos con permiso (hoy en disco `public`, URL directa).
 6. Afinar umbrales de calidad con la página de métricas después de unas semanas de uso real.
 7. Los formularios simples del expediente (no Livewire) no pasan por la validación de contenido de estados de cuenta, solo por la de calidad.
+
+## Consejos de subida una vez por página (2026-12-20)
+Alejandro: «se vuelve súper confuso porque aparecen muchas leyendas». Cada casilla del Portal traía su tarjeta de consejos (y las de estados de cuenta/recibos abiertas con ilustraciones) y el aviso de «Usar cámara». Ahora `layouts/portal` deja **la primera de cada tipo** (`data-up-kind`, de `DocumentUploadGuide::kind`), **cerrada** cuando hay más de una casilla, y oculta las repetidas; el aviso de cámara (`.up-cam-tip`) solo una vez. Una casilla sola sigue igual (abierta si aplica). Los consejos siguen en el HTML (`data-hdv-tip` y el asistente de calidad no cambian).

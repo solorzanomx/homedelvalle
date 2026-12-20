@@ -92,7 +92,7 @@
             @endif
         </div>
         @if($isIdCategory)
-        <p style="font-size:.7rem;color:#94a3b8;margin-top:.35rem;">
+        <p class="up-cam-tip" style="font-size:.7rem;color:#94a3b8;margin-top:.35rem;">
             💡 Mejor usa "Usar cámara" — encuadra la identificación sola, sin espacio alrededor, para que se lea bien.
         </p>
         @endif

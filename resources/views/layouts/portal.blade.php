@@ -923,6 +923,29 @@
     </script>
     @endif
     @livewireScripts
+    {{-- Consejos de subida UNA vez por página (2026-12-20, Alejandro: «se vuelve súper confuso porque aparecen muchas
+         leyendas»): el primero de cada tipo queda, cerrado (título + «ver consejos»); los repetidos se ocultan. Igual el
+         aviso de «Usar cámara». Corre también cuando Livewire vuelve a pintar una casilla. --}}
+    <script>
+    (function () {
+        function unaVez() {
+            var vistos = {};
+            document.querySelectorAll('details.up-tips').forEach(function (d) {
+                var k = d.getAttribute('data-up-kind') || 'x';
+                if (vistos[k]) { d.style.display = 'none'; return; }
+                vistos[k] = true;
+                d.style.display = '';
+                if (!d.dataset.upVisto) { d.dataset.upVisto = '1'; if (document.querySelectorAll('details.up-tips').length > 1) d.open = false; }
+            });
+            var cam = false;
+            document.querySelectorAll('.up-cam-tip').forEach(function (p) { p.style.display = cam ? 'none' : ''; cam = true; });
+        }
+        var t;
+        function programar() { clearTimeout(t); t = setTimeout(unaVez, 50); }
+        document.addEventListener('DOMContentLoaded', unaVez);
+        new MutationObserver(programar).observe(document.documentElement, { childList: true, subtree: true });
+    })();
+    </script>
     @stack('scripts')
     @auth
     @include('portal._upload_assist')
