@@ -43,6 +43,42 @@ class User extends Authenticatable
         return trim($this->name . ' ' . ($this->last_name ?? ''));
     }
 
+    /**
+     * Nombre + PRIMER apellido («Ana Laura Monsivais», «Alejandro Solórzano»), para documentos del cliente como la
+     * Presentación (2026-12-20, Alejandro: «solo poner el primer apellido, no el segundo»). Respeta apellidos con
+     * partícula («de la Cruz»). Si el apellido viene dentro de `name`, deja nombre(s) + el penúltimo término.
+     */
+    public function getNombreCortoAttribute(): string
+    {
+        return self::nombreYPrimerApellido((string) $this->name, $this->last_name);
+    }
+
+    public static function nombreYPrimerApellido(string $nombre, ?string $apellidos = null): string
+    {
+        $nombre = trim(preg_replace('/\s+/u', ' ', $nombre));
+        $apellidos = trim(preg_replace('/\s+/u', ' ', (string) $apellidos));
+        $particulas = ['de', 'del', 'la', 'las', 'los', 'y', 'san', 'van', 'von'];
+        $primero = function (array $w) use ($particulas): string {
+            $out = [];
+            foreach ($w as $x) {
+                $out[] = $x;
+                if (! in_array(mb_strtolower($x), $particulas, true)) {
+                    break;
+                }
+            }
+            return implode(' ', $out);
+        };
+        if ($apellidos !== '') {
+            return trim($nombre . ' ' . $primero(explode(' ', $apellidos)));
+        }
+        $w = explode(' ', $nombre);
+        // Todo en `name`: con 4+ palabras se asume «nombre(s) + 2 apellidos» y se quita el último
+        if (count($w) >= 4 && ! in_array(mb_strtolower($w[count($w) - 2]), $particulas, true)) {
+            array_pop($w);
+        }
+        return implode(' ', $w);
+    }
+
     public function mailSetting(): HasOne
     {
         return $this->hasOne(UserMailSetting::class);

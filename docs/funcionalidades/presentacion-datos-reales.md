@@ -57,3 +57,7 @@ Caso real: la captación de Francisco Tongo seguía mostrando la Presentación a
 
 ## El precio que pone el asesor se guarda (2026-12-20)
 Caso real: se fijaba un precio en el editor de la Presentación, pero solo se usaba al generar; al enviarla, adjuntarla al correo o rehacerse sola (`pdfVigente`) volvía al de la Opinión de Valor. Ahora `captaciones.presentacion_precio` guarda el texto que el asesor fija (solo si es distinto del automático; vacío = volver al automático, botón «Usar el de la Opinión de Valor»), y `buildVars` lo usa siempre que no venga otro. De la Opinión de Valor se toma el **precio autorizado** con el dueño (`final_price`, etiqueta «Precio de salida acordado») y si no hay, el sugerido.
+
+
+## Nombres en la Presentación (2026-12-20)
+- Siempre nombre + **primer apellido** («Ana Laura Monsivais», «Alejandro Solórzano»), nunca el segundo: `User::nombre_corto` / `User::nombreYPrimerApellido` (respeta «de la Cruz»). Lo usan el PDF, el correo y el WhatsApp de envío.

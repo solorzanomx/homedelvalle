@@ -28,7 +28,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
         <div style="{{ $card }}">
           <div style="{{ $lbl }}">Legal y fiscal</div>
-          <div style="font-size:14px;font-weight:700;color:var(--hdv-navy);">Ana Laura Monsivais Flores</div>
+          <div style="font-size:14px;font-weight:700;color:var(--hdv-navy);">Ana Laura Monsivais</div>
           <div style="font-size:10.5px;color:#475569;margin-bottom:6px;">Directora</div>
           <p style="font-size:10.5px;margin:0;">Revisa tu expediente antes de salir al mercado, lleva los contratos y la relación con la notaría, y te orienta para pagar solo los impuestos que te corresponden.</p>
         </div>

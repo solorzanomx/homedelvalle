@@ -28,7 +28,8 @@ class PresentacionDatosRealesTest extends TestCase
     public function test_presentacion_empresa_venta(): void
     {
         $m = file_get_contents(resource_path('views/pdf/presentations/_venta-metodo.blade.php'));
-        $this->assertStringContainsString('Ana Laura Monsivais Flores', $m);
+        $this->assertStringContainsString('Ana Laura Monsivais<', $m);
+        $this->assertStringNotContainsString('Monsivais Flores', $m);   // solo primer apellido (2026-12-20)
         $this->assertStringContainsString('EJEMPLO ILUSTRATIVO', $m);                 // el reporte no es un cliente real
         $this->assertStringContainsString('Lo que sí prometemos', $m);               // se promete el trabajo, no la venta
         $l = file_get_contents(resource_path('views/pdf/presentations/_layout.blade.php'));

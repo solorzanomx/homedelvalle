@@ -168,7 +168,7 @@ class PresentationGeneratorService
             variables: [
                 'NombrePropietario' => $captacion->client->name ?? '',
                 'NombreInmueble'    => $captacion->property_address_display,
-                'NombreAgente'      => $agent->full_name,
+                'NombreAgente'      => $agent->nombre_corto,
                 'TrackingPixel'     => route('presentation.email.tracking', $send->tracking_token),
                 'PresentationUrl'   => route('presentation.public', $send->tracking_token),
             ],
@@ -209,7 +209,7 @@ class PresentationGeneratorService
         $message = sprintf(
             "Hola %s, soy %s de Home del Valle. Te comparto la presentación inicial para tu inmueble en %s.\n\nPuedes verla aquí: %s\n\nQuedo atento a tus comentarios.",
             $captacion->client->name ?? 'estimado/a',
-            $agent->full_name,
+            $agent->nombre_corto,
             $captacion->property_address_display,
             $publicUrl,
         );
@@ -623,7 +623,7 @@ class PresentationGeneratorService
             'precioSugerido'     => $precioSugerido,
             'precioSugeridoLabel' => $precioSugeridoLabel,
             'planMarketing'      => $overrides['marketing_plan'] ?? $captacion->marketing_plan ?? '',
-            'nombreAgente'       => $agent?->full_name ?: 'Home del Valle',
+            'nombreAgente'       => $agent?->nombre_corto ?: 'Home del Valle',
             'puestoAgente'       => $agent?->title ?: 'Agente',
             'telefonoAgente'     => $agent?->phone ?? '',
             'emailAgente'        => $agent?->email ?? '',

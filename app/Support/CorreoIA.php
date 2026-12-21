@@ -103,7 +103,7 @@ class CorreoIA
             $t .= "\nEL CORREO QUE VAMOS A CONTESTAR (contesta cada cosa que pregunta o pide):\n«" . CorreoTexto::asunto($respondeA->subject) . "»\n" . Str::limit(CorreoTexto::paraLeer($respondeA->body), 6000) . "\n";
         }
         if ($adjuntos) {
-            $t .= "\nVA ADJUNTO EN ESTE CORREO: " . implode(' y ', array_map(fn ($a) => ['presentacion' => 'la Presentación de Home del Valle (equipo: Ana Laura legal y fiscal, Alejandro estrategia comercial; método, seguimiento con reportes y revisiones a los 15 y 30 días, home staging incluido, red de agentes como master broker, vigencia 90 días)', 'opinion' => 'su Opinión de Valor en PDF'][$a] ?? $a, $adjuntos)) . "\n";
+            $t .= "\nVA ADJUNTO EN ESTE CORREO: " . implode(' y ', array_map(fn ($a) => ['presentacion' => 'la Presentación de Home del Valle (equipo: Ana Laura Monsivais legal y fiscal, Alejandro Solórzano estrategia comercial; método, seguimiento con reportes y revisiones a los 15 y 30 días, home staging incluido, red de agentes como master broker, vigencia 90 días)', 'opinion' => 'su Opinión de Valor en PDF'][$a] ?? $a, $adjuntos)) . "\n";
         }
 
         return $t;
