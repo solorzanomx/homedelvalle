@@ -22,6 +22,8 @@ class PresentationEditor extends Component
     public string $commission_pct  = '5';   // para venta = %; para renta = meses
     public string $price_suggested = '';
     public string $marketing_plan  = '';
+    /** ¿El precio viene guardado por el asesor (true) o es el de la Opinión de Valor (false)? */
+    public bool $precioGuardado = false;
     public string $intent          = 'general';  // para saber si es renta o venta
 
     // Token del send más reciente (para "Ver como propietario")
@@ -47,7 +49,9 @@ class PresentationEditor extends Component
         // bracket de edad) cuando esté disponible — no con Property.price a
         // secas, que puede ser un número viejo o capturado a mano y quedar
         // desalineado del resto de la presentación.
-        $this->price_suggested = app(PresentationGeneratorService::class)->formatEstimatedPrice($captacion) ?? '';
+        // El precio guardado (si el asesor ya fijó uno); si no, el de la Opinión de Valor / estimado (2026-12-20)
+        $this->price_suggested = $captacion->presentacion_precio ?: (app(PresentationGeneratorService::class)->formatEstimatedPrice($captacion) ?? '');
+        $this->precioGuardado = (bool) $captacion->presentacion_precio;
 
         $this->latestToken = $captacion->sends()->latest()->first()?->tracking_token;
         $this->pdfUrl = route('admin.captaciones.presentation.pdf', $captacion->id);
@@ -99,16 +103,31 @@ class PresentationEditor extends Component
         $this->regenerate();
     }
 
+    /** Volver al precio de la Opinión de Valor (borra el fijado a mano). */
+    public function usarPrecioValuacion(): void
+    {
+        $this->price_suggested = '';
+        $this->regenerate();
+    }
+
     public function regenerate(): void
     {
         $captacion = Captacion::find($this->captacionId);
         if (!$captacion) return;
 
-        // Persistir cambios en la captación
+        // Persistir cambios en la captación. El precio se guarda solo si es distinto del de la Opinión de Valor (así, si la
+        // valuación cambia después, la Presentación la sigue). Vacío = volver al de la Opinión de Valor.
+        $auto = app(PresentationGeneratorService::class)->formatEstimatedPrice($captacion);
+        $precio = trim($this->price_suggested);
         $captacion->update([
             'commission_pct' => (float)$this->commission_pct ?: 5,
             'marketing_plan' => $this->marketing_plan,
+            'presentacion_precio' => $precio !== '' && $precio !== $auto ? $precio : null,
         ]);
+        $this->precioGuardado = (bool) $captacion->presentacion_precio;
+        if ($precio === '') {
+            $this->price_suggested = $auto ?? '';
+        }
 
         // Regenerar PDF con los overrides
         $svc = app(PresentationGeneratorService::class);

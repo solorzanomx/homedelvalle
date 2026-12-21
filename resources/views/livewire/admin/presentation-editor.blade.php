@@ -61,6 +61,14 @@
              type="text"
              placeholder="{{ $this->isRenta() ? 'Ej. $28,000 MXN/mes' : 'Ej. $3,500,000 MXN' }}"
              style="width:100%;padding:.5rem .75rem;border:1px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:.88rem;">
+      <div style="margin-top:.3rem;font-size:.74rem;color:{{ $precioGuardado ? '#15803d' : 'var(--text-muted)' }};">
+        @if($precioGuardado)
+          ✓ Precio guardado: así sale también al enviarla o adjuntarla.
+          <button type="button" wire:click="usarPrecioValuacion" style="background:none;border:0;padding:0;color:#2563eb;text-decoration:underline;cursor:pointer;font-size:.74rem;">Usar el de la Opinión de Valor</button>
+        @else
+          Es el de la Opinión de Valor. Si lo cambias, se guarda y así sale siempre.
+        @endif
+      </div>
 
       {{-- Badge de mercado si hay datos del observatorio --}}
       @if(isset($marketSnapshot) && $marketSnapshot)

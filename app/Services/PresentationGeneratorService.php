@@ -399,9 +399,12 @@ class PresentationGeneratorService
         if ($v = $this->valuacionDe($captacion)) {
             $folio = 'OV-' . str_pad((string) $v->id, 5, '0', STR_PAD_LEFT);
 
+            // El precio AUTORIZADO con el dueño si lo hay (final_price); si no, el sugerido (2026-12-20)
+            $autorizado = $v->price_override_authorized && $v->price_override;
+
             return ['m2' => (float) $v->effective_m2, 'low' => (float) $v->total_value_low, 'high' => (float) $v->total_value_high,
-                'texto' => '$' . number_format((float) $v->suggested_list_price) . ' MXN',
-                'label' => 'Precio de salida recomendado · Opinión de Valor ' . $folio, 'fuente' => 'valuacion'];
+                'texto' => '$' . number_format((float) ($v->final_price ?? $v->suggested_list_price)) . ' MXN',
+                'label' => ($autorizado ? 'Precio de salida acordado' : 'Precio de salida recomendado') . ' · Opinión de Valor ' . $folio, 'fuente' => 'valuacion'];
         }
 
         $p = $captacion->property;
@@ -578,6 +581,11 @@ class PresentationGeneratorService
         // es la fuente de verdad; Property.price solo se usa de último recurso y
         // con una etiqueta honesta que no le atribuye origen al Observatorio.
         $precioSugeridoLabel = 'Precio de referencia sugerido · HDV Observatorio de Precios';
+        // El precio que el asesor fijó en el editor se GUARDA y manda siempre que no venga otro (2026-12-20: antes se usaba solo
+        // al generar y al rehacerse la Presentación volvía al de la Opinión de Valor)
+        if (! isset($overrides['price_suggested']) && trim((string) ($captacion->presentacion_precio ?? '')) !== '') {
+            $overrides['price_suggested'] = $captacion->presentacion_precio;
+        }
         if (isset($overrides['price_suggested'])) {
             $precioSugerido = $overrides['price_suggested'];
             if ($valorVenta && trim($precioSugerido) === $valorVenta['texto']) {

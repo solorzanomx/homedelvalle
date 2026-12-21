@@ -23,6 +23,7 @@ class Captacion extends Model implements HasMedia
         'intent', 'commission_pct', 'marketing_plan', 'notes_from_call', 'source',
         'created_by_user_id', 'declined_at', 'declined_reason',
         'last_presentation_pdf_path',
+        'presentacion_precio',   // precio que el asesor fijó en la Presentación (2026-12-20)
         'last_servicios_pdf_path',
     ];
 
