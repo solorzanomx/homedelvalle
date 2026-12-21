@@ -137,9 +137,11 @@ h3.sub { font-size: 13px; font-weight: 700; color: var(--hdv-navy); margin: 14px
       <ol>
         <li>Principios generales</li>
         <li>Etapa: Lead</li>
+        <li>Seguimiento de leads: primer contacto y secuencias</li>
+        <li>Casos legales: modo llamada y panorama</li>
         <li>Etapa: Contacto</li>
         <li>Etapa: Visita</li>
-        <li>Revisión de documentos / Avalúo</li>
+        <li>Opinión de valor y documentos</li>
         <li>Etapa: Acuerdo de Representación</li>
         <li>Manejo de objeciones comunes</li>
         <li>Qué NO prometer y errores comunes</li>
@@ -197,6 +199,75 @@ h3.sub { font-size: 13px; font-weight: 700; color: var(--hdv-navy); margin: 14px
     <div class="insight-box"><p><strong>Tiempo objetivo:</strong> contactar en menos de 1 hora desde que el lead entra.</p></div>
     <h3 class="sub">Al terminar la llamada</h3>
     <p>Botón "Crear captación" — esto abre el wizard de 3 pasos (Cliente → Inmueble → Intención). Complétalo ahí mismo, con el cliente todavía en la línea si es posible — los datos son más precisos. <strong>La dirección exacta del inmueble se necesita desde este primer momento</strong>: es la que se usa para generar la portada de la Presentación.</p>
+  </div></div>
+  <div class="page-foot"><strong>Home del Valle</strong><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Manual del Broker</span></div>
+</div>
+
+{{-- ═══════════ SEGUIMIENTO DE LEADS (2026-12-21, docs/funcionalidades/secuencias-predio.md) ═══════════ --}}
+<div class="page">
+  <div class="page-header-inner">
+    @if(!empty($brandLogoSrcLight))<img src="{{ $brandLogoSrcLight }}" alt="Home del Valle">
+    @elseif(!empty($brandLogoSrc))<img src="{{ $brandLogoSrc }}" alt="Home del Valle">
+    @else<span class="phi-text">Home del Valle</span>@endif
+    <span class="phi-tag">Manual del Broker · Uso Interno</span>
+  </div>
+  <div class="page-body"><div class="inner">
+    <div class="section-tag">Entre el Lead y el Contacto</div>
+    <h2 class="section-h2">Seguimiento de leads: primer contacto y secuencias</h2>
+    <div class="accent-bar"></div>
+    <p><strong>Lo que le prometimos:</strong> el correo le dice que lo llamamos en <strong>menos de 24 horas hábiles</strong>, por llamada, videollamada o en persona, como prefiera. Cúmplelo siempre.</p>
+    <ul class="steps">
+      <li><span class="step-n">1</span><strong>Primero, una llamada</strong> en menos de 2 horas hábiles. En ella ofrécele lo que prefiera para revisar su caso: <strong>llamada, videollamada o cita</strong>. Puede vivir en otro estado.</li>
+      <li><span class="step-n">2</span><strong>Si no contesta, el WhatsApp del botón verde.</strong> Ya trae el mensaje del toque que sigue: un dato de su predio o material útil y una sola pregunta. Nunca pesos.</li>
+      <li><span class="step-n">3</span><strong>Registra cada intento</strong> («Llamé, no contestó», «Le escribí»). Así el sistema programa el siguiente toque y te lo muestra en «Seguimiento hoy».</li>
+    </ul>
+    <div class="insight-box"><p><strong>Avisos al celular:</strong> a las 2 horas hábiles sin primer contacto, y a las 24 («le prometimos menos de 24 h»). La ficha muestra «N h hábiles esperando». Horario hábil: lunes a viernes de 9 a 19 y sábado de 9 a 14.</p></div>
+    <h3 class="sub">Secuencias de «Analiza tu predio» y «Vende a desarrolladora» (según lo que dijo)</h3>
+    <table class="cmp-table">
+      <tr><th style="color:#94a3b8;background:#f8fafc;">Dijo</th><th style="color:#94a3b8;background:#f8fafc;">Toques (días)</th><th>Al terminar sin respuesta</th></tr>
+      <tr><td><strong>Vende en los próximos 6 meses</strong></td><td>0 · 1 · 3 · 7 · 14</td><td>Nutrición y recordatorio a 2 meses</td></tr>
+      <tr><td><strong>Más adelante</strong> (6 a 12 meses)</td><td>0 · 4 · 10 · 21</td><td>Nutrición y recordatorio a 3 meses</td></tr>
+      <tr><td><strong>Solo quiere saber</strong></td><td>0 · 7 · 21</td><td>Nutrición y recordatorio a 6 meses</td></tr>
+      <tr><td><strong>Curiosidad o asesor</strong></td><td>0 · 7</td><td>Cerrar (al asesor, ofrecerle colaborar)</td></tr>
+    </table>
+    <p style="margin-top:10px;">Material de cada toque: un dato de <strong>su</strong> predio («tu terreno de 668 m² permite hasta 7 departamentos»), su resumen en línea, cómo compran las constructoras (contado o permuta) y su panorama de valor. El último toque es un cierre amable.</p>
+    <div class="warn-box">
+      <p><strong>Manda lo que pidió.</strong> Si usó «Analiza tu predio» y es heredero, se le atiende por su predio. La sucesión solo si él la menciona o cuando ya hablen de vender (para saber quiénes firman); ahí entra Ana Laura.</p>
+      <p><strong>Si su predio no salió en SEDUVI</strong>, te llega una tarea para hoy: pídele la boleta del predial y consulta con la cuenta catastral.</p>
+    </div>
+  </div></div>
+  <div class="page-foot"><strong>Home del Valle</strong><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Manual del Broker</span></div>
+</div>
+
+{{-- ═══════════ CASOS LEGALES (2026-12-21, docs/funcionalidades/panorama-legal.md) ═══════════ --}}
+<div class="page">
+  <div class="page-header-inner">
+    @if(!empty($brandLogoSrcLight))<img src="{{ $brandLogoSrcLight }}" alt="Home del Valle">
+    @elseif(!empty($brandLogoSrc))<img src="{{ $brandLogoSrc }}" alt="Home del Valle">
+    @else<span class="phi-text">Home del Valle</span>@endif
+    <span class="phi-tag">Manual del Broker · Uso Interno</span>
+  </div>
+  <div class="page-body"><div class="inner">
+    <div class="section-tag">Herencias, regularización y juicios</div>
+    <h2 class="section-h2">Casos legales: modo llamada y «Panorama de tu caso»</h2>
+    <div class="accent-bar"></div>
+    <p>Las llamadas de orientación legal casi siempre son de <strong>Alejandro y Ana Laura con el cliente</strong>. En la ficha del lead está <strong>Modo llamada · Panorama de su caso</strong>. Ábranlo los dos, cada quien en su computadora, y llénenlo mientras hablan.</p>
+    <ul class="steps">
+      <li><span class="step-n">1</span><strong>Tipo de caso:</strong> sucesión sin testamento, con testamento, doble sucesión, regularizar la escritura o juicio en curso (desalojo o despojo). En herencias se elige solo.</li>
+      <li><span class="step-n">2</span><strong>El inmueble, siempre:</strong> de preferencia la dirección exacta (calle, número, colonia y alcaldía). Fuera de Benito Juárez, la <strong>cuenta catastral</strong> de la boleta del predial. Con <strong>Consultar SEDUVI</strong> se obtiene el uso de suelo, el terreno y lo construible.</li>
+      <li><span class="step-n">3</span><strong>Las preguntas del caso:</strong> familia y papeles, o la etapa del juicio y su próxima fecha. Si faltan 15 días o menos, se marca en rojo.</li>
+      <li><span class="step-n">4</span><strong>Notas de cada quien</strong> (internas) y <strong>«Nuestra lectura de tu caso»</strong>, que escribe Ana Laura y sale en el PDF.</li>
+      <li><span class="step-n">5</span><strong>Al cerrar la llamada:</strong> «hoy te mando el panorama de tu caso». Revisa con «Ver PDF» y envíalo por WhatsApp o correo. Si lo abre, queda en su historial.</li>
+    </ul>
+    <div class="mkt-box">
+      <h4>Juntos en la misma ficha</h4>
+      <p>Lo que marca uno le aparece al otro en unos segundos, sin borrar lo que estás escribiendo. Arriba se ve quién más está en la ficha y qué cambió.</p>
+    </div>
+    <div class="warn-box">
+      <p><strong>Cotización abierta:</strong> el PDF nunca trae cifras de dinero. Lo que le cotizamos se anota solo en el recuadro interno de cotización, para medir cuánto cobrar por tipo de caso.</p>
+      <p><strong>Textos legales validados:</strong> los pasos de cada tipo de caso los valida Ana Laura una vez. Mientras tanto, el PDF sale como BORRADOR y no se puede enviar.</p>
+    </div>
+    <div class="insight-box"><p><strong>Si tú abres sus ligas para revisarlas,</strong> no cuenta como que el cliente las abrió.</p></div>
   </div></div>
   <div class="page-foot"><strong>Home del Valle</strong><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Manual del Broker</span></div>
 </div>
@@ -269,7 +340,7 @@ h3.sub { font-size: 13px; font-weight: 700; color: var(--hdv-navy); margin: 14px
   </div>
   <div class="page-body"><div class="inner">
     <div class="section-tag">Etapa 4 de 6</div>
-    <h2 class="section-h2">Revisión de documentos / Avalúo</h2>
+    <h2 class="section-h2">Opinión de valor y documentos</h2>
     <div class="accent-bar"></div>
     <p><strong>Qué hacer:</strong> el sistema organiza el expediente del propietario en 4 grupos — pídelos a su ritmo, no todos de golpe. No dejes que esto frene la negociación: puede correr en paralelo mientras cierras el precio con el propietario.</p>
     <ul class="blist">
@@ -278,7 +349,7 @@ h3.sub { font-size: 13px; font-weight: 700; color: var(--hdv-navy); margin: 14px
       <li><strong>Del inmueble</strong> — escritura, cancelación de hipoteca si aplica, carta finiquito si aplica, predial y agua (boleta + pago), no adeudo de mantenimiento, reglamento de condominio. El propietario puede subir todo desde su Portal.</li>
       <li><strong>Notariales</strong> — libertad de gravámenes, no adeudo de contribuciones, avalúo notarial/fiscal, cálculo de impuestos. Estos <strong>no se le piden al propietario</strong> — los tramita la notaría, tú solo das seguimiento.</li>
     </ul>
-    <div class="insight-box"><p>Vincula la valuación formal a la captación desde la ficha en cuanto la tengas.</p></div>
+    <div class="insight-box"><p>Vincula la Opinión de valor a la captación desde la ficha en cuanto la tengas: no espera a los documentos.</p></div>
   </div></div>
   <div class="page-foot"><strong>Home del Valle</strong><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Manual del Broker</span></div>
 </div>
