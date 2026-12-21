@@ -148,7 +148,9 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .ui-filtros .form-input, .ui-filtros .form-select { border-radius: 10px; border-color: var(--ui-linea); font-size: .84rem; }
 
 .ui-bandeja-cab, .ui-bandeja-fila { display: grid; align-items: center; gap: .8rem;
-    grid-template-columns: 22px 38px minmax(0, 1fr) 170px 140px 140px 130px auto; padding: .65rem 1.1rem; }
+    grid-template-columns: 22px 38px minmax(0, 1fr) 170px 140px 140px 130px 134px; padding: .65rem 1.1rem; }
+/* Última columna de ancho FIJO (2026-12-21): con «auto» cada renglón la medía distinto (perdidos sin 💬, encabezado vacío) y las columnas se descuadraban */
+.ui-bandeja-fila .ui-acciones { justify-content: flex-end; }
 .ui-bandeja-cab { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-tenue); border-bottom: 1px solid var(--ui-linea); }
 .ui-bandeja-fila { border-top: 1px solid #f3f5f8; cursor: pointer; }
 .ui-bandeja-fila:hover { background: #fafbfd; }
@@ -161,9 +163,9 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .ui-celda { font-size: .8rem; min-width: 0; }
 .ui-celda > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-etq { font-size: .6rem; font-weight: 800; letter-spacing: .04em; border-radius: 5px; padding: 1px 5px; white-space: nowrap; }
-@media (max-width: 1150px) { .ui-bandeja-cab, .ui-bandeja-fila { grid-template-columns: 22px 38px minmax(0, 1fr) 140px 130px auto; }
+@media (max-width: 1150px) { .ui-bandeja-cab, .ui-bandeja-fila { grid-template-columns: 22px 38px minmax(0, 1fr) 140px 130px 134px; }
     .ui-bandeja-cab .ui-col-origen, .ui-bandeja-fila .ui-col-origen, .ui-bandeja-cab .ui-col-estado, .ui-bandeja-fila .ui-col-estado { display: none; } }
-@media (max-width: 760px) { .ui-bandeja-cab { display: none; } .ui-bandeja-fila { grid-template-columns: 22px 38px minmax(0, 1fr) auto; }
+@media (max-width: 760px) { .ui-bandeja-cab { display: none; } .ui-bandeja-fila { grid-template-columns: 22px 38px minmax(0, 1fr) 134px; }
     .ui-bandeja-fila .ui-col-intento, .ui-bandeja-fila .ui-col-proximo { display: none; } }
 @keyframes ui-pulso { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 
