@@ -77,7 +77,7 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 **Qué busca la persona:** Entender el potencial de su predio. Puede estar explorando, heredando o pensando en vender.
 
-**Objetivo del primer contacto:** Si piensa vender pronto: agendar la VISITA DE DIAGNÓSTICO con dos horarios. Si solo quiere saber: ofrecerle la revisión sin costo cuando quiera, sin presión. Si es heredero: primero orientar la sucesión.
+**Objetivo del primer contacto:** Si piensa vender pronto: agendar la VISITA DE DIAGNÓSTICO con dos horarios. Si solo quiere saber: ofrecerle la revisión sin costo cuando quiera, sin presión. Si es heredero: atiende lo que pidió (su predio); la herencia es contexto, no se le lleva a la sucesión. Si él la saca o ya hablan de vender, dile que no impide avanzar: se resuelve en paralelo y Ana Laura los orienta (📞 Modo llamada).
 
 **Primer mensaje (guía):**
 > Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó el análisis de tu predio que hiciste en nuestro sitio: {una lectura breve de lo que significa, sin pesos}. {Si piensa vender: «Para decirte cuánto vale como terreno necesito verlo unos 30 minutos, ¿te queda {horario 1} o {horario 2}?»; si no: una pregunta sobre qué le gustaría saber.}

@@ -81,4 +81,18 @@ class RutaHerenciaTest extends TestCase
         $this->assertCount(3, \App\Support\LeadResumen::analisisPredio($l));
         $this->assertStringContainsString('Solo 3 niveles', implode(' ', \App\Support\AnalisisPredio::lectura($l->payload)));
     }
+
+    /** Lead 386 (2026-12-21): heredero que usó «Analiza tu predio» = tema predio (lo que pidió), no sucesión. */
+    public function test_heredero_de_analiza_tu_predio_va_por_predio(): void
+    {
+        $l = new FormSubmission(['lead_tag' => 'LEAD_ANALIZA_PREDIO', 'form_type' => 'vendedor_predio',
+            'payload' => ['origen' => 'Analiza tu predio', 'relacion' => 'Soy heredero / está en sucesión', 'intencion' => 'Más adelante (6 a 12 meses o más)', 'direccion_escrita' => 'Pilares 327']]);
+        $this->assertSame('predio', \App\Support\LeadSituacion::tema($l));
+        $this->assertFalse(RutaHerencia::aplica($l));
+        $this->assertTrue(\App\Support\InmuebleLead::tieneUbicacion($l));   // ya dio la dirección
+        $pedir = collect(\App\Support\LeadSituacion::datosPorPedir($l))->pluck('dato')->implode(' | ');
+        $this->assertStringNotContainsString('herederos', $pedir);
+        // La calculadora de sucesión sigue siendo sucesión
+        $this->assertSame('sucesion', \App\Support\LeadSituacion::tema(new FormSubmission(['payload' => ['origen' => 'blog_calculadora_sucesion']])));
+    }
 }

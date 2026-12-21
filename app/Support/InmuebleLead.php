@@ -31,8 +31,11 @@ class InmuebleLead
     public static function tieneUbicacion(FormSubmission $l): bool
     {
         $i = self::get($l);
+        $p = $l->payload ?? [];
+        // La que escribió en «Analiza tu predio» u otro formulario también cuenta (lead 386: pedía la dirección que ya dio)
+        $escrita = (string) ($p['direccion_escrita'] ?? $p['predio_direccion'] ?? $p['direccion'] ?? '');
 
-        return ! empty($i['cuenta']) || (bool) preg_match('/\d/', (string) ($i['calle_numero'] ?? ''));
+        return ! empty($i['cuenta']) || (bool) preg_match('/\d/', (string) ($i['calle_numero'] ?? '')) || (bool) preg_match('/[a-záéíóúñ].*\d/iu', $escrita);
     }
 
     /** Aplica a $payload (por referencia) lo que llegó; devuelve las llaves que cambiaron. */

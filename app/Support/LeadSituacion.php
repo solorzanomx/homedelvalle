@@ -120,10 +120,13 @@ class LeadSituacion
         $origen = (string) ($p['origen'] ?? '');
         $cluster = BlogCluster::forPost(self::articulo($lead)) ?? ($p['cluster'] ?? null);
 
+        // Manda LO QUE PIDIÓ (2026-12-21): un heredero que usó «Analiza tu predio» pidió saber de su predio, no orientación
+        // de sucesión. Antes «heredero» ganaba y todo (primer mensaje, datos por pedir, guía, nutrición) lo llevaba a herencias.
         return match (true) {
-            $origen === 'blog_calculadora_sucesion' || $cluster === BlogCluster::HERENCIAS
-                || str_contains((string) ($p['relacion'] ?? ''), 'heredero') || ($p['lead_variant'] ?? null) === 'isr' => 'sucesion',
+            $origen === 'blog_calculadora_sucesion' => 'sucesion',
             $lead->lead_tag === 'LEAD_ANALIZA_PREDIO' || $lead->form_type === 'vendedor_predio' => 'predio',
+            $cluster === BlogCluster::HERENCIAS
+                || str_contains((string) ($p['relacion'] ?? ''), 'heredero') || ($p['lead_variant'] ?? null) === 'isr' => 'sucesion',
             $lead->form_type === 'vendedor' => 'vendedor',
             $lead->form_type === 'propietario_renta' => 'renta',
             in_array($lead->form_type, ['comprador', 'arrendatario', 'easybroker', 'inmuebles24', 'interes_inmueble'], true) => 'busca',
@@ -346,7 +349,8 @@ class LeadSituacion
             'hizo' => 'Usó «Analiza tu predio»: vio en pantalla la zonificación de su predio y cuánto se podría construir.',
             'situacion' => $sit,
             'busca' => match (true) {
-                $heredero => 'Entender qué vale la pena hacer con un inmueble heredado; probablemente aún resolviendo la sucesión.',
+                $heredero && $pronto => 'Saber si a una constructora le interesaría su predio y cómo sería el proceso. Es heredero: el inmueble puede estar en sucesión, pero eso es contexto, no lo que pidió.',
+                $heredero => 'Saber qué permite construir su predio y qué opciones tiene. Es heredero: el inmueble puede estar en sucesión, pero eso es contexto, no lo que pidió.',
                 $soloSaber => 'Saber qué tiene en las manos (qué se puede construir), sin intención de vender todavía.',
                 $pronto => 'Saber si a una constructora le interesaría su predio y cómo sería el proceso.',
                 default => 'Entender el potencial de su predio y sus opciones.',
@@ -354,11 +358,11 @@ class LeadSituacion
             // 2026-12-09 (procedimiento): el siguiente paso de un predio es la VISITA de diagnóstico; el valor se entrega en persona
             'dar' => match (true) {
                 $pronto || $carta => 'Una lectura breve de lo que su análisis significa (sin pesos) y proponer la visita de diagnóstico de unos 30 minutos para entregarle después, por escrito, cuánto vale como terreno (con los 2 horarios).',
-                $heredero => 'Orientación sobre la herencia (primero ordenar la sucesión) y ofrecerle ayuda cuando quiera saber qué hacer con el predio.',
                 default => 'Una lectura breve de lo que su análisis significa (sin pesos) y ofrecerle la revisión de su predio sin costo cuando quiera, sin presión.',
             },
-            'evitar' => $pronto || $carta ? [] : ['Presionar con una cita: dijo que por ahora solo quiere saber.'],
-            'pregunta' => $heredero ? 'si la sucesión ya está resuelta o en trámite' : ($pronto ? 'qué le haría decidir (precio, tiempos, quedarse con un depto)' : 'qué le gustaría saber de su predio'),
+            'evitar' => array_merge($pronto || $carta ? [] : ['Presionar con una cita: dijo que por ahora solo quiere saber.'],
+                $heredero ? ['Llevar la plática a la sucesión: pidió saber de su PREDIO. La herencia solo si él la menciona o cuando ya hablen de vender (para saber quiénes firman); si sale, dile que no impide avanzar: se resuelve en paralelo.'] : []),
+            'pregunta' => $pronto ? 'qué le haría decidir (precio, tiempos, quedarse con un depto)' : 'qué le gustaría saber de su predio',
         ];
     }
 

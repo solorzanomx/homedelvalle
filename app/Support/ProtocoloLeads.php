@@ -49,7 +49,7 @@ class ProtocoloLeads
             'llega' => 'Herramienta homedelvalle.mx/analiza-tu-predio (desde el blog o el sitio): vio la zonificación de su predio y, al dejar sus datos, el análisis completo. Dijo su relación con el predio y si piensa vender.',
             'quien' => 'sitio',
             'busca' => 'Entender el potencial de su predio. Puede estar explorando, heredando o pensando en vender.',
-            'objetivo' => 'Si piensa vender pronto: agendar la VISITA DE DIAGNÓSTICO con dos horarios. Si solo quiere saber: ofrecerle la revisión sin costo cuando quiera, sin presión. Si es heredero: primero orientar la sucesión.',
+            'objetivo' => 'Si piensa vender pronto: agendar la VISITA DE DIAGNÓSTICO con dos horarios. Si solo quiere saber: ofrecerle la revisión sin costo cuando quiera, sin presión. Si es heredero: atiende lo que pidió (su predio); la herencia es contexto, no se le lleva a la sucesión. Si él la saca o ya hablan de vender, dile que no impide avanzar: se resuelve en paralelo y Ana Laura los orienta (📞 Modo llamada).',
             'mensaje' => 'Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Me llegó el análisis de tu predio que hiciste en nuestro sitio: {una lectura breve de lo que significa, sin pesos}. {Si piensa vender: «Para decirte cuánto vale como terreno necesito verlo unos 30 minutos, ¿te queda {horario 1} o {horario 2}?»; si no: una pregunta sobre qué le gustaría saber.}',
             'despues' => ['Igual que «Vende a desarrolladora»: visita, entrega en persona y Acuerdo.', 'Si no está listo: nutrición (un artículo útil al mes) y la fecha que él diga.'],
             'nunca' => ['Dar precio o valor.', 'Presionar con una cita si dijo que solo quiere saber.'],

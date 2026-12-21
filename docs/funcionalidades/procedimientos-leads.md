@@ -48,3 +48,7 @@ La pregunta desde la ficha de un inmueble del sitio (`PropertyInquiryForm`) y lo
 - Si falla la creación del lead, el formulario del cliente no se rompe (queda en el log y en «Mensajes de contacto»).
 
 Tests: `tests/Feature/ProtocoloLeadsTest.php`.
+
+
+## Manda lo que pidió (2026-12-21, lead 386)
+Un heredero que usó «Analiza tu predio» se atiende **por su predio**: `LeadSituacion::tema` revisa primero el origen (`LEAD_ANALIZA_PREDIO`/`vendedor_predio` → predio) y solo después «heredero», el cluster de herencias o ISR. Antes «heredero» ganaba, y el primer mensaje, los datos por pedir, la guía y la nutrición lo llevaban a la sucesión, que no pidió. La herencia queda como contexto («Evita: llevar la plática a la sucesión»). Solo la calculadora de sucesión es sucesión aunque venga de otro lado. La dirección que escribió en el formulario cuenta como ubicación (`InmuebleLead::tieneUbicacion`).
