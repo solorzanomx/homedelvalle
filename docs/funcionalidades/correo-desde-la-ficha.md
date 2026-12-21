@@ -17,3 +17,5 @@
 - Nunca mostrar un asunto o cuerpo de correo sin pasar por `CorreoTexto`.
 - Escribir desde la ficha es envío manual: respeta modo prueba y pausa por cliente (todo por `EmailService`).
 - Además: la tarjeta de llamadas de la ficha del cliente quedó siempre visible (estaba dentro del bloque de recordatorios, que se oculta si no hay).
+- Los correos automáticos se guardan como HTML completo: la pestaña los muestra como texto (`CorreoTexto::paraLeer`, quita head/title/style y etiquetas). Los recibidos antes de este cambio quedaron cortados en 500 caracteres (así se guardaban); los nuevos se guardan completos.
+- Llamadas y Recordatorios van en la columna derecha de la ficha del cliente (arriba ocupaban todo el ancho).

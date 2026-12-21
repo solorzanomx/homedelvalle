@@ -52,7 +52,7 @@
                     </span>
                     <span style="font-size:.72rem;color:{{ $estado[1] }};white-space:nowrap">{{ $estado[0] }}</span>
                 </summary>
-                <div style="white-space:pre-line;line-height:1.55;margin:.45rem 0 .3rem 1.3rem;color:var(--text,#1f2937);background:#f8fafc;border-radius:8px;padding:.55rem .7rem">{{ \App\Support\CorreoTexto::decodificar($m->body) ?: '(sin texto)' }}</div>
+                <div style="white-space:pre-line;line-height:1.55;margin:.45rem 0 .3rem 1.3rem;color:var(--text,#1f2937);background:#f8fafc;border-radius:8px;padding:.55rem .7rem">{{ \App\Support\CorreoTexto::paraLeer($m->body) ?: '(sin texto)' }}</div>
                 @if($entra && ! $bloqueoCorreo)
                     <div style="margin-left:1.3rem"><button type="button" class="btn btn-sm btn-outline" onclick="correoResponder({{ $m->id }}, {{ json_encode($CC::asuntoRespuesta($m)) }})">↩ Responder</button></div>
                 @endif

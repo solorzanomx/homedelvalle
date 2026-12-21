@@ -26,6 +26,14 @@ class CorreoDesdeLaFichaTest extends TestCase
         $this->assertStringContainsString('Precio', CorreoTexto::cuerpo('', '<p>Precio</p><script>x</script>'));
     }
 
+    public function test_correos_automaticos_en_html_se_leen_como_texto(): void
+    {
+        $t = CorreoTexto::paraLeer('<!DOCTYPE html><html><head><title>Asunto</title><style>p{}</style></head><body><table><tr><td><p style="x">Hola Francisco.</p><p>Te comparto la propuesta.</p></td></tr></table></body></html>');
+        $this->assertSame("Hola Francisco.\nTe comparto la propuesta.", $t);
+        $this->assertStringNotContainsString('<', $t);
+        $this->assertSame('Texto normal', CorreoTexto::paraLeer('Texto normal'));
+    }
+
     public function test_rutas_y_reglas(): void
     {
         $this->assertTrue(Route::has('clients.correo.store'));

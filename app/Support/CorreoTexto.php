@@ -34,6 +34,18 @@ class CorreoTexto
         return trim($out);
     }
 
+    /** Lo que se muestra de un Message guardado: si es HTML (correos automáticos), su texto; si no, tal cual (decodificado). */
+    public static function paraLeer(?string $body): string
+    {
+        $b = self::decodificar($body);
+        if (preg_match('~<(html|body|table|div|p|br)\b~i', $b)) {
+            $b = self::cuerpo('', $b);
+            $b = preg_replace(["/[ \t]+/u", "/\n[ \t]+/u", "/\n{3,}/"], [' ', "\n", "\n\n"], $b);
+        }
+
+        return trim($b);
+    }
+
     public static function asunto(?string $s): string
     {
         $a = self::decodificar($s);
@@ -49,7 +61,7 @@ class CorreoTexto
     {
         $t = trim((string) $texto);
         if ($t === '' && $html) {
-            $h = preg_replace(['~<(br|/p|/div|/li|/tr|/h\d)[^>]*>~i', '~<(script|style)[^>]*>.*?</\1>~is'], ["\n", ''], $html);
+            $h = preg_replace(['~<(head|script|style|title)[^>]*>.*?</\1>~is', '~<(br|/p|/div|/li|/tr|/h\d|/td)[^>]*>~i'], ['', "\n"], $html);
             $t = html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
         $t = str_replace(["\r\n", "\r"], "\n", $t);

@@ -293,13 +293,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 
     {{-- 📅 Recordatorios: misma tarjeta que en la ficha del lead (docs/funcionalidades/recordatorios.md). Antes: «📋 Tarea»
          escondida con título/fecha/prioridad. Visible si ya tiene recordatorios pendientes. --}}
-    {{-- Llamadas siempre visibles (2026-12-20: estaban dentro del bloque de recordatorios, que se oculta si no hay ninguno) --}}
-    <div style="margin-top:12px;max-width:560px;">
-        @include('partials._llamadas', ['para' => $client])
-    </div>
-    <div id="quick-rec" style="margin-top:12px;max-width:560px;{{ \App\Support\Recordatorios::pendientes($client)->isEmpty() ? 'display:none' : '' }}">
-        @include('partials._recordatorio', ['para' => $client])
-    </div>
+
 </div>
 
 <div class="cli-layout ui-ficha">
@@ -790,6 +784,11 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 
     {{-- RIGHT: Sidebar --}}
     <div>
+        {{-- Llamadas y recordatorios en la columna derecha (2026-12-20: arriba ocupaban todo el ancho) --}}
+        @include('partials._llamadas', ['para' => $client])
+        <div id="quick-rec" style="{{ \App\Support\Recordatorios::pendientes($client)->isEmpty() ? 'display:none' : '' }}">
+            @include('partials._recordatorio', ['para' => $client])
+        </div>
         {{-- Details — "Asignado a" es el responsable real (assigned_user_id); "Broker" casi nunca se llena --}}
         @php
             $R = \App\Support\ClienteResumen::class;
