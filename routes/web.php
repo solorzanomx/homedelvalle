@@ -622,6 +622,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
 
     // ✉️ Correo desde la ficha del cliente (docs/funcionalidades/correo-desde-la-ficha.md)
     Route::post('clients/{client}/correo', [\App\Http\Controllers\ClienteCorreoController::class, 'store'])->name('clients.correo.store')->middleware('throttle:20,1');
+    Route::post('clients/{client}/correo/ia', [\App\Http\Controllers\ClienteCorreoController::class, 'sugerir'])->name('clients.correo.ia')->middleware('throttle:20,1');
 
     // Tareas
     // Calendario de trabajo + llamadas y videollamadas con hora (docs/funcionalidades/agenda-llamadas-y-calendario.md). Antes del resource (tasks/{task}).

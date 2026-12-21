@@ -659,4 +659,24 @@ class PresentationGeneratorService
 
         return (int) max(array_map(fn ($f) => is_file($f) ? filemtime($f) : 0, $archivos) ?: [0]);
     }
+
+    /**
+     * Marca hecho el paso «Enviar Presentación de Home del Valle» de la captación (2026-12-20: antes había que marcarlo a mano
+     * aunque se hubiera enviado). No hace nada si ya estaba hecho o la captación no tiene operación.
+     */
+    public function marcarPasoEnviada(?Captacion $captacion, ?User $user): void
+    {
+        if (! $captacion?->operation_id) {
+            return;
+        }
+        rescue(function () use ($captacion, $user) {
+            $tpl = \App\Models\StageChecklistTemplate::where('operation_type', 'captacion')->where('title', 'like', 'Enviar Presentación%')->first(['id', 'stage']);
+            if ($tpl) {
+                $item = \App\Models\OperationChecklistItem::firstOrNew(['operation_id' => $captacion->operation_id, 'stage_checklist_template_id' => $tpl->id]);
+                if (! $item->is_completed) {   // si aún no existía el paso, se crea ya hecho
+                    $item->fill(['stage' => $item->stage ?? $tpl->stage, 'is_completed' => true, 'completed_by' => $user?->id, 'completed_at' => now(), 'notes' => 'Se marcó al enviarla'])->save();
+                }
+            }
+        }, null, true);
+    }
 }

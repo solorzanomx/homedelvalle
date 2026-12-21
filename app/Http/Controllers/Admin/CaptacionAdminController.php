@@ -112,6 +112,7 @@ class CaptacionAdminController extends Controller
         }
 
         $this->maybeCreatePortalAccount($captacion);
+        app(PresentationGeneratorService::class)->marcarPasoEnviada($captacion, Auth::user());
 
         return back()->with('success', 'Presentación enviada por email a ' . $request->input('email'));
     }
@@ -135,6 +136,7 @@ class CaptacionAdminController extends Controller
         $this->maybeCreatePortalAccount($captacion);
 
         // Redirigir al wa.me — el agente envía desde su WhatsApp Desktop
+        app(PresentationGeneratorService::class)->marcarPasoEnviada($captacion, Auth::user());
         return redirect($result['wa_me_url']);
     }
 

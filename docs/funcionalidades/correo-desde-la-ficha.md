@@ -19,3 +19,10 @@
 - Además: la tarjeta de llamadas de la ficha del cliente quedó siempre visible (estaba dentro del bloque de recordatorios, que se oculta si no hay).
 - Los correos automáticos se guardan como HTML completo: la pestaña los muestra como texto (`CorreoTexto::paraLeer`, quita head/title/style y etiquetas). Los recibidos antes de este cambio quedaron cortados en 500 caracteres (así se guardaban); los nuevos se guardan completos.
 - Llamadas y Recordatorios van en la columna derecha de la ficha del cliente (arriba ocupaban todo el ancho).
+
+## ✨ Redactar con IA + 📎 adjuntar Presentación / Opinión de valor (2026-12-20)
+Alejandro: «responder con sugerencia de la IA que lea todo lo que ha pasado… y que de ahí pueda enviar la presentación».
+- **✨ Redactar con IA** (`CorreoIA`, agente `clientes.correo`, Sonnet 5.5): lee el correo que contesta (completo) y los anteriores, notas iniciales, notas internas, la captación y su etapa, si ya se mandó la Presentación, la opinión de valor (precio, autorizado, entregada) y el historial; contesta punto por punto, en primera persona del asesor, menciona los adjuntos. Caja opcional «qué quieres decirle», «Otra versión» y «Más corto». Solo llena el borrador.
+- **INVARIANTES de la IA**: nunca cita ni revela notas internas (p. ej. «su precio está alto»); el precio se habla en llamada/visita salvo que él lo pregunte; respeta un contrato vigente con otra inmobiliaria; nunca promete la venta; `EstiloMensajes` (una corrección si se cuela una frase prohibida).
+- **📎 Adjuntar** (`CorreoCliente::adjuntables`): Presentación (PDF vigente + `PresentationSend` con liga rastreable «Ver la presentación en línea») y Opinión de valor finalizada/entregada (PDF; `EntregaOpinionValor::registrarEnvio`). Si el correo no sale, el `PresentationSend` se borra.
+- **Paso «Enviar Presentación» de la captación** se marca solo (`PresentationGeneratorService::marcarPasoEnviada`), también al mandarla por correo o WhatsApp desde la captación (antes había que marcarlo a mano).

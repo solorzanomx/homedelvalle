@@ -12,3 +12,12 @@ Si no deja enviar:
 - **No tiene correo:** agrégalo en ✎ Editar.
 - **Envíos en pausa:** mientras esté pausado no le sale ningún correo, ni escrito a mano. Reanúdalo en «Envíos pausados».
 - **Modo prueba:** los correos a clientes están detenidos. Escríbele por WhatsApp o activa los envíos en Correo → Configuración.
+
+## ✨ Redactar con IA
+En **✏️ Escribir un correo** (o al tocar **↩ Responder**), pulsa **✨ Redactar con IA**. La IA lee todo el caso: su correo, tus notas, la captación, la opinión de valor y lo que ya le mandaste. Te deja un borrador que contesta punto por punto lo que pregunta.
+- Si quieres darle una idea, escríbela en la caja de arriba (por ejemplo, «arrancamos en febrero cuando termine con su inmobiliaria»).
+- **Otra versión** y **Más corto** ajustan el borrador. Revísalo siempre antes de enviar; la IA nunca envía sola.
+- Tus notas internas le sirven para entender el caso, pero nunca las cita en el correo.
+
+## 📎 Adjuntar la Presentación o la Opinión de valor
+Debajo del mensaje marca **Presentación de Home del Valle** u **Opinión de Valor**. La Presentación va en PDF (siempre la versión al día) y con un botón «Ver la presentación en línea», para saber si la abrió. El paso «Enviar Presentación» de la captación se marca solo.

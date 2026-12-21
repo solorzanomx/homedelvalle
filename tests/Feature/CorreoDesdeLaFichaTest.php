@@ -34,6 +34,19 @@ class CorreoDesdeLaFichaTest extends TestCase
         $this->assertSame('Texto normal', CorreoTexto::paraLeer('Texto normal'));
     }
 
+    public function test_redactar_con_ia_y_adjuntos(): void
+    {
+        $this->assertTrue(Route::has('clients.correo.ia'));
+        $ia = file_get_contents(app_path('Support/CorreoIA.php'));
+        $this->assertStringContainsString('NUNCA cites ni reveles notas internas', $ia);   // las notas internas no salen al cliente
+        $this->assertStringContainsString("const AGENTE = 'clientes.correo'", $ia);
+        $cc = file_get_contents(app_path('Support/CorreoCliente.php'));
+        $this->assertStringContainsString('->pdfVigente($cap)', $cc);                  // siempre la Presentación vigente
+        $this->assertStringContainsString('PresentationSend::create', $cc);           // con liga rastreable
+        $this->assertStringContainsString('marcarPasoEnviada', $cc);                  // marca el paso de la captación
+        $this->assertStringContainsString('$send?->delete()', $cc);                   // si no salió, no cuenta como enviada
+    }
+
     public function test_rutas_y_reglas(): void
     {
         $this->assertTrue(Route::has('clients.correo.store'));
