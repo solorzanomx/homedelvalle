@@ -146,7 +146,12 @@ strong { color: #1e293b; }
 /* ── Servicios ───────────────────────────────────────────────────────────── */
 .svc-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; margin-top: 14px; }
 .svc-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 13px 14px; }
-.svc-icon { font-size: 18px; margin-bottom: 6px; display: block; }
+.svc-icon { font-size: 18px; margin-bottom: 6px; display: block; color: var(--hdv-accent); }
+.mkt-item h4 svg, .obs-label svg { color: var(--hdv-accent); }
+.red-band { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 3px solid var(--hdv-accent); border-radius: 10px; }
+.red-band .ico { color: var(--hdv-accent); margin-top: 1px; }
+.red-band h4 { font-size: 11.5px; font-weight: 700; color: var(--hdv-navy); margin: 0 0 3px; }
+.red-band p { font-size: 10.5px; color: #475569; margin: 0; line-height: 1.5; }
 .svc-card h4 { font-size: 11.5px; font-weight: 700; color: var(--hdv-navy); margin-bottom: 4px; }
 .svc-card p  { font-size: 10.5px; color: #64748b; margin: 0; line-height: 1.5; }
 .svc-note    { font-size: 10.5px; color: #64748b; text-align: center; margin-top: 14px; padding: 10px; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; }
@@ -303,7 +308,7 @@ strong { color: #1e293b; }
         <img src="{{ $photoUrl }}" class="cover-photo" alt="Inmueble" style="margin-bottom:0;">
         @if(!empty($photoIsStreetView))
         <div style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.55);border-radius:4px;padding:2px 7px;font-size:7px;color:rgba(255,255,255,.8);letter-spacing:.5px;">
-          📍 Vista de calle · reemplaza con foto real
+          @include('pdf._icono', ['n' => 'pin']) Vista de calle · reemplaza con foto real
         </div>
         @endif
       </div>
@@ -474,7 +479,7 @@ strong { color: #1e293b; }
       <p style="margin-top:10px;">Para tu zona específica, <strong>{{ $inmuebleColonia ?: 'tu colonia' }}</strong>, el rango {{ $isRenta ? 'de renta' : 'de venta' }} asciende a lo siguiente:</p>
       <div class="obs-badge">
         <div style="flex:1;">
-          <div class="obs-label">📊 Observatorio HDV · {{ $inmuebleColonia ?: 'Tu colonia' }}</div>
+          <div class="obs-label">@include('pdf._icono', ['n' => 'chart']) Observatorio HDV · {{ $inmuebleColonia ?: 'Tu colonia' }}</div>
           <div class="obs-price">{{ $precioMercadoZona }}</div>
         </div>
         @if($confLabel)
@@ -487,7 +492,7 @@ strong { color: #1e293b; }
       @if($isRenta && !empty($estimadoInmueble))
       <div class="obs-badge blue">
         <div style="flex:1;">
-          <div class="obs-label">📐 Para tu inmueble de {{ number_format($estimadoInmueble['m2'], 0) }} m²</div>
+          <div class="obs-label">@include('pdf._icono', ['n' => 'ruler']) Para tu inmueble de {{ number_format($estimadoInmueble['m2'], 0) }} m²</div>
           <div class="obs-price">${{ number_format($estimadoInmueble['low']) }} – ${{ number_format($estimadoInmueble['high']) }} /mes</div>
         </div>
       </div>
@@ -724,19 +729,19 @@ strong { color: #1e293b; }
       <div class="section-tag" style="margin-top:4px;">Plan de acción</div>
       <div class="mkt-grid">
         <div class="mkt-item">
-          <h4>📸 {{ $isRentaP ? 'Fotografía y video profesional' : 'Home staging, fotos y video' }}</h4>
+          <h4>@include('pdf._icono', ['n' => 'camera']) {{ $isRentaP ? 'Fotografía y video profesional' : 'Home staging, fotos y video' }}</h4>
           <p>{{ $isRentaP ? 'Sesión con fotógrafo especializado en inmuebles y video tour.' : 'Acomodamos y decoramos para el comprador ideal; luego fotos y video tour profesionales.' }}</p>
         </div>
         <div class="mkt-item">
-          <h4>📋 Ficha boutique</h4>
+          <h4>@include('pdf._icono', ['n' => 'clipboard']) Ficha boutique</h4>
           <p>Descripción curada y materiales editoriales de alta calidad.</p>
         </div>
         <div class="mkt-item">
-          <h4>🎯 Difusión segmentada</h4>
-          <p>Nuestra base de {{ $isRentaP ? 'inquilinos' : 'compradores' }} calificados + portales clave.</p>
+          <h4>@include('pdf._icono', ['n' => 'target']) Difusión segmentada</h4>
+          <p>Nuestra base de {{ $isRentaP ? 'inquilinos' : 'compradores' }} calificados, portales clave y nuestra red de agentes e inmobiliarias aliadas.</p>
         </div>
         <div class="mkt-item">
-          <h4>📊 Reporte semanal</h4>
+          <h4>@include('pdf._icono', ['n' => 'chart']) Reporte semanal</h4>
           <p>Métricas reales: vistas, consultas e interés real.</p>
         </div>
       </div>
@@ -783,32 +788,32 @@ strong { color: #1e293b; }
       @if($esRenta)
       <div class="svc-grid">
         <div class="svc-card">
-          <span class="svc-icon">📊</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'chart'])</span>
           <h4>Precio de renta sugerido</h4>
           <p>Precio óptimo de renta basado en datos reales del Observatorio HDV.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">🔍</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'search'])</span>
           <h4>Calificación de candidatos</h4>
           <p>Buró de crédito, comprobante de ingresos 3× y referencias verificadas.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">📋</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'clipboard'])</span>
           <h4>Contrato de arrendamiento</h4>
           <p>Con cláusulas de protección al propietario e inventario fotográfico.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">⚖️</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'scale'])</span>
           <h4>Garantías del arrendamiento</h4>
           <p>Aval, pagarés y pólizas de renta: definimos contigo el esquema que mejor proteja tu patrimonio en cada caso.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">📸</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'camera'])</span>
           <h4>Inspección de entrega</h4>
           <p>Documentación fotográfica de entrega y devolución del inmueble.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">📱</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'phone'])</span>
           <h4>Portal del Propietario</h4>
           <p>Seguimiento 24/7: pagos, historial del inquilino y documentos.</p>
         </div>
@@ -820,50 +825,60 @@ strong { color: #1e293b; }
       @else
       <div class="svc-grid">
         <div class="svc-card">
-          <span class="svc-icon">📊</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'chart'])</span>
           <h4>Opinión de valor</h4>
           <p>Precio sugerido con comparables reales del Observatorio HDV.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">🛋️</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'sofa'])</span>
           <h4>Home staging</h4>
           <p>Acomodo y decoración para que tu inmueble se vea como lo imagina su comprador ideal. Incluido.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">📸</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'camera'])</span>
           <h4>Fotos, video y anuncios</h4>
           <p>Producción profesional y anuncios dirigidos al comprador correcto.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">⚖️</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'scale'])</span>
           <h4>Blindaje legal</h4>
           <p>Contratos y revisión jurídica por nuestro equipo interno.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">📁</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'folder'])</span>
           <h4>Gestoría documental</h4>
           <p>Recopilamos y verificamos toda la documentación necesaria.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">💰</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'coin'])</span>
           <h4>Asesoría fiscal</h4>
           <p>Orientación sobre ISR, exenciones y deducciones de tu venta.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">🏛️</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'landmark'])</span>
           <h4>Acompañamiento notarial</h4>
           <p>Presencia el día de la firma con notario de tu confianza.</p>
         </div>
         <div class="svc-card">
-          <span class="svc-icon">📱</span>
+          <span class="svc-icon">@include('pdf._icono', ['n' => 'phone'])</span>
           <h4>Portal del Propietario</h4>
           <p>Seguimiento 24/7 desde tu celular: documentos, visitas, avances y ofertas.</p>
         </div>
       </div>
       @endif
 
+      {{-- Master broker (2026-12-20, Alejandro: «falta nombrar que hacemos difusión con nuestra red de agentes inmobiliarios e
+           inmobiliarias… nos convertimos en master brokers, por eso el Acuerdo de Representación»). --}}
+      <div class="red-band">
+        <span class="ico">@include('pdf._icono', ['n' => 'network', 's' => 22])</span>
+        <div>
+          <h4>Tu inmueble llega a toda nuestra red de agentes e inmobiliarias</h4>
+          <p>Trabajamos como <strong>master broker</strong>: compartimos tu inmueble con nuestra red de agentes inmobiliarios e inmobiliarias aliadas y coordinamos sus visitas y {{ $esRenta ? 'sus candidatos' : 'sus compradores' }}. Más gente buscando para ti, una sola persona responsable, y la comisión que compartimos sale de la nuestra: a ti no te cuesta más.</p>
+        </div>
+      </div>
+
       <div class="svc-note">
-        🔒 <strong>Confidencialidad garantizada.</strong> Tus datos y los del inmueble solo se comparten con candidatos calificados y verificados. Nunca en redes abiertas sin tu autorización.
+        @include('pdf._icono', ['n' => 'lock']) <strong>Confidencialidad garantizada.</strong> Tus datos y los del inmueble solo se comparten con agentes aliados y {{ $esRenta ? 'candidatos' : 'compradores' }} calificados y verificados. Nunca en redes abiertas sin tu autorización.
       </div>
 
     </div>
@@ -980,6 +995,15 @@ strong { color: #1e293b; }
         <div class="cta-badge">Agendar visita →</div>
       </div>
       @endif
+
+      {{-- Por qué el Acuerdo de Representación: es lo que nos deja actuar como master broker (2026-12-20) --}}
+      <div class="red-band" style="margin:10px 0 10px;">
+        <span class="ico">@include('pdf._icono', ['n' => 'handshake', 's' => 22])</span>
+        <div>
+          <h4>¿Por qué un Acuerdo de Representación?</h4>
+          <p>Es lo que nos permite ser tu <strong>master broker</strong>: abrir tu inmueble a toda nuestra red de agentes e inmobiliarias con un solo precio, un solo anuncio por portal y visitas coordinadas. Sin él, cada agente lo anuncia por su cuenta, con precios distintos, y el inmueble se ve «quemado» en el mercado.</p>
+        </div>
+      </div>
 
       @unless($esRenta)
       {{-- Compromiso mutuo (2026-12-17): se promete el trabajo, no la venta. La salida por incumplimiento solo se muestra cuando

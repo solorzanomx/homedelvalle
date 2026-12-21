@@ -50,3 +50,7 @@ legal y fiscal, Alejandro = venta, publicidad y sistema.
 
 ## El PDF guardado se rehace solo si la plantilla cambió (2026-12-20)
 Caso real: la captación de Francisco Tongo seguía mostrando la Presentación anterior a las mejoras, porque la página servía el primer PDF que se generó (`captaciones.last_presentation_pdf_path`) y solo se rehacía con «Regenerar». `PresentationGeneratorService::pdfVigente()` lo rehace si falta o si cualquier plantilla de `pdf/presentations/`, `_brand_data`, `_requisitos-compradores`, `PresentacionDatos` o el propio servicio es más nuevo que el archivo (`versionPlantillas()`). Lo usan las 4 salidas: ver y descargar en el CRM y ver y descargar desde la liga del cliente. Mismo patrón que `PurchaseOfferGeneratorService::pdfVigente`.
+
+## Iconos en SVG y red de agentes / master broker (2026-12-20)
+- Los emojis de las plantillas salían como «NO GLYPH» en el servidor (Chromium sin fuente de emojis; en una Mac sí se ven). Ahora `@include('pdf._icono', ['n' => …])` dibuja iconos de línea en SVG (color = azul de marca). **INVARIANTE: no usar emojis en plantillas de PDF**; agrega el icono a `pdf/_icono.blade.php` (lo verifica `PresentacionIconosTest`).
+- Alejandro: «falta nombrar que hacemos difusión con nuestra red de agentes inmobiliarios e inmobiliarias… nos convertimos en master brokers, por eso el Acuerdo de Representación». Va en «Difusión segmentada», en una franja de «Todo incluido» (la comisión compartida sale de la nuestra) y en «¿Por qué un Acuerdo de Representación?» antes de la vigencia (venta y renta).
