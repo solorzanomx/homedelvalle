@@ -117,9 +117,7 @@
 @endif
 
 @include('admin.form-submissions._camino', ['lead' => $submission])
-@if(\App\Support\PanoramaLegal::aplica($submission))
-    @include('admin.form-submissions._panorama', ['lead' => $submission])
-@endif
+@include('admin.form-submissions._panorama', ['lead' => $submission])
 
 <div class="lead-grid ui-ficha">
 

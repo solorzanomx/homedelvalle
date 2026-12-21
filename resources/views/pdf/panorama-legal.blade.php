@@ -58,7 +58,31 @@ h2 { font-size: 13.5px; color: var(--hdv-navy); margin: 16px 0 6px; padding-bott
         <div class="nota" style="margin-top:5px;">Si algo no es así, avísanos: con un dato distinto el camino puede cambiar.</div>
     </div>
 
-    @if($v['tipo'] !== 'regularizacion')
+    @if($v['analisis'])
+    <div class="bloque">
+        <h2>Nuestra lectura de tu caso</h2>
+        <div style="white-space:pre-line;">{{ $v['analisis'] }}</div>
+    </div>
+    @endif
+
+    @if($v['juicio'])
+    <div class="bloque">
+        <h2>En qué punto va</h2>
+        <div class="chips" style="margin-top:0;">
+            @foreach(['Qué es' => $v['juicio']['materia'], 'Su posición' => $v['juicio']['rol'], 'Etapa' => $v['juicio']['etapa'], 'Abogado' => $v['juicio']['abogado']] as $et => $val)
+                @if($val)<div>{{ $et }}<b>{{ $val }}</b></div>@endif
+            @endforeach
+        </div>
+        @if($v['juicio']['plazo'])
+            <div class="aviso" style="{{ $v['juicio']['dias'] !== null && $v['juicio']['dias'] <= 15 ? 'border-left-color:#dc2626;background:#fef2f2;' : '' }}">
+                <b>Tu próxima fecha: {{ $v['juicio']['plazo'] }}{{ $v['juicio']['dias'] !== null && $v['juicio']['dias'] >= 0 ? ' (en ' . $v['juicio']['dias'] . ' ' . ($v['juicio']['dias'] === 1 ? 'día' : 'días') . ')' : '' }}.</b>
+                En un juicio los plazos no se recuperan: lo primero es revisar tu expediente antes de esa fecha.
+            </div>
+        @endif
+    </div>
+    @endif
+
+    @if(! in_array($v['tipo'], ['regularizacion', 'juicio'], true))
     <div class="bloque">
         <h2>El camino que les toca</h2>
         <div class="dos">
@@ -86,6 +110,7 @@ h2 { font-size: 13.5px; color: var(--hdv-navy); margin: 16px 0 6px; padding-bott
     </div>
     @endif
 
+    @if($v['tipo'] !== 'juicio')
     <div class="bloque">
         <h2>Paso a paso{{ $v['tipo'] === 'doble' ? ' (en cada sucesión)' : '' }}</h2>
         @foreach($v['pasos'] as $i => $p)
@@ -93,36 +118,46 @@ h2 { font-size: 13.5px; color: var(--hdv-navy); margin: 16px 0 6px; padding-bott
         @endforeach
         @if($v['camino']['clave'] === 'por_confirmar' || $v['tipo'] === 'regularizacion')<div class="nota">{{ $v['tiempo'] }}</div>@endif
     </div>
+    @endif
 
     <div class="bloque">
-        <h2>Papeles para tu caso</h2>
+        <h2>{{ $v['juicio'] ? 'Lo que necesitamos revisar' : 'Papeles para tu caso' }}</h2>
         <ul class="check">
             @foreach($v['documentos'] as [$doc, $ya])<li class="{{ $ya ? 'ya' : '' }}">{{ $doc }}{{ $ya ? ' (ya la tienen)' : '' }}</li>@endforeach
         </ul>
-        <div class="nota">El notario puede pedir algo más según el caso. No hace falta juntarlo todo para empezar: lo vamos completando juntos.</div>
+        <div class="nota">{{ $v['juicio'] ? 'Con lo que tengas empezamos: si te falta algo, te decimos cómo conseguirlo.' : 'El notario puede pedir algo más según el caso. No hace falta juntarlo todo para empezar: lo vamos completando juntos.' }}</div>
     </div>
 
     <div class="bloque">
-        <h2>Qué se paga en un trámite así</h2>
+        <h2>Qué se paga {{ $v['juicio'] ? 'en un caso así' : 'en un trámite así' }}</h2>
+        @if($v['juicio'])
+            <div class="dos">
+                <div class="tarjeta"><b class="t">Revisión de tu expediente</b>Leemos la demanda o la denuncia y lo que tengas del inmueble para decirte, con claridad, qué opciones hay.</div>
+                <div class="tarjeta"><b class="t">Nuestro acompañamiento</b>Te lo cotizamos según tu caso, ya con todo lo que nos contaste.</div>
+            </div>
+        @else
         <div class="dos">
             <div class="tarjeta"><b class="t">Notaría</b>Honorarios del notario y derechos del Registro Público.</div>
             <div class="tarjeta"><b class="t">Impuestos</b>Los calcula el notario según el valor del inmueble y su caso. Conviene preguntarlo desde la primera cita.</div>
             <div class="tarjeta"><b class="t">Nuestro acompañamiento</b>Te lo cotizamos según tu caso, ya con todo lo que nos contaste.</div>
         </div>
         <div class="nota" style="margin-top:5px;">La Ciudad de México tiene la Jornada Notarial, con descuentos en impuestos y honorarios notariales: lo revisamos para tu caso.</div>
+        @endif
     </div>
 
+    @if(! $v['juicio'])
     <div class="bloque">
         <h2>Y después, el inmueble</h2>
         <div>{{ $v['despues'] }}</div>
     </div>
+    @endif
 
     <div class="bloque">
         <h2>Cómo te acompañamos</h2>
-        <div>Coordinamos el trámite contigo y con la notaría: revisamos los papeles, te decimos qué falta, te acompañamos a las citas y te avisamos de cada avance, hasta que el inmueble quede a nombre de quien corresponde.</div>
+        <div>{{ $v['juicio'] ? 'Revisamos tu expediente contigo, te explicamos en palabras claras qué está pasando y qué opciones tienes, y te acompañamos en cada fecha importante. Si el inmueble queda libre para venderse o rentarse, también te ayudamos con eso.' : 'Coordinamos el trámite contigo y con la notaría: revisamos los papeles, te decimos qué falta, te acompañamos a las citas y te avisamos de cada avance, hasta que el inmueble quede a nombre de quien corresponde.' }}</div>
         <div class="firma">
             <div class="linea"><b style="color:var(--hdv-navy);font-size:12px;">{{ $v['firma']['nombre'] }}</b><br>{{ $v['firma']['puesto'] }}@if($tel)<br>WhatsApp {{ $tel }}@endif</div>
-            <div class="nota" style="max-width:300px;text-align:right;">Orientación general con base en lo que nos contaste. Cada sucesión tiene particularidades: el notario o el juez confirma el camino y los requisitos.</div>
+            <div class="nota" style="max-width:300px;text-align:right;">Orientación general con base en lo que nos contaste. {{ $v['juicio'] ? 'La estrategia de tu caso depende de lo que diga tu expediente.' : 'Cada sucesión tiene particularidades: el notario o el juez confirma el camino y los requisitos.' }}</div>
         </div>
     </div>
 </div>

@@ -15,68 +15,105 @@ use Illuminate\Http\Request;
 /** 📞 Modo llamada + «Panorama de tu caso» (PanoramaLegal, 2026-12-21, docs/funcionalidades/panorama-legal.md). */
 class PanoramaLegalController extends Controller
 {
-    /** Guardado automático mientras habla (sin notas en el historial por cada clic). */
+    /**
+     * Guardado automático, CAMPO POR CAMPO (2026-12-21: Alejandro y Ana Laura llenan la misma ficha a la vez; mandar todo
+     * el formulario borraba lo que el otro acababa de marcar). Solo cambia lo que viene en la petición.
+     */
     public function guardar(Request $request, FormSubmission $submission)
     {
         $d = $request->validate([
             'tipo' => 'nullable|in:' . implode(',', array_keys(PanoramaLegal::TIPOS)),
             'datos' => 'nullable|array',
-            'notas' => 'nullable|string|max:8000',
+            'notas_mias' => 'nullable|string|max:8000',
             'resumen' => 'nullable|string|max:3000',
+            'analisis' => 'nullable|string|max:5000',
             'cotizado' => 'nullable|numeric|min:0|max:10000000',
             'cotizacion_estado' => 'nullable|in:' . implode(',', array_keys(PanoramaLegal::ESTADOS_COTIZACION)),
             'cotizacion_nota' => 'nullable|string|max:1000',
         ]);
-        $p = (array) $submission->payload;
-        $pan = (array) ($p['panorama'] ?? []);
-        $ruta = (array) ($p['ruta_herencia'] ?? []);
-        foreach ((array) ($d['datos'] ?? []) as $k => $v) {
-            $v = (string) $v;
-            if (isset(RutaHerencia::DATOS[$k])) {
-                if ($v === '') {
-                    unset($ruta['datos'][$k]);
-                } elseif (isset(RutaHerencia::DATOS[$k]['opciones'][$v])) {
-                    $ruta['datos'][$k] = $v;
+        $yo = $request->user();
+        $campos = [];
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $submission, $d, $yo, &$campos) {
+            $submission = FormSubmission::lockForUpdate()->find($submission->id);   // dos guardados al mismo tiempo no se pisan
+            $p = (array) $submission->payload;
+            $pan = (array) ($p['panorama'] ?? []);
+            $ruta = (array) ($p['ruta_herencia'] ?? []);
+            foreach ((array) ($d['datos'] ?? []) as $k => $v) {
+                $v = trim((string) $v);
+                $campos[] = "datos[{$k}]";
+                if (isset(RutaHerencia::DATOS[$k])) {
+                    if ($v === '') {
+                        unset($ruta['datos'][$k]);
+                    } elseif (isset(RutaHerencia::DATOS[$k]['opciones'][$v])) {
+                        $ruta['datos'][$k] = $v;
+                    }
+                } elseif (isset(PanoramaLegal::PREGUNTAS[$k])) {
+                    if ($v === '') {
+                        unset($pan['datos'][$k]);
+                    } elseif (isset(PanoramaLegal::PREGUNTAS[$k]['opciones'][$v])) {
+                        $pan['datos'][$k] = $v;
+                    }
+                } elseif (isset(PanoramaLegal::FECHAS[$k])) {
+                    if ($v === '') {
+                        unset($pan['datos'][$k]);
+                    } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
+                        $pan['datos'][$k] = $v;
+                    }
                 }
-            } elseif (isset(PanoramaLegal::PREGUNTAS[$k])) {
-                if ($v === '') {
-                    unset($pan['datos'][$k]);
-                } elseif (isset(PanoramaLegal::PREGUNTAS[$k]['opciones'][$v])) {
-                    $pan['datos'][$k] = $v;
+            }
+            // Lo que quieren al final alimenta la rama de la Ruta de la herencia si aún no se sabía
+            $obj = $pan['datos']['objetivo'] ?? null;
+            if ($obj && in_array($p['intencion_inmueble'] ?? null, [null, '', 'no_sabemos'], true)) {
+                $p['intencion_inmueble'] = ['vender' => 'vender', 'copropiedad' => 'resolver', 'uno' => 'conservar', 'rentar' => 'conservar', 'no_saben' => 'no_sabemos'][$obj];
+            }
+            foreach (['tipo', 'resumen', 'analisis', 'cotizacion_estado', 'cotizacion_nota'] as $k) {
+                if ($request->has($k)) {
+                    $pan[$k] = trim((string) ($d[$k] ?? '')) ?: null;
+                    $campos[] = $k;
                 }
             }
-        }
-        // Lo que quieren al final alimenta la rama de la Ruta de la herencia si aún no se sabía
-        $obj = $pan['datos']['objetivo'] ?? null;
-        if ($obj && in_array($p['intencion_inmueble'] ?? null, [null, '', 'no_sabemos'], true)) {
-            $p['intencion_inmueble'] = ['vender' => 'vender', 'copropiedad' => 'resolver', 'uno' => 'conservar', 'rentar' => 'conservar', 'no_saben' => 'no_sabemos'][$obj];
-        }
-        foreach (['tipo', 'notas', 'resumen', 'cotizacion_estado', 'cotizacion_nota'] as $k) {
-            if ($request->has($k)) {
-                $pan[$k] = trim((string) ($d[$k] ?? '')) ?: null;
+            if ($request->has('notas_mias')) {
+                $pan['notas_por'][$yo->id] = trim((string) ($d['notas_mias'] ?? ''));
+                $campos[] = 'notas_mias';
             }
-        }
-        if ($request->has('cotizado')) {
-            $nuevo = isset($d['cotizado']) && (float) $d['cotizado'] > 0 ? (float) $d['cotizado'] : null;
-            if ($nuevo && $nuevo !== (float) ($pan['cotizado'] ?? 0)) {
-                LeadSeguimiento::nota($submission, '💰 (interno) Le cotizamos $' . number_format($nuevo) . ' · ' . PanoramaLegal::TIPOS[PanoramaLegal::tipo($submission)], $request->user());
-                $pan['cotizado_at'] = now()->toDateTimeString();
+            if ($request->has('cotizado')) {
+                $nuevo = isset($d['cotizado']) && (float) $d['cotizado'] > 0 ? (float) $d['cotizado'] : null;
+                if ($nuevo && $nuevo !== (float) ($pan['cotizado'] ?? 0)) {
+                    $tipo = $pan['tipo'] ?? null;
+                    LeadSeguimiento::nota($submission, '💰 (interno) Le cotizamos $' . number_format($nuevo) . ($tipo ? ' · ' . PanoramaLegal::TIPOS[$tipo] : ''), $yo);
+                    $pan['cotizado_at'] = now()->toDateTimeString();
+                }
+                $pan['cotizado'] = $nuevo;
+                $campos[] = 'cotizado';
             }
-            $pan['cotizado'] = $nuevo;
-        }
-        $pan['actualizado_at'] = now()->toDateTimeString();
-        $p['panorama'] = $pan;
-        $p['ruta_herencia'] = $ruta;
-        $submission->update(['payload' => $p]);
+            if ($campos) {
+                $pan['ultimo_cambio'] = ['user_id' => $yo->id, 'quien' => $yo->name, 'campo' => PanoramaLegal::etiqueta($campos[0]), 'at' => now()->toDateTimeString()];
+            }
+            $pan['actualizado_at'] = now()->toDateTimeString();
+            $p['panorama'] = $pan;
+            $p['ruta_herencia'] = $ruta;
+            $submission->update(['payload' => $p]);
+        });
         $submission->refresh();
+        PanoramaLegal::marcarPresente($submission, $yo);
 
-        return response()->json(['ok' => true, 'tipo' => PanoramaLegal::tipo($submission), 'resumen_auto' => PanoramaLegal::resumenAuto($submission),
-            'camino' => PanoramaLegal::camino(PanoramaLegal::datos($submission)), 'validado' => PanoramaLegal::validado(PanoramaLegal::tipo($submission))]);
+        return response()->json(['ok' => true] + PanoramaLegal::estado($submission, $yo));
+    }
+
+    /** Cada 3 s: lo que marcó el otro y quién más está en la ficha. */
+    public function estado(Request $request, FormSubmission $submission)
+    {
+        PanoramaLegal::marcarPresente($submission, $request->user());
+
+        return response()->json(PanoramaLegal::estado($submission, $request->user()));
     }
 
     /** Vista previa para el equipo (aunque sea borrador). */
     public function pdf(FormSubmission $submission)
     {
+        if (! PanoramaLegal::tipo($submission)) {
+            return back()->with('error', 'Primero elige el tipo de caso en 📞 Modo llamada.');
+        }
         return response()->file(PanoramaLegal::pdf($submission), ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="Panorama-de-tu-caso.pdf"']);
     }
 
@@ -111,7 +148,7 @@ class PanoramaLegalController extends Controller
         $asesor = \App\Support\LeadResumen::responsable($submission) ?? $user;
         $url = PanoramaLegal::url($submission);
         $texto = \App\Support\EstiloMensajes::saludo(\App\Support\LeadSituacion::nombreReal($submission))
-            . "\n\nComo quedamos en la llamada, te comparto el panorama de tu caso: el camino que les toca, los pasos y los papeles que van a necesitar."
+            . "\n\n" . PanoramaLegal::textoEnvio($submission)
             . "\n\nLo revisas con calma y cualquier duda la vemos.";
         $subject = 'El panorama de tu caso';
         $msg = Message::create(['client_id' => $submission->client_id, 'user_id' => $user->id, 'trackable_type' => FormSubmission::class, 'trackable_id' => $submission->id,
@@ -144,6 +181,9 @@ class PanoramaLegalController extends Controller
     private function candado(FormSubmission $s)
     {
         $tipo = PanoramaLegal::tipo($s);
+        if (! $tipo) {
+            return back()->with('error', 'Primero elige el tipo de caso en 📞 Modo llamada.');
+        }
 
         return PanoramaLegal::validado($tipo) ? null
             : back()->with('error', 'Los textos de «' . PanoramaLegal::TIPOS[$tipo] . '» todavía son borrador: Ana Laura tiene que validarlos antes de enviarlo (Ver PDF → ✓ Validar).');
@@ -155,6 +195,6 @@ class PanoramaLegalController extends Controller
         $p['panorama']['enviado_at'] = now()->toDateTimeString();
         $p['panorama']['enviado_por'] = $canal;
         $s->update(['payload' => $p]);
-        LeadSeguimiento::nota($s, "📄 Le mandé por {$canal} el panorama de su caso (" . PanoramaLegal::TIPOS[PanoramaLegal::tipo($s)] . '; liga personal: si lo abre, queda aquí).', $user);
+        LeadSeguimiento::nota($s, "📄 Le mandé por {$canal} el panorama de su caso (" . (PanoramaLegal::TIPOS[PanoramaLegal::tipo($s) ?? ''] ?? '') . '; liga personal: si lo abre, queda aquí).', $user);
     }
 }

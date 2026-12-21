@@ -5,6 +5,18 @@ Para las llamadas de orientación legal (sucesiones con o sin testamento, doble 
 ## Dónde está
 En la ficha del lead de herencia, debajo del camino: **📞 Modo llamada · Panorama de su caso**.
 
+## Los dos en la misma llamada
+Si Ana Laura y tú están en la llamada, abran los dos esta misma ficha, cada quien en su computadora:
+- Lo que marque uno le aparece al otro en unos segundos (el campo se ilumina en amarillo). No se borra lo que estés escribiendo.
+- Arriba aparece quién más está en la ficha y qué cambió.
+- **Mis notas:** cada quien escribe las suyas y ve las del otro abajo.
+- **⚖️ Nuestra lectura de tu caso:** la escribe Ana Laura y sale en el PDF.
+
+## Juicio en curso (desalojo o despojo)
+En **Tipo de caso** elige «Juicio en curso: desalojo o despojo». Las preguntas cambian: qué es, de qué lado están, en qué punto va, la próxima audiencia o plazo (si faltan 15 días o menos se marca en rojo), si tienen abogado y qué papel tienen del inmueble. El PDF dice en qué punto va su caso, la fecha importante y lo que hay que revisar.
+
+El modo llamada está en **todos los leads**: en los que no son de herencia aparece plegado y eliges el tipo de caso.
+
 ## Durante la llamada
 - Marca lo que te va diciendo, por bloques: **El caso**, **La familia**, **Notario o juicio** y **Qué quieren**. Se guarda solo; no hay botón de guardar.
 - Son las mismas respuestas de la 🧭 Ruta de la herencia: lo que marques aquí aparece allá.

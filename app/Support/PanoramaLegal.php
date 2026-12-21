@@ -28,7 +28,11 @@ class PanoramaLegal
         'testamentario' => 'Sucesión con testamento',
         'doble' => 'Doble sucesión (fallecieron dos personas)',
         'regularizacion' => 'Regularizar la escritura',
+        'juicio' => 'Juicio en curso: desalojo o despojo',
     ];
+
+    /** Tipos de herencia (usan la Ruta de la herencia); el resto tiene sus propias preguntas. */
+    public const DE_HERENCIA = ['intestado', 'testamentario', 'doble', 'regularizacion'];
 
     /** Lo que se pregunta en la llamada además de la Ruta de la herencia. Todo como texto. */
     public const PREGUNTAS = [
@@ -37,15 +41,51 @@ class PanoramaLegal
         'regimen' => ['dato' => '¿Estaban casados? ¿Con qué régimen?', 'opciones' => ['sociedad' => 'Casados por bienes mancomunados', 'separacion' => 'Casados por bienes separados', 'casados_no_se' => 'Casados, no saben el régimen', 'no_casados' => 'No estaban casados']],
         'heredero_fallecido' => ['dato' => '¿Algún heredero ya falleció?', 'opciones' => ['no' => 'No', 'si' => 'Sí (entran sus hijos)']],
         'objetivo' => ['dato' => '¿Qué quieren al final?', 'opciones' => ['copropiedad' => 'Que quede a nombre de todos', 'uno' => 'Que se quede con él una persona', 'vender' => 'Venderlo y repartir', 'rentar' => 'Rentarlo', 'no_saben' => 'Aún no saben']],
+        // Juicio en curso: desalojo o despojo (2026-12-21). Lo legal de su caso lo escribe Ana Laura en «Nuestra lectura».
+        'juicio_materia' => ['para' => 'juicio', 'dato' => '¿Qué es?', 'opciones' => ['desalojo' => 'Desalojo (juicio civil)', 'despojo' => 'Despojo (denuncia penal)', 'ambos' => 'Las dos cosas', 'no_saben' => 'No lo tienen claro']],
+        'juicio_rol' => ['para' => 'juicio', 'dato' => '¿De qué lado están?', 'opciones' => ['demandados' => 'Los quieren sacar a ellos', 'demandantes' => 'Ellos quieren recuperar el inmueble', 'no_claro' => 'No queda claro']],
+        'juicio_etapa' => ['para' => 'juicio', 'dato' => '¿En qué punto va?', 'opciones' => ['por_iniciar' => 'Todavía no empieza', 'notificados' => 'Los acaban de notificar', 'contestada' => 'Ya se contestó la demanda', 'pruebas' => 'Pruebas / audiencias', 'sentencia' => 'Ya hay sentencia', 'ejecucion' => 'Hay fecha de lanzamiento', 'no_saben' => 'No saben']],
+        'juicio_abogado' => ['para' => 'juicio', 'dato' => '¿Tienen abogado?', 'opciones' => ['no' => 'No', 'si' => 'Sí, y siguen con él', 'cambiar' => 'Sí, pero quieren cambiar']],
+        'juicio_viven' => ['para' => 'juicio', 'dato' => '¿Viven en el inmueble?', 'opciones' => ['si' => 'Sí', 'no' => 'No', 'otros' => 'Vive alguien más (inquilino, familiar)']],
+        'juicio_titulo' => ['para' => 'juicio', 'dato' => '¿Qué papel tienen del inmueble?', 'opciones' => ['escritura' => 'Escritura a su nombre', 'contrato_renta' => 'Contrato de renta', 'privado' => 'Compraventa o cesión privada', 'herencia' => 'Es de una herencia sin resolver', 'ninguno' => 'Ninguno']],
+        'juicio_expediente' => ['para' => 'juicio', 'dato' => '¿Tienen copia de la demanda o notificación?', 'opciones' => ['si' => 'Sí', 'no' => 'No']],
+        'juicio_objetivo' => ['para' => 'juicio', 'dato' => '¿Qué quieren lograr?', 'opciones' => ['quedarse' => 'Quedarse en el inmueble', 'recuperar' => 'Recuperar el inmueble', 'negociar' => 'Llegar a un acuerdo', 'vender' => 'Resolverlo y vender', 'no_saben' => 'Aún no saben']],
     ];
+
+    /** Campos de fecha (se guardan Y-m-d). */
+    public const FECHAS = ['juicio_plazo' => 'Próxima audiencia o plazo'];
 
     public const ESTADOS_COTIZACION = ['pendiente' => 'Por responder', 'acepto' => 'Aceptó', 'lo_piensa' => 'Lo está pensando', 'no_acepto' => 'No aceptó'];
 
     // ─── Datos ───────────────────────────────────────────────────────────────
 
+    /** Abierto de entrada (herencia o ya empezado); en cualquier otro lead está plegado con el botón 📞 Modo llamada. */
     public static function aplica(FormSubmission $l): bool
     {
         return RutaHerencia::aplica($l) || ! empty(($l->payload ?? [])['panorama']);
+    }
+
+    public static function esJuicio(?string $tipo): bool
+    {
+        return $tipo === 'juicio';
+    }
+
+    /** Días al próximo plazo del juicio (negativo = ya pasó). */
+    public static function diasAlPlazo(array $d): ?int
+    {
+        return ! empty($d['juicio_plazo']) ? (int) now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($d['juicio_plazo'])->startOfDay(), false) : null;
+    }
+
+    /** Notas de cada quien: [user_id => texto] (+ las de antes, sin dueño, en 0). */
+    public static function notas(FormSubmission $l): array
+    {
+        $g = self::guardado($l);
+        $n = array_filter((array) ($g['notas_por'] ?? []), fn ($t) => trim((string) $t) !== '');
+        if (! empty($g['notas'])) {
+            $n = [0 => $g['notas']] + $n;
+        }
+
+        return $n;
     }
 
     /** Todo lo guardado del panorama. */
@@ -60,11 +100,15 @@ class PanoramaLegal
         return array_merge(RutaHerencia::datos($l), array_map('strval', (array) (self::guardado($l)['datos'] ?? [])));
     }
 
-    public static function tipo(FormSubmission $l): string
+    /** null = lead que no es de herencia y aún no se elige el tipo de caso. */
+    public static function tipo(FormSubmission $l): ?string
     {
         $g = self::guardado($l);
         if (isset(self::TIPOS[$g['tipo'] ?? ''])) {
             return $g['tipo'];
+        }
+        if (! RutaHerencia::aplica($l)) {
+            return null;
         }
         $d = self::datos($l);
 
@@ -75,8 +119,11 @@ class PanoramaLegal
         };
     }
 
-    public static function validado(string $tipo): bool
+    public static function validado(?string $tipo): bool
     {
+        if (! $tipo) {
+            return false;
+        }
         return in_array('panorama-' . $tipo, (array) (SiteSetting::first()?->guias_validadas ?? []), true);
     }
 
@@ -99,6 +146,12 @@ class PanoramaLegal
         $d = self::datos($l);
         $tipo = self::tipo($l);
         $donde = trim((string) ($l->inmueble_ciudad ?? '')) ?: (($l->inmueble_estado ?? null) ? $l->inmueble_estado : null);
+        if (! $tipo) {
+            return '';
+        }
+        if ($tipo === 'juicio') {
+            return self::resumenJuicio($d, $donde);
+        }
         $f = [];
         $f[] = match ($tipo) {
             'doble' => 'Fallecieron dos personas de tu familia con el inmueble a su nombre, así que hay que resolver dos sucesiones'
@@ -127,6 +180,34 @@ class PanoramaLegal
         }
 
         return implode(' ', array_filter($f));
+    }
+
+    private static function resumenJuicio(array $d, ?string $donde): string
+    {
+        $o = fn ($k) => self::PREGUNTAS[$k]['opciones'][$d[$k] ?? ''] ?? null;
+        $f = [];
+        $f[] = match ($d['juicio_rol'] ?? null) {
+            'demandados' => 'Hay un proceso para sacarlos del inmueble' . ($donde ? " en {$donde}" : '') . '.',
+            'demandantes' => 'Quieren recuperar su inmueble' . ($donde ? " en {$donde}" : '') . ', que hoy ocupa alguien más.',
+            default => 'Hay un conflicto legal por la posesión del inmueble' . ($donde ? " en {$donde}" : '') . '.',
+        };
+        if (in_array($d['juicio_materia'] ?? null, ['desalojo', 'despojo', 'ambos'], true)) {
+            $f[] = ['desalojo' => 'Es un juicio de desalojo.', 'despojo' => 'Hay una denuncia por despojo.', 'ambos' => 'Hay un juicio de desalojo y una denuncia por despojo.'][$d['juicio_materia']];
+        }
+        if (($e = $d['juicio_etapa'] ?? null) && $e !== 'no_saben') {
+            $f[] = 'Hoy el proceso está en: ' . mb_strtolower($o('juicio_etapa')) . '.';
+        }
+        if (! empty($d['juicio_plazo'])) {
+            $f[] = 'Su próxima fecha importante es el ' . \Carbon\Carbon::parse($d['juicio_plazo'])->locale('es')->isoFormat('D [de] MMMM') . '.';
+        }
+        if (($t = $d['juicio_titulo'] ?? null)) {
+            $f[] = ['escritura' => 'Tienen escritura a su nombre.', 'contrato_renta' => 'Tienen un contrato de renta.', 'privado' => 'Tienen una compraventa o cesión privada.', 'herencia' => 'El inmueble viene de una herencia sin resolver.', 'ninguno' => 'No tienen un documento del inmueble a su nombre.'][$t];
+        }
+        if (($ob = $d['juicio_objetivo'] ?? null) && $ob !== 'no_saben') {
+            $f[] = 'Lo que buscan: ' . mb_strtolower($o('juicio_objetivo')) . '.';
+        }
+
+        return implode(' ', $f);
     }
 
     public static function resumen(FormSubmission $l): string
@@ -185,6 +266,16 @@ class PanoramaLegal
     {
         $dos = $tipo === 'doble';
         $docs = [];
+        if ($tipo === 'juicio') {
+            return array_values(array_filter([
+                ['Copia de la demanda, la denuncia o la notificación que recibieron', ($d['juicio_expediente'] ?? null) === 'si'],
+                ['Número de expediente y juzgado o fiscalía', false],
+                [match ($d['juicio_titulo'] ?? null) { 'escritura' => 'Escritura del inmueble', 'contrato_renta' => 'Contrato de renta y recibos de pago', 'privado' => 'Contrato privado de compraventa o cesión', 'herencia' => 'Escritura y actas de la herencia', default => 'Cualquier documento que tengan del inmueble' }, false],
+                ['Pruebas de que viven o pagan ahí: predial, agua, luz, recibos, fotos', false],
+                ['INE de cada persona involucrada', false],
+                ($d['juicio_abogado'] ?? null) !== 'no' ? ['Lo que les haya entregado su abogado actual', false] : null,
+            ]));
+        }
         if ($tipo === 'regularizacion') {
             return [['Escritura del inmueble (o sus datos para pedir la copia certificada)', ($d['escritura'] ?? null) === 'familia'],
                 ['INE y CURP de quienes firmarían', false], ['Boletas de predial y agua al corriente', false], ['Si alguien que aparece en la escritura falleció: su acta de defunción', false]];
@@ -224,10 +315,15 @@ class PanoramaLegal
     public static function vista(FormSubmission $l): array
     {
         $d = self::datos($l);
-        $tipo = self::tipo($l);
+        $tipo = self::tipo($l) ?? 'intestado';
         $camino = self::camino($d);
+        $dias = self::diasAlPlazo($d);
+        $op = fn ($k) => self::PREGUNTAS[$k]['opciones'][$d[$k] ?? ''] ?? null;
 
         return [
+            'analisis' => trim((string) (self::guardado($l)['analisis'] ?? '')),
+            'juicio' => $tipo === 'juicio' ? ['materia' => $op('juicio_materia'), 'rol' => $op('juicio_rol'), 'etapa' => $op('juicio_etapa'), 'abogado' => $op('juicio_abogado'),
+                'plazo' => ! empty($d['juicio_plazo']) ? \Carbon\Carbon::parse($d['juicio_plazo'])->locale('es')->isoFormat('dddd D [de] MMMM') : null, 'dias' => $dias] : null,
             'nombre' => LeadSituacion::nombreReal($l), 'tipo' => $tipo, 'tipoTexto' => self::TIPOS[$tipo], 'd' => $d,
             'resumen' => self::resumen($l), 'camino' => $camino, 'pasos' => self::pasos($tipo, $camino['clave']), 'tiempo' => self::tiempo($tipo, $camino['clave']),
             'documentos' => self::documentos($tipo, $d), 'despues' => self::despues($d['objetivo'] ?? null),
@@ -279,12 +375,69 @@ class PanoramaLegal
         }
     }
 
+    /** La frase de envío, según el tipo de caso. */
+    public static function textoEnvio(FormSubmission $l): string
+    {
+        return self::tipo($l) === 'juicio'
+            ? 'Como quedamos en la llamada, te comparto el panorama de tu caso: en qué punto va, lo que hay que revisar y los papeles que necesitamos.'
+            : 'Como quedamos en la llamada, te comparto el panorama de tu caso: el camino que les toca, los pasos y los papeles que van a necesitar.';
+    }
+
     /** Mensaje de WhatsApp para mandarlo al cerrar la llamada. */
     public static function mensaje(FormSubmission $l, ?\App\Models\User $asesor = null): string
     {
-        return EstiloMensajes::saludo(LeadSituacion::nombreReal($l))
-            . "\n\nComo quedamos en la llamada, te comparto el panorama de tu caso: el camino que les toca, los pasos y los papeles que van a necesitar.\n"
+        return EstiloMensajes::saludo(LeadSituacion::nombreReal($l)) . "\n\n" . self::textoEnvio($l) . "\n"
             . self::url($l)
             . "\n\nLo revisas con calma y cualquier duda la vemos.";
+    }
+
+    /**
+     * Lo que ve cada pantalla al consultar cada 3 s (dos personas en la misma llamada, 2026-12-21): respuestas, textos,
+     * notas de cada quien, quién más está viendo y el último cambio.
+     */
+    public static function estado(FormSubmission $l, ?\App\Models\User $yo = null): array
+    {
+        $g = self::guardado($l);
+        $tipo = self::tipo($l);
+        $d = self::datos($l);
+        $nombres = \App\Models\User::whereIn('id', array_merge(array_keys(self::notas($l)), array_keys(self::presentes($l))))->get()->keyBy('id');
+        $presentes = collect(self::presentes($l))->except($yo?->id)->filter(fn ($t) => $t >= now()->subSeconds(15)->timestamp)
+            ->keys()->map(fn ($id) => $nombres[$id]?->name ?? 'Alguien')->values();
+        $u = $g['ultimo_cambio'] ?? null;
+
+        return [
+            'tipo' => $tipo, 'tipo_guardado' => $g['tipo'] ?? '', 'tipo_texto' => $tipo ? self::TIPOS[$tipo] : 'Elige el tipo de caso',
+            'datos' => $d, 'resumen' => $g['resumen'] ?? '', 'resumen_auto' => self::resumenAuto($l), 'analisis' => $g['analisis'] ?? '',
+            'camino' => self::camino($d), 'validado' => self::validado($tipo), 'dias_plazo' => self::diasAlPlazo($d),
+            'cotizado' => $g['cotizado'] ?? '', 'cotizacion_estado' => $g['cotizacion_estado'] ?? '', 'cotizacion_nota' => $g['cotizacion_nota'] ?? '',
+            'notas' => collect(self::notas($l))->except($yo?->id ?? -1)->map(fn ($t, $id) => ['quien' => $id ? ($nombres[$id]?->name ?? 'Alguien') : 'Notas anteriores', 'texto' => $t])->values(),
+            'presentes' => $presentes,
+            'ultimo' => $u && ($u['user_id'] ?? null) !== $yo?->id && \Carbon\Carbon::parse($u['at'])->gt(now()->subMinutes(2)) ? ['quien' => $u['quien'], 'campo' => $u['campo'], 'hace' => \Carbon\Carbon::parse($u['at'])->diffForHumans(null, true)] : null,
+            'version' => $g['actualizado_at'] ?? null,
+        ];
+    }
+
+    /** Quién tiene abierta la ficha (cada consulta deja su marca; caché de 1 min, no es dato que deba sobrevivir). */
+    public static function presentes(FormSubmission $l): array
+    {
+        return (array) cache()->get("panorama:presentes:{$l->id}", []);
+    }
+
+    public static function marcarPresente(FormSubmission $l, \App\Models\User $u): void
+    {
+        $p = self::presentes($l);
+        $p[$u->id] = now()->timestamp;
+        cache()->put("panorama:presentes:{$l->id}", $p, 60);
+    }
+
+    /** Nombre legible de un campo (para «Ana Laura cambió …»). */
+    public static function etiqueta(string $campo): string
+    {
+        $k = preg_replace('/^datos\[(.+)\]$/', '$1', $campo);
+
+        return self::PREGUNTAS[$k]['dato'] ?? RutaHerencia::DATOS[$k]['dato'] ?? self::FECHAS[$k] ?? [
+            'tipo' => 'Tipo de caso', 'resumen' => 'Lo que nos contaste', 'analisis' => 'Nuestra lectura de tu caso', 'notas_mias' => 'sus notas',
+            'cotizado' => 'la cotización', 'cotizacion_estado' => 'la cotización', 'cotizacion_nota' => 'la cotización',
+        ][$k] ?? $k;
     }
 }
