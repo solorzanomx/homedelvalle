@@ -745,8 +745,12 @@ class FormSubmissionController extends Controller
             'birth_date'          => $verificacion['birth_date'] ?? null,
             'status'          => 'active',
             'specialty'       => $especialidad,
-            'referral_source' => 'Lead de portal (' . ($formSubmission->payload['portal_origen'] ?? 'EasyBroker') . ')' . ($verificacion ? ' — verificado' : ''),
-            'bio'             => $formSubmission->payload['mensaje'] ?? null,
+            // Cualquier lead puede ser un broker (antes solo los de EasyBroker)
+            'referral_source' => ($formSubmission->form_type === 'easybroker'
+                    ? 'Lead de portal (' . ($formSubmission->payload['portal_origen'] ?? 'EasyBroker') . ')'
+                    : 'Lead del sitio (' . \App\Support\LeadResumen::origen($formSubmission)[0] . ')')
+                . ($verificacion ? ' — verificado' : ''),
+            'bio'             => $formSubmission->payload['mensaje'] ?? $formSubmission->payload['message'] ?? null,
         ]);
 
         $formSubmission->update(['status' => 'qualified', 'lead_tag' => 'LEAD_BROKER']);

@@ -136,7 +136,9 @@
             }
             $nombreCorto = explode(' ', trim($submission->full_name))[0] ?: 'Hola';
 
-            $esPosibleBroker = ($submission->lead_tag === 'LEAD_BROKER') || !empty($submission->payload['posible_broker']);
+            // «Soy asesor» en el formulario (Analiza tu predio, etc.) también cuenta (2026-12-21, lead 388: el botón solo salía en leads de EasyBroker)
+            $dijoAsesor = str_contains(mb_strtolower((string) ($submission->payload['relacion'] ?? '')), 'asesor');
+            $esPosibleBroker = ($submission->lead_tag === 'LEAD_BROKER') || !empty($submission->payload['posible_broker']) || $dijoAsesor;
             $verificacionBroker = $submission->payload['broker_verification_data'] ?? null;
             $verificacionCompletada = !empty($submission->payload['broker_verification_completed_at']);
             $verificacionDecidida = $submission->status === 'qualified' || ($submission->payload['broker_verification_decision'] ?? null) === 'rejected';
@@ -285,7 +287,9 @@
                 <div>
                     <p style="font-weight:700;color:#86198f;margin:0">🤝 Posible broker pidiendo colaboración</p>
                     <p style="font-size:0.82rem;color:var(--text-muted);margin:0.25rem 0 0">
-                        @if(!empty($submission->payload['broker_verification_sent_at']))
+                        @if($dijoAsesor && $submission->lead_tag !== 'LEAD_BROKER' && empty($submission->payload['posible_broker']))
+                            En el formulario dijo que es asesor inmobiliario. Si viene a colaborar, guárdalo en Brokers Externos.
+                        @elseif(!empty($submission->payload['broker_verification_sent_at']))
                             Se le envió correo de verificación el {{ \Illuminate\Support\Carbon::parse($submission->payload['broker_verification_sent_at'])->format('d/m/Y') }} — esperando respuesta. También puedes registrarlo directo si ya lo conoces.
                         @else
                             El mensaje sugiere que es un asesor, no un comprador. Se le mandará un correo de verificación automático en unos días — o regístralo directo si ya lo conoces.
@@ -955,7 +959,7 @@
                     <button type="submit" class="btn btn-sm btn-outline" style="width:100%;justify-content:center;color:var(--danger);border-color:rgba(239,68,68,.35)">Eliminar lead</button>
                 </form>
 
-                @if(!$esPosibleBroker && $submission->form_type === 'easybroker')
+                @if(!$esPosibleBroker)
                 <form method="POST" action="{{ route('admin.form-submissions.convert-broker', $submission) }}" style="margin-top:0.5rem">
                     @csrf
                     <button type="submit" class="btn btn-outline" style="width:100%;justify-content:center;font-size:0.8rem"

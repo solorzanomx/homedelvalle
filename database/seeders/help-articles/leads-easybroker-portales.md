@@ -48,7 +48,7 @@ Muchas "consultas" de portal son **otros brokers** preguntando si compartimos co
 
 El sistema los **detecta solo** al importar (por el mensaje) y los marca con la etiqueta 🤝 Brokers — tienen tarjeta y filtro propios en Leads & Formularios, y **no disparan la alerta de urgencia** (no son compradores esperando).
 
-Al abrir uno, la ficha muestra el aviso morado "Posible broker" con el botón **"Guardar en Brokers Externos"**: lo registra en el módulo de colaboración (Configuración → Brokers Externos) con su mensaje, el portal de origen y la propiedad que le interesó como especialidad. Ahí le completas comisión pactada y empresa. Si el detector no lo marcó pero tú ves que es broker, el botón "Es un broker" está al fondo de la ficha. Cuando necesitemos vender rápido, a esa red se le manda el inventario con esquema de comisión compartida.
+Al abrir uno, la ficha muestra el aviso morado "Posible broker" con el botón **"Guardar en Brokers Externos"**: lo registra en el módulo de colaboración (Configuración → Brokers Externos) con su mensaje, el portal de origen y la propiedad que le interesó como especialidad. Ahí le completas comisión pactada y empresa. Si el detector no lo marcó pero tú ves que es broker, el botón "🤝 Es un broker" está al fondo de la ficha, en la columna derecha, debajo de «Eliminar lead». Sale en **cualquier lead**, venga de un portal o del sitio. Si en el formulario dijo que es asesor inmobiliario, el aviso morado aparece solo. Cuando necesitemos vender rápido, a esa red se le manda el inventario con esquema de comisión compartida.
 
 ## Privacidad
 
