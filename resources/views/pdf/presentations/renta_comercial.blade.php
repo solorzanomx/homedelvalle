@@ -15,17 +15,17 @@ $proposicion = '
 
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0;">
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">
-        <div style="font-size:17px;margin-bottom:4px;">@include('pdf._icono', ['n' => 'utensils'])</div>
+        <div style="font-size:17px;margin-bottom:4px;">' . view('pdf._icono', ['n' => 'utensils'])->render() . '</div>
         <div style="font-size:10.5px;font-weight:700;color:#0d1d35;">Restaurantes y alimentos</div>
         <div style="font-size:9.5px;color:#64748b;margin-top:3px;line-height:1.45;">Alta demanda en BJ · Plazos 5+ años · Buena garantía corporativa</div>
     </div>
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">
-        <div style="font-size:17px;margin-bottom:4px;">@include('pdf._icono', ['n' => 'building'])</div>
+        <div style="font-size:17px;margin-bottom:4px;">' . view('pdf._icono', ['n' => 'building'])->render() . '</div>
         <div style="font-size:10.5px;font-weight:700;color:#0d1d35;">Oficinas corporativas</div>
         <div style="font-size:9.5px;color:#64748b;margin-top:3px;line-height:1.45;">Renta premium · Alta solvencia · Contratos 3–7 años</div>
     </div>
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">
-        <div style="font-size:17px;margin-bottom:4px;">@include('pdf._icono', ['n' => 'bag'])</div>
+        <div style="font-size:17px;margin-bottom:4px;">' . view('pdf._icono', ['n' => 'bag'])->render() . '</div>
         <div style="font-size:10.5px;font-weight:700;color:#0d1d35;">Retail y servicios</div>
         <div style="font-size:9.5px;color:#64748b;margin-top:3px;line-height:1.45;">Flujo constante · Alta visibilidad · Cláusulas variables por giro</div>
     </div>
