@@ -60,7 +60,7 @@
             <label style="display:block;">{{ ($def['pregunta'] ?? true) ? '2.' : '👪' }} {{ $def['dato'] }}
                 <select name="datos[{{ $k }}]" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
                     <option value="">— sin saber —</option>
-                    @foreach($def['opciones'] as $v => $t)<option value="{{ $v }}" @selected(($datosRuta[$k] ?? null) === $v)>{{ $t }}</option>@endforeach
+                    @foreach($def['opciones'] as $v => $t)<option value="{{ $v }}" @selected(isset($datosRuta[$k]) && (string) $datosRuta[$k] === (string) $v)>{{ $t }}</option>@endforeach
                 </select>
             </label>
         @endforeach

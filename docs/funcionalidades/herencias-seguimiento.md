@@ -91,3 +91,7 @@ mamá, 2 hermanas —una con síndrome de Down—, un hermano y yo». Alejandro:
 - Mensajes: antes de que conteste, la ruta muestra la presentación tranquila (`PresentacionBlog`); ya que contestó y va en el
   paso 1–2, empieza con «Gracias por contarme.». Sin cifras ni afirmaciones legales cerradas: lo confirma el notario.
 - Prueba: `RutaHerenciaFamiliaTest`.
+
+
+## Incidente 2026-12-21: «¿Cuántos herederos son?» no se veía guardado
+Se guardaba («3» en `payload.ruta_herencia.datos`, nota en el historial) pero el select volvía a «— sin saber —»: PHP convierte las llaves `'1'..'6'` de `DATOS['herederos']['opciones']` en enteros y la vista comparaba con `===`. **INVARIANTE:** en la ruta se compara y se guarda como texto (`(string)`), nunca `===` directo contra una llave de opciones.

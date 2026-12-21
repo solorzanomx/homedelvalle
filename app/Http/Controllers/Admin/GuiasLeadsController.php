@@ -81,8 +81,8 @@ class GuiasLeadsController extends Controller
         }
         foreach ($R::DATOS as $k => $def) {
             $v = $d['datos'][$k] ?? null;
-            if ($v !== null && $v !== '' && isset($def['opciones'][$v]) && ($ruta['datos'][$k] ?? null) !== $v) {
-                $ruta['datos'][$k] = $v;
+            if ($v !== null && $v !== '' && isset($def['opciones'][$v]) && (string) ($ruta['datos'][$k] ?? '') !== (string) $v) {
+                $ruta['datos'][$k] = (string) $v;   // «3» siempre como texto: las opciones numéricas PHP las vuelve enteros (2026-12-21)
                 $notas[] = $def['dato'] . ' ' . $def['opciones'][$v];
             }
         }
