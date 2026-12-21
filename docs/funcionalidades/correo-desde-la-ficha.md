@@ -26,3 +26,8 @@ Alejandro: «responder con sugerencia de la IA que lea todo lo que ha pasado… 
 - **INVARIANTES de la IA**: nunca cita ni revela notas internas (p. ej. «su precio está alto»); el precio se habla en llamada/visita salvo que él lo pregunte; respeta un contrato vigente con otra inmobiliaria; nunca promete la venta; `EstiloMensajes` (una corrección si se cuela una frase prohibida).
 - **📎 Adjuntar** (`CorreoCliente::adjuntables`): Presentación (PDF vigente + `PresentationSend` con liga rastreable «Ver la presentación en línea») y Opinión de valor finalizada/entregada (PDF; `EntregaOpinionValor::registrarEnvio`). Si el correo no sale, el `PresentationSend` se borra.
 - **Paso «Enviar Presentación» de la captación** se marca solo (`PresentationGeneratorService::marcarPasoEnviada`), también al mandarla por correo o WhatsApp desde la captación (antes había que marcarlo a mano).
+
+## Borrador y vista previa de adjuntos (2026-12-20)
+Caso real: al pulsar «▶ Reanudar envíos» la página se recargó y se perdió el correo que se estaba escribiendo.
+- **Borrador** (`correo_borradores`, uno por cliente; tabla aparte de `messages` para que un borrador nunca cuente como envío ni como contacto): se guarda al momento en el navegador (`localStorage`) y en el servidor a los 3 s de dejar de escribir; botón «💾 Guardar borrador», «Descartar». Al abrir la ficha se recupera (lo del navegador si es más nuevo). Antes de enviar cualquier otro formulario de la página se guarda. Al enviar con éxito se borra.
+- **👁 Ver** junto a cada adjunto: abre el mismo PDF que se adjunta (Presentación vigente vía `admin.captaciones.presentation.pdf`, Opinión de valor vía `admin.valuations.pdf`).

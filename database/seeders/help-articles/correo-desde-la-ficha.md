@@ -21,3 +21,9 @@ En **✏️ Escribir un correo** (o al tocar **↩ Responder**), pulsa **✨ Red
 
 ## 📎 Adjuntar la Presentación o la Opinión de valor
 Debajo del mensaje marca **Presentación de Home del Valle** u **Opinión de Valor**. La Presentación va en PDF (siempre la versión al día) y con un botón «Ver la presentación en línea», para saber si la abrió. El paso «Enviar Presentación» de la captación se marca solo.
+
+## Borrador: no se pierde lo que escribes
+Lo que escribes se guarda solo mientras escribes, aunque recargues la página o cambies de computadora. También puedes pulsar **💾 Guardar borrador**, o **Descartar** para empezar de cero. Al enviarlo, el borrador desaparece.
+
+## Revisar antes de enviar
+Junto a cada adjunto está **👁 Ver**: abre exactamente el PDF que se va a mandar, para que revises la Presentación o la Opinión de valor antes de enviar.

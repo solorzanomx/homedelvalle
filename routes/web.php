@@ -622,6 +622,8 @@ Route::middleware(['auth', 'viewer'])->group(function () {
 
     // ✉️ Correo desde la ficha del cliente (docs/funcionalidades/correo-desde-la-ficha.md)
     Route::post('clients/{client}/correo', [\App\Http\Controllers\ClienteCorreoController::class, 'store'])->name('clients.correo.store')->middleware('throttle:20,1');
+    Route::post('clients/{client}/correo/borrador', [\App\Http\Controllers\ClienteCorreoController::class, 'borrador'])->name('clients.correo.borrador')->middleware('throttle:60,1');
+    Route::delete('clients/{client}/correo/borrador', [\App\Http\Controllers\ClienteCorreoController::class, 'descartarBorrador'])->name('clients.correo.borrador.descartar');
     Route::post('clients/{client}/correo/ia', [\App\Http\Controllers\ClienteCorreoController::class, 'sugerir'])->name('clients.correo.ia')->middleware('throttle:20,1');
 
     // Tareas

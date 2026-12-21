@@ -18,9 +18,37 @@ class ClienteCorreoController extends Controller
         $respondeA = ! empty($d['responde_a']) ? Message::where('client_id', $client->id)->find($d['responde_a']) : null;
         [$ok, $txt] = CorreoCliente::enviar($client, $d['asunto'], $d['mensaje'], $request->user(), $respondeA, $d['adjuntos'] ?? []);
 
+        if ($ok) {
+            \App\Models\CorreoBorrador::where('client_id', $client->id)->delete();   // ya salió: el borrador sobra
+        }
+
         return $ok
-            ? redirect()->to(route('clients.show', $client) . '#correo')->with('success', $txt)
+            ? redirect()->to(route('clients.show', $client) . '#correo')->with('success', $txt)->with('correo_enviado', true)
             : redirect()->to(route('clients.show', $client) . '#correo')->withInput()->with('error', $txt);
+    }
+
+    /** 💾 Guarda el borrador (lo llama el redactor solo, unos segundos después de escribir, y el botón). */
+    public function borrador(Request $request, Client $client)
+    {
+        $d = $request->validate(['asunto' => 'nullable|string|max:200', 'mensaje' => 'nullable|string|max:20000', 'responde_a' => 'nullable|integer',
+            'adjuntos' => 'nullable|array', 'adjuntos.*' => 'in:presentacion,opinion', 'indicaciones' => 'nullable|string|max:1500']);
+        if (trim(($d['asunto'] ?? '') . ($d['mensaje'] ?? '') . ($d['indicaciones'] ?? '')) === '') {
+            \App\Models\CorreoBorrador::where('client_id', $client->id)->delete();
+
+            return response()->json(['ok' => true, 'vacio' => true]);
+        }
+        $b = \App\Models\CorreoBorrador::updateOrCreate(['client_id' => $client->id], [
+            'user_id' => $request->user()->id, 'asunto' => $d['asunto'] ?? null, 'mensaje' => $d['mensaje'] ?? null,
+            'responde_a' => $d['responde_a'] ?? null, 'adjuntos' => $d['adjuntos'] ?? [], 'indicaciones' => $d['indicaciones'] ?? null]);
+
+        return response()->json(['ok' => true, 'guardado' => $b->updated_at->timestamp * 1000]);
+    }
+
+    public function descartarBorrador(Client $client)
+    {
+        \App\Models\CorreoBorrador::where('client_id', $client->id)->delete();
+
+        return response()->json(['ok' => true]);
     }
 
     /** ✨ Redactar con IA: devuelve {asunto, cuerpo} para el borrador (nunca envía). */

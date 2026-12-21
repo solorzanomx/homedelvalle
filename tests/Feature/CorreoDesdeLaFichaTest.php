@@ -47,6 +47,16 @@ class CorreoDesdeLaFichaTest extends TestCase
         $this->assertStringContainsString('$send?->delete()', $cc);                   // si no salió, no cuenta como enviada
     }
 
+    public function test_borrador_y_vista_previa(): void
+    {
+        $this->assertTrue(Route::has('clients.correo.borrador'));
+        $this->assertTrue(Route::has('clients.correo.borrador.descartar'));
+        $v = file_get_contents(resource_path('views/clients/_correo.blade.php'));
+        $this->assertStringContainsString('localStorage', $v);                          // no se pierde al recargar
+        $this->assertStringContainsString("route('admin.captaciones.presentation.pdf'", $v);   // ver lo que se manda
+        $this->assertStringContainsString('CorreoBorrador::where', file_get_contents(app_path('Http/Controllers/ClienteCorreoController.php')));
+    }
+
     public function test_rutas_y_reglas(): void
     {
         $this->assertTrue(Route::has('clients.correo.store'));
