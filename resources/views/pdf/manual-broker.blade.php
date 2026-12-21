@@ -217,8 +217,8 @@ h3.sub { font-size: 13px; font-weight: 700; color: var(--hdv-navy); margin: 14px
     <div class="accent-bar"></div>
     <p><strong>Lo que le prometimos:</strong> el correo le dice que lo llamamos en <strong>menos de 24 horas hábiles</strong>, por llamada, videollamada o en persona, como prefiera. Cúmplelo siempre.</p>
     <ul class="steps">
-      <li><span class="step-n">1</span><strong>Primero, una llamada</strong> en menos de 2 horas hábiles. En ella ofrécele lo que prefiera para revisar su caso: <strong>llamada, videollamada o cita</strong>. Puede vivir en otro estado.</li>
-      <li><span class="step-n">2</span><strong>Si no contesta, el WhatsApp del botón verde.</strong> Ya trae el mensaje del toque que sigue: un dato de su predio o material útil y una sola pregunta. Nunca pesos.</li>
+      <li><span class="step-n">1</span><strong>Primer mensaje en menos de 2 horas hábiles: que vea que ya trabajamos en su caso.</strong> «Estoy revisando el análisis de tu predio… me gustaría complementar algunos aspectos del terreno para prepararte una opinión de valor más precisa», y una pregunta fácil («Catastro registra 351 m² de 1972: ¿la casa sigue así?»). Sin pedirle una llamada: buscamos su confianza.</li>
+      <li><span class="step-n">2</span><strong>La llamada, videollamada o cita se ofrecen, no se imponen.</strong> Van en los toques siguientes o cuando responde. Puede vivir en otro estado. El botón verde ya trae cada toque como un avance del análisis: un dato de su predio, su resumen o su panorama de valor. Nunca pesos.</li>
       <li><span class="step-n">3</span><strong>Registra cada intento</strong> («Llamé, no contestó», «Le escribí»). Así el sistema programa el siguiente toque y te lo muestra en «Seguimiento hoy».</li>
     </ul>
     <div class="insight-box"><p><strong>Avisos al celular:</strong> a las 2 horas hábiles sin primer contacto, y a las 24 («le prometimos menos de 24 h»). La ficha muestra «N h hábiles esperando». Horario hábil: lunes a viernes de 9 a 19 y sábado de 9 a 14.</p></div>

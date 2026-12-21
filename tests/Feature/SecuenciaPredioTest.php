@@ -32,7 +32,9 @@ class SecuenciaPredioTest extends TestCase
         $l = $this->lead('Sí, en los próximos 6 meses', 'Soy heredero / está en sucesión');
         $m = SecuenciaPredio::mensaje($l, 1, 'Buenas tardes, Juan.', 'Te saluda Alejandro.');
         $this->assertStringContainsString('668 m² permite hasta 7 departamentos', $m);
-        $this->assertStringContainsString('llamada, una videollamada o que nos veamos', $m);
+        $this->assertStringContainsString('opinión de valor más precisa', $m);   // se ve que ya trabajamos en su análisis
+        $this->assertStringNotContainsString('llamada', $m);                        // el primer mensaje no fuerza una llamada
+        $this->assertStringContainsString('llamada corta, por videollamada o en persona', SecuenciaPredio::mensaje($l, 2, 'Hola.', 'Soy A.'));
         foreach ([1, 2, 4, 5] as $t) {   // el 3 lleva la liga del resumen (necesita el lead guardado)
             $txt = SecuenciaPredio::mensaje($l, $t, 'Hola.', 'Soy A.');
             $this->assertDoesNotMatchRegularExpression('/\$\s?\d|sucesi|herencia/iu', $txt);   // nunca pesos ni herencia

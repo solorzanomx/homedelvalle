@@ -4,11 +4,12 @@
 - Vio la zonificación y el análisis de su predio en pantalla.
 - Recibió **un correo** con el resumen y la promesa de que **le llamamos en menos de 24 horas hábiles**, por llamada, videollamada o en persona, como prefiera.
 
-## Primer paso: llamarle
-- En menos de 2 horas hábiles. Si no, te llega un aviso al celular. A las 24 horas llega el aviso «🚨», porque es lo que le prometimos.
+## Primer mensaje: que vea que ya trabajamos en su predio
+- Escríbele en menos de 2 horas hábiles. Si no, te llega un aviso al celular. A las 24 horas llega el aviso «🚨», porque es lo que le prometimos.
 - La ficha del lead muestra «⏰ N h hábiles esperando».
-- En la llamada, ofrécele lo que prefiera para revisar su predio: **llamada, videollamada o cita**. Puede vivir en otro estado.
-- Si no contesta, manda el WhatsApp del botón verde.
+- El primer mensaje no pide una llamada. Busca su confianza mostrando que ya estamos revisando su caso, y cierra con una pregunta fácil. Ejemplo: «Estoy revisando el análisis de tu predio en Del Valle Sur: tu terreno de 668 m² permite hasta 7 departamentos. Hay algunos aspectos del terreno que me gustaría complementar para prepararte una opinión de valor más precisa. Catastro registra 351 m² construidos, de 1972: ¿la casa sigue así o tiene alguna ampliación?».
+- La **llamada, videollamada o cita** se ofrecen en los toques siguientes o cuando responda. Puede vivir en otro estado.
+- Si le escribiste desde tu celular, marca «💬 Le escribí desde mi celular» para que arranque su secuencia.
 
 ## Su secuencia (según lo que dijo)
 | Dijo | Toques | Al terminar |

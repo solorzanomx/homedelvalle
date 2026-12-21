@@ -112,27 +112,42 @@ class SecuenciaPredio
                 : "{$hola} {$quien} Para no llenarte de mensajes, dejo la revisión de tu predio en pausa. Cuando quieras retomarlo, escríbeme y lo vemos " . self::FORMAS . '.';
         }
         if ($toque === 1) {
-            return "{$hola} {$quien} Me llegó el análisis de tu predio{$col}: {$dato}. "
-                . ($seg === 'pronto'
-                    ? 'Me gustaría platicarte qué significa y cuánto podría valer como terreno. ¿Te queda mejor una llamada, una videollamada o que nos veamos?'
-                    : ($seg === 'curioso' ? 'Si te surge alguna duda sobre lo que viste, con gusto te la resuelvo.'
-                    : ($seg === 'saber' ? 'Si quieres, te explico qué significa, sin compromiso. ¿Qué te gustaría saber de tu predio?'
-                    : 'Si quieres, te explico qué significa y qué opciones tienes, sin compromiso. ¿Prefieres una llamada, una videollamada o que nos veamos?')));
+            // «Que se vea que estamos trabajando en el análisis de su predio… que no se sienta forzado a una llamada; buscar
+            // confianza desde el principio» (Alejandro, 2026-12-21, su mensaje real a Juan). Avance + UNA pregunta fácil.
+            if ($seg === 'curioso') {
+                return "{$hola} {$quien} Me llegó el análisis de tu predio{$col}: {$dato}. Si te surge alguna duda sobre lo que viste, con gusto te la resuelvo.";
+            }
+
+            return "{$hola} {$quien} Estoy revisando el análisis de tu predio{$col} que hiciste en nuestro sitio: {$dato}. "
+                . 'Hay algunos aspectos del terreno que me gustaría complementar para prepararte una opinión de valor más precisa. '
+                . self::preguntaFacil($l);
         }
 
         return match ($seg) {
             'pronto' => match ($toque) {
-                2 => "{$hola} {$quien} Te busqué ayer por tu predio{$col}. ¿Te marco hoy en la tarde, o prefieres que lo veamos por videollamada?",
-                3 => "{$hola} {$quien} Te dejo el resumen de tu predio: " . self::urlResumen($l) . "\n\n{$compran} En 10 minutos te digo cuál conviene en tu caso. ¿Cuándo te acomoda?",
-                default => "{$hola} {$quien} Lo que más pesa en el precio de un terreno como el tuyo es el frente y las colindancias, y eso se revisa en una visita corta o por videollamada con unas fotos. ¿Lo vemos esta semana?",
+                2 => "{$hola} {$quien} Sigo con la revisión de tu predio{$col}. Para cerrarla me falta ver el frente y las colindancias, que es lo que más pesa en el valor de un terreno. ¿Te acomoda verlo en una llamada corta, por videollamada o en persona?",
+                3 => "{$hola} {$quien} Te comparto el avance: el resumen de tu predio está aquí " . self::urlResumen($l) . "\n\n{$compran} Cuando lo platiquemos te digo cuál conviene en tu caso.",
+                default => "{$hola} {$quien} Ya casi tengo lista la opinión de valor de tu predio; solo me falta revisar el frente y las colindancias, " . self::FORMAS . '. ¿Lo vemos esta semana?',
             },
             'despues' => match ($toque) {
-                2 => "{$hola} {$quien} Sin prisa: te dejo el resumen de tu predio para que lo tengas a la mano: " . self::urlResumen($l) . "\n\n{$compran} Cuando lo quieras platicar, lo vemos " . self::FORMAS . '.',
+                2 => "{$hola} {$quien} Te comparto el avance del análisis de tu predio, para que lo tengas a la mano: " . self::urlResumen($l) . "\n\n{$compran} Sin prisa: cuando quieras lo platicamos " . self::FORMAS . '.',
                 default => PanoramaValor::datos($l)
-                    ? "{$hola} {$quien} Te preparé un panorama de valor de tu casa con los datos de catastro: " . PanoramaValor::url($l) . "\n\nEs un rango amplio; si me compartes los metros reales y unas fotos, lo afinamos. ¿Te interesa?"
-                    : "{$hola} {$quien} Si me compartes los metros de construcción y unas fotos de tu casa, te preparo sin costo un panorama de lo que podría valer como terreno. ¿Te interesa?",
+                    ? "{$hola} {$quien} Con los datos de catastro te preparé un primer panorama de valor de tu casa: " . PanoramaValor::url($l) . "\n\nEs un rango amplio; con los metros reales y unas fotos lo afino. ¿Te interesa?"
+                    : "{$hola} {$quien} Para afinar el análisis de tu predio me ayudarían los metros de construcción y unas fotos de la casa. ¿Me los compartes cuando puedas?",
             },
-            default => "{$hola} {$quien} Te dejo el resumen de tu predio: " . self::urlResumen($l) . "\n\n{$compran} Si te surge alguna duda, la vemos " . self::FORMAS . '.',
+            default => "{$hola} {$quien} Te comparto el avance del análisis de tu predio: " . self::urlResumen($l) . "\n\n{$compran} Si te surge alguna duda, la vemos " . self::FORMAS . '.',
         };
+    }
+
+    /** Una pregunta que se contesta en un renglón y sirve para la opinión de valor (y demuestra que ya revisamos su caso). */
+    public static function preguntaFacil(FormSubmission $l): string
+    {
+        $p = $l->payload ?? [];
+        $m2 = $p['construccion_actual_m2'] ?? null;
+        $anio = $p['anio_construccion'] ?? null;
+
+        return $m2 && $anio
+            ? "Catastro registra {$m2} m² construidos, de {$anio}: ¿la casa sigue así o tiene alguna ampliación?"
+            : 'Cuando puedas, ¿me cuentas cuántos niveles tiene la casa y si tiene alguna ampliación?';
     }
 }

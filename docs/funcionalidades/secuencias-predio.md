@@ -9,7 +9,10 @@ Revisión del recorrido completo de un lead de predio con el caso real del lead 
 - había una sola secuencia (días 0/3/7/14) para todos;
 - todo lo llevaba a la sucesión.
 
-Decisión de Alejandro: **el primer paso es una llamada**, y se le ofrece **llamada, videollamada o cita**, lo que prefiera, porque puede vivir en otro estado.
+Decisión de Alejandro:
+- **Contacto en menos de 2 horas hábiles.** Se le ofrece **llamada, videollamada o cita**, lo que prefiera, porque puede vivir en otro estado.
+- **El primer mensaje no fuerza una llamada** (su mensaje real a Juan, 2026-12-21). Muestra que **ya estamos trabajando en el análisis de su predio**, para preparar una opinión de valor más precisa, y busca la confianza con una pregunta fácil (`preguntaFacil`: «Catastro registra 351 m² construidos, de 1972: ¿la casa sigue así o tiene alguna ampliación?»).
+- Los toques siguientes son **avances del análisis**: su resumen, cómo compran las constructoras y su panorama de valor.
 
 ## Lo que vive el lead
 1. **Pantallas:** calle y número → adelanto gratis → datos (relación e intención) → análisis completo.
