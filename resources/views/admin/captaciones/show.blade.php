@@ -270,37 +270,8 @@
         </div>
     </div>
 
-    {{-- Stage Stepper — las 6 etapas reales de Operation.stage --}}
-    @if($opCurrentIdx !== false)
-    <div class="stepper">
-        @foreach($opStages as $idx => $stageKey)
-        @if($idx > 0)
-        <span class="step-arrow">&#9656;</span>
-        @endif
-        <div class="step {{ $idx < $opCurrentIdx ? 'completed' : ($idx === $opCurrentIdx ? 'current' : 'future') }}">
-            <span class="step-dot"></span>
-            {{ \App\Models\Operation::STAGES[$stageKey] ?? $stageKey }}
-            @if($idx < $opCurrentIdx)
-            &#10003;
-            @endif
-        </div>
-        @endforeach
-    </div>
-    <div class="stepper-progress">
-        <div class="stepper-progress-fill" style="width:{{ round(($opCurrentIdx / max(count($opStages) - 1, 1)) * 100) }}%;"></div>
-    </div>
-    @endif
-
-    {{-- Docs progress --}}
-    <div class="advance-bar">
-        <span class="progress-text">{{ $approved }}/{{ $total }} documentos aprobados</span>
-        <div class="progress-fill">
-            <div class="progress-fill-inner" style="width:{{ $pct }}%;background:{{ $etapaColor }};"></div>
-        </div>
-        @if($etapa >= 4)
-        <span style="font-size:.75rem;color:var(--success);font-weight:600;">&#10003; Proceso completado</span>
-        @endif
-    </div>
+    {{-- 🧭 Camino real de la captación (2026-12-20): reemplaza la barra de etapas vieja («Avalúo», «0/3 documentos») --}}
+    @include('admin.captaciones._camino')
 </div>
 
 <div class="cap-layout">
@@ -329,8 +300,12 @@
         />
         @endif
 
+        @php $correoPend = \App\Models\Message::where('client_id', $client->id)->where('channel', 'email')->where('direction', 'inbound')->whereNull('replied_at')->where('created_at', '>', now()->subDays(30))->count(); @endphp
         <div class="tab-bar">
-            <button class="tab-btn active" onclick="switchTab('docs',this)">
+            <button class="tab-btn" data-tab="correo" onclick="switchTab('correo',this)">
+                ✉️ Correo @if($correoPend)<span class="tab-count" style="background:#fee2e2;color:#b91c1c;">{{ $correoPend }}</span>@endif
+            </button>
+            <button class="tab-btn active" data-tab="docs" onclick="switchTab('docs',this)">
                 Documentos <span class="tab-count">{{ $total }}</span>
             </button>
             <button class="tab-btn" onclick="switchTab('timeline',this)">
@@ -341,8 +316,20 @@
             </button>
         </div>
 
+        {{-- TAB: ✉️ Correo — el mismo de la ficha del cliente (IA, adjuntos, borrador); al enviar regresa aquí --}}
+        <div class="tab-content" id="tab-correo">
+            @include('clients._correo', ['client' => $client, 'volverA' => route('admin.captaciones.show', $captacion, false) . '#correo'])
+        </div>
+
         {{-- TAB: Documentos --}}
         <div class="tab-content active" id="tab-docs">
+            @php $pendDocsLbl = array_map(fn ($cat) => \App\Models\Document::CATEGORIES[$cat] ?? $cat, $captacion->getPendingRequiredDocs()); @endphp
+            @if($pendDocsLbl)
+            <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.55rem .75rem;margin-bottom:.8rem;font-size:.8rem;">
+                <span style="flex:1;min-width:220px;">En paralelo, sin esperar etapa: se necesitan para firmar el Acuerdo. Los sube desde su Portal o tú aquí.</span>
+                @if($waLink)<a href="{{ $waLink }}?text={{ urlencode('Hola ' . \Illuminate\Support\Str::before($client->name, ' ') . ', para ir avanzando con tu inmueble necesitamos: ' . implode(', ', $pendDocsLbl) . '. Los puedes subir desde tu Portal cuando puedas.') }}" target="_blank" class="btn btn-sm btn-outline">&#128172; Pedírselos por WhatsApp</a>@endif
+            </div>
+            @endif
             <div class="doc-section-label">Documentos Requeridos</div>
             @foreach($requiredCats as $cat)
             @php
@@ -580,185 +567,50 @@
     {{-- ===== RIGHT: Sidebar ===== --}}
     <div class="info-panel">
 
-        {{-- Cliente --}}
+        {{-- Su caso (2026-12-20): contacto + lo que hay que tener presente (notas iniciales, de la llamada, motivo y urgencia) --}}
         <div class="side-card">
             <div class="side-card-header">
-                <span class="side-card-title">&#128100; Cliente</span>
+                <span class="side-card-title">&#128100; Su caso</span>
                 <a href="{{ route('clients.show', $client->id) }}" style="font-size:.75rem;color:var(--primary);">Ver perfil &rarr;</a>
             </div>
             <div class="side-card-body">
                 <div class="info-row"><span class="lbl">Nombre</span><span class="val">{{ $client->name }}</span></div>
-                @if($client->email)
-                <div class="info-row"><span class="lbl">Email</span><span class="val" style="font-size:.78rem;">{{ $client->email }}</span></div>
-                @endif
-                @if($phone)
-                <div class="info-row"><span class="lbl">Tel</span><span class="val">{{ $phone }}</span></div>
-                @endif
-                @if($captacion->property_address)
-                <div class="info-row"><span class="lbl">Inmueble</span><span class="val" style="font-size:.78rem;">{{ $captacion->property_address }}</span></div>
-                @endif
+                @if($client->email)<div class="info-row"><span class="lbl">Email</span><span class="val" style="font-size:.78rem;">{{ $client->email }}</span></div>@endif
+                @if($phone)<div class="info-row"><span class="lbl">Tel</span><span class="val">{{ $phone }}</span></div>@endif
+                @if($captacion->property_address)<div class="info-row"><span class="lbl">Inmueble</span><span class="val" style="font-size:.78rem;">{{ $captacion->property_address }}</span></div>@endif
+                @if($captacion->motivo)<div class="info-row"><span class="lbl">Motivo</span><span class="val" style="font-size:.78rem;">{{ $captacion->motivo }}</span></div>@endif
+                @if($captacion->urgencia)<div class="info-row"><span class="lbl">Urgencia</span><span class="val" style="font-size:.78rem;">{{ $captacion->urgencia }}</span></div>@endif
                 <div class="info-row"><span class="lbl">Inicio</span><span class="val">{{ $captacion->created_at->format('d/m/Y') }}</span></div>
+                @foreach(array_filter(['Notas iniciales' => $client->initial_notes, 'Notas de la llamada' => $captacion->notes_from_call]) as $lblN => $txtN)
+                    <div style="margin-top:.5rem;font-size:.74rem;font-weight:700;color:var(--text-muted);">{{ $lblN }}</div>
+                    <div style="font-size:.8rem;white-space:pre-line;line-height:1.45;">{{ $txtN }}</div>
+                @endforeach
             </div>
         </div>
 
-        {{-- Documentos para la firma — para que el propietario los vaya
-             consiguiendo desde antes de llegar a Revisión de Documentos.
-             Ver docs/07-FLUJO-CAPTACION-Y-MEJORAS.md. --}}
-        @php
-            $pendingDocs = $captacion->getPendingRequiredDocs();
-            $pendingDocLabels = array_map(fn($cat) => \App\Models\Document::CATEGORIES[$cat] ?? $cat, $pendingDocs);
-        @endphp
-        <div class="side-card">
-            <div class="side-card-header">
-                <span class="side-card-title">&#128193; Documentos para la firma</span>
-            </div>
-            <div class="side-card-body">
-                @if(empty($pendingDocLabels))
-                <p style="font-size:.8rem;color:var(--success);font-weight:600;">&#10003; Todo listo para la firma</p>
-                @else
-                <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:.5rem;">El propietario los puede ir subiendo desde su Portal desde ahora — no hace falta esperar a Revisión de Documentos.</p>
-                <ul style="font-size:.8rem;margin:0 0 .6rem 1.1rem;padding:0;">
-                    @foreach($pendingDocLabels as $label)
-                    <li>{{ $label }}</li>
-                    @endforeach
-                </ul>
-                @if($waLink)
-                @php
-                    $docsMsg = "Hola {$client->name}, para ir avanzando con tu propiedad necesitamos que nos compartas: " . implode(', ', $pendingDocLabels) . ". Los puedes subir directo desde tu Portal cuando puedas, antes de llegar a la firma del Acuerdo de Representación.";
-                @endphp
-                <a href="{{ $waLink }}?text={{ urlencode($docsMsg) }}" target="_blank" class="action-btn wa" style="width:100%;">&#128172; Recordar por WhatsApp</a>
-                @endif
-                @endif
-            </div>
-        </div>
-
-        {{-- Presentación — antes solo tenía botón en la columna "contacto" del
-             kanban y desaparecía al avanzar de etapa. Ver docs/07-FLUJO-
-             CAPTACION-Y-MEJORAS.md. --}}
-        <div class="side-card">
-            <div class="side-card-header">
-                <span class="side-card-title">&#128196; Presentación</span>
-            </div>
-            <div class="side-card-body">
-                <a href="{{ route('admin.captaciones.presentation', $captacion) }}" target="_blank" class="btn btn-primary btn-sm" style="width:100%;display:block;text-align:center;margin-bottom:.6rem;">
-                    Ver Presentación
-                </a>
-                <form method="POST" action="{{ route('admin.captaciones.presentation.send.email', $captacion) }}" style="display:flex;gap:.4rem;margin-bottom:.4rem;">
-                    @csrf
-                    <input type="email" name="email" placeholder="correo@ejemplo.com" value="{{ $captacion->client->email ?? '' }}" class="form-control" style="font-size:.8rem;" required>
-                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">Enviar</button>
-                </form>
-                <form method="POST" action="{{ route('admin.captaciones.presentation.send.whatsapp', $captacion) }}" style="display:flex;gap:.4rem;">
-                    @csrf
-                    <input type="text" name="phone" placeholder="55 1234 5678" value="{{ $captacion->client->whatsapp ?? $captacion->client->phone ?? '' }}" class="form-control" style="font-size:.8rem;" required>
-                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">WhatsApp</button>
-                </form>
-            </div>
-        </div>
-
-        {{-- Brief pre-visita — llegar preparado sin reconstruir de memoria --}}
-        @if($marketSnapshot || $captacion->notes_from_call)
-        <div class="side-card">
-            <div class="side-card-header">
-                <span class="side-card-title">&#128203; Brief pre-visita</span>
-            </div>
-            <div class="side-card-body">
-                @if($marketSnapshot)
-                <div class="info-row">
-                    <span class="lbl">Precio de referencia</span>
-                    <span class="val" style="font-weight:700;">
-                        ${{ number_format($marketSnapshot->price_m2_low, 0) }}–${{ number_format($marketSnapshot->price_m2_high, 0) }} /m²{{ $marketSnapshot->operation_type === 'rent' ? '/mes' : '' }}
-                    </span>
-                </div>
-                <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:.6rem;">Confianza: {{ $marketSnapshot->confidence_label }} · Observatorio HDV</div>
-                @endif
-                @if($captacion->notes_from_call)
-                <div class="info-row" style="flex-direction:column;align-items:flex-start;">
-                    <span class="lbl">Notas de la llamada</span>
-                    <span class="val" style="font-size:.8rem;font-weight:400;white-space:pre-line;">{{ $captacion->notes_from_call }}</span>
-                </div>
-                @endif
-            </div>
-        </div>
-        @endif
-
-        {{-- Propuesta de Servicios — para presentar en vivo durante la visita --}}
-        @php
-            $serviciosPdfExists = !empty($captacion->last_servicios_pdf_path) && file_exists($captacion->last_servicios_pdf_path);
-            $serviciosGeneratedAt = $serviciosPdfExists ? \Carbon\Carbon::createFromTimestamp(filemtime($captacion->last_servicios_pdf_path)) : null;
-        @endphp
-        <div class="side-card">
-            <div class="side-card-header">
-                <span class="side-card-title">&#128188; Propuesta de Servicios</span>
-            </div>
-            <div class="side-card-body">
-                <a href="{{ route('admin.captaciones.servicios.live', $captacion) }}" target="_blank" class="btn btn-primary btn-sm" style="width:100%;display:block;text-align:center;margin-bottom:.4rem;">
-                    Ver en vivo (para mostrar en la visita)
-                </a>
-                <div style="display:flex;gap:.4rem;margin-bottom:.3rem;">
-                    <a href="{{ route('admin.captaciones.servicios.pdf', $captacion) }}" target="_blank" class="btn btn-sm btn-outline" style="flex:1;text-align:center;">
-                        Ver PDF
-                    </a>
-                    <form method="POST" action="{{ route('admin.captaciones.servicios.regenerate', $captacion) }}" style="flex:1;">
-                        @csrf
-                        <button type="submit" class="btn btn-sm btn-outline" style="width:100%;">Regenerar</button>
-                    </form>
-                </div>
-                @if($serviciosGeneratedAt)
-                <p style="font-size:.7rem;color:var(--text-muted);margin-bottom:.5rem;">Generado el {{ $serviciosGeneratedAt->format('d/m/Y H:i') }} — si cambiaste el precio o los datos del inmueble, regenera antes de enviarla.</p>
-                @else
-                <p style="font-size:.7rem;color:var(--text-muted);margin-bottom:.5rem;">Aún no se ha generado el PDF — se crea automáticamente la primera vez que la veas o envíes.</p>
-                @endif
-                <form method="POST" action="{{ route('admin.captaciones.servicios.send.email', $captacion) }}" style="display:flex;gap:.4rem;margin-bottom:.4rem;">
-                    @csrf
-                    <input type="email" name="email" placeholder="correo@ejemplo.com" value="{{ $captacion->client->email ?? '' }}" class="form-control" style="font-size:.8rem;" required>
-                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">Enviar</button>
-                </form>
-                <form method="POST" action="{{ route('admin.captaciones.servicios.send.whatsapp', $captacion) }}" style="display:flex;gap:.4rem;">
-                    @csrf
-                    <input type="text" name="phone" placeholder="55 1234 5678" value="{{ $captacion->client->whatsapp ?? $captacion->client->phone ?? '' }}" class="form-control" style="font-size:.8rem;" required>
-                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">WhatsApp</button>
-                </form>
-            </div>
-        </div>
-
-        {{-- Agendar visita — atajo de un clic, sin ir al perfil del cliente --}}
-        <div class="side-card">
-            <div class="side-card-header">
-                <span class="side-card-title">&#128197; Agendar visita</span>
-            </div>
-            <div class="side-card-body">
-                <form method="POST" action="{{ route('admin.captaciones.schedule-visit', $captacion) }}">
-                    @csrf
-                    <div style="display:flex;gap:.4rem;margin-bottom:.5rem;">
-                        <input type="date" name="scheduled_at_date" class="form-control" style="font-size:.82rem;" required>
-                        <input type="time" name="scheduled_at_time" class="form-control" style="font-size:.82rem;max-width:110px;" value="10:00">
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Confirmar visita</button>
-                </form>
-                <p style="font-size:.72rem;color:var(--text-muted);margin-top:.4rem;">Se envía confirmación automática al propietario con link para confirmar/reagendar.</p>
-            </div>
-        </div>
+        {{-- Llamadas y recordatorios: los mismos de la ficha del cliente --}}
+        @include('partials._llamadas', ['para' => $client])
+        @include('partials._recordatorio', ['para' => $client])
 
         {{-- Etapa 2: Valuación --}}
-        <div class="side-card">
+        <div class="side-card" id="opinion">
             <div class="side-card-header">
-                <span class="side-card-title" style="color:#3b82f6;">&#9632; Etapa 2 &mdash; Valuación</span>
+                <span class="side-card-title" style="color:#3b82f6;">&#9632; Opinión de valor</span>
                 @if($etapa > 2)<span style="color:var(--success);font-size:.72rem;">&#10003; Completa</span>@endif
             </div>
             <div class="side-card-body">
                 @if($captacion->valuation)
-                <div class="info-row"><span class="lbl">Valor estimado</span><span class="val" style="color:var(--text);font-weight:700;">${{ number_format($captacion->valuation->total_value_mid ?? 0, 0) }}</span></div>
+                <div class="info-row"><span class="lbl">{{ $captacion->valuation->price_override_authorized && $captacion->valuation->price_override ? 'Precio acordado' : 'Precio sugerido' }}</span><span class="val" style="color:var(--text);font-weight:700;">${{ number_format($captacion->valuation->final_price ?? $captacion->valuation->total_value_mid ?? 0, 0) }}</span></div>
+                <div class="info-row"><span class="lbl">Folio</span><span class="val">{{ \App\Support\EntregaOpinionValor::folio($captacion->valuation) }} · {{ ['draft' => 'borrador', 'final' => 'lista', 'delivered' => 'entregada'][$captacion->valuation->status] ?? $captacion->valuation->status }}</span></div>
                 <div class="info-row"><span class="lbl">Fecha</span><span class="val">{{ $captacion->valuation->created_at->format('d/m/Y') }}</span></div>
                 <div class="info-row"><span class="lbl">Colonia</span><span class="val" style="font-size:.78rem;">{{ $captacion->valuation->colonia?->name ?? $captacion->valuation->input_colonia_raw ?? '—' }}</span></div>
-                <a href="{{ route('admin.valuations.show', $captacion->valuation) }}" class="btn btn-sm btn-outline" style="width:100%;text-align:center;display:block;margin-top:.5rem;">Ver valuación</a>
+                <a href="{{ route('admin.valuations.show', $captacion->valuation) }}" class="btn btn-sm btn-outline" style="width:100%;text-align:center;display:block;margin-top:.5rem;">{{ $captacion->valuation->status === 'final' ? '📤 Ver y entregar' : 'Ver opinión de valor' }}</a>
                 <form method="POST" action="{{ route('admin.captaciones.unlink-valuation', $captacion) }}" style="margin-top:.4rem;" onsubmit="return confirm('¿Desvincular esta valuación?')">
                     @csrf
                     <button type="submit" class="btn btn-sm" style="width:100%;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;">Desvincular</button>
                 </form>
                 @else
-                @if($etapa < 2)
-                <p style="font-size:.8rem;color:var(--text-muted);">Disponible cuando se completen los documentos.</p>
+                @if(false)
                 @else
                 <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:.75rem;">Vincula una opinión de valor existente o crea una nueva.</p>
                 @if($valuations->isNotEmpty())
@@ -784,14 +636,14 @@
         </div>
 
         {{-- Etapa 3: Precio --}}
-        <div class="side-card">
+        <div class="side-card" id="precio">
             <div class="side-card-header">
-                <span class="side-card-title" style="color:#8b5cf6;">&#9632; Etapa 3 &mdash; Precio</span>
+                <span class="side-card-title" style="color:#8b5cf6;">&#9632; Precio acordado</span>
                 @if($captacion->etapa3_completed_at)<span style="color:var(--success);font-size:.72rem;">&#10003; Confirmado</span>@endif
             </div>
             <div class="side-card-body">
-                @if($etapa < 3)
-                <p style="font-size:.8rem;color:var(--text-muted);">Disponible tras vincular la valuación.</p>
+                @if(! $captacion->valuation && ! $captacion->precio_acordado)
+                <p style="font-size:.8rem;color:var(--text-muted);">Sale de la opinión de valor: en cuanto la tengas, regístralo aquí.</p>
                 @elseif($captacion->precio_acordado)
                 <div class="info-row"><span class="lbl">Precio</span><span class="val" style="font-size:1rem;font-weight:700;color:var(--text);">${{ number_format($captacion->precio_acordado,0) }} MXN</span></div>
                 @if($captacion->etapa3_completed_at)
@@ -804,7 +656,7 @@
                     @csrf
                     <div style="margin-bottom:.5rem;">
                         <label class="form-label" style="font-size:.75rem;">Precio de venta (MXN)</label>
-                        <input type="number" name="precio" class="form-input" placeholder="Ej: 3500000" step="1000" min="0">
+                        <input type="number" name="precio" class="form-input" placeholder="Ej: 3500000" step="any" min="0" value="{{ $captacion->valuation?->final_price }}">
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Establecer precio</button>
                 </form>
@@ -813,9 +665,9 @@
         </div>
 
         {{-- Etapa 4: Acuerdo de Representación --}}
-        <div class="side-card">
+        <div class="side-card" id="acuerdo">
             <div class="side-card-header">
-                <span class="side-card-title" style="color:#10b981;">&#9632; Etapa 4 &mdash; Acuerdo de Representación</span>
+                <span class="side-card-title" style="color:#10b981;">&#9632; Acuerdo de Representación</span>
                 @if($captacion->isEtapa4Complete())<span style="color:var(--success);font-size:.72rem;">&#10003; Firmado</span>@endif
             </div>
             <div class="side-card-body">
@@ -850,7 +702,7 @@
                     @csrf
                     <div class="form-group" style="margin-bottom:.5rem;">
                         <label class="form-label" style="font-size:.72rem;">Vigencia (días)</label>
-                        <input type="number" name="vigencia_dias" class="form-input" value="180" min="90" max="365" style="font-size:.82rem;">
+                        <input type="number" name="vigencia_dias" class="form-input" value="90" min="30" max="365" style="font-size:.82rem;">
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm" style="width:100%;"
                         {{ (!$captacion->etapa3_completed_at || $arMissing) ? 'disabled' : '' }}>
@@ -863,6 +715,109 @@
                 @endif
             </div>
         </div>
+        {{-- Presentación — antes solo tenía botón en la columna "contacto" del
+             kanban y desaparecía al avanzar de etapa. Ver docs/07-FLUJO-
+             CAPTACION-Y-MEJORAS.md. --}}
+        <div class="side-card">
+            <div class="side-card-header">
+                <span class="side-card-title">&#128196; Presentación</span>
+            </div>
+            <div class="side-card-body">
+                @php $envPres = \App\Models\PresentationSend::where('captacion_id', $captacion->id)->latest('sent_at')->first(); @endphp
+                @if($envPres)<p style="font-size:.76rem;margin:0 0 .5rem;color:{{ $envPres->pdf_viewed_at || $envPres->link_clicked_at ? '#15803d' : 'var(--text-muted)' }};">{{ $envPres->pdf_viewed_at || $envPres->link_clicked_at ? '✓ La abrió' : 'Enviada' }} · {{ $envPres->sent_at?->locale('es')->isoFormat('D MMM, H:mm') }}</p>@endif
+                <a href="{{ route('admin.captaciones.presentation', $captacion) }}" target="_blank" class="btn btn-primary btn-sm" style="width:100%;display:block;text-align:center;margin-bottom:.4rem;">
+                    Ver y ajustar precio
+                </a>
+                <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 .5rem;">Para mandarla con un mensaje tuyo: pestaña <a href="#correo">✉️ Correo</a> → 📎 Presentación. Envío rápido:</p>
+                <form method="POST" action="{{ route('admin.captaciones.presentation.send.email', $captacion) }}" style="display:flex;gap:.4rem;margin-bottom:.4rem;">
+                    @csrf
+                    <input type="email" name="email" placeholder="correo@ejemplo.com" value="{{ $captacion->client->email ?? '' }}" class="form-control" style="font-size:.8rem;" required>
+                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">Enviar</button>
+                </form>
+                <form method="POST" action="{{ route('admin.captaciones.presentation.send.whatsapp', $captacion) }}" style="display:flex;gap:.4rem;">
+                    @csrf
+                    <input type="text" name="phone" placeholder="55 1234 5678" value="{{ $captacion->client->whatsapp ?? $captacion->client->phone ?? '' }}" class="form-control" style="font-size:.8rem;" required>
+                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">WhatsApp</button>
+                </form>
+            </div>
+        </div>
+
+        {{-- Agendar visita — atajo de un clic, sin ir al perfil del cliente --}}
+        <div class="side-card" id="visita">
+            <div class="side-card-header">
+                <span class="side-card-title">&#128197; Agendar visita</span>
+            </div>
+            <div class="side-card-body">
+                <form method="POST" action="{{ route('admin.captaciones.schedule-visit', $captacion) }}">
+                    @csrf
+                    <div style="display:flex;gap:.4rem;margin-bottom:.5rem;">
+                        <input type="date" name="scheduled_at_date" class="form-control" style="font-size:.82rem;" required>
+                        <input type="time" name="scheduled_at_time" class="form-control" style="font-size:.82rem;max-width:110px;" value="10:00">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Confirmar visita</button>
+                </form>
+                <p style="font-size:.72rem;color:var(--text-muted);margin-top:.4rem;">Se envía confirmación automática al propietario con link para confirmar/reagendar.</p>
+            </div>
+        </div>
+
+        {{-- Brief pre-visita — llegar preparado sin reconstruir de memoria --}}
+        @if($marketSnapshot)
+        <div class="side-card">
+            <div class="side-card-header">
+                <span class="side-card-title">&#128202; Mercado de su zona</span>
+            </div>
+            <div class="side-card-body">
+                @if($marketSnapshot)
+                <div class="info-row">
+                    <span class="lbl">Precio de referencia</span>
+                    <span class="val" style="font-weight:700;">
+                        ${{ number_format($marketSnapshot->price_m2_low, 0) }}–${{ number_format($marketSnapshot->price_m2_high, 0) }} /m²{{ $marketSnapshot->operation_type === 'rent' ? '/mes' : '' }}
+                    </span>
+                </div>
+                <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:.6rem;">Confianza: {{ $marketSnapshot->confidence_label }} · Observatorio HDV</div>
+                @endif
+            </div>
+        </div>
+        @endif
+
+        {{-- Propuesta de Servicios (opcional): la Presentación nueva ya la cubre; queda plegada para quien la quiera mostrar en vivo --}}
+        @php
+            $serviciosPdfExists = !empty($captacion->last_servicios_pdf_path) && file_exists($captacion->last_servicios_pdf_path);
+            $serviciosGeneratedAt = $serviciosPdfExists ? \Carbon\Carbon::createFromTimestamp(filemtime($captacion->last_servicios_pdf_path)) : null;
+        @endphp
+        <details class="side-card" style="padding:0;">
+            <summary style="cursor:pointer;padding:.75rem 1rem;font-size:.8rem;font-weight:600;color:var(--text-muted);">&#128188; Propuesta de Servicios (opcional)</summary>
+
+                <a href="{{ route('admin.captaciones.servicios.live', $captacion) }}" target="_blank" class="btn btn-primary btn-sm" style="width:100%;display:block;text-align:center;margin-bottom:.4rem;">
+                    Ver en vivo (para mostrar en la visita)
+                </a>
+                <div style="display:flex;gap:.4rem;margin-bottom:.3rem;">
+                    <a href="{{ route('admin.captaciones.servicios.pdf', $captacion) }}" target="_blank" class="btn btn-sm btn-outline" style="flex:1;text-align:center;">
+                        Ver PDF
+                    </a>
+                    <form method="POST" action="{{ route('admin.captaciones.servicios.regenerate', $captacion) }}" style="flex:1;">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline" style="width:100%;">Regenerar</button>
+                    </form>
+                </div>
+                @if($serviciosGeneratedAt)
+                <p style="font-size:.7rem;color:var(--text-muted);margin-bottom:.5rem;">Generado el {{ $serviciosGeneratedAt->format('d/m/Y H:i') }} — si cambiaste el precio o los datos del inmueble, regenera antes de enviarla.</p>
+                @else
+                <p style="font-size:.7rem;color:var(--text-muted);margin-bottom:.5rem;">Aún no se ha generado el PDF — se crea automáticamente la primera vez que la veas o envíes.</p>
+                @endif
+                <form method="POST" action="{{ route('admin.captaciones.servicios.send.email', $captacion) }}" style="display:flex;gap:.4rem;margin-bottom:.4rem;">
+                    @csrf
+                    <input type="email" name="email" placeholder="correo@ejemplo.com" value="{{ $captacion->client->email ?? '' }}" class="form-control" style="font-size:.8rem;" required>
+                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">Enviar</button>
+                </form>
+                <form method="POST" action="{{ route('admin.captaciones.servicios.send.whatsapp', $captacion) }}" style="display:flex;gap:.4rem;">
+                    @csrf
+                    <input type="text" name="phone" placeholder="55 1234 5678" value="{{ $captacion->client->whatsapp ?? $captacion->client->phone ?? '' }}" class="form-control" style="font-size:.8rem;" required>
+                    <button type="submit" class="btn btn-sm btn-outline" style="white-space:nowrap;">WhatsApp</button>
+                </form>
+            </div>
+        
+        </details>
 
     </div>
 </div>
@@ -947,8 +902,20 @@ function switchTab(id, btn) {
     document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('active'); });
     document.querySelectorAll('.tab-btn').forEach(function(el) { el.classList.remove('active'); });
     document.getElementById('tab-' + id).classList.add('active');
-    btn.classList.add('active');
+    (btn || document.querySelector('.tab-btn[data-tab="' + id + '"]')).classList.add('active');
 }
+// Ligas del camino («Ahora toca») y #correo: abren la pestaña o llevan a la tarjeta de la derecha (2026-12-20)
+function capIr(destino) {
+    if (destino === '#correo') { switchTab('correo'); destino = '#tab-correo'; }
+    if (destino === '#tab-docs') { switchTab('docs'); }
+    var el = document.querySelector(destino);
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); var dt = el.querySelector('details'); if (dt) dt.open = true; }
+}
+document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (a && ['#correo', '#tab-docs', '#visita', '#precio', '#acuerdo'].indexOf(a.getAttribute('href')) >= 0) { e.preventDefault(); capIr(a.getAttribute('href')); }
+});
+if (location.hash === '#correo') { setTimeout(function () { capIr('#correo'); }, 50); }
 function openDecline() {
     document.getElementById('decline-modal').style.display = 'flex';
 }

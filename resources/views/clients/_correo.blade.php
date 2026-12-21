@@ -25,6 +25,7 @@
             <form method="POST" action="{{ route('clients.correo.store', $client) }}" style="display:flex;flex-direction:column;gap:.45rem;margin-top:.5rem">
                 @csrf
                 <input type="hidden" name="responde_a" id="correo-responde-a" value="{{ $bv('responde_a') }}">
+                @isset($volverA)<input type="hidden" name="volver" value="{{ $volverA }}">@endisset
                 <div id="correo-respondiendo" style="display:{{ $bv('responde_a') ? 'block' : 'none' }};font-size:.76rem;color:#1d4ed8;background:#eff6ff;border-radius:6px;padding:.3rem .5rem">↩ Contestando su correo (se cita abajo del tuyo). <a href="#" onclick="document.getElementById('correo-responde-a').value='';this.parentElement.style.display='none';return false;">Quitar</a></div>
                 {{-- ✨ Redactar con IA: lee todo el caso (CorreoIA) y llena el borrador; nunca envía --}}
                 <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:.5rem .6rem;display:flex;flex-direction:column;gap:.35rem">

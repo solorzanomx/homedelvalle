@@ -13,6 +13,7 @@ class ClienteCorreoController extends Controller
     public function store(Request $request, Client $client)
     {
         $d = $request->validate(['asunto' => 'required|string|max:200', 'mensaje' => 'required|string|max:20000', 'responde_a' => 'nullable|integer',
+            'volver' => 'nullable|string|max:300',
             'adjuntos' => 'nullable|array', 'adjuntos.*' => 'in:presentacion,opinion'],
             ['mensaje.required' => 'Escribe el mensaje.', 'asunto.required' => 'Ponle un asunto.']);
         $respondeA = ! empty($d['responde_a']) ? Message::where('client_id', $client->id)->find($d['responde_a']) : null;
@@ -22,9 +23,12 @@ class ClienteCorreoController extends Controller
             \App\Models\CorreoBorrador::where('client_id', $client->id)->delete();   // ya salió: el borrador sobra
         }
 
+        // Desde la captación se regresa a la captación (ruta relativa propia, nunca un dominio externo)
+        $volver = ! empty($d['volver']) && str_starts_with($d['volver'], '/') && ! str_starts_with($d['volver'], '//') ? $d['volver'] : route('clients.show', $client) . '#correo';
+
         return $ok
-            ? redirect()->to(route('clients.show', $client) . '#correo')->with('success', $txt)->with('correo_enviado', true)
-            : redirect()->to(route('clients.show', $client) . '#correo')->withInput()->with('error', $txt);
+            ? redirect()->to($volver)->with('success', $txt)->with('correo_enviado', true)
+            : redirect()->to($volver)->withInput()->with('error', $txt);
     }
 
     /** ✓ Ya lo contesté (por otro correo, WhatsApp o en persona): deja de salir como «sin contestar». */

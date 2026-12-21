@@ -15,7 +15,7 @@ class Operation extends Model
         'contacto' => 'Contacto',
         'visita' => 'Visita',
         'revision_docs' => 'Revisión de documentos',
-        'avaluo' => 'Avalúo',
+        'avaluo' => 'Opinión de valor',   // clave interna igual; «avalúo» lo hace un perito (2026-12-20)
         'mejoras' => 'Mejoras',
         'exclusiva' => 'Acuerdo de Representación',
         'fotos_video' => 'Fotos/Video',
