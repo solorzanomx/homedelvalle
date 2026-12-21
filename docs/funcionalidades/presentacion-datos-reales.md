@@ -47,3 +47,6 @@ legal y fiscal, Alejandro = venta, publicidad y sistema.
 - Portada sin foto → los 3 pasos del método; sin etiqueta «General»; colonia = `marketColonia->name`. Mercado sin dato de su zona →
   `RelacionLargoPlazo::mercado()` (panorama BJ publicado).
 - INVARIANTES: ninguna cifra inventada (el reporte es ejemplo marcado); nunca prometer la venta; un solo plazo; «opinión de valor».
+
+## El PDF guardado se rehace solo si la plantilla cambió (2026-12-20)
+Caso real: la captación de Francisco Tongo seguía mostrando la Presentación anterior a las mejoras, porque la página servía el primer PDF que se generó (`captaciones.last_presentation_pdf_path`) y solo se rehacía con «Regenerar». `PresentationGeneratorService::pdfVigente()` lo rehace si falta o si cualquier plantilla de `pdf/presentations/`, `_brand_data`, `_requisitos-compradores`, `PresentacionDatos` o el propio servicio es más nuevo que el archivo (`versionPlantillas()`). Lo usan las 4 salidas: ver y descargar en el CRM y ver y descargar desde la liga del cliente. Mismo patrón que `PurchaseOfferGeneratorService::pdfVigente`.

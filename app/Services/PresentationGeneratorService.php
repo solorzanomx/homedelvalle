@@ -632,4 +632,31 @@ class PresentationGeneratorService
             'mercadoConfianza'   => $marketConfidence,   // 'high'|'medium'|'low'|null
         ];
     }
+
+    /**
+     * El PDF vigente de la Presentación (2026-12-20). Antes se servía el primero que se generó y una captación vieja
+     * seguía mostrando la presentación anterior a las mejoras hasta que alguien pulsaba «Regenerar». Ahora se rehace solo
+     * si falta o si cualquier plantilla/dato que lo arma es más nuevo que el archivo.
+     */
+    public function pdfVigente(Captacion $captacion): string
+    {
+        $path = $captacion->last_presentation_pdf_path;
+        if (! $path || ! is_file($path) || filemtime($path) < self::versionPlantillas()) {
+            $path = $this->generatePdf($captacion);
+        }
+
+        return $path;
+    }
+
+    /** La fecha más reciente de lo que arma la Presentación (plantillas, datos y este servicio). */
+    public static function versionPlantillas(): int
+    {
+        $archivos = array_merge(
+            glob(resource_path('views/pdf/presentations/*.blade.php')) ?: [],
+            [resource_path('views/pdf/_brand_data.php'), resource_path('views/pdf/_requisitos-compradores.blade.php'),
+                app_path('Support/PresentacionDatos.php'), __FILE__],
+        );
+
+        return (int) max(array_map(fn ($f) => is_file($f) ? filemtime($f) : 0, $archivos) ?: [0]);
+    }
 }

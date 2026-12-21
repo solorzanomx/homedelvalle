@@ -125,14 +125,8 @@ class PresentationPublicController extends Controller
         }
 
         $captacion = $send->captacion;
-        $pdfPath   = $captacion->last_presentation_pdf_path;
-
-        if (!$pdfPath || !file_exists($pdfPath)) {
-            // Regenerar si el archivo ya no existe (limpieza de servidor)
-            app(\App\Services\PresentationGeneratorService::class)->generatePdf($captacion);
-            $captacion->refresh();
-            $pdfPath = $captacion->last_presentation_pdf_path;
-        }
+        // Vigente: falta o la plantilla es más nueva → se rehace (2026-12-20)
+        $pdfPath   = app(\App\Services\PresentationGeneratorService::class)->pdfVigente($captacion);
 
         $filename = 'HDV-Presentacion-' . \Illuminate\Support\Str::slug($captacion->client->name ?? 'inmueble') . '.pdf';
 
@@ -144,13 +138,7 @@ class PresentationPublicController extends Controller
     {
         $send      = PresentationSend::with('captacion')->where('tracking_token', $token)->firstOrFail();
         $captacion = $send->captacion;
-        $pdfPath   = $captacion->last_presentation_pdf_path;
-
-        if (!$pdfPath || !file_exists($pdfPath)) {
-            app(\App\Services\PresentationGeneratorService::class)->generatePdf($captacion);
-            $captacion->refresh();
-            $pdfPath = $captacion->last_presentation_pdf_path;
-        }
+        $pdfPath   = app(\App\Services\PresentationGeneratorService::class)->pdfVigente($captacion);
 
         return Response::make(file_get_contents($pdfPath), 200, [
             'Content-Type'        => 'application/pdf',

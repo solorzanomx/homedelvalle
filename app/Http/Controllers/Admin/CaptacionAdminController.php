@@ -62,13 +62,9 @@ class CaptacionAdminController extends Controller
         set_time_limit(120);
         $captacion->loadMissing(['client', 'property', 'createdBy']);
 
-        if (empty($captacion->last_presentation_pdf_path) || !file_exists($captacion->last_presentation_pdf_path)) {
-            // generatePdf() ya hace $captacion->update() que actualiza el modelo en memoria.
-            // NO llamar refresh() — recarga relaciones incluyendo 'media' que falla en producción.
-            $path = app(PresentationGeneratorService::class)->generatePdf($captacion);
-        }
-
-        $path = $captacion->last_presentation_pdf_path;
+        // Vigente: se rehace si la plantilla es más nueva que el PDF guardado (2026-12-20). generatePdf() actualiza el
+        // modelo en memoria; NO llamar refresh() — recarga relaciones incluyendo 'media' que falla en producción.
+        $path = app(PresentationGeneratorService::class)->pdfVigente($captacion);
 
         return Response::make(file_get_contents($path), 200, [
             'Content-Type'        => 'application/pdf',
@@ -91,13 +87,10 @@ class CaptacionAdminController extends Controller
     {
         $captacion->loadMissing(['client']);
 
-        if (empty($captacion->last_presentation_pdf_path) || !file_exists($captacion->last_presentation_pdf_path)) {
-            app(PresentationGeneratorService::class)->generatePdf($captacion);
-        }
-
+        $path = app(PresentationGeneratorService::class)->pdfVigente($captacion);
         $filename = 'HDV-Presentacion-' . str_replace(' ', '-', $captacion->client->name) . '.pdf';
 
-        return Response::download($captacion->last_presentation_pdf_path, $filename, [
+        return Response::download($path, $filename, [
             'Content-Type' => 'application/pdf',
         ]);
     }
