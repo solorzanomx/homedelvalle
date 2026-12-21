@@ -137,6 +137,7 @@ h3.sub { font-size: 13px; font-weight: 700; color: var(--hdv-navy); margin: 14px
       <ol>
         <li>Principios generales</li>
         <li>Etapa: Lead</li>
+        <li>La primera llamada</li>
         <li>Seguimiento de leads: primer contacto y secuencias</li>
         <li>Casos legales: modo llamada y panorama</li>
         <li>Etapa: Contacto</li>
@@ -199,6 +200,42 @@ h3.sub { font-size: 13px; font-weight: 700; color: var(--hdv-navy); margin: 14px
     <div class="insight-box"><p><strong>Tiempo objetivo:</strong> contactar en menos de 1 hora desde que el lead entra.</p></div>
     <h3 class="sub">Al terminar la llamada</h3>
     <p>Botón "Crear captación" — esto abre el wizard de 3 pasos (Cliente → Inmueble → Intención). Complétalo ahí mismo, con el cliente todavía en la línea si es posible — los datos son más precisos. <strong>La dirección exacta del inmueble se necesita desde este primer momento</strong>: es la que se usa para generar la portada de la Presentación.</p>
+  </div></div>
+  <div class="page-foot"><strong>Home del Valle</strong><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Manual del Broker</span></div>
+</div>
+
+{{-- ═══════════ LA PRIMERA LLAMADA (2026-12-21, Ayuda: primera-llamada) ═══════════ --}}
+<div class="page">
+  <div class="page-header-inner">
+    @if(!empty($brandLogoSrcLight))<img src="{{ $brandLogoSrcLight }}" alt="Home del Valle">
+    @elseif(!empty($brandLogoSrc))<img src="{{ $brandLogoSrc }}" alt="Home del Valle">
+    @else<span class="phi-text">Home del Valle</span>@endif
+    <span class="phi-tag">Manual del Broker · Uso Interno</span>
+  </div>
+  <div class="page-body"><div class="inner">
+    <div class="section-tag">La misma estructura para todo el equipo</div>
+    <h2 class="section-h2">La primera llamada</h2>
+    <div class="accent-bar"></div>
+    <p><strong>Antes de marcar (5 min):</strong> lee en la ficha el <strong>Camino de este lead</strong> y <strong>Su situación</strong>, lo que pidió y lo que ya vio; ten un dato de su inmueble (SEDUVI, precio por m² de su zona). Caso legal: abre el <strong>Modo llamada</strong>. Si van dos o más, decidan quién conduce y quién anota.</p>
+    <ul class="steps">
+      <li><span class="step-n">1</span><strong>Saludo y por qué llamas.</strong> «Buenas tardes, Juan. Te saluda Alejandro, de Home del Valle. Te llamo por el análisis de tu predio. ¿Tienes unos 20 minutos?» Si no puede, agenda la hora.</li>
+      <li><span class="step-n">2</span><strong>Quiénes somos.</strong> «Somos una firma boutique en Benito Juárez: pocos inmuebles, atención completa. Nos especializamos en predios para constructoras y acompañamos la venta, la renta y lo legal.» Presenta a cada quien: «Me acompaña Ana Laura Monsivais, de legal y fiscal». La llamada no tiene costo.</li>
+      <li><span class="step-n">3</span><strong>Acordar cómo va.</strong> «Me cuentas tu situación, te hago unas preguntas y al final te digo lo que vemos y el siguiente paso.»</li>
+      <li><span class="step-n">4</span><strong>Escuchar y preguntar (10 a 15 min).</strong> «¿Qué te gustaría lograr con el inmueble?» Luego, una a la vez: dirección exacta o cuenta catastral, quiénes deciden (escritura, dueños, herederos), para cuándo, por qué ahora, qué ha intentado, dónde vive. Anota en la ficha mientras habla.</li>
+      <li><span class="step-n">5</span><strong>Lo que vemos.</strong> «Si entendí bien…», una idea útil con un dato real (SEDUVI, cómo compran las constructoras, su camino legal) y el camino en pasos cortos.</li>
+      <li><span class="step-n">6</span><strong>Cierre:</strong> algo que le mandas <strong>hoy</strong> (panorama de su caso, resumen de su predio u opinión de valor preliminar) y un siguiente paso <strong>con fecha</strong> (visita de diagnóstico, segunda llamada, papeles).</li>
+    </ul>
+    <p><strong>Al colgar:</strong> marca «Contestó» con un resumen, completa el inmueble, agenda el siguiente paso y manda lo prometido el mismo día.</p>
+    <table class="cmp-table">
+      <tr><th style="color:#94a3b8;background:#f8fafc;">Lead</th><th>Objetivo de la llamada</th><th>Le mandas al cerrar</th></tr>
+      <tr><td><strong>Casa o predio</strong></td><td>Visita de diagnóstico de 30 min</td><td>Resumen de su predio o panorama de valor</td></tr>
+      <tr><td><strong>Departamento</strong></td><td>Datos para la opinión de valor</td><td>Opinión de valor preliminar</td></tr>
+      <tr><td><strong>Herencia o juicio</strong></td><td>Entender el caso con Ana Laura</td><td>Panorama de su caso</td></tr>
+      <tr><td><strong>Comprador o inquilino</strong></td><td>Presupuesto, zona, crédito, cuándo</td><td>Opciones que le cuadran y una visita</td></tr>
+    </table>
+    <div class="warn-box">
+      <p><strong>No decimos:</strong> precios sin opinión de valor, «avalúo», honorarios legales (se cotizan por caso), promesas de tiempo ni nada de otras inmobiliarias. La comisión de venta es del 5 %, solo al cierre. De tú por default; de usted si la persona lo prefiere.</p>
+    </div>
   </div></div>
   <div class="page-foot"><strong>Home del Valle</strong><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Manual del Broker</span></div>
 </div>

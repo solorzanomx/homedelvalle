@@ -76,6 +76,7 @@ return [
         'donde_generarlo' => 'Pipeline de Captación → botón Manual del Broker',
         'preview_route' => 'admin.captaciones.manual-broker',
         'changelog' => [
+            ['fecha' => '2026-12-21', 'resumen' => 'Página nueva «La primera llamada» después de «Lead»: la misma estructura para todo el equipo (antes de marcar, 6 tiempos: saludo, quiénes somos, acordar, preguntar, lo que vemos, cierre con algo hoy y un paso con fecha; al colgar; objetivo por tipo de lead; lo que no decimos). También en Ayuda: primera-llamada.'],
             ['fecha' => '2026-12-21', 'resumen' => 'Dos páginas nuevas después de «Lead»: «Seguimiento de leads: primer contacto y secuencias» (llamada en < 2 h hábiles ofreciendo llamada, videollamada o cita; avisos a 2 h y 24 h; secuencias de Analiza tu predio por lo que dijo; manda lo que pidió; predio no encontrado) y «Casos legales: modo llamada y Panorama de tu caso» (los dos en la misma ficha, el inmueble y SEDUVI, cotización abierta, textos validados por Ana Laura). «Avalúo» pasa a «Opinión de valor».'],
             ['fecha' => '2026-07-02', 'resumen' => 'Creado — 9 páginas basadas en docs/08-MANUAL-BROKER-CAPTACION.md, con la identidad de marca de los demás documentos. Incluye las decisiones de Portal del Cliente activo desde CONTACTO e impreso del checklist de documentos para la VISITA.'],
         ],
