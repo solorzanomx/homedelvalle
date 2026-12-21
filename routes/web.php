@@ -620,6 +620,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::post('contract-suggestions/{suggestion}/approve', [ContractClauseSuggestionController::class, 'approve'])->name('contract-suggestions.approve');
     Route::post('contract-suggestions/{suggestion}/reject', [ContractClauseSuggestionController::class, 'reject'])->name('contract-suggestions.reject');
 
+    // ✉️ Correo desde la ficha del cliente (docs/funcionalidades/correo-desde-la-ficha.md)
+    Route::post('clients/{client}/correo', [\App\Http\Controllers\ClienteCorreoController::class, 'store'])->name('clients.correo.store')->middleware('throttle:20,1');
+
     // Tareas
     // Calendario de trabajo + llamadas y videollamadas con hora (docs/funcionalidades/agenda-llamadas-y-calendario.md). Antes del resource (tasks/{task}).
     Route::get('tasks/calendario', [\App\Http\Controllers\CalendarioController::class, 'index'])->name('tasks.calendario');

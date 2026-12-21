@@ -10,7 +10,8 @@
     $libres = $L::libres(\App\Models\User::find($respLl) ?? auth()->user());
     $idLl = 'll' . ($esLead ? 'L' : 'C') . $para->id;
     $choques = session('llamada_choques');
-    $abierto = $pend->isEmpty() || $choques || $errors->has('hora') || $errors->has('fecha') || $errors->has('url');
+    // Cerrada por default (una línea); se abre sola si hubo choque o error al agendar
+    $abierto = $choques || $errors->has('hora') || $errors->has('fecha') || $errors->has('url');
     $fs = $movil ? '15px' : '.84rem';
     $fsIn = $movil ? '16px' : '.82rem';
     $btn = $movil ? 'btn gris' : 'btn btn-sm btn-outline';

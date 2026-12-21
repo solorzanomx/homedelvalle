@@ -44,11 +44,26 @@ class EmailReplyChecker
         return Client::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
     }
 
+    /** Lead abierto con ese correo (sin convertir a cliente): para reconocer también sus respuestas. */
+    public function findLeadByEmail(string $email): ?\App\Models\FormSubmission
+    {
+        return \App\Models\FormSubmission::whereRaw('LOWER(email) = ?', [strtolower($email)])->whereNull('client_id')
+            ->whereNull('duplicate_of_id')->whereNotIn('status', ['won'])->latest()->first();
+    }
+
+    /** [asunto legible, cuerpo legible completo] de un mensaje IMAP (2026-12-20: antes con «=?Windows-1252?Q?…» y 500 caracteres). */
+    public static function leer($imapMessage): array
+    {
+        $asunto = \App\Support\CorreoTexto::asunto((string) ($imapMessage->getSubject() ?? ''));
+        $cuerpo = \App\Support\CorreoTexto::cuerpo((string) ($imapMessage->getTextBody() ?: ''), (string) ($imapMessage->getHTMLBody() ?: ''));
+
+        return [$asunto, $cuerpo !== '' ? $cuerpo : '(sin texto)'];
+    }
+
     public function recordReply(Client $clientModel, $imapMessage): void
     {
-        $subject = (string) ($imapMessage->getSubject() ?? '(sin asunto)');
-        $rawBody = (string) ($imapMessage->getTextBody() ?: $imapMessage->getHTMLBody() ?: '');
-        $bodySnippet = Str::limit(trim(strip_tags($rawBody)), 500);
+        [$subject, $cuerpo] = self::leer($imapMessage);
+        $bodySnippet = Str::limit(preg_replace('/\s+/u', ' ', $cuerpo), 300);
 
         // Marca el ultimo correo saliente sin respuesta como respondido
         $lastOutbound = Message::where('client_id', $clientModel->id)
@@ -59,12 +74,12 @@ class EmailReplyChecker
             ->first();
         $lastOutbound?->markReplied();
 
-        Message::create([
+        $msg = Message::create([
             'client_id' => $clientModel->id,
             'channel' => 'email',
             'direction' => 'inbound',
             'subject' => $subject,
-            'body' => $bodySnippet,
+            'body' => $cuerpo,   // completo y legible: se lee en la tarjeta ✉️ Correo de la ficha
             'status' => 'replied',
             'sent_at' => now(),
         ]);
@@ -77,7 +92,7 @@ class EmailReplyChecker
             'client_id' => $clientModel->id,
             'user_id' => $userId,
             'type' => 'email',
-            'description' => 'Respuesta recibida por correo: "' . $subject . '" — ' . $bodySnippet,
+            'description' => '✉️ Te escribió por correo: «' . $subject . '» — ' . $bodySnippet,
             'completed_at' => now(),
         ]);
 
@@ -86,6 +101,35 @@ class EmailReplyChecker
             ->where('status', 'active')
             ->get()
             ->each(fn (AutomationEnrollment $e) => $e->markCompleted());
+
+        self::avisar($userId ? User::find($userId) : null, $clientModel->name, $subject, $bodySnippet,
+            route('clients.show', $clientModel) . '#correo', $msg->id);
+    }
+
+    /** Un lead que contesta por correo: queda «Contestó» en su seguimiento y se avisa a su responsable. */
+    public function recordLeadReply(\App\Models\FormSubmission $lead, $imapMessage): void
+    {
+        [$subject, $cuerpo] = self::leer($imapMessage);
+        $snippet = Str::limit(preg_replace('/\s+/u', ' ', $cuerpo), 300);
+        Message::create(['trackable_type' => \App\Models\FormSubmission::class, 'trackable_id' => $lead->id, 'channel' => 'email',
+            'direction' => 'inbound', 'subject' => $subject, 'body' => $cuerpo, 'status' => 'replied', 'sent_at' => now()]);
+        \App\Support\LeadSeguimiento::registrar($lead, 'contesto', '✉️ Contestó por correo: «' . $subject . '» — ' . $snippet);
+        $resp = $lead->assigned_to ? User::find($lead->assigned_to) : User::where('role', 'admin')->first();
+        self::avisar($resp, \App\Support\LeadResumen::nombreLista($lead), $subject, $snippet, route('admin.form-submissions.show', $lead), null);
+    }
+
+    /** Campanita del CRM + aviso al celular (tipo «correos»). Nunca frena el registro del correo. */
+    public static function avisar(?User $u, string $quien, string $asunto, string $snippet, string $url, ?int $messageId): void
+    {
+        if (! $u) {
+            return;
+        }
+        $titulo = '✉️ ' . $quien . ' te escribió';
+        rescue(fn () => \App\Models\Notification::create(['user_id' => $u->id, 'type' => 'correo_recibido', 'title' => $titulo,
+            'body' => '«' . $asunto . '» — ' . Str::limit($snippet, 140), 'data' => ['url' => $url, 'message_id' => $messageId]]), null, true);
+        rescue(fn () => \App\Support\AvisosPush::configurado()
+            ? \App\Support\AvisosPush::enviar($u, 'correos', $titulo, Str::limit($asunto, 90), parse_url($url, PHP_URL_PATH) . (parse_url($url, PHP_URL_FRAGMENT) ? '#' . parse_url($url, PHP_URL_FRAGMENT) : ''))
+            : null, null, true);
     }
 
     public function makeClient(EmailSetting $settings)

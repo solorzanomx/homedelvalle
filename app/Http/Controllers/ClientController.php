@@ -429,7 +429,8 @@ class ClientController extends Controller
                 'type_label' => $msg->channel === 'whatsapp' ? 'WhatsApp' : 'Correo',
                 // Sin autor = automatización/plantilla del sistema → filtro "Automáticos"
                 'grupo' => $msg->user_id ? 'contacto' : 'automatico',
-                'body' => ($msg->subject ? '<strong>' . e($msg->subject) . '</strong> ' : '') . $msgStatusHtml,
+                'body' => ($msg->subject ? '<strong>' . e(\App\Support\CorreoTexto::asunto($msg->subject)) . '</strong> ' : '') . $msgStatusHtml
+                    . ($msg->channel === 'email' ? ' <a href="#correo" style="font-size:.74rem">' . ($msg->direction === 'inbound' ? 'leer y responder ↑' : 'ver ↑') . '</a>' : ''),
                 'meta' => 'Por ' . e($msg->user->name ?? 'Sistema (automatización)'),
             ]);
         }

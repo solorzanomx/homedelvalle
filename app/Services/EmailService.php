@@ -145,6 +145,9 @@ class EmailService
                 $message->to($to, $toName ?: '')
                     ->subject($subject)
                     ->from($config->from_email, $config->from_name);
+                if ($rt = self::responderA($config)) {
+                    $message->replyTo($rt, $config->from_name);   // que la respuesta llegue al buzón que revisa el sistema (2026-12-20)
+                }
 
                 foreach ($attachments as $path) {
                     if (file_exists($path)) {
@@ -172,6 +175,9 @@ class EmailService
         try {
             $this->configureMail($mail, $config);
             $mail->setFrom($config->from_email, $config->from_name);
+            if ($rt = self::responderA($config)) {
+                $mail->addReplyTo($rt, $config->from_name);
+            }
             $mail->addAddress($to, $toName ?? '');
 
             $mail->isHTML(true);
@@ -316,5 +322,16 @@ class EmailService
         } catch (\Exception $e) {
             return ['success' => false, 'message' => 'Error: ' . $e->getMessage()];
         }
+    }
+
+    /**
+     * Buzón al que deben llegar las respuestas: el que revisa `email:check-replies` (IMAP), si es un correo válido y distinto
+     * del remitente (p. ej. se envía desde noreply@ y se revisa contacto@). Así toda respuesta de un cliente queda en su ficha.
+     */
+    public static function responderA(object $config): ?string
+    {
+        $imap = rescue(fn () => \App\Models\EmailSetting::first()?->imap_enabled ? \App\Models\EmailSetting::first()->imap_username : null, null, false);
+
+        return $imap && filter_var($imap, FILTER_VALIDATE_EMAIL) && strcasecmp($imap, (string) ($config->from_email ?? '')) !== 0 ? $imap : null;
     }
 }

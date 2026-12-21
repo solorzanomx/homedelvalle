@@ -1,0 +1,39 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Support\CorreoTexto;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+/** Correos legibles, escribir desde la ficha del cliente y aviso al llegar (2026-12-20). */
+class CorreoDesdeLaFichaTest extends TestCase
+{
+    public function test_asuntos_codificados_se_leen(): void
+    {
+        $this->assertSame('Re: Tu opinión de valor — Home del Valle', CorreoTexto::asunto('=?Windows-1252?Q?Re:_Tu_opini=F3n_de_valor_=97_Home_del_Valle?='));
+        $this->assertSame('¿Cuánto vale? mi depa', CorreoTexto::asunto('=?UTF-8?B?wr9DdcOhbnRvIHZhbGU/?= =?utf-8?Q?_mi_depa?='));
+        // Lo que no viene codificado se queda igual (antes se perdía el «—»)
+        $this->assertSame('«=?x» — hola', CorreoTexto::decodificar('«=?x» — hola'));
+        $this->assertSame('Texto normal', CorreoTexto::decodificar('Texto normal'));
+        $this->assertSame('(sin asunto)', CorreoTexto::asunto(''));
+    }
+
+    public function test_cuerpo_sin_historial_citado(): void
+    {
+        $c = CorreoTexto::cuerpo("Hola.\n¿Me mandas la propuesta?\n\nEnviado desde mi iPhone\n\nEl 16 dic 2026, Home del Valle <x@y.mx> escribió:\n> viejo");
+        $this->assertSame("Hola.\n¿Me mandas la propuesta?", $c);
+        $this->assertStringContainsString('Precio', CorreoTexto::cuerpo('', '<p>Precio</p><script>x</script>'));
+    }
+
+    public function test_rutas_y_reglas(): void
+    {
+        $this->assertTrue(Route::has('clients.correo.store'));
+        $s = file_get_contents(app_path('Support/CorreoCliente.php'));
+        $this->assertStringContainsString('ModoPrueba::manual', $s);          // respeta el modo prueba
+        $this->assertStringContainsString('envios_pausados_at', $s);          // y la pausa por cliente
+        $r = file_get_contents(app_path('Services/EmailReplyChecker.php'));
+        $this->assertStringContainsString('self::avisar(', $r);               // aviso al llegar
+        $this->assertStringContainsString('findLeadByEmail', file_get_contents(app_path('Services/EmailInboxProcessor.php')));
+    }
+}

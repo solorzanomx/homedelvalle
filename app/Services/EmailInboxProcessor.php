@@ -107,6 +107,15 @@ class EmailInboxProcessor
                 return;
             }
 
+            // Un lead (sin convertir) que contesta por correo (2026-12-20)
+            $lead = $fromEmail ? $this->replyChecker->findLeadByEmail($fromEmail) : null;
+            if ($lead) {
+                $this->replyChecker->recordLeadReply($lead, $imapMessage);
+                ImapProcessedMessage::create(['message_id' => $messageId, 'type' => 'lead_reply']);
+                $stats['client_replies']++;
+                return;
+            }
+
             ImapProcessedMessage::create(['message_id' => $messageId, 'type' => 'skipped']);
             $stats['skipped']++;
         } catch (\Throwable $e) {

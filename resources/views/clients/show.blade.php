@@ -293,8 +293,11 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 
     {{-- 📅 Recordatorios: misma tarjeta que en la ficha del lead (docs/funcionalidades/recordatorios.md). Antes: «📋 Tarea»
          escondida con título/fecha/prioridad. Visible si ya tiene recordatorios pendientes. --}}
-    <div id="quick-rec" style="margin-top:12px;max-width:560px;{{ \App\Support\Recordatorios::pendientes($client)->isEmpty() ? 'display:none' : '' }}">
+    {{-- Llamadas siempre visibles (2026-12-20: estaban dentro del bloque de recordatorios, que se oculta si no hay ninguno) --}}
+    <div style="margin-top:12px;max-width:560px;">
         @include('partials._llamadas', ['para' => $client])
+    </div>
+    <div id="quick-rec" style="margin-top:12px;max-width:560px;{{ \App\Support\Recordatorios::pendientes($client)->isEmpty() ? 'display:none' : '' }}">
         @include('partials._recordatorio', ['para' => $client])
     </div>
 </div>
@@ -403,7 +406,8 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         <div class="cli-tabs">
             <button class="cli-tab active" onclick="switchTab('timeline')">Actividad <span class="cli-tab-count">{{ $timeline->count() }}</span></button>
             <button class="cli-tab" onclick="switchTab('properties')">Propiedades <span class="cli-tab-count">{{ $ownedProperties->count() + $dealProperties->count() + $emailProperties->count() }}</span></button>
-            <button class="cli-tab" onclick="switchTab('emails')">Emails <span class="cli-tab-count">{{ $emails->count() }}</span></button>
+            @php $correosSinContestar = \App\Models\Message::where('client_id', $client->id)->where('channel', 'email')->where('direction', 'inbound')->whereNull('replied_at')->where('created_at', '>', now()->subDays(14))->count(); @endphp
+            <button class="cli-tab" onclick="switchTab('emails')">✉️ Correo <span class="cli-tab-count" @if($correosSinContestar) style="background:#fee2e2;color:#b91c1c" title="sin contestar" @endif>{{ $correosSinContestar ?: \App\Models\Message::where('client_id', $client->id)->where('channel', 'email')->count() + $emails->count() }}</span></button>
             @php $totalDocCount = isset($clientDocs) ? $clientDocs->count() + ($captacion ? $captacion->documents->count() : 0) : 0; @endphp
             <button class="cli-tab" onclick="switchTab('documents')">Documentos <span class="cli-tab-count">{{ $totalDocCount }}</span></button>
         </div>
@@ -524,8 +528,10 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
 
         {{-- Emails Tab --}}
         <div class="tab-panel" id="tab-emails">
+            @include('clients._correo')
 
             @if($emails->count())
+                <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin:.4rem 0">Envíos de propiedades</div>
                 @foreach($emails as $email)
                 <div class="email-item">
                     <div style="flex:1; min-width:0;">
@@ -553,12 +559,6 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
                 </div>
                 @endforeach
             @else
-            <div style="text-align:center; padding:3rem; color:var(--text-muted);">
-                Sin correos enviados.
-                @if(Route::has('clients.email.compose'))
-                    <br><a href="{{ route('clients.email.compose', $client) }}" style="color:var(--primary);">Enviar primer correo</a>
-                @endif
-            </div>
             @endif
         </div>
 
@@ -1100,6 +1100,10 @@ function switchTab(tab) {
 }
 // Liga "Ver ficha →" desde un trato (…/clients/5#documentos) y regreso tras subir: abre la pestaña Documentos
 if (location.hash === '#documentos' && document.getElementById('tab-documents')) { switchTab('documents'); }
+// ✉️ Correo: liga de la campanita, del historial («leer y responder») o al volver de enviar (…/clients/5#correo)
+function irACorreo() { switchTab('emails'); setTimeout(function () { var c = document.getElementById('correo'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
+if (location.hash === '#correo') { irACorreo(); }
+document.addEventListener('click', function (e) { var a = e.target.closest('a[href="#correo"]'); if (a) { e.preventDefault(); irACorreo(); } });
 
 // @mention autocomplete
 var noteInput = document.getElementById('noteInput');
