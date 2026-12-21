@@ -189,20 +189,20 @@ El reparto se cambia en **Leads → 🔀 Reparto automático**. Lo que no es del
 
 Si quieren conservarla o solo resolver la sucesión, los pasos 4 y 5 cambian:
 4. **Ofrecer la regularización:** Ya vieron lo que implica: ofrecer que nosotros coordinemos la sucesión y los papeles con el notario, y prepararles una propuesta para su caso. Sin precio en el mensaje.
-5. **Propuesta y contrato:** Propuesta con los honorarios ($15,000 por el servicio legal, aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada breve y cerrar el contrato de servicios.
+5. **Propuesta y contrato:** Propuesta con los honorarios que se coticen para su caso (aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada breve y cerrar el contrato de servicios.
 
 **Qué sigue:**
 - Paso 1 · Qué quieren hacer: conservarla, solo resolver la sucesión (ponerla a su nombre) o venderla. Regístralo en la ruta.
 - Paso 2 · Su situación, UNA pregunta por mensaje, con el porqué ANTES de la pregunta: «si todos están de acuerdo, casi siempre se resuelve ante notario, sin juicio; ¿en qué punto van entre los herederos?» → ¿todos son mayores de edad? («porque cambia el trámite») → ¿quién tiene la escritura? («con una copia basta para empezar») → ¿hay albacea?
 - Paso 3 · Orientación: su camino en una frase (ante notario o ante juez, papeles), la guía de su caso (Leads → 📘 Guías y herencias; pregunta si la quiere por WhatsApp o por correo) y, si les sirve, el contacto del notario. Marca «Ya lo orienté».
-- Conservar o solo resolver → rama REGULARIZACIÓN. Paso 4: ya que vieron lo que implica, ofrecer que nosotros coordinemos con el notario la sucesión y los papeles («¿Les preparo una propuesta para su caso?»), sin precio en el mensaje. Paso 5: propuesta con los honorarios ($15,000 por el servicio legal, aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada de 10 minutos y cerrar el contrato. Nunca se les ofrece vender.
+- Conservar o solo resolver → rama REGULARIZACIÓN. Paso 4: ya que vieron lo que implica, ofrecer que nosotros coordinemos con el notario la sucesión y los papeles («¿Les preparo una propuesta para su caso?»), sin precio en el mensaje. Paso 5: propuesta con los honorarios cotizados para su caso (aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada de 10 minutos y cerrar el contrato. Nunca se les ofrece vender.
 - En las dos ramas: pregunta cuándo esperan terminar la sucesión y anótalo; ese día llega la tarea para preguntar qué harán con la casa (habitarla, rentarla o venderla).
 - Paso 4 · Solo si quieren vender o aún no saben: opinión de valor sin costo («cuánto vale hoy y cuánto le quedaría a cada uno»). Quieren vender: sucesión, regularización y venta como un solo proyecto.
 - Paso 5 · Reunión: conocer el inmueble con TODOS los que deciden (dos horarios), entregar la opinión de valor y proponer el Acuerdo de Representación.
 
 **Nunca:**
 - Ofrecer opinión de valor ni hablar de vender antes del paso 4, ni a quien quiere conservar (a ellos se les ofrece la regularización).
-- Dar los honorarios ($15,000, aparte del notario) en el primer mensaje: solo si preguntan cuánto cuesta o ya en la propuesta.
+- Dar una cifra de honorarios: se cotizan por caso (anótalo en el Panorama de su caso).
 - Hacer dos preguntas en el mismo mensaje o pedir documentos al principio.
 - Repetir la cifra de la calculadora.
 - Dar cifras de ISR o ISAI: las calcula el notario.

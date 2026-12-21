@@ -32,6 +32,7 @@ class CaminoLeadTest extends TestCase
     public function test_honorarios_de_herencia(): void
     {
         $this->assertSame(15000, RutaHerencia::HONORARIOS);   // Alejandro 2026-12-20: $15,000 en casos legales
-        $this->assertStringContainsString('$15,000', RutaHerencia::PASOS_REGULARIZACION[5]['objetivo']);
+        // 2026-12-21: cotización abierta por caso (se está midiendo): ningún paso ni mensaje da la cifra
+        $this->assertStringNotContainsString('$15,000', RutaHerencia::PASOS_REGULARIZACION[5]['objetivo']);
     }
 }

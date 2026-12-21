@@ -58,4 +58,21 @@ class GuiaController extends Controller
         return response()->file($pdf, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="Desglose-de-tu-sucesion-Home-del-Valle.pdf"',
             'X-Robots-Tag' => 'noindex, nofollow']);
     }
+
+    /** «Panorama de tu caso» personal (liga firmada). Solo si ya está validado su tipo de caso (2026-12-21). */
+    public function panorama(Request $request)
+    {
+        abort_unless($request->filled('l') && URL::hasValidSignature($request, false), 404);
+        $lead = FormSubmission::findOrFail($request->integer('l'));
+        abort_unless(\App\Support\PanoramaLegal::validado(\App\Support\PanoramaLegal::tipo($lead)), 404);
+        $pdf = \App\Support\PanoramaLegal::pdf($lead);
+        try {
+            \App\Support\PanoramaLegal::registrarApertura($lead);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->file($pdf, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="Panorama-de-tu-caso-Home-del-Valle.pdf"',
+            'X-Robots-Tag' => 'noindex, nofollow']);
+    }
 }

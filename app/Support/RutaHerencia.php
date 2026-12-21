@@ -36,11 +36,13 @@ class RutaHerencia
     ];
 
     /** Pasos 4 y 5 cuando quieren conservar o solo resolver: vender el servicio de regularización (honorarios HONORARIOS). */
+    /** Referencia interna (2026-12-20). Desde 2026-12-21 la cotización va ABIERTA por caso (se está midiendo): no se muestra
+     *  ni se precarga; lo cotizado queda en el Panorama de su caso (`PanoramaLegal`). */
     public const HONORARIOS = 15000;
 
     public const PASOS_REGULARIZACION = [
         4 => ['titulo' => 'Ofrecer la regularización', 'objetivo' => 'Ya vieron lo que implica: ofrecer que nosotros coordinemos la sucesión y los papeles con el notario, y prepararles una propuesta para su caso. Sin precio en el mensaje.'],
-        5 => ['titulo' => 'Propuesta y contrato', 'objetivo' => 'Propuesta con los honorarios ($15,000 por el servicio legal, aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada breve y cerrar el contrato de servicios.'],
+        5 => ['titulo' => 'Propuesta y contrato', 'objetivo' => 'Propuesta con los honorarios que se coticen para su caso (aparte de los gastos del notario; sin costo si vendemos el inmueble), explicarla en una llamada breve y cerrar el contrato de servicios.'],
     ];
 
     /** Lo que piensan hacer. «resolver» = ponerla a nombre de los herederos sin decidir más. */
@@ -323,7 +325,7 @@ class RutaHerencia
             $t .= ' Su camino: ' . self::camino($l) . '.';
         }
         if (! self::hayOportunidad($l) && self::intencion($l) !== null) {
-            $t .= ' Quieren conservarla o solo resolver: nunca hables de vender ni de opinión de valor; lo que se les ofrece es que coordinemos la regularización (honorarios: $15,000 por el servicio legal, aparte de los gastos del notario; solo si preguntan cuánto cuesta o ya en la propuesta, nunca en el primer mensaje).';
+            $t .= ' Quieren conservarla o solo resolver: nunca hables de vender ni de opinión de valor; lo que se les ofrece es que coordinemos la regularización (los honorarios se cotizan por caso, aparte de los gastos del notario: NUNCA des una cifra; si preguntan cuánto cuesta, di que se la preparamos según su caso).';
         }
 
         return $t;

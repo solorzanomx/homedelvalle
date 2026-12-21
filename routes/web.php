@@ -151,6 +151,7 @@ Route::post('/cartera/{token}', [\App\Http\Controllers\CarteraController::class,
 // Opinión de Valor por WhatsApp: liga firmada (60 días) que abre el PDF guardado (docs/funcionalidades/opinion-valor-entrega.md)
 Route::get('/opinion-de-valor/{valuation}', [\App\Http\Controllers\Admin\ValuationEntregaController::class, 'descargar'])->middleware('throttle:30,1')->name('opinion-valor.descargar');
 Route::get('/guias/desglose-sucesion', [\App\Http\Controllers\GuiaController::class, 'desglose'])->middleware('throttle:30,1')->name('guias.desglose');
+Route::get('/guias/panorama-de-tu-caso', [\App\Http\Controllers\GuiaController::class, 'panorama'])->middleware('throttle:30,1')->name('guias.panorama');
 Route::get('/guias/herencia-sin-testamento', [\App\Http\Controllers\GuiaController::class, 'intestado'])->middleware('throttle:30,1')->name('guias.intestado');
 Route::get('/guias/{slug}', [\App\Http\Controllers\GuiaController::class, 'ver'])->whereIn('slug', ['herencia-con-testamento', 'documentos-sucesion', 'vender-casa-heredada'])->middleware('throttle:30,1')->name('guias.ver');
 // Nutrición de leads: baja desde el correo, solo POST la confirma (docs/funcionalidades/nutricion-leads.md)
@@ -728,6 +729,12 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::post('/form-submissions/{formSubmission}/rechazo', [\App\Http\Controllers\Admin\RechazoInmuebleController::class, 'store'])->name('form-submissions.rechazo');
     // 📥 Pegar lo que contestó por WhatsApp → anota y sugiere la siguiente respuesta (2026-12-16)
     Route::post('/form-submissions/{formSubmission}/conversacion', [\App\Http\Controllers\Admin\ConversacionLeadController::class, 'store'])->name('form-submissions.conversacion')->middleware('throttle:20,1');
+    // 📞 Modo llamada + Panorama de tu caso (2026-12-21, docs/funcionalidades/panorama-legal.md)
+    Route::post('/form-submissions/{submission}/panorama', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'guardar'])->name('form-submissions.panorama');
+    Route::get('/form-submissions/{submission}/panorama.pdf', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'pdf'])->name('form-submissions.panorama.pdf')->middleware('throttle:30,1');
+    Route::post('/form-submissions/{submission}/panorama/correo', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'correo'])->name('form-submissions.panorama.correo');
+    Route::get('/form-submissions/{submission}/panorama/whatsapp', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'whatsapp'])->name('form-submissions.panorama.whatsapp');
+    Route::post('/panorama/{tipo}/validar', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'validar'])->name('panorama.validar');
     Route::post('/form-submissions/{submission}/ruta-herencia', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'ruta'])->name('form-submissions.ruta-herencia');
     Route::post('/form-submissions/{submission}/canal', [\App\Http\Controllers\Admin\GuiasLeadsController::class, 'canal'])->name('form-submissions.canal');
     Route::post('/form-submissions/ponerse-al-dia/cerrar-fuera', [\App\Http\Controllers\Admin\RezagoLeadsController::class, 'cerrarFuera'])->name('form-submissions.rezago.cerrar-fuera');
