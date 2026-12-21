@@ -83,8 +83,13 @@
                     <span style="font-size:.72rem;color:{{ $estado[1] }};white-space:nowrap">{{ $estado[0] }}</span>
                 </summary>
                 <div style="white-space:pre-line;line-height:1.55;margin:.45rem 0 .3rem 1.3rem;color:var(--text,#1f2937);background:#f8fafc;border-radius:8px;padding:.55rem .7rem">{{ \App\Support\CorreoTexto::paraLeer($m->body) ?: '(sin texto)' }}</div>
-                @if($entra && ! $bloqueoCorreo)
-                    <div style="margin-left:1.3rem"><button type="button" class="btn btn-sm btn-outline" onclick="correoResponder({{ $m->id }}, {{ json_encode($CC::asuntoRespuesta($m)) }})">↩ Responder</button></div>
+                @if($entra)
+                    <div style="margin-left:1.3rem;display:flex;gap:.35rem;flex-wrap:wrap">
+                        @unless($bloqueoCorreo)<button type="button" class="btn btn-sm btn-outline" onclick="correoResponder({{ $m->id }}, {{ json_encode($CC::asuntoRespuesta($m)) }})">↩ Responder</button>@endunless
+                        @unless($m->replied_at)
+                            <form method="POST" action="{{ route('clients.correo.contestado', [$client, $m]) }}" style="margin:0">@csrf<button type="submit" class="btn btn-sm btn-outline" title="Ya le contestaste por otro correo, WhatsApp o en persona">✓ Ya lo contesté</button></form>
+                        @endunless
+                    </div>
                 @endif
             </details>
         @empty
@@ -139,6 +144,7 @@
         document.getElementById('correo-guardado').textContent = 'Guardando…';
         clearTimeout(t); t = setTimeout(function () { correoGuardar(false); }, 3000);   // y en el servidor a los 3 s
     }
+    form.addEventListener('submit', function () { clearTimeout(t); localStorage.removeItem(KEY); });
     form.addEventListener('input', alEscribir);
     form.addEventListener('change', alEscribir);
     document.getElementById('correo-indicaciones').addEventListener('input', alEscribir);

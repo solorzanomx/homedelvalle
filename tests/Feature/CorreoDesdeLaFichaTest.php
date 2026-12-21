@@ -57,6 +57,12 @@ class CorreoDesdeLaFichaTest extends TestCase
         $this->assertStringContainsString('CorreoBorrador::where', file_get_contents(app_path('Http/Controllers/ClienteCorreoController.php')));
     }
 
+    public function test_contestado_aunque_no_use_responder(): void
+    {
+        $this->assertTrue(Route::has('clients.correo.contestado'));
+        $this->assertStringContainsString("->whereNull('replied_at')", file_get_contents(app_path('Support/CorreoCliente.php')));
+    }
+
     public function test_rutas_y_reglas(): void
     {
         $this->assertTrue(Route::has('clients.correo.store'));

@@ -27,6 +27,15 @@ class ClienteCorreoController extends Controller
             : redirect()->to(route('clients.show', $client) . '#correo')->withInput()->with('error', $txt);
     }
 
+    /** ✓ Ya lo contesté (por otro correo, WhatsApp o en persona): deja de salir como «sin contestar». */
+    public function contestado(Client $client, Message $message)
+    {
+        abort_unless($message->client_id === $client->id && $message->direction === 'inbound', 404);
+        $message->update(['replied_at' => $message->replied_at ?? now()]);
+
+        return redirect()->to(route('clients.show', $client) . '#correo')->with('success', 'Listo: marcado como contestado.');
+    }
+
     /** 💾 Guarda el borrador (lo llama el redactor solo, unos segundos después de escribir, y el botón). */
     public function borrador(Request $request, Client $client)
     {

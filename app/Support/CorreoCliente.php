@@ -131,6 +131,11 @@ class CorreoCliente
         Interaction::create(['client_id' => $c->id, 'user_id' => $u->id, 'type' => 'email', 'completed_at' => now(),
             'description' => '✉️ Le escribiste por correo: «' . $asunto . '»' . ($adjuntos ? ' (adjunto: ' . implode(' y ', array_map(fn ($k) => ['presentacion' => 'Presentación', 'opinion' => 'Opinión de valor'][$k] ?? $k, array_intersect(array_keys($disp), $adjuntos))) . ')' : '') . ' — ' . Str::limit(preg_replace('/\s+/u', ' ', $texto), 200)]);
         $respondeA?->update(['replied_at' => $respondeA->replied_at ?? now()]);
+        // Escribió un correo nuevo en vez de «Responder»: igual le contestó lo que tenía pendiente (2026-12-20, caso real)
+        if (! $respondeA) {
+            Message::where('client_id', $c->id)->where('channel', 'email')->where('direction', 'inbound')->whereNull('replied_at')
+                ->where('created_at', '>=', now()->subDays(30))->update(['replied_at' => now()]);
+        }
 
         return [true, 'Correo enviado a ' . $email . '. Su respuesta aparecerá aquí y te aviso cuando llegue.'];
     }
