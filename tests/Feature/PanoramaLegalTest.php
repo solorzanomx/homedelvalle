@@ -38,6 +38,19 @@ class PanoramaLegalTest extends TestCase
         $this->assertCount(5, $docs);     // sin abogado: no se pide lo de su abogado
     }
 
+    /** Dónde está el inmueble (2026-12-21): dirección exacta o cuenta catastral, para SEDUVI; firma con el teléfono de Ana Laura. */
+    public function test_inmueble_y_firma(): void
+    {
+        $this->assertContains('Azcapotzalco', \App\Support\InmuebleLead::ALCALDIAS);
+        $r = file_get_contents(app_path('Support/RutaHerencia.php'));
+        $this->assertStringContainsString("['ubicacion']", $r);                      // la ruta de herencia lo pregunta
+        $this->assertStringContainsString("'ubicacion' => 'Para revisar qué tiene el inmueble", $r);
+        $p = file_get_contents(app_path('Support/PanoramaLegal.php'));
+        $this->assertStringContainsString("'puesto' => 'Legal y fiscal · Home del Valle'", $p);   // sin «Dirección legal»
+        $this->assertStringContainsString("\$ana?->whatsapp ?: \$ana?->phone", $p);              // su teléfono, no el de HDV
+        $this->assertStringContainsString("\$v['firma']['tel'] ?: \$tel", file_get_contents(resource_path('views/pdf/panorama-legal.blade.php')));
+    }
+
     public function test_reglas(): void
     {
         $pdf = file_get_contents(resource_path('views/pdf/panorama-legal.blade.php'));

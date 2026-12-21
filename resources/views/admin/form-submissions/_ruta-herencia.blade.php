@@ -69,6 +69,19 @@
                 <input type="number" name="monto" min="0" step="100" value="{{ ($lead->payload ?? [])['ruta_herencia']['monto_regularizacion'] ?? '' }}" placeholder="lo que le cotizaste" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
             </label>
         @endif
+        @php $inmR = \App\Support\InmuebleLead::get($lead); @endphp
+        <label style="display:block;">🏠 Dirección del inmueble <span style="color:#64748b;">(calle y número)</span>
+            <input type="text" name="inmueble[calle_numero]" value="{{ $inmR['calle_numero'] ?? '' }}" placeholder="Ej. Av. Cuitláhuac 123" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
+        </label>
+        <label style="display:block;">Alcaldía
+            <select name="inmueble[alcaldia]" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
+                <option value="">— sin saber —</option>
+                @foreach(\App\Support\InmuebleLead::ALCALDIAS as $a)<option value="{{ $a }}" @selected(($inmR['alcaldia'] ?? '') === $a)>{{ $a }}</option>@endforeach
+            </select>
+        </label>
+        <label style="display:block;">Cuenta catastral <span style="color:#64748b;">(boleta del predial)</span>
+            <input type="text" name="inmueble[cuenta]" value="{{ $inmR['cuenta'] ?? '' }}" placeholder="000_000_00" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
+        </label>
         <label style="display:block;">¿Cuándo esperan terminar la sucesión?
             <input type="date" name="fin_estimado" value="{{ $R::finEstimado($lead) }}" style="width:100%;font-size:{{ $fsSel }};padding:.25rem;border:1px solid #cbd5e1;border-radius:6px;">
         </label>

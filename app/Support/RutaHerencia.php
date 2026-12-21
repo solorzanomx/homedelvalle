@@ -29,7 +29,7 @@ class RutaHerencia
 {
     public const PASOS = [
         1 => ['titulo' => 'Qué quieren hacer con la propiedad', 'objetivo' => 'Saber si la quieren conservar, solo resolver la sucesión o vender. Una sola pregunta, con tres caminos.'],
-        2 => ['titulo' => 'Su situación familiar y de papeles', 'objetivo' => 'Entender si pueden ir ante notario: si hay testamento, si están de acuerdo, si todos son mayores de edad, quién tiene la escritura y si hay albacea. Una pregunta por mensaje; lo de la familia (👪) se anota cuando lo cuenta.'],
+        2 => ['titulo' => 'Su situación familiar y de papeles', 'objetivo' => 'Entender si pueden ir ante notario: si hay testamento, dónde está el inmueble (dirección exacta o cuenta catastral de la boleta predial, para revisarlo en SEDUVI), si están de acuerdo, si todos son mayores de edad, quién tiene la escritura y si hay albacea. Una pregunta por mensaje; lo de la familia (👪) se anota cuando lo cuenta.'],
         3 => ['titulo' => 'Orientación', 'objetivo' => 'Explicarle su camino en una frase, mandarle la guía de su caso y, si les sirve, conectarlos con el notario.'],
         4 => ['titulo' => 'Oportunidad inmobiliaria', 'objetivo' => 'Solo si quieren vender o aún no deciden: ofrecer la opinión de valor sin costo (cuánto vale hoy y cuánto le quedaría a cada heredero).'],
         5 => ['titulo' => 'Reunión y Acuerdo', 'objetivo' => 'Conocer el inmueble con TODOS los que deciden, entregar la opinión de valor y proponer el Acuerdo de Representación.'],
@@ -154,8 +154,13 @@ class RutaHerencia
     public static function faltantes(FormSubmission $l): array
     {
         $preguntables = array_keys(array_filter(self::DATOS, fn ($def) => $def['pregunta'] ?? true));
+        $f = array_values(array_diff($preguntables, array_keys(self::datos($l))));
+        // Dónde está el inmueble, justo después del testamento (2026-12-21: «dirección exacta para poder valuar en SEDUVI»)
+        if (! InmuebleLead::tieneUbicacion($l)) {
+            array_splice($f, in_array('testamento', $f, true) ? 1 : 0, 0, ['ubicacion']);
+        }
 
-        return array_values(array_diff($preguntables, array_keys(self::datos($l))));
+        return $f;
     }
 
     public static function marca(FormSubmission $l, string $m): ?string
@@ -300,6 +305,7 @@ class RutaHerencia
             'de_acuerdo' => 'Si todos los herederos están de acuerdo, casi siempre se resuelve ante notario, sin juicio. ¿En qué punto van: ya lo platicaron entre ustedes o todavía lo están viendo?',
             'mayores' => 'Una pregunta más, porque cambia el trámite: ¿todos los herederos son mayores de edad?',
             'escritura' => 'Con una copia de la escritura basta para empezar, y si no aparece también hay forma. ¿Saben quién la tiene?',
+            'ubicacion' => 'Para revisar qué tiene el inmueble (uso de suelo y catastro), ¿me compartes dónde está? Con calle, número y colonia, o con la cuenta catastral que viene en la boleta del predial.',
             default => $testamento
                 ? '¿El testamento nombra albacea, o ya saben quién llevará el trámite?'
                 : '¿Ya pensaron quién sería el albacea, es decir, quien lleva el trámite por la familia?',

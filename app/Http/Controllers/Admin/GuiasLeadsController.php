@@ -71,6 +71,7 @@ class GuiasLeadsController extends Controller
             'quitar' => 'nullable|in:' . implode(',', array_keys($R::MARCAS)),
             'monto' => 'nullable|numeric|min:0|max:10000000',
             'fin_estimado' => 'nullable|date',
+            'inmueble' => 'nullable|array',
         ]);
         $p = (array) $submission->payload;
         $ruta = (array) ($p['ruta_herencia'] ?? []);
@@ -84,6 +85,14 @@ class GuiasLeadsController extends Controller
             if ($v !== null && $v !== '' && isset($def['opciones'][$v]) && (string) ($ruta['datos'][$k] ?? '') !== (string) $v) {
                 $ruta['datos'][$k] = (string) $v;   // «3» siempre como texto: las opciones numéricas PHP las vuelve enteros (2026-12-21)
                 $notas[] = $def['dato'] . ' ' . $def['opciones'][$v];
+            }
+        }
+        if (! empty($d['inmueble'])) {
+            $antes = \App\Support\InmuebleLead::linea($submission);
+            \App\Support\InmuebleLead::aplicar($submission, $p, array_map(fn ($v) => (string) $v, $d['inmueble']));
+            $submission->payload = $p;
+            if (($ahora = \App\Support\InmuebleLead::linea($submission)) && $ahora !== $antes) {
+                $notas[] = '🏠 Inmueble: ' . $ahora;
             }
         }
         if (isset($d['monto']) && (float) $d['monto'] > 0 && (float) ($ruta['monto_regularizacion'] ?? 0) !== (float) $d['monto']) {

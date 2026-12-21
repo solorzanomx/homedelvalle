@@ -17,6 +17,16 @@ Casi siempre la llamada es de Alejandro y Ana Laura con el cliente, y los dos ll
 - No trae pasos legales genéricos: la estrategia va en «Nuestra lectura de tu caso».
 - El panel aparece en **cualquier lead**: abierto en los de herencia o ya empezados, plegado en los demás. En un lead que no es de herencia, el tipo de caso se elige; sin tipo no hay PDF.
 
+## 🏠 Dónde está el inmueble + SEDUVI (2026-12-21)
+Alejandro: «es importante saber dónde está y de preferencia la dirección exacta para poder valuar en SEDUVI; aplica para todos los leads de sucesiones, etc.».
+- `App\Support\InmuebleLead` guarda en `payload.inmueble_lead` la calle y número, colonia, alcaldía (las 16 o «Fuera de la CDMX»), cuenta catastral, tipo y el resumen de `seduvi`. También pone `inmueble_ciudad`/`inmueble_estado`, que usan la nutrición y la IA.
+- Se captura en 📞 Modo llamada (bloque «🏠 El inmueble», en todos los tipos de caso) y en el formulario de la 🧭 Ruta de la herencia.
+- **🔎 Consultar SEDUVI**: con cuenta catastral en toda la CDMX (`PredioSeduviService::porCuenta`, ficha en línea); con calle y número solo en Benito Juárez (`PredioLookupService::paraValuacion`). El resultado queda como nota y es interno: el PDF solo muestra «Inmueble en», sin la cuenta.
+- La Ruta de la herencia pregunta la ubicación justo después del testamento (`faltantes` agrega `ubicacion` si no hay calle con número ni cuenta). Lo mismo hacen los «Datos por conseguir» (`LeadSituacion`) y el manual de procedimientos.
+
+## Firma
+Ana Laura con **su** teléfono (WhatsApp o teléfono de su usuario; si no tiene, el del sitio) y «Legal y fiscal · Home del Valle». Ya no dice «Dirección legal» (`PanoramaLegal::firma`).
+
 ## Mapa de archivos
 - `app/Support/PanoramaLegal.php`:
   - TIPOS (intestado, testamentario, doble, regularizacion), PREGUNTAS de la llamada y ESTADOS_COTIZACION;

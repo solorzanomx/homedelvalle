@@ -17,6 +17,11 @@ En **Tipo de caso** elige «Juicio en curso: desalojo o despojo». Las preguntas
 
 El modo llamada está en **todos los leads**: en los que no son de herencia aparece plegado y eliges el tipo de caso.
 
+## 🏠 El inmueble
+En todos los casos, pregunta dónde está el inmueble, de preferencia con la **dirección exacta**: calle, número, colonia y alcaldía. Si está fuera de Benito Juárez, pide la **cuenta catastral**, que viene en la boleta del predial.
+- **🔎 Consultar SEDUVI** trae el uso de suelo, los niveles, el terreno y lo que se puede construir. Queda en su historial y sirve para la opinión de valor.
+- En la 🧭 Ruta de la herencia también se pregunta, justo después del testamento.
+
 ## Durante la llamada
 - Marca lo que te va diciendo, por bloques: **El caso**, **La familia**, **Notario o juicio** y **Qué quieren**. Se guarda solo; no hay botón de guardar.
 - Son las mismas respuestas de la 🧭 Ruta de la herencia: lo que marques aquí aparece allá.

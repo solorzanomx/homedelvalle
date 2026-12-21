@@ -145,7 +145,9 @@ class PanoramaLegal
     {
         $d = self::datos($l);
         $tipo = self::tipo($l);
-        $donde = trim((string) ($l->inmueble_ciudad ?? '')) ?: (($l->inmueble_estado ?? null) ? $l->inmueble_estado : null);
+        $i = InmuebleLead::get($l);
+        $donde = trim(implode(', ', array_filter([$i['colonia'] ?? null, $i['alcaldia'] ?? null])))
+            ?: (trim((string) ($l->inmueble_ciudad ?? '')) ?: (($l->inmueble_estado ?? null) ? $l->inmueble_estado : null));
         if (! $tipo) {
             return '';
         }
@@ -327,9 +329,23 @@ class PanoramaLegal
             'nombre' => LeadSituacion::nombreReal($l), 'tipo' => $tipo, 'tipoTexto' => self::TIPOS[$tipo], 'd' => $d,
             'resumen' => self::resumen($l), 'camino' => $camino, 'pasos' => self::pasos($tipo, $camino['clave']), 'tiempo' => self::tiempo($tipo, $camino['clave']),
             'documentos' => self::documentos($tipo, $d), 'despues' => self::despues($d['objetivo'] ?? null),
-            'donde' => trim((string) ($l->inmueble_ciudad ?? '')) ?: null, 'borrador' => ! self::validado($tipo),
-            'firma' => ['nombre' => 'Ana Laura Monsivais', 'puesto' => 'Dirección legal y fiscal · Home del Valle'],
+            'donde' => InmuebleLead::linea($l, false) ?: (trim((string) ($l->inmueble_ciudad ?? '')) ?: null), 'borrador' => ! self::validado($tipo),
+            'firma' => self::firma(),
         ];
+    }
+
+    /**
+     * Quien firma: Ana Laura, con SU teléfono (2026-12-21: «aparece el tel. de Home del Valle, debe aparecer el de ella»;
+     * «Dirección legal» se quita). Del perfil de su usuario; si no lo tiene, el del sitio.
+     */
+    public static function firma(): array
+    {
+        $ana = \App\Models\User::where('is_active', true)->where('name', 'like', 'Ana Laura%')->orderByRaw("CASE WHEN COALESCE(whatsapp, '') <> '' OR COALESCE(phone, '') <> '' THEN 0 ELSE 1 END")->first();
+        $tel = preg_replace('/\D/', '', (string) ($ana?->whatsapp ?: $ana?->phone));
+        $tel = strlen($tel) > 10 ? substr($tel, -10) : $tel;
+
+        return ['nombre' => $ana?->nombre_corto ?: 'Ana Laura Monsivais', 'puesto' => 'Legal y fiscal · Home del Valle',
+            'tel' => strlen($tel) === 10 ? substr($tel, 0, 2) . ' ' . substr($tel, 2, 4) . ' ' . substr($tel, 6) : null];
     }
 
     public static function pdf(FormSubmission $l): string
@@ -414,6 +430,8 @@ class PanoramaLegal
             'presentes' => $presentes,
             'ultimo' => $u && ($u['user_id'] ?? null) !== $yo?->id && \Carbon\Carbon::parse($u['at'])->gt(now()->subMinutes(2)) ? ['quien' => $u['quien'], 'campo' => $u['campo'], 'hace' => \Carbon\Carbon::parse($u['at'])->diffForHumans(null, true)] : null,
             'version' => $g['actualizado_at'] ?? null,
+            'inmueble' => array_diff_key(InmuebleLead::get($l), ['seduvi' => 1]),
+            'seduvi' => InmuebleLead::textoSeduvi(InmuebleLead::get($l)['seduvi'] ?? null), 'seduvi_liga' => InmuebleLead::get($l)['seduvi']['liga'] ?? null,
         ];
     }
 
@@ -433,6 +451,9 @@ class PanoramaLegal
     /** Nombre legible de un campo (para «Ana Laura cambió …»). */
     public static function etiqueta(string $campo): string
     {
+        if (str_starts_with($campo, 'inmueble[')) {
+            return 'El inmueble';
+        }
         $k = preg_replace('/^datos\[(.+)\]$/', '$1', $campo);
 
         return self::PREGUNTAS[$k]['dato'] ?? RutaHerencia::DATOS[$k]['dato'] ?? self::FECHAS[$k] ?? [

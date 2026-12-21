@@ -156,7 +156,7 @@ h2 { font-size: 13.5px; color: var(--hdv-navy); margin: 16px 0 6px; padding-bott
         <h2>Cómo te acompañamos</h2>
         <div>{{ $v['juicio'] ? 'Revisamos tu expediente contigo, te explicamos en palabras claras qué está pasando y qué opciones tienes, y te acompañamos en cada fecha importante. Si el inmueble queda libre para venderse o rentarse, también te ayudamos con eso.' : 'Coordinamos el trámite contigo y con la notaría: revisamos los papeles, te decimos qué falta, te acompañamos a las citas y te avisamos de cada avance, hasta que el inmueble quede a nombre de quien corresponde.' }}</div>
         <div class="firma">
-            <div class="linea"><b style="color:var(--hdv-navy);font-size:12px;">{{ $v['firma']['nombre'] }}</b><br>{{ $v['firma']['puesto'] }}@if($tel)<br>WhatsApp {{ $tel }}@endif</div>
+            <div class="linea"><b style="color:var(--hdv-navy);font-size:12px;">{{ $v['firma']['nombre'] }}</b><br>{{ $v['firma']['puesto'] }}@if($v['firma']['tel'] ?: $tel)<br>WhatsApp {{ $v['firma']['tel'] ?: $tel }}@endif</div>
             <div class="nota" style="max-width:300px;text-align:right;">Orientación general con base en lo que nos contaste. {{ $v['juicio'] ? 'La estrategia de tu caso depende de lo que diga tu expediente.' : 'Cada sucesión tiene particularidades: el notario o el juez confirma el camino y los requisitos.' }}</div>
         </div>
     </div>

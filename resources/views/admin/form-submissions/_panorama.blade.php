@@ -13,6 +13,7 @@
     $pval = $P::validado($ptipo);
     $esAdmin = in_array(auth()->user()?->role, ['admin', 'super_admin'], true);
     $misNotas = $pg['notas_por'][auth()->id()] ?? '';
+    $inm = \App\Support\InmuebleLead::get($lead);
     $grupos = [
         ['herencia', 'El caso', ['sucesiones' => $P::PREGUNTAS['sucesiones'], 'testamento' => $R::DATOS['testamento'], 'fallecio' => $R::DATOS['fallecio'], 'escritura_nombre' => $P::PREGUNTAS['escritura_nombre'], 'escritura' => $R::DATOS['escritura']]],
         ['herencia', 'La familia', ['herederos' => $R::DATOS['herederos'], 'conyuge' => $R::DATOS['conyuge'], 'regimen' => $P::PREGUNTAS['regimen'], 'heredero_fallecido' => $P::PREGUNTAS['heredero_fallecido'], 'discapacidad' => $R::DATOS['discapacidad']]],
@@ -42,6 +43,25 @@
                     @foreach($P::TIPOS as $k => $t)<option value="{{ $k }}" @selected(($pg['tipo'] ?? null) === $k)>{{ $t }}</option>@endforeach
                 </select>
             </label>
+            {{-- 🏠 Dónde está el inmueble (todos los casos): dirección exacta o cuenta catastral → SEDUVI --}}
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:.55rem .65rem;margin:.2rem 0 .3rem;">
+                <div style="font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4f46e5;margin-bottom:.3rem;">🏠 El inmueble <span style="font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-muted);">· de preferencia la dirección exacta, para revisarlo en SEDUVI</span></div>
+                <div style="display:grid;grid-template-columns:2fr 1.2fr 1.3fr;gap:.4rem;">
+                    <label style="font-size:.76rem;">Calle y número<input type="text" name="inmueble[calle_numero]" value="{{ $inm['calle_numero'] ?? '' }}" placeholder="Ej. Av. Cuitláhuac 123" style="{{ $sel }}"></label>
+                    <label style="font-size:.76rem;">Colonia<input type="text" name="inmueble[colonia]" value="{{ $inm['colonia'] ?? '' }}" style="{{ $sel }}"></label>
+                    <label style="font-size:.76rem;">Alcaldía
+                        <select name="inmueble[alcaldia]" style="{{ $sel }}"><option value="">— sin saber —</option>@foreach(\App\Support\InmuebleLead::ALCALDIAS as $a)<option value="{{ $a }}" @selected(($inm['alcaldia'] ?? '') === $a)>{{ $a }}</option>@endforeach</select>
+                    </label>
+                    <label style="font-size:.76rem;">Tipo
+                        <select name="inmueble[tipo]" style="{{ $sel }}"><option value="">—</option>@foreach(\App\Support\InmuebleLead::TIPOS as $k => $t)<option value="{{ $k }}" @selected(($inm['tipo'] ?? '') === $k)>{{ $t }}</option>@endforeach</select>
+                    </label>
+                    <label style="font-size:.76rem;grid-column:span 2;">Cuenta catastral <span style="color:var(--text-muted);">(boleta del predial; fuera de BJ es la que sirve para SEDUVI)</span><input type="text" name="inmueble[cuenta]" value="{{ $inm['cuenta'] ?? '' }}" placeholder="000_000_00" style="{{ $sel }}"></label>
+                </div>
+                <div style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-outline" id="pan-seduvi" data-url="{{ route('admin.form-submissions.panorama.seduvi', $lead) }}">🔎 Consultar SEDUVI</button>
+                    <span id="pan-seduvi-res" style="font-size:.76rem;color:#166534;"></span>
+                </div>
+            </div>
             @foreach($grupos as [$para, $titulo, $preguntas])
                 <div data-para="{{ $para }}" style="{{ $ptipo && $familia($ptipo) === $para ? '' : 'display:none;' }}">
                     <div style="font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4f46e5;margin:.6rem 0 .3rem;">{{ $titulo }}</div>
@@ -128,6 +148,7 @@
     function valorDe(name, e) {
         if (name === 'tipo') return e.tipo_guardado || '';
         var m = name.match(/^datos\[(.+)\]$/); if (m) return e.datos[m[1]] != null ? String(e.datos[m[1]]) : '';
+        m = name.match(/^inmueble\[(.+)\]$/); if (m) return e.inmueble && e.inmueble[m[1]] != null ? String(e.inmueble[m[1]]) : '';
         return e[name] != null ? String(e[name]) : null;   // notas_mias no viene: es solo tuya
     }
     function pintar(e, desdeServidor) {
@@ -166,6 +187,10 @@
             p.textContent = (e.presentes.length ? '👀 ' + e.presentes.join(' y ') + (e.presentes.length > 1 ? ' también están' : ' también está') + ' en esta ficha' : '')
                 + (e.ultimo ? (e.presentes.length ? ' · ' : '') + e.ultimo.quien + ' cambió «' + e.ultimo.campo + '» hace ' + e.ultimo.hace : '');
         } else p.style.display = 'none';
+        var sr = $('pan-seduvi-res');
+        if (e.seduvi) { sr.style.color = '#166534'; sr.innerHTML = ''; sr.appendChild(document.createTextNode('✓ ' + e.seduvi + ' '));
+            if (e.seduvi_liga) { var a = document.createElement('a'); a.href = e.seduvi_liga; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'ver ficha'; sr.appendChild(a); } }
+        else if (!sr.dataset.msg) sr.textContent = '';
         $('pan-otras-notas').innerHTML = e.notas.map(function (n) {
             var d = document.createElement('div'); d.textContent = n.texto;
             return '<div style="margin-top:.5rem;font-size:.76rem;"><strong>📝 Notas de ' + n.quien.replace(/</g, '') + '</strong><div style="white-space:pre-line;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:.35rem .5rem;margin-top:.2rem;">' + d.innerHTML + '</div></div>';
@@ -187,6 +212,18 @@
         if (!caja.open || document.hidden) return;
         fetch(f.dataset.estado, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (e) { if (e) pintar(e, true); }).catch(function () {});
     }, 3000);
+    // 🔎 SEDUVI: primero guarda lo pendiente del inmueble
+    $('pan-seduvi').addEventListener('click', function () {
+        var b = this, sr = $('pan-seduvi-res');
+        var ps = Object.keys(pendientes).map(function (n) { clearTimeout(timers[n]); return guardar(f.elements[n]); });
+        b.disabled = true; sr.style.color = 'var(--text-muted)'; sr.textContent = 'Consultando SEDUVI…'; sr.dataset.msg = '1';
+        Promise.all(ps).then(function () {
+            return fetch(b.dataset.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } });
+        }).then(function (r) { return r.json(); }).then(function (j) {
+            b.disabled = false; delete sr.dataset.msg;
+            if (j.ok) pintar(j, false); else { sr.style.color = '#b45309'; sr.textContent = '⚠ ' + j.msg; sr.dataset.msg = '1'; }
+        }).catch(function () { b.disabled = false; sr.style.color = '#b45309'; sr.textContent = '⚠ No se pudo consultar. Intenta de nuevo.'; });
+    });
     // Ver PDF: primero guarda lo pendiente
     $('pan-ver').addEventListener('click', function (ev) {
         ev.preventDefault();

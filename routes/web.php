@@ -731,6 +731,7 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::post('/form-submissions/{formSubmission}/conversacion', [\App\Http\Controllers\Admin\ConversacionLeadController::class, 'store'])->name('form-submissions.conversacion')->middleware('throttle:20,1');
     // 📞 Modo llamada + Panorama de tu caso (2026-12-21, docs/funcionalidades/panorama-legal.md)
     Route::post('/form-submissions/{submission}/panorama', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'guardar'])->name('form-submissions.panorama');
+    Route::post('/form-submissions/{submission}/panorama/seduvi', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'seduvi'])->name('form-submissions.panorama.seduvi')->middleware('throttle:20,1');
     Route::get('/form-submissions/{submission}/panorama/estado', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'estado'])->name('form-submissions.panorama.estado');
     Route::get('/form-submissions/{submission}/panorama.pdf', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'pdf'])->name('form-submissions.panorama.pdf')->middleware('throttle:30,1');
     Route::post('/form-submissions/{submission}/panorama/correo', [\App\Http\Controllers\Admin\PanoramaLegalController::class, 'correo'])->name('form-submissions.panorama.correo');

@@ -22,7 +22,7 @@ class RutaHerenciaFamiliaTest extends TestCase
         }
         // Lo de la familia se anota, no se pregunta como interrogatorio; el testamento sí, y primero
         $l = $this->lead(['conyuge' => 'si', 'discapacidad' => 'si', 'fallecio' => 'mas_10']);
-        $this->assertSame(['testamento', 'de_acuerdo', 'mayores', 'escritura', 'albacea'], RutaHerencia::faltantes($l));
+        $this->assertSame(['testamento', 'ubicacion', 'de_acuerdo', 'mayores', 'escritura', 'albacea'], RutaHerencia::faltantes($l));   // dónde está, tras el testamento (2026-12-21)
         // La calculadora ya dijo testamento y herederos
         $c = $this->lead([], ['con_testamento' => 'no', 'num_herederos' => 5]);
         $this->assertSame('no', RutaHerencia::datos($c)['testamento']);

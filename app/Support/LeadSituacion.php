@@ -163,7 +163,7 @@ class LeadSituacion
         $extra = match ($tema) {
             'sucesion' => [
                 ...($yaSabeAcuerdo ? [] : [['dato' => 'Si los herederos están de acuerdo y quién lleva el trámite', 'como' => '"¿En qué punto van entre los herederos?" — define si va ante notario o a juicio.']]),
-                ...($tieneDireccion ? [] : [['dato' => 'Calle del inmueble', 'como' => 'cuando ya hay confianza: "Para revisar qué tiene el inmueble (uso de suelo, escritura), ¿en qué calle está?" Sin número exterior si no lo quiere dar.']]),
+                ...(InmuebleLead::tieneUbicacion($lead) ? [] : [['dato' => 'Dirección exacta del inmueble (o cuenta catastral)', 'como' => '"Para revisar qué tiene el inmueble (uso de suelo y catastro), ¿me compartes dónde está? Con calle, número y colonia, o la cuenta catastral de la boleta del predial." Con eso se consulta SEDUVI (🏠 El inmueble en 📞 Modo llamada).']]),
             ],
             'predio' => $tieneDireccion ? [] : [['dato' => 'Ubicación del predio', 'como' => '"¿En qué calle está? Con eso te digo qué permite construir." (la calle basta al principio)']],
             'vendedor' => [['dato' => 'Dirección o m² y motivo de venta', 'como' => '"Para la opinión de valor, ¿me compartes la dirección o los m² aproximados?"']],

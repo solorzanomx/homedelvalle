@@ -21,14 +21,16 @@ class RutaHerenciaTest extends TestCase
     {
         $this->assertSame(1, RutaHerencia::paso($this->lead([])));
         $this->assertSame(2, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'no_sabemos'])));
-        // Una pregunta a la vez, en orden: primero si están de acuerdo
-        $this->assertSame('de_acuerdo', RutaHerencia::faltantes($this->lead(['intencion_inmueble' => 'vender']))[0]);
+        // Una pregunta a la vez, en orden: dónde está el inmueble (2026-12-21) y luego si están de acuerdo
+        $this->assertSame('ubicacion', RutaHerencia::faltantes($this->lead(['intencion_inmueble' => 'vender']))[0]);
+        $this->assertSame('de_acuerdo', RutaHerencia::faltantes($this->lead(['intencion_inmueble' => 'vender', 'inmueble_lead' => ['cuenta' => '012_345_67']]))[0]);
         // Lo que ya dijo en la calculadora cuenta (sin escrituras; un solo heredero = de acuerdo)
         $this->assertSame('no_hay', RutaHerencia::datos($this->lead(['tiene_escrituras' => 'no']))['escritura']);
         $this->assertSame('si', RutaHerencia::datos($this->lead(['num_herederos' => 1]))['de_acuerdo']);
 
         $completos = ['datos' => ['de_acuerdo' => 'si', 'mayores' => 'si', 'escritura' => 'familia', 'albacea' => 'si']];
-        $this->assertSame(3, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'vender', 'ruta_herencia' => $completos])));
+        $this->assertSame(2, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'vender', 'ruta_herencia' => $completos])));   // falta dónde está (2026-12-21)
+        $this->assertSame(3, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'vender', 'ruta_herencia' => $completos, 'inmueble_lead' => ['calle_numero' => 'Calle 12']])));
         $this->assertSame(4, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'vender', 'ruta_herencia' => $completos + ['orientado' => 'x']])));
         $this->assertSame(5, RutaHerencia::paso($this->lead(['intencion_inmueble' => 'no_sabemos', 'ruta_herencia' => $completos + ['orientado' => 'x', 'opinion' => 'x']])));
 

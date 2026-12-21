@@ -27,7 +27,7 @@ class LeadNutricionTest extends TestCase
         $this->assertSame('sucesion', LeadSituacion::tema($this->lead()));
         $this->assertStringContainsString('¿con quién tengo el gusto?', $d['Nombre']['como']);
         $this->assertStringContainsString('guía paso a paso de la herencia', $d['Correo']['como']);
-        $this->assertTrue($d->has('Calle del inmueble'));
+        $this->assertTrue($d->has('Dirección exacta del inmueble (o cuenta catastral)'));   // para SEDUVI (2026-12-21)
 
         $completo = collect(LeadSituacion::datosPorPedir($this->lead(['full_name' => 'Ana Prueba', 'email' => 'ana.prueba@correo-ficticio.mx'])))->pluck('dato');
         $this->assertNotContains('Nombre', $completo);

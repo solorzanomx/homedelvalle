@@ -30,6 +30,7 @@ class PanoramaLegalController extends Controller
             'cotizado' => 'nullable|numeric|min:0|max:10000000',
             'cotizacion_estado' => 'nullable|in:' . implode(',', array_keys(PanoramaLegal::ESTADOS_COTIZACION)),
             'cotizacion_nota' => 'nullable|string|max:1000',
+            'inmueble' => 'nullable|array',
         ]);
         $yo = $request->user();
         $campos = [];
@@ -72,6 +73,11 @@ class PanoramaLegalController extends Controller
                     $campos[] = $k;
                 }
             }
+            if (! empty($d['inmueble'])) {
+                foreach (\App\Support\InmuebleLead::aplicar($submission, $p, array_map(fn ($v) => (string) $v, $d['inmueble'])) as $k) {
+                    $campos[] = "inmueble[{$k}]";
+                }
+            }
             if ($request->has('notas_mias')) {
                 $pan['notas_por'][$yo->id] = trim((string) ($d['notas_mias'] ?? ''));
                 $campos[] = 'notas_mias';
@@ -98,6 +104,17 @@ class PanoramaLegalController extends Controller
         PanoramaLegal::marcarPresente($submission, $yo);
 
         return response()->json(['ok' => true] + PanoramaLegal::estado($submission, $yo));
+    }
+
+    /** 🔎 Consultar SEDUVI con la dirección (BJ) o la cuenta catastral (toda la CDMX). */
+    public function seduvi(Request $request, FormSubmission $submission)
+    {
+        $r = \App\Support\InmuebleLead::consultarSeduvi($submission);
+        if ($r['ok']) {
+            LeadSeguimiento::nota($submission, '🔎 SEDUVI de su inmueble: ' . $r['msg'], $request->user());
+        }
+
+        return response()->json($r + PanoramaLegal::estado($submission->fresh(), $request->user()));
     }
 
     /** Cada 3 s: lo que marcó el otro y quién más está en la ficha. */
