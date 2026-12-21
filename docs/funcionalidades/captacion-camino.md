@@ -8,7 +8,14 @@
 - Columna derecha: Su caso (notas iniciales y de la llamada, motivo, urgencia), Llamadas, Recordatorios, Opinión de valor (sin esperar documentos), Precio acordado (prellenado con el precio autorizado), Acuerdo (vigencia 90 días), Presentación (enviada/abrió, «Ver y ajustar precio»), Visita, Mercado de su zona, Propuesta de Servicios plegada.
 - «Avalúo» → «Opinión de valor» (`Operation::STAGES['avaluo']`, solo el texto).
 
+- La checklist por etapa de la operación (`CaptacionStageCockpit`) queda plegada («📋 Lista de pasos de la etapa…»): manda el camino.
+- Documentos: lo que ya está en la ficha del cliente (identificación, CURP, comprobante) aparece como «Ya están en su ficha» y cuenta en el paso (`CaminoCaptacion::docsDeFicha`).
+- Recordatorios plegados en la captación si no hay pendientes (`_recordatorio` con `plegado`).
+
+## INVARIANTES
+- Los documentos nunca bloquean la opinión de valor ni el precio.
+- «Opinión de valor», nunca «Avalúo».
+- El camino solo LEE lo que registra el CRM; no marca nada a mano.
+
 ## Pendientes
-- El cockpit de etapa (`CaptacionStageCockpit`) sigue con la checklist por etapa vieja (Contacto/Visita/Revisión…): alinearla al camino.
-- Contar en Documentos los de la ficha del cliente («De su ficha»).
-- Recordatorios ocupa mucho alto en la columna derecha: plegarla si no hay pendientes.
+- La etapa de la operación (badge «Contacto», columnas del tablero Captar) no avanza sola con el camino.

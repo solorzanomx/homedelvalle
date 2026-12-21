@@ -30,7 +30,7 @@
             </div>
         @endforeach
 
-        <details @if($recs->isEmpty()) open @endif>
+        <details @if($recs->isEmpty() && ! ($plegado ?? false)) open @endif>
             <summary style="cursor:pointer;font-weight:600;color:var(--primary);font-size:.82rem;margin:.2rem 0 .5rem">+ {{ $recs->isEmpty() ? 'Recordarme hablarle' : 'Otro recordatorio' }}</summary>
             <form method="POST" action="{{ route('recordatorios.store') }}" style="display:flex;flex-direction:column;gap:.45rem">
                 @csrf

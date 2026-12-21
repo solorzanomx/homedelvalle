@@ -18,6 +18,16 @@ use App\Models\PresentationSend;
  */
 class CaminoCaptacion
 {
+    /** Identificación, CURP y comprobante que ya están en la ficha del cliente (no en la captación). */
+    public static function docsDeFicha(Captacion $c): \Illuminate\Support\Collection
+    {
+        $cats = ['identificacion', 'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'curp', 'comprobante_domicilio'];
+        $ya = $c->documents->where('captacion_status', 'aprobado')->pluck('category')->all();
+
+        return rescue(fn () => DocumentoOrigen::compartidos([$c->client_id], null, false)->whereIn('category', $cats)
+            ->where('status', '!=', 'rejected')->reject(fn ($d) => in_array($d->category, $ya, true))->values(), collect(), false);
+    }
+
     /**
      * @return array{pasos: array<int, array{key:string, titulo:string, estado:string, detalle:string, accion:?array}>,
      *   ahora: ?array, datos: array}
@@ -76,7 +86,8 @@ class CaminoCaptacion
                 'accion' => $precioOk || $precioAut ? null : ($val ? ['texto' => 'Registrar precio', 'url' => '#precio'] : null)],
             ['key' => 'documentos', 'titulo' => 'Documentos',
                 'estado' => $docs['estado'] === 'hecho' ? 'hecho' : 'paralelo',
-                'detalle' => str_replace(['Puedes subirlos desde ya: los necesitamos para firmar.'], ['Los sube desde su Portal o tú aquí; se necesitan para firmar.'], $docs['detalle']),
+                'detalle' => str_replace(['Puedes subirlos desde ya: los necesitamos para firmar.'], ['Los sube desde su Portal o tú aquí; se necesitan para firmar.'], $docs['detalle'])
+                    . (($nf = self::docsDeFicha($c)->count()) ? " · {$nf} ya en su ficha" : ''),
                 'accion' => $docs['estado'] === 'hecho' ? null : ['texto' => 'Ver documentos', 'url' => '#tab-docs']],
             ['key' => 'acuerdo', 'titulo' => 'Acuerdo de Representación',
                 'estado' => $firmado ? 'hecho' : (($precioOk || $precioAut) ? 'ahora' : 'pendiente'),

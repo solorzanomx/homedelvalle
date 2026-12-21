@@ -292,12 +292,18 @@
 
         {{-- Proceso de la etapa — siempre visible al entrar, no vive detrás
              de una pestaña. Ver docs/07-FLUJO-CAPTACION-Y-MEJORAS.md. --}}
+        {{-- Lista de pasos de la etapa (checklist de la operación): plegada; manda el camino de arriba (2026-12-20) --}}
         @if($captacion->operation)
-        <livewire:admin.captacion-stage-cockpit
-            :operation="$captacion->operation"
-            :captacion="$captacion"
-            wire:key="cockpit-{{ $captacion->operation->id }}"
-        />
+        <details style="margin-bottom:1rem;background:#fff;border:1px solid var(--border,#e5e7eb);border-radius:10px;">
+            <summary style="cursor:pointer;padding:.65rem .9rem;font-size:.82rem;font-weight:600;color:var(--text-muted);">📋 Lista de pasos de la etapa «{{ \App\Models\Operation::STAGES[$captacion->operation->stage] ?? $captacion->operation->stage }}»</summary>
+            <div style="padding:0 .6rem .6rem;">
+            <livewire:admin.captacion-stage-cockpit
+                :operation="$captacion->operation"
+                :captacion="$captacion"
+                wire:key="cockpit-{{ $captacion->operation->id }}"
+            />
+            </div>
+        </details>
         @endif
 
         @php $correoPend = \App\Models\Message::where('client_id', $client->id)->where('channel', 'email')->where('direction', 'inbound')->whereNull('replied_at')->where('created_at', '>', now()->subDays(30))->count(); @endphp
@@ -323,7 +329,21 @@
 
         {{-- TAB: Documentos --}}
         <div class="tab-content active" id="tab-docs">
-            @php $pendDocsLbl = array_map(fn ($cat) => \App\Models\Document::CATEGORIES[$cat] ?? $cat, $captacion->getPendingRequiredDocs()); @endphp
+            @php
+                $pendDocsLbl = array_map(fn ($cat) => \App\Models\Document::CATEGORIES[$cat] ?? $cat, $captacion->getPendingRequiredDocs());
+                $deFicha = \App\Support\CaminoCaptacion::docsDeFicha($captacion);
+            @endphp
+            @if($deFicha->isNotEmpty())
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.55rem .75rem;margin-bottom:.8rem;font-size:.8rem;">
+                <div style="font-weight:700;margin-bottom:.3rem;">📁 Ya están en su ficha de cliente (sirven para firmar)</div>
+                @foreach($deFicha as $df)
+                    <div style="display:flex;gap:.5rem;align-items:center;padding:.15rem 0;">
+                        <span style="flex:1;">{{ \App\Models\Document::CATEGORIES[$df->category] ?? $df->category }} · <span style="color:{{ $df->status === 'verified' ? '#15803d' : 'var(--text-muted)' }};">{{ $df->status === 'verified' ? 'verificado' : 'por revisar' }}</span></span>
+                        <a href="{{ route('documents.download', $df) }}" target="_blank" class="btn btn-sm btn-outline">Ver</a>
+                    </div>
+                @endforeach
+            </div>
+            @endif
             @if($pendDocsLbl)
             <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.55rem .75rem;margin-bottom:.8rem;font-size:.8rem;">
                 <span style="flex:1;min-width:220px;">En paralelo, sin esperar etapa: se necesitan para firmar el Acuerdo. Los sube desde su Portal o tú aquí.</span>
@@ -590,7 +610,7 @@
 
         {{-- Llamadas y recordatorios: los mismos de la ficha del cliente --}}
         @include('partials._llamadas', ['para' => $client])
-        @include('partials._recordatorio', ['para' => $client])
+        @include('partials._recordatorio', ['para' => $client, 'plegado' => true])
 
         {{-- Etapa 2: Valuación --}}
         <div class="side-card" id="opinion">
