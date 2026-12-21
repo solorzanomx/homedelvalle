@@ -49,6 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // CRM en admin.homedelvalle.mx, sitio público en el dominio principal
         // (va en el grupo web: necesita la ruta ya resuelta para saber si es CRM)
         $middleware->web(append: [\App\Http\Middleware\SeparateAdminHost::class]);
+        // Quien usa el CRM queda marcado (cookie en todo el dominio, sin cifrar) para no contar sus aperturas como del cliente
+        $middleware->web(append: [\App\Http\Middleware\MarcarEquipo::class]);
+        $middleware->encryptCookies(except: [\App\Support\Equipo::COOKIE]);
 
         $middleware->alias([
             'admin'        => \App\Http\Middleware\CheckAdminRole::class,

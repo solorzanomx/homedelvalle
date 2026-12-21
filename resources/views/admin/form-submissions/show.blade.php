@@ -61,7 +61,7 @@
             <div class="ui-num sm texto" title="{{ $origenTxt }}">@if($origenUrl)<a href="{{ $origenUrl }}" target="_blank" rel="noopener">{{ $origenTxt }} ↗</a>@else{{ $origenTxt }}@endif</div>
             <div class="ui-sub" style="color:rgba(255,255,255,.6)">{{ $submission->created_at->diffForHumans() }}</div>
         </div>
-        <x-ui.cifra etiqueta="Último contacto" :valor="$uc ? $uc['texto'] : 'Nadie le ha escrito'" :color="$ucColor">{{ $uc ? $uc['canal'] : '' }}@if((int) $submission->unanswered_attempts > 0){{ $uc ? ' · ' : '' }}{{ $submission->unanswered_attempts }} {{ $submission->unanswered_attempts == 1 ? 'intento' : 'intentos' }} sin respuesta @endif</x-ui.cifra>
+        <x-ui.cifra etiqueta="Último contacto" :valor="$uc ? $uc['texto'] : 'Nadie le ha escrito'" :color="$ucColor">{{ $uc ? $uc['canal'] : '' }}@if((int) $submission->unanswered_attempts > 0){{ $uc ? ' · ' : '' }}{{ $submission->unanswered_attempts }} {{ $submission->unanswered_attempts == 1 ? 'intento' : 'intentos' }} sin respuesta @endif@if(! $uc && ($esp = \App\Support\PrimerContacto::espera($submission)) && $esp['nivel'] !== 'ok')<span style="color:{{ $esp['nivel'] === 'rojo' ? '#b91c1c' : '#b45309' }};font-weight:700;">{{ $esp['nivel'] === 'rojo' ? '🚨' : '⏰' }} {{ $esp['horas'] }} h hábiles esperando{{ $esp['nivel'] === 'rojo' ? ' (le prometimos menos de 24 h)' : '' }}</span>@endif</x-ui.cifra>
         <x-ui.cifra etiqueta="Próximo" :valor="$px ? $px['texto'] : (in_array($submission->status, ['lost', 'won'], true) ? 'Cerrado' : 'Nada programado')" :color="$px && $px['alerta'] ? '#fca5a5' : '#fff'">@if($px){{ $px['fecha']->isToday() ? 'hoy' : ($px['fecha']->isPast() ? 'vencido ' . $px['fecha']->translatedFormat('d M') : $px['fecha']->translatedFormat('D d M')) }}@endif</x-ui.cifra>
     </div>
 </x-ui.franja>
@@ -166,7 +166,7 @@
                         @php
                             // Lo que de verdad sale con el botón verde (2026-12-16): antes mostraba el primer mensaje aunque fuera el toque 3
                             $toqueAhora = \App\Support\LeadWhatsAppMessage::toque($submission);
-                            $cadencia = in_array($toqueAhora, [2, 3, 4], true) && ! \App\Support\LeadNutricion::activa($submission);
+                            $cadencia = $toqueAhora >= 2 && ! \App\Support\LeadNutricion::activa($submission);
                             $msgAhora = \App\Support\LeadWhatsAppMessage::build($submission, auth()->user());
                             $vencidoAhora = \App\Support\LeadWhatsAppMessage::horariosVencidos($msgAhora);
                         @endphp

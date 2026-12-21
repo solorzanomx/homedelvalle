@@ -159,6 +159,9 @@ class EntregaOpinionValor
     /** El cliente abrió la liga (una vez por día, para no llenar el historial). */
     public static function registrarApertura(PropertyValuation $v): void
     {
+        if (Equipo::esEquipo()) {
+            return;   // la abrió alguien del equipo, no el cliente (2026-12-21)
+        }
         $client = $v->property?->owner;
         if (! $client) {
             return;

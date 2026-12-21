@@ -44,8 +44,8 @@
             <div style="margin-top:22px;">
                 <p class="text-sm font-bold text-gray-900">¿Qué sigue?</p>
                 @foreach([
-                    ['Platicamos', 'Nos escribes por WhatsApp o te llamamos' . ($asesorP ? ' (te atiende ' . $asesorP . ')' : '') . '.'],
-                    ['Revisión de 30 minutos', 'Visitamos tu predio para confirmar lo que permite construir: frente, forma del terreno y restricciones.'],
+                    ['Platicamos', 'Te llamamos o nos escribes por WhatsApp' . ($asesorP ? ' (te atiende ' . $asesorP . ')' : '') . '. Lo vemos por llamada, videollamada o en persona, como prefieras.'],
+                    ['Revisión de tu predio', 'Confirmamos lo que permite construir (frente, forma del terreno y restricciones): en una visita de 30 minutos o, si estás lejos, por videollamada con unas fotos.'],
                     ['Tus números y tus opciones', 'Te entregamos cuánto vale como casa y cuánto como terreno, y tus caminos: venderla así, de contado a una constructora o a cambio de departamentos.'],
                 ] as $i => [$t, $d])
                 <div style="display:flex;gap:12px;margin-top:12px;">

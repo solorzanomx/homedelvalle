@@ -274,6 +274,17 @@ class PredioAnalyzer extends Component
             \App\Models\PredioProspecto::find($this->prospectoId)?->respondio('lead #' . $submission->id . ', ' . self::RELACIONES[$data['relacion']]);
         }
 
+        // No se encontró en SEDUVI: le prometemos revisarlo a mano → tarea para hoy (2026-12-21; antes nadie se enteraba)
+        if (! $a) {
+            rescue(function () use ($submission) {
+                $f = $submission->fresh();
+                \App\Models\Task::create(['user_id' => \App\Support\LeadNutricion::responsableId($f), 'form_submission_id' => $f->id,
+                    'title' => '🔎 Revisar a mano el predio de ' . ($f->full_name ?: 'un lead') . ' (no salió en SEDUVI)',
+                    'description' => 'Escribió: ' . ($f->payload['direccion_escrita'] ?? '—') . ". Le prometimos revisarlo con la cuenta catastral: pídele la boleta del predial y consulta en 🏠 El inmueble (📞 Modo llamada).\n\nLead: " . route('admin.form-submissions.show', $f),
+                    'priority' => 'high', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'analiza_predio']);
+            }, null, true);
+        }
+
         $this->folio = 'HDV-' . strtoupper(substr(md5($submission->id . 'analiza_predio'), 0, 4)) . '-' . $submission->id;
         $reporteUrl = URL::signedRoute('landing.analiza-predio.reporte', ['submission' => $submission->id]);
         $this->waUrl = self::whatsappUrl($this->folio, $a, $this->refCarta ?: null);

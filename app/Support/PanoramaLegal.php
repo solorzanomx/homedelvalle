@@ -380,6 +380,9 @@ class PanoramaLegal
 
     public static function registrarApertura(FormSubmission $l): void
     {
+        if (Equipo::esEquipo()) {
+            return;   // la abrió alguien del equipo, no el cliente (2026-12-21)
+        }
         if (Interaction::where('form_submission_id', $l->id)->where('description', 'like', 'Abrió el panorama de su caso%')->where('created_at', '>=', now()->startOfDay())->exists()) {
             return;
         }

@@ -78,7 +78,9 @@ class LeadSeguimiento
             $n = (int) $lead->unanswered_attempts + 1;
             $cambios['unanswered_attempts'] = $n;
             // En nutrición el siguiente toque lo pone la nutrición (cada mes), no la cadencia de 0/3/7/14
-            $cambios['next_follow_up_at'] = isset(self::PLAZOS[$n]) && ! LeadNutricion::activa($lead) ? $ahora->copy()->addDays(self::PLAZOS[$n])->setTime(10, 0) : null;
+            // Predio: su secuencia según lo que dijo (SecuenciaPredio, 2026-12-21); al terminarla, el día siguiente para decidir
+            $dias = SecuenciaPredio::aplica($lead) ? (SecuenciaPredio::plazo($lead, $n) ?? ($n === SecuenciaPredio::total($lead) ? 1 : null)) : (self::PLAZOS[$n] ?? null);
+            $cambios['next_follow_up_at'] = $dias && ! LeadNutricion::activa($lead) ? $ahora->copy()->addDays($dias)->setTime(10, 0) : null;
         } elseif ($resultado === 'sin_whatsapp') {
             $cambios['sin_whatsapp_at'] = $lead->sin_whatsapp_at ?? $ahora;
             $cambios['next_follow_up_at'] = $ahora;   // hoy le toca la llamada
@@ -130,6 +132,14 @@ class LeadSeguimiento
             return null;
         }
         $n = (int) $lead->unanswered_attempts;
+        if (SecuenciaPredio::aplica($lead)) {
+            $tot = SecuenciaPredio::total($lead);
+            if ($n < $tot) {
+                return $n === $tot - 1 ? ["Lleva {$n} intentos sin respuesta. El siguiente es el cierre amable de su secuencia («" . SecuenciaPredio::SECUENCIAS[SecuenciaPredio::segmento($lead)]['nombre'] . '»).', null] : null;
+            }
+
+            return ['Terminó su secuencia sin contestar. ' . SecuenciaPredio::SECUENCIAS[SecuenciaPredio::segmento($lead)]['despues'], SecuenciaPredio::segmento($lead) === 'curioso' ? 'cerrar' : 'nutrir'];
+        }
         $tieneCorreo = (bool) LeadResumen::correoReal($lead->email);
         if ($n < self::INTENTOS_PARA_CERRAR) {
             return ["Lleva {$n} intentos sin respuesta. El siguiente es el último toque directo (día 7): \"¿sigues buscando o pauso tu búsqueda?\"", null];

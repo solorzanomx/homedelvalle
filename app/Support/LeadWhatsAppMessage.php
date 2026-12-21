@@ -36,7 +36,8 @@ class LeadWhatsAppMessage
             return 0;
         }
 
-        return min(4, (int) $lead->unanswered_attempts + 1);
+        // Predio (Analiza tu predio / Vende a desarrolladora): su secuencia según lo que dijo (SecuenciaPredio, 2026-12-21)
+        return min(SecuenciaPredio::aplica($lead) ? SecuenciaPredio::total($lead) : 4, (int) $lead->unanswered_attempts + 1);
     }
 
     /** Abrió en los últimos 14 días la liga de un inmueble que le mandamos (Enviar a interesados): mensaje de ese inmueble. */
@@ -85,6 +86,10 @@ class LeadWhatsAppMessage
         }
         $t = self::toque($lead);
 
+        if ($t > 0 && SecuenciaPredio::aplica($lead)) {
+            return SecuenciaPredio::etiqueta($lead, $t);
+        }
+
         return $t === 0 ? 'Seguimiento (ya contestó)' : self::TOQUES[$t];
     }
 
@@ -116,6 +121,11 @@ class LeadWhatsAppMessage
             $tipo = 'predio_chico';   // terreno chico: venta como casa, no constructora (2026-12-17)
         }
         $buscando = $lead->form_type === 'arrendatario' || ($payload['eb_operacion'] ?? null) === 'renta' ? 'rentar' : 'comprar';
+        $t = self::toque($lead);
+        if ($t > 0 && SecuenciaPredio::aplica($lead)) {
+            // El primero respeta la respuesta de la IA si ya se generó; los demás son los de su secuencia
+            return $t === 1 && ! empty($payload['ai_respuesta']) ? $payload['ai_respuesta'] : SecuenciaPredio::mensaje($lead, $t, $hola, $quien, $asesor);
+        }
 
         return match (self::toque($lead)) {
             // Lead del blog (2026-12-16): presentación tranquila, armada al momento («hace unos días» siempre cierto);

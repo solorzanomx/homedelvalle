@@ -19,6 +19,9 @@ class AnalizaPredioSeguimiento
 
     public static function abrio(FormSubmission $lead): void
     {
+        if (Equipo::esEquipo()) {
+            return;   // la abrió alguien del equipo, no el cliente (2026-12-21)
+        }
         $texto = '👀 Abrió su resumen del predio';
         if (Interaction::where('form_submission_id', $lead->id)->where('description', 'like', $texto . '%')->whereDate('created_at', today())->exists()) {
             return;

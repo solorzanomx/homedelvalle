@@ -93,6 +93,9 @@ class DesgloseSucesion
     /** Abrió su desglose: a su historial (una vez al día) y sube a caliente. */
     public static function registrarApertura(FormSubmission $l): void
     {
+        if (Equipo::esEquipo()) {
+            return;   // la abrió alguien del equipo, no el cliente (2026-12-21)
+        }
         if (Interaction::where('form_submission_id', $l->id)->where('description', 'like', 'Abrió su desglose%')->where('created_at', '>=', now()->startOfDay())->exists()) {
             return;
         }

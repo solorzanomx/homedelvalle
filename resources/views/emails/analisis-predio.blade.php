@@ -51,6 +51,7 @@
             <li>Tus opciones: venta de contado o a cambio de departamentos.</li>
         </ul>
 
+        <p style="margin:18px 0 0;font-size:14px;line-height:1.6">Te llamamos en menos de 24 horas hábiles para platicarlo <strong>por llamada, videollamada o en persona</strong>, como prefieras. Si quieres adelantarte, escríbenos:</p>
         @if($waUrl)
             <p style="margin:24px 0 0;text-align:center"><a href="{{ $waUrl }}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:10px;font-size:15px">Quiero mi revisión por WhatsApp</a></p>
         @endif

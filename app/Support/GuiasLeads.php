@@ -87,6 +87,9 @@ class GuiasLeads
     /** Abrió su liga: queda en su historial (una vez al día por guía) y sube a caliente. */
     public static function registrarApertura(FormSubmission $lead, string $slug): void
     {
+        if (Equipo::esEquipo()) {
+            return;   // la abrió alguien del equipo, no el cliente (2026-12-21)
+        }
         $titulo = self::GUIAS[$slug]['titulo'];
         $ya = Interaction::where('form_submission_id', $lead->id)->where('description', 'like', 'Abrió la guía «' . $titulo . '%')
             ->where('created_at', '>=', now()->startOfDay())->exists();

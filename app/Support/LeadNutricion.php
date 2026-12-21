@@ -95,6 +95,10 @@ class LeadNutricion
     {
         $enviados = (array) (($lead->payload ?? [])['nutricion_posts'] ?? []);
         $clusters = self::CLUSTERS[LeadSituacion::tema($lead)];
+        // Predio: artículos de herencias solo a quien es heredero (2026-12-21: a un dueño no le sirven)
+        if (LeadSituacion::tema($lead) === 'predio' && ! str_contains(mb_strtolower((string) (($lead->payload ?? [])['relacion'] ?? '')), 'heredero')) {
+            $clusters = array_values(array_diff($clusters, [BlogCluster::HERENCIAS]));
+        }
 
         // Ubicación (2026-12-14, UbicacionLead): los artículos de la CDMX, solo si su inmueble está en la CDMX
         return Post::published()->whereNotIn('id', $enviados)->orderByDesc('published_at')->limit(400)->get()

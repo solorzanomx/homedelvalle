@@ -18,6 +18,10 @@ class SendAcuseMail {
         if (empty($submission->email)) {
             return;
         }
+        // «Analiza tu predio» ya manda su correo con el análisis: el acuse genérico («Ver propiedades») sobraba (2026-12-21)
+        if ($submission->lead_tag === 'LEAD_ANALIZA_PREDIO') {
+            return;
+        }
 
         // Repetido: el acuse no se repite si su primera solicitud ya fue por el sitio (los de portales no recibieron acuse)
         if (\App\Support\LeadDuplicado::esRepetido($submission)) {

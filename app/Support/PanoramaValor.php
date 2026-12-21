@@ -87,6 +87,9 @@ class PanoramaValor
     /** Abrió su panorama: nota (una vez al día) y caliente. */
     public static function registrarApertura(FormSubmission $l): void
     {
+        if (Equipo::esEquipo()) {
+            return;   // la abrió alguien del equipo, no el cliente (2026-12-21)
+        }
         $texto = '👀 Abrió su panorama de valor';
         if (Interaction::where('form_submission_id', $l->id)->where('description', 'like', $texto . '%')->whereDate('created_at', today())->exists()) {
             return;

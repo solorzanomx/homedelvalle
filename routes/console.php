@@ -168,3 +168,5 @@ Schedule::command('llamadas:avisar')->everyFiveMinutes()->withoutOverlapping(10)
 
 // Gastos fijos (Inmuebles24, EasyBroker, ATT…): registra los cargos del día en Finanzas (docs/funcionalidades/finanzas-gastos-fijos.md)
 Schedule::command('finanzas:gastos-fijos')->dailyAt('06:30')->withoutOverlapping()->onFailure(fn () => \Illuminate\Support\Facades\Log::error('finanzas:gastos-fijos failed'));
+// Primer contacto: aviso a las 2 h y 24 h hábiles sin que nadie le escriba al lead (docs/funcionalidades/secuencias-predio.md)
+Schedule::command('leads:primer-contacto')->everyFifteenMinutes()->withoutOverlapping(10)->onFailure(fn () => \Illuminate\Support\Facades\Log::error('leads:primer-contacto failed'));

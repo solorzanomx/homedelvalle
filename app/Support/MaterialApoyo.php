@@ -55,6 +55,9 @@ class MaterialApoyo
     /** Lo abrió con su liga personal: nota en su historial (una vez al día) y, si es lead, caliente. */
     public static function registrarApertura(Post $post, Request $request): void
     {
+        if (Equipo::esEquipo()) {
+            return;   // la abrió alguien del equipo, no el cliente (2026-12-21)
+        }
         if (! $post->material_apoyo || (! $request->filled('l') && ! $request->filled('c')) || ! URL::hasValidSignature($request, false)) {
             return;
         }

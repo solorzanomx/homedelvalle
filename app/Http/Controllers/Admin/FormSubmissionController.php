@@ -286,7 +286,7 @@ class FormSubmissionController extends Controller
         // Qué generó el intento sin respuesta (2026-12-16): «Intento 2 de 3 sin respuesta · siguiente toque: …»
         if (\App\Support\LeadSeguimiento::RESULTADOS[$data['resultado']][2]) {
             $n = (int) $f->unanswered_attempts;
-            $tope = \App\Support\LeadSeguimiento::INTENTOS_PARA_CERRAR;
+            $tope = \App\Support\SecuenciaPredio::aplica($f) ? \App\Support\SecuenciaPredio::total($f) : \App\Support\LeadSeguimiento::INTENTOS_PARA_CERRAR;
             $msg .= $n >= $tope
                 ? " Es el intento {$n} sin respuesta: " . ($f->next_follow_up_at ? 'el ' . $f->next_follow_up_at->translatedFormat('l d M') . ' decide si cerrarlo o mandarlo a nutrición.' : 'decide si cerrarlo o mandarlo a nutrición.')
                 : " Intento {$n} de {$tope} sin respuesta" . ($f->next_follow_up_at ? ' · siguiente toque: ' . $f->next_follow_up_at->translatedFormat('l d M') . ' (te sale en «Seguimiento hoy»).' : '.');
