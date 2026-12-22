@@ -113,11 +113,17 @@
                     </select>
                 </div>
                 <div id="{{ $idLl }}-video" style="{{ old('modalidad') === 'video' ? '' : 'display:none' }}">
+                    @if(\App\Support\GoogleMeet::disponible())
+                    {{-- Google Meet conectado (2026-12-22): sin liga, el CRM crea la sala en el Google Calendar de quien la hace --}}
+                    <div style="font-size:.76rem;color:#15803d;margin-bottom:.25rem">✓ La liga de Google Meet se crea sola y queda en el Google Calendar de quien la hace.</div>
+                    <input type="url" name="url" class="form-input" value="{{ old('url') }}" placeholder="Solo si es por Zoom o Teams: pega aquí su liga" style="font-size:{{ $fsIn }};width:100%">
+                    @else
                     <div style="display:flex;gap:.35rem;flex-wrap:wrap">
                         <input type="url" name="url" class="form-input" value="{{ old('url') }}" placeholder="Pega la liga (Google Meet, Zoom o Teams)" style="font-size:{{ $fsIn }};flex:1;min-width:200px">
                         <a href="https://meet.google.com/new" target="_blank" rel="noopener" class="{{ $btn }}" title="Abre Google Meet con una sala nueva: copia la liga y pégala aquí">Crear liga de Meet ↗</a>
                     </div>
                     <div style="font-size:.72rem;color:#64748b;margin-top:.2rem">Si aún no la tienes, agenda sin liga y mándasela antes; el mensaje le dice que se la envías.</div>
+                    @endif
                 </div>
                 <textarea name="motivo" class="form-input" rows="2" maxlength="240" style="font-size:{{ $fsIn }}" placeholder="¿Para qué es la llamada? Ej. Explicarle la opinión de valor y resolver dudas">{{ old('motivo') }}</textarea>
                 <select name="user_id" class="form-select" style="font-size:{{ $fsIn }}">

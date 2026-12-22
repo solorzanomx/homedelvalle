@@ -45,6 +45,10 @@ class LlamadaController extends Controller
 
         $i = Llamadas::agendar($para, $cuando, $d['modalidad'], $duracion, $d['url'] ?? null, $d['motivo'] ?? null, $request->user(), $resp);
         $msg = Llamadas::titulo($i->modalidad) . ' agendada ' . Llamadas::cuando($cuando) . ' ✓';
+        if ($i->modalidad === 'video' && empty($d['url'])) {
+            $msg .= $i->google_event_id && $i->meeting_url ? ' Con liga de Google Meet; ya está en el Google Calendar de ' . ($i->google_calendar) . '.'
+                : ' Sin liga de Meet (' . (\App\Support\GoogleMeet::$ultimoError ?? 'Google no respondió') . '): pégala en la llamada.';
+        }
 
         return ($d['volver'] ?? null) && str_starts_with($d['volver'], '/')
             ? redirect($d['volver'])->with('success', $msg)->with('ok', $msg)->with('llamada_nueva', $i->id)

@@ -98,6 +98,14 @@ return [
         'carousel_webhook_url' => env('N8N_CAROUSEL_WEBHOOK_URL'),
     ],
 
+    // Videollamadas con Google Meet (2026-12-22): la misma cuenta de servicio con delegación de dominio y el permiso
+    // calendar.events; el evento se crea en el calendario del responsable (su correo debe ser de este dominio).
+    'google_calendar' => [
+        'credentials_path' => env('GOOGLE_CALENDAR_CREDENTIALS', env('GOOGLE_APPLICATION_CREDENTIALS', 'storage/app/google/service-account.json')),
+        'dominio' => env('GOOGLE_WORKSPACE_DOMAIN', 'homedelvalle.mx'),
+        'activo' => env('GOOGLE_MEET_ACTIVO', true),
+    ],
+
     'google_drive' => [
         'credentials_path'  => env('GOOGLE_APPLICATION_CREDENTIALS', 'storage/app/google/service-account.json'),
         'folder_id'         => env('GOOGLE_DRIVE_FOLDER_ID'),

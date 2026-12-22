@@ -30,6 +30,30 @@
 - El feed solo responde con un token de 40 caracteres de un usuario activo; renovarlo invalida el anterior. Lleva nombres de clientes: es privado.
 - Rutas del calendario ANTES de `Route::resource('tasks')` (si no, `tasks/calendario` cae en `tasks.show`).
 
+## Videollamadas con Google Meet automático (2026-12-22)
+- Al agendar una 🎥 videollamada **sin liga pegada**, `GoogleMeet::crear` (llamado desde `Llamadas::agendar`) hace esto:
+  - crea el evento en el Google Calendar del **responsable**, con sala de Meet;
+  - guarda `meeting_url`, `google_event_id` y `google_calendar`.
+  Así aparece en Calendar y en la app de Meet.
+- Mover la llamada (desde la ficha o arrastrando en el calendario) cambia el evento con `GoogleMeet::mover`. Ponerle el
+  resultado «Se canceló» lo borra con `GoogleMeet::cancelar`.
+- Conexión: cuenta de servicio con **delegación de todo el dominio** y el permiso
+  `https://www.googleapis.com/auth/calendar.events` en admin.google.com, más **Google Calendar API** habilitada en el
+  proyecto de Google Cloud.
+  - Usa el mismo JSON que Drive (`services.google_calendar.credentials_path`) y actúa como el correo del responsable,
+    que debe ser `@homedelvalle.mx` (`GOOGLE_WORKSPACE_DOMAIN`).
+  - Se apaga con `GOOGLE_MEET_ACTIVO=false`.
+  - Para probarla: `php artisan google:probar-meet correo@homedelvalle.mx`. Crea y borra un evento de prueba y dice
+    qué falta.
+- INVARIANTES:
+  - `sendUpdates=none` siempre. Google nunca le escribe al cliente; la liga le llega por el WhatsApp o el correo del
+    CRM, que pasan por el modo prueba. No agregues al cliente como invitado.
+  - Nunca bloquea: si Google falla, la llamada se agenda igual, el aviso dice el motivo y la liga se pega a mano.
+  - Una liga pegada (Zoom/Teams) se respeta: no se crea evento.
+- Mapa: `app/Support/GoogleMeet.php`, `app/Console/Commands/ProbarGoogleMeet.php`, migración `2026_12_22_180000`
+  (columnas en `interactions`), `config/services.php` (`google_calendar`), `partials/_llamadas` y
+  `tests/Feature/GoogleMeetTest.php`, con Google simulado.
+
 ## Pendientes
-- Videollamada con liga automática (API de Google Meet o Zoom) en vez de pegarla.
+- Las llamadas por teléfono también podrían ir al Google Calendar (hoy solo las videollamadas; el feed .ics ya las trae).
 - Arrastrar visitas en el calendario respetando `VisitaCambios` (aviso al dueño).
