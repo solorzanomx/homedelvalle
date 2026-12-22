@@ -333,6 +333,8 @@ class PanoramaLegal
             'donde' => InmuebleLead::linea($l, false) ?: (trim((string) ($l->inmueble_ciudad ?? '')) ?: null), 'borrador' => ! self::validado($tipo),
             'firma' => self::firma(),
             'honorarios' => self::honorarios($l),
+            // Folio del grupo de WhatsApp del caso (2026-12-22): el cliente lo ve en el PDF y en el grupo
+            'folio' => GruposWhatsapp::de($l)->firstWhere('linea', 'legal')?->folio,
         ];
     }
 

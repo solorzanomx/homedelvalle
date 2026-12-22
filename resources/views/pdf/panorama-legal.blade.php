@@ -43,7 +43,7 @@ h2 { font-size: 13.5px; color: var(--hdv-navy); margin: 16px 0 6px; padding-bott
     @if($brandLogoSrcLight)<img src="{{ $brandLogoSrcLight }}" style="height:26px;">@else<div style="font-weight:700;letter-spacing:1px;">HOME DEL VALLE</div>@endif
     <div class="k" style="margin-top:12px;">{{ $v['tipoTexto'] }}{{ $v['donde'] ? ' · ' . $v['donde'] : '' }}</div>
     <h1>Panorama de tu caso</h1>
-    <div style="font-size:11.5px;opacity:.8;">{{ $v['nombre'] ? 'Preparado para ' . $v['nombre'] . ' · ' : '' }}{{ now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}</div>
+    <div style="font-size:11.5px;opacity:.8;">{{ $v['nombre'] ? 'Preparado para ' . $v['nombre'] . ' · ' : '' }}{{ ! empty($v['folio']) ? 'Folio ' . $v['folio'] . ' · ' : '' }}{{ now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}</div>
 </div>
 <div class="cuerpo">
     <div class="bloque">

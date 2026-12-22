@@ -384,6 +384,11 @@
                             <span class="nav-icon"><x-icon name="square-check" class="w-4 h-4" /></span> Tareas
                         </a>
                         @endif
+                        @if(Route::has('grupos-whatsapp.index'))
+                        <a href="{{ route('grupos-whatsapp.index') }}" class="nav-item {{ request()->routeIs('grupos-whatsapp.*') ? 'active' : '' }}" title="Folio y estado del ícono de cada grupo de WhatsApp">
+                            <span class="nav-icon"><x-icon name="message-circle" class="w-4 h-4" /></span> Grupos de WhatsApp
+                        </a>
+                        @endif
                         @if(Route::has('documents.inbox'))
                         <a href="{{ route('documents.inbox') }}" class="nav-item {{ request()->routeIs('documents.inbox') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="file-text" class="w-4 h-4" /></span> Docs por revisar

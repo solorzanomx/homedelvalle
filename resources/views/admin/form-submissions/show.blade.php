@@ -658,6 +658,8 @@
         </div>
 
         {{-- 📅 Recordatorios: misma tarjeta que en la ficha del cliente (docs/funcionalidades/recordatorios.md) --}}
+        {{-- 💬 Grupo de WhatsApp: folio del caso y estado del ícono (docs/funcionalidades/grupos-whatsapp.md) --}}
+        @include('partials._grupo_whatsapp', ['para' => $submission])
         @include('partials._llamadas', ['para' => $submission])
         @include('partials._recordatorio', ['para' => $submission])
 

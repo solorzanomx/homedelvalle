@@ -70,6 +70,7 @@ class WhatsAppEntrante
         $t = trim($texto);
 
         return self::leadDeFolio($t)
+            ?? GruposWhatsapp::leadDe(GruposWhatsapp::buscar($t))   // folio del grupo de WhatsApp «HDV Legal 012» (2026-12-22)
             ?? (preg_match('/^(?:L|#)\s*(\d+)$/i', $t, $m) ? (int) $m[1] : null);
     }
 

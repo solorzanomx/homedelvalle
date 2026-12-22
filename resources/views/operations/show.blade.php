@@ -1360,6 +1360,10 @@
 
     {{-- ===== RIGHT: Info Panel ===== --}}
     <div class="info-panel">
+        {{-- 💬 Grupo de WhatsApp de la compraventa: folio y estado del ícono (docs/funcionalidades/grupos-whatsapp.md) --}}
+        @if($operation->type === 'venta')
+        @include('partials._grupo_whatsapp', ['para' => $operation])
+        @endif
         {{-- Vender Fase 3: "Para vender te falta" — lo que hace falta para escriturar, sin importar la etapa.
              Solo lee datos que ya existen (App\Support\VentaPendientes). docs/funcionalidades/vender-fase3.md --}}
         @if(!empty($paraVender))

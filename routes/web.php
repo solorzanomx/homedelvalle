@@ -648,6 +648,12 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('llamadas/{llamada}/whatsapp', [\App\Http\Controllers\LlamadaController::class, 'whatsapp'])->name('llamadas.whatsapp');
     Route::resource('tasks', TaskController::class);
     Route::post('recordatorios', [\App\Http\Controllers\RecordatorioController::class, 'store'])->name('recordatorios.store');   // docs/funcionalidades/recordatorios.md
+    // 💬 Grupos de WhatsApp por caso: folio y estado del ícono (docs/funcionalidades/grupos-whatsapp.md)
+    Route::get('grupos-whatsapp', [\App\Http\Controllers\GrupoWhatsappController::class, 'index'])->name('grupos-whatsapp.index');
+    Route::post('grupos-whatsapp', [\App\Http\Controllers\GrupoWhatsappController::class, 'store'])->name('grupos-whatsapp.store');
+    Route::patch('grupos-whatsapp/{grupo}', [\App\Http\Controllers\GrupoWhatsappController::class, 'update'])->name('grupos-whatsapp.update');
+    Route::post('grupos-whatsapp/{grupo}/estado', [\App\Http\Controllers\GrupoWhatsappController::class, 'estado'])->name('grupos-whatsapp.estado');
+    Route::post('grupos-whatsapp/{grupo}/reporte', [\App\Http\Controllers\GrupoWhatsappController::class, 'reporte'])->name('grupos-whatsapp.reporte');
     Route::patch('tasks/{task}/toggle-complete', [TaskController::class, 'toggleComplete'])->name('tasks.toggleComplete');
     Route::patch('tasks/{task}/posponer', [TaskController::class, 'posponer'])->name('tasks.posponer');
     Route::patch('tasks/{task}/mover', [TaskController::class, 'mover'])->name('tasks.mover');
