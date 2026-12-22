@@ -1,0 +1,50 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Broker;
+use App\Support\BrokerCuestionario;
+use Tests\TestCase;
+
+/** Brokers Externos: un solo camino al cuestionario, estados, recordatorios y vigencia de 12 meses (2026-12-22). */
+class BrokerCuestionarioTest extends TestCase
+{
+    private function broker(array $a = []): Broker
+    {
+        return (new Broker)->forceFill(array_merge(['name' => 'Ana Broker', 'email' => 'ana@example.com', 'status' => 'active', 'cuestionario_recordatorios' => 0], $a));
+    }
+
+    public function test_estados_y_lo_que_toca(): void
+    {
+        $this->assertSame('sin_enviar', BrokerCuestionario::estado($this->broker()));
+        $this->assertSame('primero', BrokerCuestionario::toca($this->broker()));
+        $this->assertNull(BrokerCuestionario::toca($this->broker(['email' => 'sin correo'])));
+        $this->assertNull(BrokerCuestionario::toca($this->broker(['status' => 'inactive'])));
+
+        $esperando = $this->broker(['verification_sent_at' => now()->subDays(8), 'cuestionario_ciclo_at' => now()->subDays(8)]);
+        $this->assertSame('esperando', BrokerCuestionario::estado($esperando));
+        $this->assertSame('recordatorio', BrokerCuestionario::toca($esperando));
+        $this->assertNull(BrokerCuestionario::toca($this->broker(['verification_sent_at' => now()->subDays(3), 'cuestionario_ciclo_at' => now()->subDays(3)])));
+        $this->assertNull(BrokerCuestionario::toca($this->broker(['verification_sent_at' => now()->subDays(30), 'cuestionario_ciclo_at' => now()->subDays(30), 'cuestionario_recordatorios' => 2])));
+
+        $ok = $this->broker(['verification_sent_at' => now()->subDays(10), 'verification_completed_at' => now()->subDays(9)]);
+        $this->assertSame('confirmado', BrokerCuestionario::estado($ok));
+        $this->assertFalse(BrokerCuestionario::abierto($ok));
+        $this->assertNull(BrokerCuestionario::toca($ok));
+        $ok->credenciales_revisadas_at = now();
+        $this->assertSame('revisado', BrokerCuestionario::estado($ok));
+
+        $viejo = $this->broker(['verification_sent_at' => now()->subMonths(14), 'verification_completed_at' => now()->subMonths(13)]);
+        $this->assertSame('por_confirmar', BrokerCuestionario::estado($viejo));
+        $this->assertSame('primero', BrokerCuestionario::toca($viejo));
+    }
+
+    public function test_un_solo_camino(): void
+    {
+        $this->assertStringContainsString("brokers:cuestionario", file_get_contents(base_path('routes/console.php')));
+        $this->assertStringNotContainsString("Schedule::command('app:send-broker-verification-emails')", file_get_contents(base_path('routes/console.php')));
+        $this->assertStringContainsString('BrokerCuestionario::enviar($broker)', file_get_contents(app_path('Http/Controllers/Admin/FormSubmissionController.php')));
+        $this->assertStringContainsString("'privacidad' => 'accepted'", file_get_contents(app_path('Http/Controllers/BrokerSelfUpdateController.php')));
+        $this->assertStringContainsString('SecureFiles::store', file_get_contents(app_path('Http/Controllers/BrokerSelfUpdateController.php')));
+    }
+}

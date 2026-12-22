@@ -191,6 +191,58 @@
             </div>
         </div>
 
+        {{-- 📋 Cuestionario y credenciales (2026-12-22, docs/funcionalidades/brokers-externos.md) --}}
+        @php
+            $bcEstado = \App\Support\BrokerCuestionario::estado($broker);
+            [$bcTxt, $bcColor, $bcFondo] = \App\Support\BrokerCuestionario::ESTADOS[$bcEstado];
+            $bcWa = \App\Support\BrokerCuestionario::whatsapp($broker);
+            $bcZonas = array_filter(array_merge((array) $broker->interest_zones, [$broker->otras_zonas]));
+            $bcClientes = array_values(array_intersect_key(\App\Support\BrokerCuestionario::CLIENTES, array_flip((array) $broker->tipos_cliente)));
+        @endphp
+        <div class="p-section-title">Cuestionario y credenciales</div>
+        <div style="border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:14px 16px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+                <span style="font-size:.85rem;font-weight:700;padding:4px 10px;border-radius:999px;color:{{ $bcColor }};background:{{ $bcFondo }};">{{ $bcTxt }}</span>
+                <span style="font-size:.8rem;color:var(--text-muted,#64748b);">
+                    @if($broker->verification_completed_at) Confirmó sus datos el {{ $broker->verification_completed_at->format('d/m/Y') }}. @endif
+                    @if($broker->verification_sent_at) Último envío: {{ $broker->verification_sent_at->format('d/m/Y') }}@if($broker->cuestionario_recordatorios) · {{ $broker->cuestionario_recordatorios }} recordatorio(s)@endif. @endif
+                </span>
+            </div>
+            @if($broker->verification_completed_at)
+            <div class="info-grid" style="margin-top:12px;">
+                <div class="info-item"><div class="info-label">Qué opera</div><div class="info-value">{{ \App\Support\BrokerCuestionario::resumen($broker) ?? '—' }}</div></div>
+                <div class="info-item"><div class="info-label">Rango de precios</div><div class="info-value">{{ \App\Support\BrokerCuestionario::rango($broker) ?? '—' }}</div></div>
+                <div class="info-item"><div class="info-label">Zonas</div><div class="info-value">{{ $bcZonas ? implode(', ', $bcZonas) : '—' }}</div></div>
+                <div class="info-item"><div class="info-label">Sus clientes</div><div class="info-value">{{ $bcClientes ? implode(', ', $bcClientes) : '—' }}</div></div>
+                <div class="info-item"><div class="info-label">AMPI</div><div class="info-value">{{ $broker->ampi === null ? '—' : ($broker->ampi ? 'Sí' . ($broker->ampi_seccion ? ' · ' . $broker->ampi_seccion : '') . ($broker->ampi_numero ? ' · socio ' . $broker->ampi_numero : '') : 'No') }}</div></div>
+                <div class="info-item"><div class="info-label">CONOCER</div><div class="info-value">{{ $broker->conocer === null ? '—' : ($broker->conocer ? 'Sí' : 'No') }}</div></div>
+                <div class="info-item"><div class="info-label">Registro estatal</div><div class="info-value">{{ $broker->registro_estado ? $broker->registro_estado . ($broker->license_number ? ' · ' . $broker->license_number : '') : '—' }}</div></div>
+                <div class="info-item"><div class="info-label">Comisión compartida</div><div class="info-value">{{ $broker->comparte_comision === null ? '—' : ($broker->comparte_comision ? 'Sí' : 'No') }}</div></div>
+            </div>
+            @endif
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;">
+                @if($broker->constancia_path)
+                    <a href="{{ route('brokers.constancia', $broker) }}" target="_blank" class="btn btn-outline btn-sm">📄 Ver su constancia</a>
+                @endif
+                @if($broker->verification_completed_at && ($broker->ampi || $broker->conocer || $broker->registro_estado || $broker->constancia_path))
+                    <form method="POST" action="{{ route('brokers.credenciales', $broker) }}">@csrf
+                        <input type="hidden" name="revisadas" value="{{ $broker->credenciales_revisadas_at ? 0 : 1 }}">
+                        <button class="btn btn-sm {{ $broker->credenciales_revisadas_at ? 'btn-outline' : 'btn-primary' }}">{{ $broker->credenciales_revisadas_at ? 'Quitar «credenciales revisadas»' : '🛡 Revisé sus credenciales' }}</button>
+                    </form>
+                    @if($broker->credenciales_revisadas_at)
+                        <span style="font-size:.8rem;color:#86198f;">Revisadas el {{ $broker->credenciales_revisadas_at->format('d/m/Y') }}{{ ($u = \App\Models\User::find($broker->credenciales_revisadas_por)) ? ' por ' . $u->nombre_corto : '' }}</span>
+                    @endif
+                @endif
+                <form method="POST" action="{{ route('brokers.cuestionario', $broker) }}">@csrf
+                    <button class="btn btn-outline btn-sm">✉️ {{ $broker->verification_sent_at ? 'Reenviar' : 'Mandar' }} cuestionario por correo</button>
+                </form>
+                @if($bcWa)
+                    <a href="{{ $bcWa }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">💬 Mandar por WhatsApp</a>
+                @endif
+            </div>
+            <p style="font-size:.78rem;color:var(--text-muted,#64748b);margin-top:8px;">Credenciales: revisa su constancia o búscalo en el directorio de socios de AMPI y márcalo. Cada 12 meses se le pide que confirme sus datos.</p>
+        </div>
+
         <div class="p-section-title">Estadisticas</div>
         <div class="info-grid">
             <div class="info-item">

@@ -176,15 +176,15 @@
                 @else
                     <span class="u-role-badge" style="background:rgba(239,68,68,0.1); color:#ef4444;">Inactivo</span>
                 @endif
-                @if($broker->verification_completed_at)
-                    <span class="u-role-badge" style="background:rgba(134,25,143,0.1); color:#86198f;">✅ Actualizado</span>
-                @elseif($broker->verification_sent_at)
-                    <span class="u-role-badge" style="background:rgba(59,130,246,0.1); color:#1d4ed8;">✉ Sin responder</span>
-                @endif
+                @php [$bcTxt, $bcColor, $bcFondo] = \App\Support\BrokerCuestionario::ESTADOS[\App\Support\BrokerCuestionario::estado($broker)]; @endphp
+                <span class="u-role-badge" style="background:{{ $bcFondo }}; color:{{ $bcColor }};">{{ $bcTxt }}</span>
                 @if($broker->email_opened_at)
                     <span class="u-role-badge" style="background:rgba(16,185,129,0.1); color:#10b981;">👁 Abrió el correo</span>
                 @endif
             </div>
+            @if($bcRes = \App\Support\BrokerCuestionario::resumen($broker))
+                <div style="font-size:.8rem;color:var(--text-muted,#64748b);margin:4px 0 0;">{{ $bcRes }}{{ ($bcR = \App\Support\BrokerCuestionario::rango($broker)) ? ' · ' . $bcR : '' }}{{ $broker->ampi ? ' · AMPI' : '' }}</div>
+            @endif
             <div class="u-card-meta">
                 @if($broker->phone)
                     <div class="meta-row"><span>Telefono</span><span>{{ $broker->phone }}</span></div>

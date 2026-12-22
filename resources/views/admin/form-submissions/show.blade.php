@@ -292,7 +292,7 @@
                         @elseif(!empty($submission->payload['broker_verification_sent_at']))
                             Se le envió correo de verificación el {{ \Illuminate\Support\Carbon::parse($submission->payload['broker_verification_sent_at'])->format('d/m/Y') }} — esperando respuesta. También puedes registrarlo directo si ya lo conoces.
                         @else
-                            El mensaje sugiere que es un asesor, no un comprador. Se le mandará un correo de verificación automático en unos días — o regístralo directo si ya lo conoces.
+                            El mensaje sugiere que es un asesor, no un comprador. Guárdalo en Brokers Externos: al guardarlo le llega el cuestionario de colaboración.
                         @endif
                     </p>
                 </div>

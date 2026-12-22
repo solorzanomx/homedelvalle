@@ -755,8 +755,12 @@ class FormSubmissionController extends Controller
 
         $formSubmission->update(['status' => 'qualified', 'lead_tag' => 'LEAD_BROKER']);
 
+        // Al registrarlo le sale el cuestionario (2026-12-22, docs/funcionalidades/brokers-externos.md); respeta el modo prueba
+        // sin quemar el envío: si no sale hoy, `brokers:cuestionario` lo manda cuando se activen los envíos.
+        $r = \App\Support\BrokerCuestionario::enviar($broker);
+
         return redirect()->route('brokers.show', $broker)
-            ->with('success', "«{$broker->name}» registrado en Brokers Externos" . ($verificacion ? ' con sus datos verificados.' : ' — completa su comisión y empresa.'));
+            ->with('success', "«{$broker->name}» registrado en Brokers Externos. " . ($r['ok'] ? 'Le mandamos el cuestionario por correo.' : $r['msg']));
     }
 
     public function rejectBroker(FormSubmission $formSubmission)

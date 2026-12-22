@@ -410,6 +410,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::patch('clients/{client}/documents/{document}/inmueble', [ClientController::class, 'asignarInmuebleDocumento'])->name('clients.documents.inmueble');
     Route::post('google-signature/{signatureRequest}/enviar', [\App\Http\Controllers\ClientContratoController::class, 'enviar'])->name('admin.contrato.enviar');
     Route::post('google-signature/{signatureRequest}/confirmar', [\App\Http\Controllers\ClientContratoController::class, 'confirmar'])->name('admin.contrato.confirmar');
+    Route::post('brokers/{broker}/cuestionario', [BrokerController::class, 'mandarCuestionario'])->name('brokers.cuestionario');
+    Route::post('brokers/{broker}/credenciales', [BrokerController::class, 'credenciales'])->name('brokers.credenciales');
+    Route::get('brokers/{broker}/constancia', [BrokerController::class, 'constancia'])->name('brokers.constancia');
     Route::resource('brokers', BrokerController::class);
     Route::resource('broker-companies', BrokerCompanyController::class);
     Route::resource('referrers', ReferrerController::class);

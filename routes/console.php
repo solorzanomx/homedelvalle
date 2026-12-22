@@ -126,8 +126,9 @@ Schedule::call(fn () => (new \App\Jobs\SendWeeklyPropertySummary)->handle())->na
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('SendWeeklyPropertySummary scheduled run failed'));
 Schedule::command('app:send-birthday-greetings')->dailyAt('09:00')
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('app:send-birthday-greetings scheduled run failed'));
-Schedule::command('app:send-broker-verification-emails')->dailyAt('10:00')
-    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('app:send-broker-verification-emails scheduled run failed'));
+// Desde 2026-12-22 el cuestionario va a los Brokers Externos (todos, con recordatorios y ciclo anual); el de leads sin registrar ya no se programa
+Schedule::command('brokers:cuestionario')->dailyAt('10:00')
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('brokers:cuestionario scheduled run failed'));
 Schedule::command('contracts:process-clause-suggestions')->everyTwoMinutes()->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('contracts:process-clause-suggestions scheduled run failed'));
 Schedule::command('valuations:generate-narratives')->everyTwoMinutes()->withoutOverlapping()

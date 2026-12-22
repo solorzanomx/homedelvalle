@@ -16,6 +16,10 @@ class Broker extends Model
         'interest_zones', 'website', 'operations_per_year',
         'verification_token', 'verification_sent_at', 'verification_completed_at',
         'email_opened_at',
+        // Cuestionario (2026-12-22, docs/funcionalidades/brokers-externos.md)
+        'operaciones', 'tipos_inmueble', 'precio_min', 'precio_max', 'tipos_cliente', 'otras_zonas', 'ampi', 'ampi_seccion',
+        'ampi_numero', 'conocer', 'registro_estado', 'comparte_comision', 'constancia_path', 'privacidad_aceptada_at',
+        'credenciales_revisadas_at', 'credenciales_revisadas_por', 'cuestionario_ciclo_at', 'cuestionario_recordatorios',
     ];
 
     public const OPERATIONS_PER_YEAR_LABELS = [
@@ -31,6 +35,15 @@ class Broker extends Model
         'verification_sent_at' => 'datetime',
         'verification_completed_at' => 'datetime',
         'email_opened_at' => 'datetime',
+        'operaciones' => 'array',
+        'tipos_inmueble' => 'array',
+        'tipos_cliente' => 'array',
+        'ampi' => 'boolean',
+        'conocer' => 'boolean',
+        'comparte_comision' => 'boolean',
+        'privacidad_aceptada_at' => 'datetime',
+        'credenciales_revisadas_at' => 'datetime',
+        'cuestionario_ciclo_at' => 'datetime',
     ];
 
     public function company(): BelongsTo

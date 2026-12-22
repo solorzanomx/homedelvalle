@@ -143,4 +143,30 @@ class BrokerController extends Controller
         $broker->delete();
         return redirect()->route('brokers.index')->with('success', 'Broker eliminado exitosamente');
     }
+
+    /** ✉️ Mandar el cuestionario por correo (manual: pasa por ModoPrueba::manual). */
+    public function mandarCuestionario(Broker $broker)
+    {
+        $r = \App\Support\BrokerCuestionario::enviar($broker, true);
+
+        return back()->with($r['ok'] ? 'success' : 'error', $r['msg']);
+    }
+
+    /** 🛡 Revisé sus credenciales (o lo quito). */
+    public function credenciales(Request $request, Broker $broker)
+    {
+        $revisar = $request->boolean('revisadas');
+        $broker->forceFill(['credenciales_revisadas_at' => $revisar ? now() : null, 'credenciales_revisadas_por' => $revisar ? auth()->id() : null])->save();
+
+        return back()->with('success', $revisar ? 'Credenciales marcadas como revisadas.' : 'Quité la marca de credenciales revisadas.');
+    }
+
+    /** La constancia que subió (archivo privado, solo personal del CRM). */
+    public function constancia(Broker $broker)
+    {
+        $ruta = \App\Support\SecureFiles::locate($broker->constancia_path);
+        abort_unless($ruta, 404);
+
+        return response()->file($ruta);
+    }
 }

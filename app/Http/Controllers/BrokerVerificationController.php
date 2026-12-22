@@ -70,16 +70,9 @@ class BrokerVerificationController extends Controller
 
         $lead->update(['payload' => $payload]);
 
-        $adminId = User::where('role', 'admin')->value('id');
-        if ($adminId) {
-            Notification::create([
-                'user_id' => $adminId,
-                'type'    => 'system',
-                'title'   => 'Broker verificado — pendiente de aprobar',
-                'body'    => "{$validated['name']} completó su verificación. Revisa sus datos y decide si entra a tu red de brokers.",
-                'data'    => ['url' => route('admin.form-submissions.show', $lead), 'form_submission_id' => $lead->id],
-            ]);
-        }
+        \App\Support\BrokerCuestionario::avisarEquipo('Broker verificado — pendiente de aprobar',
+            "{$validated['name']} completó su verificación. Revisa sus datos y decide si entra a tu red de brokers.",
+            route('admin.form-submissions.show', $lead), ['form_submission_id' => $lead->id]);
 
         return view('broker-verificacion.thank-you');
     }
