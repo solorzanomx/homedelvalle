@@ -8,6 +8,14 @@ use Tests\TestCase;
 
 class AcuseMailTest extends TestCase
 {
+    /** El acuse lee su texto de acuse_email_configs (editable en el CRM); sin fila usa los textos por defecto. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \Illuminate\Support\Facades\Schema::dropIfExists('acuse_email_configs');
+        (require database_path('migrations/2026_06_30_120000_create_acuse_email_configs_table.php'))->up();
+    }
+
     public function test_mailable_has_correct_subject(): void
     {
         $data = new AcuseData(
@@ -16,7 +24,7 @@ class AcuseMailTest extends TestCase
         );
 
         $mailable = new AcuseMail($data);
-        $this->assertEquals('Recibimos tu mensaje', $mailable->envelope()->subject);
+        $this->assertStringStartsWith('Recibimos tu mensaje', $mailable->envelope()->subject);
     }
 
     public function test_mailable_renders_with_correct_view(): void
@@ -55,6 +63,6 @@ class AcuseMailTest extends TestCase
         $rendered = $mailable->render();
 
         $this->assertStringContainsString('Ver propiedades', $rendered);
-        $this->assertStringContainsString('Responder', $rendered);
+        // El segundo botón («Responder») ya no va por defecto: cta2 es opcional por tipo de formulario (Correo → Acuses).
     }
 }

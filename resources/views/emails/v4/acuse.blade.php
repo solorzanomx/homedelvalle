@@ -1,11 +1,14 @@
 @php
-    // Helper: replace {{key}} in text
-    function acuseInterp(string $text, array $vars): string {
-        foreach ($vars as $k => $v) {
-            $text = str_replace('{{' . $k . '}}', $v, $text);
+    // Helper: replace {{key}} in text. Con function_exists: dos acuses en el mismo proceso (cola, comando) daban
+    // «Cannot redeclare acuseInterp()» y el segundo no salía (2026-12-22).
+    if (! function_exists('acuseInterp')) {
+        function acuseInterp(string $text, array $vars): string {
+            foreach ($vars as $k => $v) {
+                $text = str_replace('{{' . $k . '}}', $v, $text);
+            }
+            $text = str_replace('{{nombre}}', $vars['saludo'] ?? '', $text);
+            return $text;
         }
-        $text = str_replace('{{nombre}}', $vars['saludo'] ?? '', $text);
-        return $text;
     }
 
     $badge     = acuseInterp($config->badge, $vars);

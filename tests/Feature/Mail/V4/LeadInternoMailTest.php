@@ -20,7 +20,7 @@ class LeadInternoMailTest extends TestCase
         );
 
         $mailable = new LeadInternoMail($data);
-        $this->assertEquals('Nuevo lead · Juan Pérez', $mailable->envelope()->subject);
+        $this->assertEquals('Nuevo lead (Contacto web) · Juan Pérez', $mailable->envelope()->subject);   // el asunto dice de dónde llegó
     }
 
     public function test_mailable_renders_with_correct_view(): void

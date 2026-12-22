@@ -174,7 +174,7 @@ cd /www/wwwroot/homedelvalle.mx && git pull && php artisan migrate --force && ph
 
 ## 4. Flujo de trabajo para NO perder contexto ni romper lo existente
 **Antes de push, siempre:**
-1. `php artisan test --filter="DocumentUploadTest|SmokeTest"` (SmokeTest compila TODOS los Blade y carga rutas; hay ~9 tests de correo ya rotos y ajenos — no los confundas con regresiones tuyas). Suite completa: `php -d memory_limit=2G vendor/bin/phpunit` (con `artisan test` se queda sin memoria).
+1. `php artisan test --filter="DocumentUploadTest|SmokeTest"` (SmokeTest compila TODOS los Blade y carga rutas). Desde 2026-12-22 la suite completa pasa en verde: cualquier fallo es una regresión. Suite completa: `php -d memory_limit=2G vendor/bin/phpunit` (con `artisan test` se queda sin memoria).
 2. Si tocaste una vista, renderízala con datos (tinker en transacción con rollback es el patrón usado).
 
 **Al terminar cualquier feature o cambio de comportamiento:**

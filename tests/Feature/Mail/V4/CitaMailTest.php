@@ -8,10 +8,20 @@ use Tests\TestCase;
 
 class CitaMailTest extends TestCase
 {
+    /** El correo busca la visita por su token (evento de calendario y ligas); aquí no hay visita guardada. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \Illuminate\Support\Facades\Schema::dropIfExists('interactions');
+        \Illuminate\Support\Facades\Schema::create('interactions', fn (\Illuminate\Database\Schema\Blueprint $t) => [$t->id(), $t->string('visit_token')->nullable(),
+            $t->unsignedBigInteger('property_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(), $t->timestamp('scheduled_at')->nullable(), $t->timestamps()]);
+    }
+
     public function test_mailable_has_correct_subject(): void
     {
         $data = new CitaData(
             email: 'cliente@example.com',
+            nombre: 'Juan Pérez',
             dia_semana: 'Lunes',
             dia: '15',
             mes: 'abril',
@@ -20,7 +30,8 @@ class CitaMailTest extends TestCase
             duracion: '30',
             direccion: 'Paseo de los Tamarindos 400',
             colonia: 'Bosques de las Lomas',
-            asesor: 'María García'
+            asesor: 'María García',
+            visit_token: 'token-de-prueba'
         );
 
         $mailable = new CitaMail($data);
@@ -31,6 +42,7 @@ class CitaMailTest extends TestCase
     {
         $data = new CitaData(
             email: 'cliente@example.com',
+            nombre: 'Juan Pérez',
             dia_semana: 'Lunes',
             dia: '15',
             mes: 'abril',
@@ -39,7 +51,8 @@ class CitaMailTest extends TestCase
             duracion: '30',
             direccion: 'Paseo de los Tamarindos 400',
             colonia: 'Bosques de las Lomas',
-            asesor: 'María García'
+            asesor: 'María García',
+            visit_token: 'token-de-prueba'
         );
 
         $mailable = new CitaMail($data);
@@ -50,6 +63,7 @@ class CitaMailTest extends TestCase
     {
         $data = new CitaData(
             email: 'cliente@example.com',
+            nombre: 'Juan Pérez',
             dia_semana: 'Lunes',
             dia: '15',
             mes: 'abril',
@@ -58,7 +72,8 @@ class CitaMailTest extends TestCase
             duracion: '30',
             direccion: 'Paseo de los Tamarindos 400',
             colonia: 'Bosques de las Lomas',
-            asesor: 'María García'
+            asesor: 'María García',
+            visit_token: 'token-de-prueba'
         );
 
         $mailable = new CitaMail($data);
@@ -74,6 +89,7 @@ class CitaMailTest extends TestCase
     {
         $data = new CitaData(
             email: 'cliente@example.com',
+            nombre: 'Juan Pérez',
             dia_semana: 'Lunes',
             dia: '15',
             mes: 'abril',
@@ -82,13 +98,14 @@ class CitaMailTest extends TestCase
             duracion: '30',
             direccion: 'Paseo de los Tamarindos 400',
             colonia: 'Bosques de las Lomas',
-            asesor: 'María García'
+            asesor: 'María García',
+            visit_token: 'token-de-prueba'
         );
 
         $mailable = new CitaMail($data);
         $rendered = $mailable->render();
 
-        $this->assertStringContainsString('Agregar al calendario', $rendered);
+        $this->assertStringContainsString('Cómo llegar', $rendered);   // el calendario va como evento .ics adjunto (2026-12-04)
         $this->assertStringContainsString('Reagendar', $rendered);
     }
 }
