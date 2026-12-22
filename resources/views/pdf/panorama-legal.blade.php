@@ -133,13 +133,13 @@ h2 { font-size: 13.5px; color: var(--hdv-navy); margin: 16px 0 6px; padding-bott
         @if($v['juicio'])
             <div class="dos">
                 <div class="tarjeta"><b class="t">Revisión de tu expediente</b>Leemos la demanda o la denuncia y lo que tengas del inmueble para decirte, con claridad, qué opciones hay.</div>
-                <div class="tarjeta"><b class="t">Nuestro acompañamiento</b>Te lo cotizamos según tu caso, ya con todo lo que nos contaste.</div>
+                <div class="tarjeta"><b class="t">Nuestro acompañamiento</b>@if($v['honorarios'])<span style="font-size:15px;font-weight:800;color:var(--hdv-navy);">{{ $v['honorarios'] }}</span><br>Lo que acordamos por la asesoría y por acompañarte {{ $v['juicio'] ? 'en tu caso' : 'en el trámite y en la notaría hasta que concluya' }}. @else Te lo cotizamos según tu caso, ya con todo lo que nos contaste.@endif</div>
             </div>
         @else
         <div class="dos">
             <div class="tarjeta"><b class="t">Notaría</b>Honorarios del notario y derechos del Registro Público.</div>
             <div class="tarjeta"><b class="t">Impuestos</b>Los calcula el notario según el valor del inmueble y su caso. Conviene preguntarlo desde la primera cita.</div>
-            <div class="tarjeta"><b class="t">Nuestro acompañamiento</b>Te lo cotizamos según tu caso, ya con todo lo que nos contaste.</div>
+            <div class="tarjeta"><b class="t">Nuestro acompañamiento</b>@if($v['honorarios'])<span style="font-size:15px;font-weight:800;color:var(--hdv-navy);">{{ $v['honorarios'] }}</span><br>Lo que acordamos por la asesoría y por acompañarte {{ $v['juicio'] ? 'en tu caso' : 'en el trámite y en la notaría hasta que concluya' }}. @else Te lo cotizamos según tu caso, ya con todo lo que nos contaste.@endif</div>
         </div>
         <div class="nota" style="margin-top:5px;">La Ciudad de México tiene la Jornada Notarial, con descuentos en impuestos y honorarios notariales: lo revisamos para tu caso.</div>
         @endif

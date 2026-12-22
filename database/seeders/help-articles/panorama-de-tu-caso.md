@@ -42,3 +42,8 @@ Anota cuánto le cotizaste y qué dijo (aceptó, lo está pensando, no aceptó).
 
 ## Textos validados
 Los textos legales de cada tipo de caso son fijos (no los escribe la IA). Ana Laura los revisa **una vez** por tipo de caso con **Ver PDF → ✓ Validar**. Mientras no estén validados, el PDF dice «BORRADOR» y no se puede enviar.
+
+## ✨ Redactar con IA y honorarios (diciembre 2026)
+- Junto a **«Lo que nos contaste»** y **«Nuestra lectura de tu caso»** está **✨ Redactar con IA**. Lee lo que marcaron en la llamada y **sus notas** (escribe ahí lo importante: cuántos hermanos son, quién renuncia, qué quieren). Propone el texto y ustedes lo ajustan. Ana Laura siempre revisa la lectura antes de enviar.
+- **Honorarios:** si el cliente aceptó, en la cotización pon el monto y en «¿Qué dijo?» elige **Aceptó**. El PDF lo muestra como «$10,000» en «Nuestro acompañamiento». Si no ha aceptado, el PDF dice «te lo cotizamos según tu caso».
+

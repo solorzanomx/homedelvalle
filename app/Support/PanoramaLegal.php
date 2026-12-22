@@ -16,7 +16,8 @@ use Spatie\Browsershot\Browsershot;
  * para decirle de cierre: te mando una presentación con tu caso».
  *
  * Decisiones: firma Ana Laura Monsivais; COTIZACIÓN ABIERTA (no se sabe aún cuánto cobrar por tipo de caso y se está
- * midiendo): el PDF nunca trae cifras de dinero; lo que se le cotizó queda solo interno (`cotizado`, `cotizacion_estado`).
+ * midiendo): lo que se le cotizó queda interno (`cotizado`, `cotizacion_estado`) y solo sale en el PDF cuando ACEPTÓ
+ * (`honorarios()`, 2026-12-22); ninguna otra cifra de dinero (impuestos, notaría).
  * Lo legal NO lo escribe la IA: son textos fijos por tipo de caso (CAMINOS/PASOS) que Ana Laura valida una vez
  * (`guias_validadas` con la llave `panorama-{tipo}`); sin validar, el PDF sale como BORRADOR y no se puede enviar.
  * Lo que se sabe de la familia y los papeles se guarda en la MISMA Ruta de la herencia (`payload.ruta_herencia.datos`).
@@ -331,7 +332,20 @@ class PanoramaLegal
             'documentos' => self::documentos($tipo, $d), 'despues' => self::despues($d['objetivo'] ?? null),
             'donde' => InmuebleLead::linea($l, false) ?: (trim((string) ($l->inmueble_ciudad ?? '')) ?: null), 'borrador' => ! self::validado($tipo),
             'firma' => self::firma(),
+            'honorarios' => self::honorarios($l),
         ];
+    }
+
+    /**
+     * Honorarios acordados (2026-12-22, lead 381): la cotización sigue siendo interna MIENTRAS no la acepta; cuando
+     * «¿Qué dijo?» = Aceptó, el PDF la muestra con signo y comas («$10,000»). Si no, «te lo cotizamos según tu caso».
+     */
+    public static function honorarios(FormSubmission $l): ?string
+    {
+        $g = self::guardado($l);
+
+        return ($g['cotizacion_estado'] ?? null) === 'acepto' && (float) ($g['cotizado'] ?? 0) > 0
+            ? '$' . number_format((float) $g['cotizado'], 0, '.', ',') : null;
     }
 
     /**

@@ -2,7 +2,8 @@
      Pensado para llamadas de Alejandro + Ana Laura con el cliente: los dos abren esta ficha y llenan a la vez.
      - Cada cambio guarda SOLO su campo (no pisa lo del otro) y cada 3 s se trae lo que marcó el otro (menos el campo
        que estás editando). Notas: cada quien las suyas. Herencia usa la MISMA Ruta de la herencia.
-     - Cotización: solo interna, nunca en el PDF. --}}
+     - Cotización: interna; sale en el PDF solo cuando «Aceptó» (PanoramaLegal::honorarios).
+     - ✨ Redactar con IA «Lo que nos contaste» y «Nuestra lectura» (PanoramaIA): propone, el equipo ajusta. --}}
 @php
     $P = \App\Support\PanoramaLegal::class;
     $R = \App\Support\RutaHerencia::class;
@@ -34,7 +35,7 @@
         @if(! empty($pg['enviado_at']))<span style="font-size:.74rem;color:#15803d;font-weight:600;">✓ enviado {{ \Carbon\Carbon::parse($pg['enviado_at'])->locale('es')->isoFormat('D MMM') }}</span>@endif
     </summary>
     <div id="pan-presentes" style="display:none;margin:0 1rem .6rem;padding:.4rem .65rem;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:.78rem;color:#166534;"></div>
-    <form id="panorama-form" data-url="{{ route('admin.form-submissions.panorama', $lead) }}" data-estado="{{ route('admin.form-submissions.panorama.estado', $lead) }}" onsubmit="return false" style="padding:0 1rem 1rem;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1rem;">
+    <form id="panorama-form" data-url="{{ route('admin.form-submissions.panorama', $lead) }}" data-redactar="{{ route('admin.form-submissions.panorama.redactar', $lead) }}" data-estado="{{ route('admin.form-submissions.panorama.estado', $lead) }}" onsubmit="return false" style="padding:0 1rem 1rem;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1rem;">
         {{-- Izquierda: lo que se pregunta --}}
         <div>
             <label style="display:block;font-size:.78rem;font-weight:600;margin-bottom:.5rem;">Tipo de caso
@@ -97,10 +98,10 @@
                 <div id="pan-porque" style="color:var(--text-muted);font-size:.74rem;{{ $ptipo && $ptipo !== 'juicio' && $ptipo !== 'regularizacion' ? '' : 'display:none;' }}">{{ $pcamino['porque'] }}</div>
                 <div id="pan-plazo" style="display:none;margin-top:.3rem;font-weight:700;color:#b91c1c;"></div>
             </div>
-            <label style="display:block;font-size:.76rem;">«Lo que nos contaste» <span style="color:var(--text-muted);">(sale en el PDF; vacío = automático)</span>
+            <label style="display:block;font-size:.76rem;">«Lo que nos contaste» <span style="color:var(--text-muted);">(sale en el PDF; vacío = automático)</span> <button type="button" class="btn btn-sm btn-outline pan-ia" data-campo="resumen" style="font-size:.7rem;padding:.1rem .45rem;">✨ Redactar con IA</button>
                 <textarea name="resumen" rows="4" style="{{ $sel }}font-family:inherit;" placeholder="{{ $P::resumenAuto($lead) }}">{{ $pg['resumen'] ?? '' }}</textarea>
             </label>
-            <label style="display:block;font-size:.76rem;">⚖️ «Nuestra lectura de tu caso» <span style="color:var(--text-muted);">(la escribe Ana Laura; sale en el PDF)</span>
+            <label style="display:block;font-size:.76rem;">⚖️ «Nuestra lectura de tu caso» <span style="color:var(--text-muted);">(la revisa Ana Laura; sale en el PDF)</span> <button type="button" class="btn btn-sm btn-outline pan-ia" data-campo="analisis" style="font-size:.7rem;padding:.1rem .45rem;">✨ Redactar con IA</button>
                 <textarea name="analisis" rows="4" style="{{ $sel }}font-family:inherit;" placeholder="Qué vemos, qué opciones tiene y qué haríamos primero.">{{ $pg['analisis'] ?? '' }}</textarea>
             </label>
             <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;">
@@ -121,7 +122,7 @@
             </div>
             {{-- Interno: para medir cuánto cobrar por tipo de caso --}}
             <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:.55rem .7rem;font-size:.76rem;">
-                <div style="font-weight:700;color:#92400e;margin-bottom:.3rem;">🔒 Cotización (interno, nunca sale al cliente)</div>
+                <div style="font-weight:700;color:#92400e;margin-bottom:.3rem;">🔒 Cotización <span style="font-weight:500;">(interna; sale en el PDF solo cuando «Aceptó», como $10,000)</span></div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;">
                     <label>Le cotizamos ($)<input type="number" name="cotizado" min="0" step="100" value="{{ $pg['cotizado'] ?? '' }}" style="{{ $sel }}"></label>
                     <label>¿Qué dijo?
@@ -223,6 +224,25 @@
             b.disabled = false; delete sr.dataset.msg;
             if (j.ok) pintar(j, false); else { sr.style.color = '#b45309'; sr.textContent = '⚠ ' + j.msg; sr.dataset.msg = '1'; }
         }).catch(function () { b.disabled = false; sr.style.color = '#b45309'; sr.textContent = '⚠ No se pudo consultar. Intenta de nuevo.'; });
+    });
+    // ✨ Redactar con IA: primero guarda lo pendiente (para que lea lo último), pone el texto en el cuadro y lo guarda
+    f.querySelectorAll('.pan-ia').forEach(function (b) {
+        b.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            var ta = f.querySelector('[name=' + b.dataset.campo + ']'), antes = b.textContent;
+            if (ta.value.trim() && !window.confirm('Ya hay texto en este cuadro. ¿Lo reemplazo con la versión de la IA?')) return;
+            var ps = Object.keys(pendientes).map(function (n) { clearTimeout(timers[n]); return guardar(f.elements[n]); });
+            b.disabled = true; b.textContent = '✨ Redactando…';
+            Promise.all(ps).then(function () {
+                var fd = new FormData(); fd.append('campo', b.dataset.campo);
+                return fetch(f.dataset.redactar, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, body: fd });
+            }).then(function (r) { return r.json(); }).then(function (j) {
+                b.disabled = false; b.textContent = antes;
+                if (!j.ok) { $('pan-guardado').textContent = '⚠ ' + (j.msg || 'No se pudo redactar'); return; }
+                ta.value = j.texto; ta.style.background = '#fef9c3'; setTimeout(function () { ta.style.background = '#fff'; }, 1500);
+                pendientes[ta.name] = true; guardar(ta);   // que la consulta de cada 3 s no lo regrese antes de guardarse
+            }).catch(function () { b.disabled = false; b.textContent = antes; $('pan-guardado').textContent = '⚠ No se pudo redactar. Intenta de nuevo.'; });
+        });
     });
     // Ver PDF: primero guarda lo pendiente
     $('pan-ver').addEventListener('click', function (ev) {

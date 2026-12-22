@@ -106,6 +106,20 @@ class PanoramaLegalController extends Controller
         return response()->json(['ok' => true] + PanoramaLegal::estado($submission, $yo));
     }
 
+    /** ✨ Propone con IA «Lo que nos contaste» o «Nuestra lectura» (no guarda: el texto va al cuadro y se guarda al editarlo). */
+    public function redactar(Request $request, FormSubmission $submission)
+    {
+        $campo = (string) $request->input('campo');
+        abort_unless(in_array($campo, \App\Support\PanoramaIA::CAMPOS, true), 422);
+        if (! PanoramaLegal::tipo($submission)) {
+            return response()->json(['ok' => false, 'msg' => 'Primero elige el tipo de caso.'], 422);
+        }
+        $txt = \App\Support\PanoramaIA::redactar($submission, $campo, $request->user());
+
+        return $txt ? response()->json(['ok' => true, 'texto' => $txt])
+            : response()->json(['ok' => false, 'msg' => 'La IA no respondió. Intenta de nuevo en un momento.'], 503);
+    }
+
     /** 🔎 Consultar SEDUVI con la dirección (BJ) o la cuenta catastral (toda la CDMX). */
     public function seduvi(Request $request, FormSubmission $submission)
     {

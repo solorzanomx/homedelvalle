@@ -94,6 +94,29 @@ class FormSubmission extends Model implements HasMedia
             FormSubmitted::dispatch($submission);
         });
 
+        // Copias viejas del payload no pisan lo que otro guardó mientras tanto (2026-12-22, lead 381: la dirección del
+        // inmueble escrita en el Modo llamada se borró). Al guardar, junta llave por llave: lo que ESTE guardado cambió
+        // gana; lo que no tocó se toma de la base de datos.
+        static::updating(function (self $submission) {
+            if (! $submission->isDirty('payload')) {
+                return;
+            }
+            try {
+                $orig = json_decode((string) $submission->getRawOriginal('payload'), true);
+                $db = json_decode((string) \Illuminate\Support\Facades\DB::table('form_submissions')->where('id', $submission->id)->value('payload'), true);
+                if (! is_array($orig) || ! is_array($db) || $db === $orig) {
+                    return;
+                }
+                $nuevo = (array) $submission->payload;
+                $junto = self::juntarPayload($orig, $nuevo, $db);
+                if ($junto !== $nuevo) {
+                    $submission->payload = $junto;
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+
 
     }
 
@@ -120,6 +143,24 @@ class FormSubmission extends Model implements HasMedia
                 return $out;
             },
         );
+    }
+
+    /** Une un payload: $nuevo cambió algunas llaves respecto a $orig; el resto se toma de $db (lo más reciente). */
+    public static function juntarPayload(array $orig, array $nuevo, array $db): array
+    {
+        $out = $db;
+        foreach ($nuevo as $k => $v) {
+            if (! array_key_exists($k, $orig) || json_encode($orig[$k]) !== json_encode($v)) {
+                $out[$k] = $v;
+            }
+        }
+        foreach (array_keys($orig) as $k) {
+            if (! array_key_exists($k, $nuevo)) {
+                unset($out[$k]);
+            }
+        }
+
+        return $out;
     }
 
     /** Sin memo estático: en pruebas cambian los esquemas dentro del mismo proceso. */

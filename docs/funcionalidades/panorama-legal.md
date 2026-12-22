@@ -27,6 +27,11 @@ Alejandro: «es importante saber dónde está y de preferencia la dirección exa
 ## Firma
 Ana Laura con **su** teléfono (WhatsApp o teléfono de su usuario; si no tiene, el del sitio) y «Legal y fiscal · Home del Valle». Ya no dice «Dirección legal» (`PanoramaLegal::firma`).
 
+## Lead 381 (2026-12-22): dirección que se borraba, ✨ IA y honorarios aceptados
+- **Dirección borrada:** otra parte del CRM guardaba una copia VIEJA del `payload` del lead encima (lost update) y se llevó `inmueble_lead.calle_numero`. Ahora `FormSubmission` (evento `updating`) junta llave por llave con lo que hay en la base (`juntarPayload`): lo que ese guardado cambió gana, lo demás se toma de la base. Lo que ya se perdió no se recupera.
+- **✨ Redactar con IA** en «Lo que nos contaste» y «Nuestra lectura de tu caso» (`PanoramaIA`, agente `legal.panorama`, Sonnet 5.5 bajo): lee respuestas, inmueble, notas de todos (mandan sobre los selects: ej. 9 hermanos y 6 repudian) y lo acordado; solo propone el texto en el cuadro, que se guarda como cualquier edición. Pide confirmar si ya había texto. Los pasos legales siguen siendo fijos.
+- **Honorarios:** con «¿Qué dijo?» = Aceptó y monto, el PDF muestra «Nuestro acompañamiento: $10,000» (`PanoramaLegal::honorarios`); si no, «te lo cotizamos según tu caso».
+
 ## Mapa de archivos
 - `app/Support/PanoramaLegal.php`:
   - TIPOS (intestado, testamentario, doble, regularizacion), PREGUNTAS de la llamada y ESTADOS_COTIZACION;
@@ -42,7 +47,9 @@ Ana Laura con **su** teléfono (WhatsApp o teléfono de su usuario; si no tiene,
 - Ayuda: `database/seeders/help-articles/panorama-de-tu-caso.md`.
 
 ## INVARIANTES
-- **Nunca cifras de dinero en el PDF**: cotización abierta por caso (Alejandro, 2026-12-21). Lo cotizado solo vive en `payload.panorama.cotizado` y en una nota interna «💰 (interno)», para medir cuánto cobrar por tipo de caso.
+- **La única cifra de dinero del PDF son nuestros honorarios, y solo cuando el cliente ACEPTÓ** (2026-12-22). Mientras no, la cotización es interna (`payload.panorama.cotizado` + nota «💰 (interno)») para medir cuánto cobrar por tipo de caso. Nunca impuestos ni honorarios de notaría.
+- La IA propone «Lo que nos contaste» y «Nuestra lectura», nunca los pasos legales; nada se envía sin que una persona lo vea.
+- Un guardado de `payload` con copia vieja no pisa llaves que no cambió (`FormSubmission::juntarPayload`): no quitar el evento `updating`.
 - `RutaHerencia::HONORARIOS` ya no se muestra ni se precarga; la IA no da cifra de honorarios.
 - Lo legal (pasos, caminos, documentos) son textos FIJOS en `PanoramaLegal`, nunca de la IA. Cambiar un texto de un tipo ⇒ que Ana Laura lo vuelva a validar.
 - Sin validar: el PDF sale con marca BORRADOR, no se puede enviar (`candado`) y la liga pública da 404.
