@@ -191,13 +191,13 @@ class AnalizaTuPredioTest extends TestCase
         // Correo con el análisis y la liga firmada; nunca pesos
         $this->assertCount(1, $this->correos);
         $html = $this->correos[0]['htmlBody'];
-        // Correo = RESUMEN (se reenvía): zonificación + "hasta N" deptos + nivel, marcado como preliminar.
-        // Ni m² construibles, ni construcción actual, ni veces lo construido, ni la dirección exacta.
+        // Correo (2026-12-21, lead 386: «no contiene mucha información»): zonificación, deptos, m² construibles y veces
+        // lo construido, marcado como preliminar. Nunca la dirección exacta ni la construcción actual.
         $this->assertStringContainsString('hasta 7', $html);
         $this->assertStringContainsString('estimado preliminar', $html);
-        $this->assertStringNotContainsString('1,056', $html);
+        $this->assertStringContainsString('1,056 m²', $html);
         $this->assertStringNotContainsString('200 m', $html);
-        $this->assertStringNotContainsString('veces lo que hay', $html);
+        $this->assertStringContainsString('Te contactamos', $html);
         $this->assertStringNotContainsString('FICTICIA', strtoupper($html));
         $this->assertStringContainsString('signature=', $html);
         $this->assertStringNotContainsString('$', strip_tags($html));

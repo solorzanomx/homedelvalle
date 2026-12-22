@@ -25,3 +25,6 @@ El botón verde ya trae el mensaje del toque que sigue: un dato de su predio, el
 - **Si es heredero:** atiende lo que pidió (su predio). La sucesión solo si él la menciona o cuando ya hablen de vender; ahí entra Ana Laura con el 📞 Modo llamada.
 - **Si su predio no salió en SEDUVI:** te llega una tarea para hoy. Pídele la boleta del predial y consúltalo con la cuenta catastral.
 - **Si tú abres sus ligas para revisarlas, no cuenta como que él las abrió.**
+- **Si vive fuera de la CDMX:** la revisión y la entrega son por videollamada. Pídele fotos del frente, la fachada y la boleta predial; el predio lo vemos nosotros por fuera. El camino del lead ya te lo marca así.
+- **Si su predio vale por el terreno:** no le mandes el panorama de valor como casa. Pídele el frente y fotos de la fachada para calcular su valor como terreno.
+- **Su análisis en línea ya trae todo lo que vio en pantalla**, sin la dirección. Puedes mandarle esa liga si te dice que el correo traía poca información.

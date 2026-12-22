@@ -131,12 +131,26 @@ class SecuenciaPredio
             },
             'despues' => match ($toque) {
                 2 => "{$hola} {$quien} Te comparto el avance del análisis de tu predio, para que lo tengas a la mano: " . self::urlResumen($l) . "\n\n{$compran} Sin prisa: cuando quieras lo platicamos " . self::FORMAS . '.',
-                default => PanoramaValor::datos($l)
+                // Predio para constructora: el valor está en el terreno; un panorama COMO CASA lo ancla mal (2026-12-21, lead 386)
+                default => self::valorEnTerreno($l)
+                    ? "{$hola} {$quien} Sigo con el análisis de tu predio{$col}: {$dato}, así que su valor está sobre todo en el terreno. Para calcular cuánto vale como terreno me falta el frente y unas fotos de la fachada. ¿Me los compartes cuando puedas?"
+                    : (PanoramaValor::datos($l)
                     ? "{$hola} {$quien} Con los datos de catastro te preparé un primer panorama de valor de tu casa: " . PanoramaValor::url($l) . "\n\nEs un rango amplio; con los metros reales y unas fotos lo afino. ¿Te interesa?"
-                    : "{$hola} {$quien} Para afinar el análisis de tu predio me ayudarían los metros de construcción y unas fotos de la casa. ¿Me los compartes cuando puedas?",
+                    : "{$hola} {$quien} Para afinar el análisis de tu predio me ayudarían los metros de construcción y unas fotos de la casa. ¿Me los compartes cuando puedas?"),
             },
             default => "{$hola} {$quien} Te comparto el avance del análisis de tu predio: " . self::urlResumen($l) . "\n\n{$compran} Si te surge alguna duda, la vemos " . self::FORMAS . '.',
         };
+    }
+
+    /** Predio para constructora (AnalisisPredio::paraConstructora) o con 1.5 veces o más por construir: vale por el terreno. */
+    public static function valorEnTerreno(FormSubmission $l): bool
+    {
+        $p = $l->payload ?? [];
+        $veces = (float) str_replace(',', '', (string) ($p['veces_lo_construido'] ?? 0));
+
+        $pc = AnalisisPredio::paraConstructora($p);
+
+        return $pc === true || ($pc === null && $veces >= 1.5);   // predio chico: vale más como casa
     }
 
     /** Una pregunta que se contesta en un renglón y sirve para la opinión de valor (y demuestra que ya revisamos su caso). */

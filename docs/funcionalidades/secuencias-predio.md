@@ -57,3 +57,15 @@ El último toque es el cierre amable. Se integra en `LeadWhatsAppMessage::toque/
 ## Pendientes
 - Toques por correo automáticos (hoy el asesor usa «✉️ Enviar la respuesta por correo»).
 - Que el recordatorio de fin de secuencia se cree solo.
+
+## Ajustes 2026-12-21 (lo que vivió Juan, lead 386)
+- **Toque 3 de «más adelante»**: si el valor está en el terreno (`SecuenciaPredio::valorEnTerreno`: predio para constructora,
+  o sin datos de tamaño y 1.5 veces o más por construir), NO se manda el panorama de valor como casa (ancla mal el
+  precio); se piden el frente y fotos de la fachada para calcular el valor como terreno.
+- **Vive lejos** (`CaminoLead::viveLejos`: fuera de la CDMX y del Estado de México, por lo anotado o por su lada): el paso
+  «Visita de diagnóstico» pasa a **«Revisión por videollamada»** (20 minutos con fotos del frente, la fachada y la boleta;
+  el predio lo vemos nosotros por fuera), se cumple al agendar una llamada o videollamada (`visita_o_video`), y la entrega
+  es por videollamada. Es lo que el reporte en línea ya le promete («si estás lejos, por videollamada con unas fotos»).
+- **Correo y reporte**: ver INVARIANTES de `analiza-tu-predio.md` (reporte completo sin dirección; correo con lo principal;
+  «te contactamos»).
+- **Pendiente fuera del código**: los correos caen en no deseados (DMARC, SPF sin Google, DKIM).

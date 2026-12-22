@@ -119,7 +119,35 @@ class CaminoLead
             return array_values(array_map(fn ($p) => ['titulo' => $p['titulo'], 'hacer' => $p['objetivo'], 'senal' => 'ruta', 'herramienta' => 'Ruta de la herencia'], RutaHerencia::pasosPara($l)));
         }
 
-        return self::CAMINOS[self::camino($l)];
+        $pasos = self::CAMINOS[self::camino($l)];
+        // Vive fuera de la CDMX y su zona (2026-12-21, lead 386: vive en Guadalajara y el camino le pedía una visita de 30 min
+        // con la boleta en la mano, mientras su resumen le promete «si estás lejos, por videollamada con unas fotos»)
+        if (self::viveLejos($l)) {
+            foreach ($pasos as &$p) {
+                if (($p['senal'] ?? null) === 'visita') {
+                    $p['titulo'] = 'Revisión por videollamada';
+                    $p['hacer'] = 'Vive en ' . UbicacionLead::viveEn($l) . ': videollamada de 20 minutos con fotos del frente, la fachada y la boleta predial. El predio lo visitamos nosotros por fuera, sin él. Cierra con fecha de entrega.';
+                    $p['senal'] = 'visita_o_video';
+                    $p['herramienta'] = 'Llamadas y videollamadas';
+                } else {
+                    $p['hacer'] = str_replace(['la visita de diagnóstico con dos horarios', 'la visita de 30 minutos con dos horarios'], 'la revisión por videollamada con dos horarios', $p['hacer']);
+                    if ($p['titulo'] === 'Entrega en persona') {
+                        $p['titulo'] = 'Entrega por videollamada';
+                    }
+                }
+            }
+            unset($p);
+        }
+
+        return $pasos;
+    }
+
+    /** Vive fuera de la CDMX y del Estado de México (por lo que se anotó o por su lada). */
+    public static function viveLejos(FormSubmission $l): bool
+    {
+        $v = UbicacionLead::viveEn($l);
+
+        return $v !== null && ! in_array($v, ['CDMX', 'Estado de México'], true);
     }
 
     /**
@@ -212,6 +240,7 @@ class CaminoLead
         $s['panorama'] = $r(fn () => Interaction::where('form_submission_id', $l->id)->where('description', 'like', '👀 Abrió su panorama%')->exists());
         $s['contesto_o_panorama'] = $s['contesto'] || $s['panorama'];
         $s['visita'] = $r(fn () => $int()->where('type', 'visit')->exists());
+        $s['visita_o_video'] = $s['visita'] || $r(fn () => $int()->where('type', 'llamada')->exists());
         $s['inmuebles'] = $r(fn () => \App\Models\PropertySendRecipient::where(fn ($q) => $q->where('form_submission_id', $l->id)->when($cid, fn ($q) => $q->orWhere('client_id', $cid)))->exists());
 
         $doc = fn (array $cats) => $cid && $r(fn () => Document::where('client_id', $cid)->where(fn ($q) => collect($cats)->each(fn ($c) => $q->orWhere('category', 'like', $c))) ->exists());

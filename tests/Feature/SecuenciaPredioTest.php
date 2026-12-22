@@ -54,4 +54,22 @@ class SecuenciaPredioTest extends TestCase
         $this->assertStringContainsString("leads:primer-contacto", file_get_contents(base_path('routes/console.php')));
         $this->assertStringContainsString('no salió en SEDUVI', file_get_contents(app_path('Livewire/Forms/PredioAnalyzer.php')));
     }
+
+    public function test_valor_por_terreno_y_quien_vive_lejos(): void
+    {
+        $l = $this->lead('Más adelante (6 a 12 meses o más)');
+        $l->id = 999999;
+        $this->assertTrue(SecuenciaPredio::valorEnTerreno($l));
+        $m = SecuenciaPredio::mensaje($l, 3, 'Hola.', 'Te saluda Alejandro.');
+        $this->assertStringContainsString('frente', $m);
+        $this->assertStringNotContainsString('panorama', $m);
+
+        $l->phone = '3339521451';   // Guadalajara
+        $pasos = \App\Support\CaminoLead::pasosDe($l);
+        $this->assertSame('Revisión por videollamada', $pasos[1]['titulo']);
+        $this->assertSame('Entrega por videollamada', $pasos[3]['titulo']);
+
+        $l->phone = '5512345678';   // CDMX
+        $this->assertSame('Visita de diagnóstico', \App\Support\CaminoLead::pasosDe($l)[1]['titulo']);
+    }
 }

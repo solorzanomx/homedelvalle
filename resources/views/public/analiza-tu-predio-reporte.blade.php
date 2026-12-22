@@ -8,12 +8,19 @@
 
 @section('content')
 @php
-    // Reporte en línea = MISMO RESUMEN que el correo (la liga va en el correo y se puede reenviar).
-    // El análisis completo solo se ve en pantalla al desbloquear. NUNCA pesos.
+    // Reporte en línea (2026-12-21, lead 386: «no contiene mucha información»): es una liga personal firmada, así que
+    // trae el análisis COMPLETO que vio en pantalla, sin dirección exacta. NUNCA pesos.
     $p = $submission->payload ?? [];
     $conPotencial = str_contains($p['potencial'] ?? '', 'alto') || str_contains($p['potencial'] ?? '', 'medio');
+    $nivelesP = preg_match('#(\d+)\s*/\s*(\d+)#', (string) ($p['zonificacion'] ?? ''), $mz) ? [(int) $mz[1], (int) $mz[2]] : null;
+    $veces = isset($p['veces_lo_construido']) ? (float) str_replace(',', '', (string) $p['veces_lo_construido']) : null;
     $filas = array_filter([
         'Zonificación' => $p['zonificacion'] ?? null,
+        'Lo que permite' => $nivelesP ? "hasta {$nivelesP[0]} niveles, {$nivelesP[1]} % de área libre" : null,
+        'Terreno' => ! empty($p['terreno_m2']) ? $p['terreno_m2'] . ' m²' : null,
+        'Construcción que permite (estimado)' => ($conPotencial && ! empty($p['m2_construibles'])) ? $p['m2_construibles'] . ' m²' : null,
+        'Construcción actual (catastro)' => ! empty($p['construccion_actual_m2']) ? $p['construccion_actual_m2'] . ' m²' . (! empty($p['anio_construccion']) ? ', de ' . (int) $p['anio_construccion'] : '') : null,
+        'Frente a lo construido hoy' => ($conPotencial && $veces && $veces >= 1.5) ? 'se podría construir ' . $p['veces_lo_construido'] . ' veces lo que hay' : null,
         'Departamentos (estimado)' => ($conPotencial && isset($p['viviendas_permitidas'])) ? 'hasta ' . $p['viviendas_permitidas'] : null,
         'Potencial' => $p['potencial'] ?? null,
     ]);
@@ -22,7 +29,7 @@
     <div class="mx-auto max-w-2xl px-4">
         <div class="rounded-2xl bg-white shadow-xl border border-gray-100 p-6 sm:p-8">
             <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Home del Valle · {{ $folio }}</p>
-            <h1 class="mt-1 text-2xl font-extrabold text-gray-900">Resumen de tu predio</h1>
+            <h1 class="mt-1 text-2xl font-extrabold text-gray-900">Análisis de tu predio</h1>
             <p class="text-sm text-gray-500">{{ $p['predio_colonia'] ?? '' }}</p>
 
             @if($filas)

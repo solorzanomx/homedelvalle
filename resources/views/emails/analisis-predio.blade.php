@@ -1,7 +1,7 @@
 {{--
     Correo de "Analiza tu predio": RESUMEN, no el análisis completo (decisión de Alejandro 2026-11-28).
-    El correo es permanente y se reenvía: lleva zonificación, nivel y departamentos como ESTIMADO
-    PRELIMINAR; m² construibles, construcción actual y "veces lo construido" solo en pantalla.
+    El correo es permanente y se reenvía: lleva zonificación, departamentos, m² construibles y «veces lo construido» como
+    ESTIMADO PRELIMINAR (2026-12-21, lead 386: «no contiene mucha información»); sin dirección. NUNCA pesos.
     Su trabajo es confirmar que el correo es real y provocar la conversación. NUNCA pesos.
 --}}
 @php
@@ -31,6 +31,18 @@
                     <td style="padding:10px 14px;border-bottom:1px solid #f1f5f9;font-weight:bold;text-align:right">hasta {{ $a['viviendas'] }}</td>
                 </tr>
                 @endif
+                @if($conPotencial && ($a['construible'] ?? null))
+                <tr>
+                    <td style="padding:10px 14px;border-bottom:1px solid #f1f5f9;color:#6b7280">Construcción que permite (estimado)</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid #f1f5f9;font-weight:bold;text-align:right">{{ number_format((float) $a['construible']) }} m²</td>
+                </tr>
+                @endif
+                @if($conPotencial && ($a['multiplo'] ?? null) && (float) $a['multiplo'] >= 1.5)
+                <tr>
+                    <td style="padding:10px 14px;border-bottom:1px solid #f1f5f9;color:#6b7280">Frente a lo construido hoy</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid #f1f5f9;font-weight:bold;text-align:right">{{ $a['multiplo'] }} veces</td>
+                </tr>
+                @endif
                 <tr>
                     <td style="padding:10px 14px;color:#6b7280">Potencial</td>
                     <td style="padding:10px 14px;font-weight:bold;text-align:right">{{ \App\Support\AnalisisPredio::etiquetaNivel($nivel) }}</td>
@@ -51,11 +63,11 @@
             <li>Tus opciones: venta de contado o a cambio de departamentos.</li>
         </ul>
 
-        <p style="margin:18px 0 0;font-size:14px;line-height:1.6">Te llamamos en menos de 24 horas hábiles para platicarlo <strong>por llamada, videollamada o en persona</strong>, como prefieras. Si quieres adelantarte, escríbenos:</p>
+        <p style="margin:18px 0 0;font-size:14px;line-height:1.6">Te contactamos en menos de 24 horas hábiles para platicarlo <strong>por llamada, videollamada o en persona</strong>, como prefieras. Si quieres adelantarte, escríbenos:</p>
         @if($waUrl)
             <p style="margin:24px 0 0;text-align:center"><a href="{{ $waUrl }}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:10px;font-size:15px">Quiero mi revisión por WhatsApp</a></p>
         @endif
-        <p style="margin:16px 0 0;text-align:center;font-size:13px"><a href="{{ $reporteUrl }}" style="color:#2563eb">Ver mi resumen en línea</a> · Folio {{ $folio }}</p>
+        <p style="margin:16px 0 0;text-align:center;font-size:13px"><a href="{{ $reporteUrl }}" style="color:#2563eb">Ver mi análisis completo en línea</a> · Folio {{ $folio }}</p>
 
         <p style="margin:24px 0 0;font-size:12px;color:#9ca3af;line-height:1.5">No sustituye el Certificado Único de Zonificación. Recibiste este correo porque analizaste tu predio en homedelvalle.mx.</p>
     </td></tr>

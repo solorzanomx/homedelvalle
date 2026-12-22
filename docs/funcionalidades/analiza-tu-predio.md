@@ -24,12 +24,14 @@
 | Enlaces de entrada | `blog/_cta-predio.blade.php` (todo el blog), hero de `/vende-a-desarrolladora`, banner de `/vende-tu-propiedad` |
 
 ## INVARIANTES — no romper
-- **Pantalla completa, correo y reporte en RESUMEN** (decisión de Alejandro 2026-11-28): el análisis
-  completo (m² construibles, construcción de catastro, veces lo construido, tamaño por depto) solo se ve
-  en pantalla al desbloquear. El correo y el reporte en línea (la liga va en el correo y se reenvía)
-  llevan solo zonificación, "hasta N departamentos" y nivel, **sin la dirección exacta**. Lo valioso
-  (confirmación, ficha técnica oficial, valor como terreno, qué buscan las constructoras, esquemas) se
-  entrega en la revisión: es la razón para hablar con Alejandro.
+- **Pantalla y reporte en línea COMPLETOS; correo con lo principal** (2026-12-21, cambia la decisión del 2026-11-28; lead
+  386: «el correo… no contiene mucha información»). El reporte en línea es una liga personal firmada: trae lo que vio en
+  pantalla (niveles y área libre, terreno, m² construibles, construcción de catastro con su año, veces lo construido,
+  departamentos, potencial). El correo suma m² construibles y veces lo construido a zonificación, departamentos y nivel.
+  **Nunca la dirección exacta** en correo ni reporte. Lo valioso (confirmación, ficha oficial, valor como terreno, qué
+  buscan las constructoras, esquemas) se sigue entregando en la revisión.
+- **«Te contactamos», no «te llamamos»** en menos de 24 horas hábiles: el primer contacto suele ser WhatsApp; cumplimos lo
+  que prometemos.
 - **Todo es "estimado preliminar"** (pantalla, correo, reporte y carta): datos públicos, catastro 2021,
   sin frente/forma/restricciones/normas particulares. Evita expectativas infladas por el número de deptos.
 - **NUNCA pesos** (valor, $/m², lo que pagaría una constructora) ni en pantalla, ni en el correo, ni en

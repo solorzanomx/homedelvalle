@@ -250,7 +250,7 @@
                 <li>Las opciones de venta: de contado o a cambio de departamentos.</li>
             </ul>
         </div>
-        <p class="mt-3 text-xs text-gray-500 text-center">Te llamamos en menos de 24 horas hábiles para platicarlo por llamada, videollamada o en persona, como prefieras.@if($email) Te enviamos un resumen a tu correo.@endif</p>
+        <p class="mt-3 text-xs text-gray-500 text-center">Te contactamos en menos de 24 horas hábiles para platicarlo por llamada, videollamada o en persona, como prefieras.@if($email) Te enviamos un resumen a tu correo.@endif</p>
         <button type="button" wire:click="otraDireccion" class="mt-4 block mx-auto text-xs text-gray-400 underline">Analizar otro predio</button>
     @endif
 @endif
