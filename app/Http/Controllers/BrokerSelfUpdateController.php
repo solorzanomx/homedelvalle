@@ -69,12 +69,14 @@ class BrokerSelfUpdateController extends Controller
             'license_number' => 'nullable|string|max:100',
             'constancia' => 'nullable|file|mimes:pdf,jpg,jpeg,png,heic,webp|max:10240',
             'comparte_comision' => 'required|in:0,1',
-            'birth_day' => 'nullable|integer|min:1|max:31',
-            'birth_month' => 'nullable|integer|min:1|max:12',
+            'birth_day' => 'required|integer|min:1|max:31',
+            'birth_month' => 'required|integer|min:1|max:12',
             'privacidad' => 'accepted',
         ], [
             'operaciones.required' => 'Elige si haces venta, renta o ambas.',
             'tipos_inmueble.required' => 'Elige al menos un tipo de inmueble.',
+            'birth_day.required' => 'Elige el día de tu cumpleaños.',
+            'birth_month.required' => 'Elige el mes de tu cumpleaños.',
             'privacidad.accepted' => 'Para guardar tus datos necesitamos que aceptes el Aviso de Privacidad.',
         ]);
 

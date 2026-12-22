@@ -217,6 +217,7 @@
                 <div class="info-item"><div class="info-label">AMPI</div><div class="info-value">{{ $broker->ampi === null ? '—' : ($broker->ampi ? 'Sí' . ($broker->ampi_seccion ? ' · ' . $broker->ampi_seccion : '') . ($broker->ampi_numero ? ' · socio ' . $broker->ampi_numero : '') : 'No') }}</div></div>
                 <div class="info-item"><div class="info-label">CONOCER</div><div class="info-value">{{ $broker->conocer === null ? '—' : ($broker->conocer ? 'Sí' : 'No') }}</div></div>
                 <div class="info-item"><div class="info-label">Registro estatal</div><div class="info-value">{{ $broker->registro_estado ? $broker->registro_estado . ($broker->license_number ? ' · ' . $broker->license_number : '') : '—' }}</div></div>
+                <div class="info-item"><div class="info-label">Cumpleaños</div><div class="info-value">{{ $broker->birth_date ? $broker->birth_date->translatedFormat('j \\d\\e F') : '—' }}</div></div>
                 <div class="info-item"><div class="info-label">Comisión compartida</div><div class="info-value">{{ $broker->comparte_comision === null ? '—' : ($broker->comparte_comision ? 'Sí' : 'No') }}</div></div>
             </div>
             @endif

@@ -56,6 +56,14 @@ input[type=text],input[type=tel],input[type=number],input[type=file],select{widt
             <div class="g"><label class="t">Empresa o inmobiliaria</label><input type="text" name="company_name" value="{{ old('company_name', $broker->company_name) }}" placeholder="Si eres independiente, déjalo vacío"></div>
             <div class="g"><label class="t">WhatsApp</label><input type="tel" name="phone" value="{{ old('phone', $broker->phone) }}"></div>
         </div>
+        <div class="g"><label class="t">Tu cumpleaños (día y mes)</label>
+            <div class="row">
+                <select name="birth_day" required><option value="">Día</option>@for($d = 1; $d <= 31; $d++)<option value="{{ $d }}" @selected((int) old('birth_day', $broker->birth_date?->day) === $d)>{{ $d }}</option>@endfor</select>
+                <select name="birth_month" required><option value="">Mes</option>@foreach(['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'] as $i => $m)<option value="{{ $i + 1 }}" @selected((int) old('birth_month', $broker->birth_date?->month) === $i + 1)>{{ $m }}</option>@endforeach</select>
+            </div>
+            <p class="hint">Sin el año. Es para felicitarte ese día.</p>
+        </div>
+
         <div class="g"><label class="t">Sitio web o perfil</label><input type="text" name="website" value="{{ old('website', $broker->website) }}" placeholder="www.tusitio.com"></div>
 
         <h2>Qué trabajas</h2>
@@ -110,13 +118,6 @@ input[type=text],input[type=tel],input[type=number],input[type=file],select{widt
         <div class="g"><label class="t">¿Trabajas con comisión compartida?</label>
             <div class="chips"><label><input type="radio" name="comparte_comision" value="1" @checked($si('comparte_comision') === '1') required> Sí</label><label><input type="radio" name="comparte_comision" value="0" @checked($si('comparte_comision') === '0')> No</label></div>
         </div>
-        <div class="g"><label class="t">Tu cumpleaños (opcional)</label>
-            <div class="row">
-                <select name="birth_day"><option value="">Día</option>@for($d = 1; $d <= 31; $d++)<option value="{{ $d }}" @selected((int) old('birth_day', $broker->birth_date?->day) === $d)>{{ $d }}</option>@endfor</select>
-                <select name="birth_month"><option value="">Mes</option>@foreach(['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'] as $i => $m)<option value="{{ $i + 1 }}" @selected((int) old('birth_month', $broker->birth_date?->month) === $i + 1)>{{ $m }}</option>@endforeach</select>
-            </div>
-        </div>
-
         <label class="priv"><input type="checkbox" name="privacidad" value="1" required> <span>Acepto el <a href="{{ route('legal.public', 'aviso-de-privacidad') }}" target="_blank">Aviso de Privacidad</a> de Home del Valle para el uso de estos datos en la colaboración.</span></label>
         <button type="submit" class="btn">Guardar mis datos</button>
     </form>

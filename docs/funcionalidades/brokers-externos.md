@@ -17,7 +17,7 @@ cuestionario no preguntaba AMPI, tipos de inmueble, operación, rango ni cliente
 - **Cuestionario** (`/actualizar-datos-broker/{token}`, `broker-verificacion/cuestionario`): datos, empresa, operación
   (venta/renta), tipos de inmueble, rango de precios, zonas (catálogo de colonias de BJ + alcaldías + otras ciudades),
   clientes, operaciones al año, AMPI (sección y número), CONOCER, registro estatal, constancia (privada, `SecureFiles`),
-  comisión compartida, cumpleaños y **Aviso de Privacidad obligatorio**. Sitio web sin «https://» se acepta.
+  comisión compartida, **cumpleaños obligatorio (día y mes, sin año; lo usa `app:send-birthday-greetings` a las 9:00)** y **Aviso de Privacidad obligatorio**. Sitio web sin «https://» se acepta.
 - **Estados** (`BrokerCuestionario::estado`): sin cuestionario · esperando respuesta · datos confirmados · credenciales
   revisadas · por confirmar (12 meses). En la lista y en la ficha.
 - **Credenciales revisadas:** las marca una persona del equipo en la ficha (constancia o directorio de socios de AMPI), con
@@ -37,6 +37,7 @@ cuestionario no preguntaba AMPI, tipos de inmueble, operación, rango ni cliente
 - La constancia es privada (`SecureFiles`) y solo la sirve una ruta del CRM.
 - «Credenciales revisadas» la pone una persona, nunca el sistema.
 - Sin aceptar el Aviso de Privacidad no se guarda nada.
+- La felicitación de cumpleaños (clientes, brokers activos, contactos de proveedores) no se registra como enviada si el modo prueba la detuvo: antes se perdía el año.
 
 ## Pendiente (Fase 2)
 Filtros en la lista (tipo, zona, rango, operación, AMPI, verificado) y «🤝 Brokers que la pueden vender» en la ficha de la

@@ -46,5 +46,8 @@ class BrokerCuestionarioTest extends TestCase
         $this->assertStringContainsString('BrokerCuestionario::enviar($broker)', file_get_contents(app_path('Http/Controllers/Admin/FormSubmissionController.php')));
         $this->assertStringContainsString("'privacidad' => 'accepted'", file_get_contents(app_path('Http/Controllers/BrokerSelfUpdateController.php')));
         $this->assertStringContainsString('SecureFiles::store', file_get_contents(app_path('Http/Controllers/BrokerSelfUpdateController.php')));
+        // Cumpleaños (día y mes) obligatorio, y la felicitación no se «quema» en modo prueba
+        $this->assertStringContainsString("'birth_month' => 'required", file_get_contents(app_path('Http/Controllers/BrokerSelfUpdateController.php')));
+        $this->assertStringContainsString('ModoPrueba::permitido($recipient->email)', file_get_contents(app_path('Console/Commands/SendBirthdayGreetings.php')));
     }
 }

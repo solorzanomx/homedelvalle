@@ -33,7 +33,7 @@ class SendBirthdayGreetings extends Command
         $groups = [
             'client'           => Client::whereNotNull('birth_date')->whereNotNull('email')
                 ->whereMonth('birth_date', $today->month)->whereDay('birth_date', $today->day)->get(),
-            'broker'           => Broker::whereNotNull('birth_date')->whereNotNull('email')
+            'broker'           => Broker::where('status', 'active')->whereNotNull('birth_date')->whereNotNull('email')
                 ->whereMonth('birth_date', $today->month)->whereDay('birth_date', $today->day)->get(),
             'provider_contact' => ProviderContact::whereNotNull('birth_date')->whereNotNull('email')
                 ->whereMonth('birth_date', $today->month)->whereDay('birth_date', $today->day)->get(),
@@ -42,6 +42,11 @@ class SendBirthdayGreetings extends Command
         foreach ($groups as $type => $recipients) {
             foreach ($recipients as $recipient) {
                 if (BirthdayEmailLog::alreadySentThisYear($type, $recipient->id, $year)) {
+                    continue;
+                }
+                // Modo prueba (2026-12-22): si el candado lo detendría, no se registra como enviado (antes se «quemaba» el año)
+                if (! \App\Support\ModoPrueba::permitido($recipient->email)) {
+                    $this->line("  {$recipient->email}: detenido por el modo prueba, sin registrar.");
                     continue;
                 }
 
