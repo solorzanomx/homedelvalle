@@ -163,6 +163,9 @@ Route::get('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaContro
 Route::post('/nutricion/baja/{token}', [\App\Http\Controllers\NutricionBajaController::class, 'confirmar'])->middleware('throttle:20,1')->name('nutricion.baja.confirmar');
 // Enviar a interesados: liga personal (clic) y baja — docs/funcionalidades/enviar-a-interesados.md
 Route::get('/i/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'abrir'])->middleware('throttle:60,1')->name('interesados.abrir');
+// Baja de un clic del encabezado List-Unsubscribe (docs/funcionalidades/entregabilidad-correo.md)
+Route::get('/correo/baja/{t}', [\App\Http\Controllers\CorreoBajaController::class, 'show'])->middleware('throttle:60,1')->name('correo.baja');
+Route::post('/correo/baja/{t}', [\App\Http\Controllers\CorreoBajaController::class, 'confirmar'])->middleware('throttle:20,1')->name('correo.baja.confirmar');
 Route::get('/baja/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'baja'])->middleware('throttle:60,1')->name('interesados.baja');
 Route::post('/baja/{token}', [\App\Http\Controllers\InteresadoPublicoController::class, 'confirmarBaja'])->middleware('throttle:20,1')->name('interesados.baja.confirmar');
 

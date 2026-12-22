@@ -52,6 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Quien usa el CRM queda marcado (cookie en todo el dominio, sin cifrar) para no contar sus aperturas como del cliente
         $middleware->web(append: [\App\Http\Middleware\MarcarEquipo::class]);
         $middleware->encryptCookies(except: [\App\Support\Equipo::COOKIE]);
+        // Baja de un clic: Gmail/Yahoo hacen POST sin token CSRF (RFC 8058)
+        $middleware->validateCsrfTokens(except: ['correo/baja/*']);
 
         $middleware->alias([
             'admin'        => \App\Http\Middleware\CheckAdminRole::class,

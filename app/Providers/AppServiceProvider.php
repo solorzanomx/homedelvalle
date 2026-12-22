@@ -56,7 +56,15 @@ class AppServiceProvider extends ServiceProvider
         // ─── Modo prueba: ningún correo a leads/clientes hasta activarlo (App\Support\ModoPrueba) ──
         // MessageSending se despacha con until(): devolver false cancela el envío; null deja seguir.
         Event::listen(\Illuminate\Mail\Events\MessageSending::class,
-            fn ($e) => \App\Support\ModoPrueba::filtrarMensaje($e->message) ? null : false);
+            function ($e) {
+                if (! \App\Support\ModoPrueba::filtrarMensaje($e->message)) {
+                    return false;
+                }
+                // Lo que sí sale: texto plano + baja de un clic (docs/funcionalidades/entregabilidad-correo.md)
+                \App\Support\Entregabilidad::preparar($e->message);
+
+                return null;
+            });
 
         // ─── Eventos Google eSignature ────────────────────
         Event::listen(DocumentoFirmadoGoogle::class, ProcesarDocumentoFirmadoGoogle::class);
