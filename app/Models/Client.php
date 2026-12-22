@@ -48,6 +48,18 @@ class Client extends Model
         'renter' => 'Inquilino',
     ];
 
+    protected static function booted(): void
+    {
+        // 🎂 Sin fecha de nacimiento pero con CURP: se saca del CURP (2026-12-22, docs/funcionalidades/cumpleanos.md)
+        static::saving(function (Client $c) {
+            static $hayColumna = null;   // bases de prueba mínimas no la traen
+            $hayColumna ??= \Illuminate\Support\Facades\Schema::hasColumn('clients', 'birth_date');
+            if ($hayColumna && ! $c->birth_date && $c->curp && ($f = \App\Support\Cumpleanos::deCurp($c->curp))) {
+                $c->birth_date = $f;
+            }
+        });
+    }
+
     protected $fillable = [
         'name', 'email', 'phone', 'whatsapp', 'envios_pausados_at', 'envios_pausados_motivo',
         'address', 'city', 'curp', 'rfc',

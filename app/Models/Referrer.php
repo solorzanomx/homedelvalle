@@ -8,12 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Referrer extends Model
 {
     protected $fillable = [
+        'birth_date',
         'name', 'phone', 'email', 'type',
         'address', 'notes', 'status',
         'total_referrals', 'total_earned',
     ];
 
     protected $casts = [
+        'birth_date' => 'date',
         'total_earned' => 'decimal:2',
     ];
 

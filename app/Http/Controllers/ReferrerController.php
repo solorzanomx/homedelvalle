@@ -58,7 +58,11 @@ class ReferrerController extends Controller
             'address' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
             'status' => 'in:active,inactive',
+            'birth_day' => 'nullable|integer|min:1|max:31',
+            'birth_month' => 'nullable|integer|min:1|max:12',
         ]);
+        $validated['birth_date'] = \App\Support\Cumpleanos::deDiaMes($validated['birth_day'] ?? null, $validated['birth_month'] ?? null);
+        unset($validated['birth_day'], $validated['birth_month']);
 
         Referrer::create($validated);
         return redirect()->route('referrers.index')->with('success', 'Comisionista creado exitosamente');
@@ -97,7 +101,11 @@ class ReferrerController extends Controller
             'address' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
             'status' => 'in:active,inactive',
+            'birth_day' => 'nullable|integer|min:1|max:31',
+            'birth_month' => 'nullable|integer|min:1|max:12',
         ]);
+        $validated['birth_date'] = \App\Support\Cumpleanos::deDiaMes($validated['birth_day'] ?? null, $validated['birth_month'] ?? null);
+        unset($validated['birth_day'], $validated['birth_month']);
 
         $referrer->update($validated);
         return redirect()->route('referrers.edit', $referrer)->with('success', 'Comisionista actualizado exitosamente');

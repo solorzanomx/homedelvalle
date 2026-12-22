@@ -72,6 +72,9 @@ class LeadConversionService
 
         $existing = $lead->email ? Client::where('email', $lead->email)->first() : null;
         if ($existing) {
+            if ($lead->birth_date && ! $existing->birth_date) {   // 🎂 pasa al cliente sin pisar
+                $existing->update(['birth_date' => $lead->birth_date]);
+            }
             $lead->update(['client_id' => $existing->id]);
             return [$existing, true];
         }
@@ -96,7 +99,7 @@ class LeadConversionService
             'utm_campaign'     => $lead->utm_campaign,
             'lead_source'      => 'form_' . $lead->form_type,
             'initial_notes'    => $lead->payload['mensaje'] ?? null,
-        ]);
+        ] + ($lead->birth_date ? ['birth_date' => $lead->birth_date] : []));   // 🎂 pasa al cliente
         $lead->update(['client_id' => $client->id]);
 
         return [$client, false];

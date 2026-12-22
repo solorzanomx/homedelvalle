@@ -15,7 +15,10 @@ class FormSubmission extends Model implements HasMedia
 {
     use HasFactory, InteractsWithMedia, HasAttribution;
 
+    protected $casts = ['birth_date' => 'date'];
+
     protected $fillable = [
+        'birth_date',
         'form_type',
         'source_page',
         'full_name',

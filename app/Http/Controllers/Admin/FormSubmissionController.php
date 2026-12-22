@@ -403,7 +403,8 @@ class FormSubmissionController extends Controller
     /** Completar nombre/correo que dio en la conversación (docs/funcionalidades/nutricion-leads.md). */
     public function contacto(Request $request, FormSubmission $formSubmission)
     {
-        $data = $request->validate(['full_name' => 'nullable|string|max:150', 'email' => 'nullable|email:rfc|max:190', 'phone' => 'nullable|string|max:20'],
+        $data = $request->validate(['full_name' => 'nullable|string|max:150', 'email' => 'nullable|email:rfc|max:190', 'phone' => 'nullable|string|max:20',
+            'birth_day' => 'nullable|integer|min:1|max:31', 'birth_month' => 'nullable|integer|min:1|max:12'],
             ['phone.max' => 'El teléfono es muy largo.']);
         $cambios = [];
         // 2026-12-04: leads de portales que solo dejaron correo → cuando te escriben por WhatsApp, aquí va su número
@@ -422,11 +423,20 @@ class FormSubmissionController extends Controller
         if (filled($data['email'] ?? null) && mb_strtolower(trim($data['email'])) !== mb_strtolower((string) $formSubmission->email)) {
             $cambios['email'] = mb_strtolower(trim($data['email']));
         }
+        // 🎂 Cumpleaños (día y mes) para la felicitación (2026-12-22, docs/funcionalidades/cumpleanos.md)
+        if ($cumple = \App\Support\Cumpleanos::deDiaMes($data['birth_day'] ?? null, $data['birth_month'] ?? null)) {
+            if ($cumple !== $formSubmission->birth_date?->toDateString()) {
+                $cambios['birth_date'] = $cumple;
+            }
+        }
         if (! $cambios) {
             return back()->with('success', 'Sin cambios.');
         }
         $formSubmission->update($cambios);
-        \App\Support\LeadSeguimiento::nota($formSubmission, 'Completé sus datos: ' . collect($cambios)->keys()->map(fn ($k) => ['email' => 'correo', 'phone' => 'WhatsApp'][$k] ?? 'nombre')->implode(' y '), auth()->user());
+        if (isset($cambios['birth_date']) && $formSubmission->client_id && ($cl = \App\Models\Client::find($formSubmission->client_id)) && ! $cl->birth_date) {
+            $cl->update(['birth_date' => $cambios['birth_date']]);
+        }
+        \App\Support\LeadSeguimiento::nota($formSubmission, 'Completé sus datos: ' . collect($cambios)->keys()->map(fn ($k) => ['email' => 'correo', 'phone' => 'WhatsApp', 'birth_date' => 'cumpleaños'][$k] ?? 'nombre')->implode(' y '), auth()->user());
 
         return back()->with('success', 'Datos guardados' . (isset($cambios['email']) && \App\Support\LeadNutricion::activa($formSubmission) ? ': su nutrición ahora le llega por correo.' : '.'));
     }

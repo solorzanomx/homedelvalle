@@ -426,15 +426,19 @@
                 <div class="kv"><span>Correo</span><span>@if(\App\Support\LeadResumen::correoReal($submission->email))<a href="mailto:{{ $submission->email }}" style="color:var(--primary)">{{ $submission->email }}</a>@else<span style="color:var(--text-muted)">No dejó</span>@endif</span></div>
                 @php $faltaNombre = \App\Support\LeadSituacion::nombreReal($submission) === null; $faltaCorreo = ! \App\Support\LeadResumen::correoReal($submission->email); $faltaTel = ! \App\Support\LeadResumen::tel10($submission->phone); @endphp
                 <details style="border-top:1px solid var(--border);padding:.5rem 1rem" @if($faltaNombre || $faltaCorreo || $faltaTel) open @endif>
-                    <summary style="font-size:.8rem;cursor:pointer;color:var(--primary);font-weight:600">✏️ {{ $faltaNombre || $faltaCorreo || $faltaTel ? 'Completar sus datos (' . collect([$faltaNombre ? 'nombre' : null, $faltaTel ? 'WhatsApp' : null, $faltaCorreo ? 'correo' : null])->filter()->implode(', ') . ')' : 'Corregir nombre, WhatsApp o correo' }}</summary>
+                    <summary style="font-size:.8rem;cursor:pointer;color:var(--primary);font-weight:600">✏️ {{ $faltaNombre || $faltaCorreo || $faltaTel ? 'Completar sus datos (' . collect([$faltaNombre ? 'nombre' : null, $faltaTel ? 'WhatsApp' : null, $faltaCorreo ? 'correo' : null])->filter()->implode(', ') . ')' : 'Corregir nombre, WhatsApp o correo' }}{{ $submission->birth_date ? ' · 🎂 ' . \App\Support\Cumpleanos::texto($submission->birth_date) : ' · 🎂 cumpleaños' }}</summary>
                     <form method="POST" action="{{ route('admin.form-submissions.contacto', $submission) }}" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.45rem">
                         @csrf @method('PATCH')
                         <input type="text" name="full_name" class="form-input" maxlength="150" placeholder="Nombre" value="{{ $faltaNombre ? '' : $submission->full_name }}" style="flex:1;min-width:140px;font-size:.8rem">
                         <input type="tel" name="phone" class="form-input" maxlength="20" placeholder="WhatsApp (10 dígitos)" value="{{ $faltaTel ? '' : $submission->phone }}" style="flex:1;min-width:130px;font-size:.8rem">
                         <input type="email" name="email" class="form-input" maxlength="190" placeholder="correo@ejemplo.com" value="{{ $faltaCorreo ? '' : $submission->email }}" style="flex:1;min-width:160px;font-size:.8rem">
+                        <span style="display:flex;gap:.3rem;align-items:center;font-size:.78rem;color:var(--text-muted)">🎂
+                            <select name="birth_day" class="form-input" style="width:auto;padding:.25rem .4rem;font-size:.8rem"><option value="">Día</option>@for($d = 1; $d <= 31; $d++)<option value="{{ $d }}" @selected($submission->birth_date?->day === $d)>{{ $d }}</option>@endfor</select>
+                            <select name="birth_month" class="form-input" style="width:auto;padding:.25rem .4rem;font-size:.8rem"><option value="">Mes</option>@foreach(\App\Support\Cumpleanos::MESES as $i => $m)<option value="{{ $i + 1 }}" @selected($submission->birth_date?->month === $i + 1)>{{ $m }}</option>@endforeach</select>
+                        </span>
                         <button type="submit" class="btn btn-sm btn-outline">Guardar</button>
                     </form>
-                    <p style="font-size:.72rem;color:var(--text-muted);margin:.3rem 0 0">Cuando te los dé en la conversación. Pasan a su perfil al convertirlo y, si está en nutrición, con correo le llega por ahí.</p>
+                    <p style="font-size:.72rem;color:var(--text-muted);margin:.3rem 0 0">El cumpleaños (día y mes) es para mandarle una felicitación ese día. Cuando te los dé en la conversación. Pasan a su perfil al convertirlo y, si está en nutrición, con correo le llega por ahí.</p>
                 </details>
                 @php $analisisPredio = \App\Support\LeadResumen::analisisPredio($submission); @endphp
                 @if($analisisPredio)<div style="padding:.5rem 1rem .1rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);border-top:1px solid var(--border)">Lo que nos dijo</div>@endif

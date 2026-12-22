@@ -111,6 +111,13 @@
                     <input type="email" name="email" class="form-input" value="{{ old('email') }}" placeholder="correo@ejemplo.com">
                 </div>
                 <div class="form-group">
+                    <label class="form-label">🎂 Cumpleaños (día y mes)</label>
+                    <div style="display:flex;gap:.5rem;">
+                        <select name="birth_day" class="form-input"><option value="">Día</option>@for($d = 1; $d <= 31; $d++)<option value="{{ $d }}" @selected((int) old('birth_day') === $d)>{{ $d }}</option>@endfor</select>
+                        <select name="birth_month" class="form-input"><option value="">Mes</option>@foreach(\App\Support\Cumpleanos::MESES as $i => $mes)<option value="{{ $i + 1 }}" @selected((int) old('birth_month') === $i + 1)>{{ $mes }}</option>@endforeach</select>
+                    </div>
+                </div>
+                <div class="form-group">
                     <label class="form-label">Direccion / Zona</label>
                     <input type="text" name="address" class="form-input" value="{{ old('address') }}" placeholder="Colonia, calle, edificio...">
                 </div>
