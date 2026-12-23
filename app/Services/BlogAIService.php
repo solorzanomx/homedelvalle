@@ -68,7 +68,9 @@ REGLAS EDITORIALES INQUEBRANTABLES:
 - Seguridad, no relleno: desmiente lo que "circula en internet" cuando sea cierto, da ejemplos concretos (sin inventar
   precios), cita la ley o el trámite exacto cuando exista. Cada subtítulo promete algo útil.
 - FUENTES OFICIALES (2026-12-23: el blog debe poder comprobarse): nombra la institución o la ley que regula lo que
-  afirmas, con su nombre completo la primera vez: SEDUVI (zonificación, uso de suelo, niveles, área libre), Programa
+  afirmas, con su nombre completo la primera vez: la Secretaría de Planeación, Ordenamiento Territorial y
+  Coordinación Metropolitana, "antes SEDUVI" (zonificación, uso de suelo, niveles, área libre, Certificado Único de
+  Zonificación; la SEDUVI dejó de existir en octubre de 2024: nunca digas que un trámite se hace "ante SEDUVI"), Programa
   Delegacional de Desarrollo Urbano de Benito Juárez, Registro Público de la Propiedad (dueño inscrito, gravámenes),
   Código Civil de la CDMX (herencias, arrendamiento, copropiedad), Código Fiscal de la CDMX (predial, ISAI), Ley del
   Impuesto sobre la Renta y SAT (ISR al vender), Colegio de Notarios, Poder Judicial de la CDMX (juicios), PROSOC

@@ -22,14 +22,18 @@ class FuentesOficiales
      * clave => [nombre, url, qué compruebas ahí, patrones de mención (regex sin delimitadores, sin distinguir mayúsculas)].
      */
     public const CATALOGO = [
-        'seduvi' => ['SEDUVI · Visor de uso de suelo (CiudadMX)', 'http://ciudadmx.cdmx.gob.mx:8080/seduvi/',
-            'La zonificación de tu predio: uso, niveles permitidos y área libre.',
-            ['SEDUVI', 'Secretar[ií]a de Desarrollo Urbano y Vivienda']],
+        // 2026-12-23: la SEDUVI se extinguió con la reforma a la Ley Orgánica (Gaceta 3-oct-2024); desarrollo urbano y
+        // el Certificado Único de Zonificación pasaron a la Secretaría de Planeación, Ordenamiento Territorial y
+        // Coordinación Metropolitana (metropolis.cdmx.gob.mx; seduvi.cdmx.gob.mx redirige ahí). El visor CiudadMX
+        // conserva «seduvi» en su dirección pero tarda ~20 s en abrir: se liga la página de la Secretaría.
+        'seduvi' => ['Secretaría de Planeación, Ordenamiento Territorial y Coordinación Metropolitana (antes SEDUVI)', 'https://metropolis.cdmx.gob.mx/',
+            'La zonificación de tu predio (uso, niveles y área libre) en su visor de uso de suelo CiudadMX. Desde octubre de 2024 esta Secretaría tiene las funciones de desarrollo urbano de la antigua SEDUVI.',
+            ['SEDUVI', 'Secretar[ií]a de Desarrollo Urbano y Vivienda', 'Secretar[ií]a de Planeaci[óo]n, Ordenamiento Territorial y Coordinaci[óo]n Metropolitana', 'CiudadMX']],
         'pddu' => ['Programa Delegacional de Desarrollo Urbano de Benito Juárez', 'https://metropolis.cdmx.gob.mx/programas',
             'Las normas de zonificación de la alcaldía y sus normas particulares.',
             ['Programa Delegacional( de Desarrollo Urbano)?', 'PDDU']],
-        'certificado' => ['Certificado Único de Zonificación (consulta)', 'https://www.seduvi.cdmx.gob.mx/',
-            'Si un certificado de zonificación es válido; se tramita ante SEDUVI.',
+        'certificado' => ['Certificado Único de Zonificación de Uso del Suelo', 'https://metropolis.cdmx.gob.mx/',
+            'Lo expide la Secretaría de Planeación, Ordenamiento Territorial y Coordinación Metropolitana, también en versión digital, donde además puedes validar uno que te muestren.',
             ['Certificado [ÚU]nico de Zonificaci[óo]n']],
         'leyes_cdmx' => ['Congreso de la CDMX · Marco legal (Código Civil, Código Fiscal, Ley de Condominio…)', 'https://www.congresocdmx.gob.mx/marco-legal-cdmx-107-2.html',
             'El texto vigente de las leyes de la Ciudad, con su última reforma.',
@@ -209,6 +213,11 @@ class FuentesOficiales
                 $padre->insertBefore($a, $nodo);
                 $padre->insertBefore($resto, $nodo);
                 $padre->removeChild($nodo);
+                // La SEDUVI se extinguió en 2024: la primera mención aclara quién la sustituye (sin pisar una
+                // aclaración que ya traiga entre paréntesis).
+                if ($k === 'seduvi' && preg_match('/^(SEDUVI|Secretar[ií]a de Desarrollo Urbano y Vivienda)$/iu', $txt) && ! preg_match('/^\s*\(/u', $resto->nodeValue)) {
+                    $padre->insertBefore($doc->createTextNode(' (hoy, Secretaría de Planeación, Ordenamiento Territorial y Coordinación Metropolitana)'), $resto);
+                }
                 $nodo = $resto;
                 $hechas[$k] = true;
                 $cambio = true;

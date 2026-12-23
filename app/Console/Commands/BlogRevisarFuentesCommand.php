@@ -26,12 +26,13 @@ class BlogRevisarFuentesCommand extends Command
             if (! str_starts_with($url, 'http')) {
                 continue;
             }
-            $codigo = rescue(fn () => Http::timeout(20)->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; HDV-revisor-fuentes)'])
+            $codigo = rescue(fn () => Http::timeout(30)->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; HDV-revisor-fuentes)'])
                 ->withOptions(['allow_redirects' => true])->get($url)->status(), 0, false);
             $estado = match (true) {
                 $codigo >= 200 && $codigo < 400 => 'OK',
                 in_array($codigo, [404, 410], true) => 'ROTA',
-                default => 'no respondió (' . ($codigo ?: 'sin conexión') . ')',
+                // Varios sitios de gobierno bloquean servidores fuera de México o a robots, o tardan: no es liga rota
+                default => 'no respondió a este equipo (' . ($codigo ?: 'sin conexión') . '): ábrela en el navegador',
             };
             $this->line(str_pad($k, 15) . " {$estado}  {$url}");
             if ($estado === 'ROTA') {

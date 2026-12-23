@@ -16,8 +16,10 @@ class BlogFuentesOficialesTest extends TestCase
         $o = FuentesOficiales::enlazar($h);
 
         $this->assertStringContainsString('<h2>SEDUVI y tu predio</h2>', $o);
-        $this->assertSame(1, substr_count($o, 'ciudadmx.cdmx.gob.mx'));
+        $this->assertSame(1, substr_count($o, 'metropolis.cdmx.gob.mx'));
+        $this->assertStringContainsString('antes SEDUVI', \App\Support\FuentesOficiales::recuadro('Uso de suelo H4', '<p>SEDUVI</p>'));   // la SEDUVI se extinguió en 2024
         $this->assertStringContainsString('<a href="/analiza-tu-predio">SEDUVI</a>', $o);
+        $this->assertSame(1, substr_count($o, '(hoy, Secretaría de Planeación'));
         $this->assertStringContainsString('>Registro Público</a>', $o);
         $this->assertStringContainsString('>Código Civil de la CDMX</a>', $o);
         $this->assertStringNotContainsString('sat.gob.mx', $o);   // siglas solo en mayúsculas

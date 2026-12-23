@@ -39,6 +39,12 @@ Lo que hace ahora, en **todos** los artículos a la vez, al mostrarlos (sin toca
 - Test: `tests/Feature/BlogFuentesOficialesTest.php`.
 
 ## INVARIANTES
+- **La SEDUVI ya no existe** (reforma a la Ley Orgánica, Gaceta del 3-oct-2024). La zonificación y el Certificado
+  Único de Zonificación son de la **Secretaría de Planeación, Ordenamiento Territorial y Coordinación Metropolitana**
+  (`metropolis.cdmx.gob.mx`). Se escribe «(antes SEDUVI)» y nunca «trámite ante SEDUVI». El visor CiudadMX conserva
+  «seduvi» en su URL y tarda ~20 s: se liga la página de la Secretaría.
+- Desde el servidor varios sitios `*.cdmx.gob.mx` no contestan (bloqueo o lentitud), aunque abren en un navegador en
+  México. `blog:revisar-fuentes` solo crea tarea por 404/410.
 - **Ninguna URL externa la escribe la IA.** Las ligas oficiales salen SOLO de `CATALOGO`, revisadas a mano. Si
   agregas una, ábrela antes y actualiza `REVISADAS_EL`.
 - **Nunca un número de artículo ni una fecha de reforma sin verificar**, ni en el catálogo ni en el generador.
@@ -70,6 +76,7 @@ Lo que hace ahora, en **todos** los artículos a la vez, al mostrarlos (sin toca
 - Sin tocar:
   - #163 (borrador) cita NBER y Zillow: el revisor lo marca y lo decide Alejandro;
   - #41 VRC no lleva «Cómo comprobarlo tú» porque no es una norma oficial.
+- SEDUVI → Secretaría de Planeación (2026-12-23, segunda pasada): en los 14 artículos de zonificación con «Cómo comprobarlo tú» y en el #3 ya no dice «ante SEDUVI» y la liga va a `metropolis.cdmx.gob.mx`. De los 135 artículos, 19 mencionan SEDUVI y ninguno dice que un trámite se hace «ante SEDUVI»; en su primera mención el sitio agrega «(hoy, Secretaría de Planeación…)».
 - Gotcha: algunos artículos guardan los acentos como entidades (`&oacute;`). Para verificar texto, parsea el HTML y usa
   `textContent`; nunca busques la cadena literal.
 
