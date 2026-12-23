@@ -38,7 +38,11 @@ class FuentesOficiales
         'leyes_cdmx' => ['Congreso de la CDMX · Marco legal (Código Civil, Código Fiscal, Ley de Condominio…)', 'https://www.congresocdmx.gob.mx/marco-legal-cdmx-107-2.html',
             'El texto vigente de las leyes de la Ciudad, con su última reforma.',
             ['C[óo]digo Civil( para el Distrito Federal| de la (CDMX|Ciudad de M[ée]xico))?', 'C[óo]digo de Procedimientos Civiles', 'C[óo]digo Fiscal de la (CDMX|Ciudad de M[ée]xico)', 'Ley de Propiedad en Condominio']],
-        'consejeria' => ['Consejería Jurídica de la CDMX · Leyes y Gaceta Oficial', 'https://data.consejeria.cdmx.gob.mx/',
+        // Ley de Rentas Justas (Gaceta 21-dic-2026, en vigor el 19-jun-2027): texto oficial en la Gaceta de ese día.
+        'rentas_justas' => ['Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles (Gaceta Oficial, 21-dic-2026)', 'https://data.consejeria.cdmx.gob.mx/portal_old/uploads/gacetas/e446a55fae189bdac87293c8d565ffcf.pdf',
+            'El texto oficial de la ley: tope de aumentos, registro digital de contratos, garantías y sanciones. Entra en vigor el 19 de junio de 2027.',
+            ['Ley de Relaciones Inquilinarias( y Rentas Justas, Razonables y Asequibles)?', 'Ley de Rentas Justas', 'Rentas Justas']],
+                'consejeria' => ['Consejería Jurídica de la CDMX · Leyes y Gaceta Oficial', 'https://data.consejeria.cdmx.gob.mx/',
             'Leyes de la Ciudad y publicaciones de la Gaceta Oficial.',
             ['Gaceta Oficial', 'Consejer[ií]a Jur[ií]dica']],
         'rppc' => ['Registro Público de la Propiedad y de Comercio de la CDMX', 'https://servicios.consejeria.cdmx.gob.mx/cmscejur/dgrppc/',
@@ -103,7 +107,7 @@ class FuentesOficiales
         'herencia' => ['leyes_cdmx', 'notarios', 'poder_judicial', 'rppc'],
         'impuestos' => ['sat', 'lisr', 'finanzas'],
         'venta' => ['rppc', 'finanzas', 'profeco'],
-        'renta' => ['leyes_cdmx', 'inegi_inpc', 'poder_judicial'],
+        'renta' => ['rentas_justas', 'leyes_cdmx', 'inegi_inpc', 'poder_judicial'],
         'condominio' => ['prosoc', 'leyes_cdmx'],
         'precios' => ['observatorio', 'shf'],
     ];

@@ -90,6 +90,17 @@ Lo que ve el cliente ahora dice «zonificación oficial (antes SEDUVI)». Cambi�
 Sin tocar, porque son del equipo: las pantallas internas del CRM, el manual del broker, los nombres de clases y las
 columnas (`seduvi_*`).
 
+## Ley de Rentas Justas (2026-12-23)
+- Va en el catálogo (`rentas_justas`, liga a la Gaceta Oficial del 21-dic-2026) y es la primera fuente del tema renta.
+- El generador recibe en `REGLAS_EDITORIALES` lo que dice el texto oficial (arts. 19-29 y 35), revisado contra la
+  Gaceta. Entra en vigor el 19-jun-2027; antes de esa fecha aplican las reglas actuales.
+- El #136 (aumento de renta) se corrigió antes de publicarse: decía que con un inquilino nuevo la renta es libre, y el
+  art. 19 lo prohíbe desde jun-2027.
+- Artículos que quedarán desactualizados en jun-2027:
+  - #122 dice que la póliza la paga el inquilino;
+  - #85, #123 y #124 hablan de garantías;
+  - el resto de los 18 de renta. Se actualizan con una nota antes de esa fecha.
+
 ## Pendientes
 - Cifras oficiales con fecha (INPC del mes, índice SHF del trimestre) dentro del recuadro: requieren leerlas de la
   fuente cada mes; hoy solo se liga.

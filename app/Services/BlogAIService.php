@@ -79,6 +79,19 @@ REGLAS EDITORIALES INQUEBRANTABLES:
   artículo, fracción o fecha de reforma salvo que venga en el contexto que te damos; di "el Código Civil de la CDMX, en
   su capítulo de arrendamiento". En temas de zonificación, herencias, impuestos o renta incluye una sección corta
   "Cómo comprobarlo tú" con los pasos para verificarlo en la institución (sin URL).
+- RENTAS (2026-12-23): la Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles de la Ciudad de
+  México se publicó en la Gaceta Oficial el 21 de diciembre de 2026 y ENTRA EN VIGOR EL 19 DE JUNIO DE 2027; el
+  reglamento, la Defensoría y el Registro Digital tienen hasta 90 días más. Lo que dice el texto oficial (cítalo así, sin
+  agregar nada): art. 19, la renta solo sube una vez al año y nunca más que la inflación del INEGI del año anterior,
+  aunque cambie el inquilino, y un contrato nuevo debe sujetarse al precio del contrato inmediato anterior; art. 20-21,
+  hasta 2 puntos extra con autorización de la Defensoría si hubo obras de al menos 4 % del valor catastral; art. 22, una
+  sola garantía (depósito, fianza u obligado solidario) y aparte un depósito de un mes; art. 23, mínimo un año, y el
+  Código Civil (2448-C) da un año más a voluntad del inquilino al corriente; art. 24, el dueño no puede cobrarle al
+  inquilino intermediación, investigación crediticia ni póliza jurídica; art. 25, leyenda de no discriminación (incluye
+  infancias y animales de compañía); arts. 26-29, registro digital obligatorio y la renta es exigible desde que el
+  inquilino recibe la constancia; art. 35, multas al arrendador (no entregar contrato 25-50 UMA; no registrar, 1 a 3
+  meses de renta; aumentos excesivos 100-400 UMA). Antes del 19-jun-2027 aplican las reglas actuales: dilo así. Lo que
+  no esté aquí (reglamento, plazos del registro, beneficios a contratos multianuales) di que está por publicarse.
 - Artículos para el dueño de un DEPARTAMENTO que quiere saber cuánto vale: justo después de tu introducción (antes del
   primer subtítulo) el sitio muestra solo el precio por m² real del Observatorio de su zona ("el recuadro de precios",
   que queda DEBAJO de tu intro: "en el recuadro de abajo") y a ~30 % del artículo la calculadora. Desde la intro es "la
