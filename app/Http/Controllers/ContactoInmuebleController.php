@@ -37,7 +37,8 @@ class ContactoInmuebleController extends Controller
     public function whatsapp(Request $request, int $property)
     {
         $p = Property::find($property);
-        $wa = SiteSetting::first()?->wa;   // siempre con 52 (SiteSetting::waDigitos)
+        // Al asesor a cargo del inmueble (2026-12-23); si no tiene número público, al general (siempre con 52)
+        $wa = ($p ? \App\Support\FichaPublica::contacto($p)['wa'] : null) ?: SiteSetting::first()?->wa;
         abort_unless($wa, 404);
         $code = BlogWhatsapp::codigo();
         $this->registrar($request, 'whatsapp', $p, $code);

@@ -38,3 +38,17 @@
 ## Cómo probarlo
 `php artisan test --filter=ContactoFichaInmuebleTest`. Abrir una propiedad del sitio, pulsar WhatsApp y Llamar, y ver
 la tarjeta de vistas en su ficha del CRM.
+
+
+## Asesor a cargo y similares (2026-12-23)
+- **Número del asesor a cargo** (`FichaPublica::contacto`):
+  - si el responsable (`assigned_user_id`) está activo y tiene «mostrar mi teléfono en las propiedades», la ficha
+    muestra «Te atiende {nombre} · {puesto}», y su WhatsApp y teléfono (también en `/contacto/wa/inmueble/{id}`);
+  - si no, el número general del sitio.
+- **Propiedades similares** (`FichaPublica::similares/ordenar`):
+  - misma operación, mismo tipo (casa con casa en condominio) y misma zona: Benito Juárez con Benito Juárez; fuera,
+    solo la misma colonia o ciudad;
+  - precio entre 60 % y 160 %; primero la misma colonia, luego la más cercana y la de precio más parecido;
+  - si ninguna cumple, la sección no aparece.
+  - Antes salían una villa en Acapulco y una renta junto a un departamento en venta en Letrán Valle.
+- Test: `tests/Feature/FichaPublicaTest.php`.

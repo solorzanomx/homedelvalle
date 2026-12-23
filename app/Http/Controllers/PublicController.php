@@ -80,13 +80,8 @@ class PublicController extends Controller
 
         PropertyView::record($property, $request);
 
-        $similar = Property::with('photos')->available()
-            ->where('id', '!=', $property->id)
-            ->where(fn($q) => $q->where('operation_type', $property->operation_type)
-                                ->orWhere('property_type', $property->property_type))
-            ->latest()
-            ->take(3)
-            ->get();
+        // Misma operación, mismo tipo, misma zona y precio parecido (2026-12-23: antes salían Acapulco y otra operación)
+        $similar = \App\Support\FichaPublica::similares($property);
 
         return view('public.propiedad', compact('property', 'similar'));
     }

@@ -4,14 +4,18 @@
     prefiere dejar sus datos. Colores e iconos con estilos en línea (sin clases nuevas de Tailwind = sin npm run build).
 --}}
 @php
-    $ccS = \App\Models\SiteSetting::select('whatsapp_number', 'contact_phone')->first();
-    $ccWa = $ccS?->wa;
-    $ccTel = \App\Models\SiteSetting::waDigitos($ccS?->contact_phone ?: $ccS?->whatsapp_number);
+    // Número del asesor a cargo (2026-12-23: «el número debe ser el del broker a cargo»); si no, el general
+    $ccC = \App\Support\FichaPublica::contacto($property);
+    $ccWa = $ccC['wa'];
+    $ccTel = $ccC['tel'];
     $ccTelVer = $ccTel ? preg_replace('/^52(\d{2})(\d{4})(\d{4})$/', '$1 $2 $3', $ccTel) : null;
     $ccLugar = $ccLugar ?? 'lateral';
 @endphp
 @if($ccWa || $ccTel)
 <div style="display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.1rem;">
+    @if($ccC['nombre'])
+    <div style="font-size:.85rem;color:#475569;text-align:center;">Te atiende <strong style="color:#0d1d35;">{{ $ccC['nombre'] }}</strong>@if($ccC['puesto']) · {{ $ccC['puesto'] }}@endif</div>
+    @endif
     @if($ccWa)
     <a href="{{ route('contacto.wa-inmueble', ['property' => $property->id, 'l' => $ccLugar]) }}" target="_blank" rel="nofollow noopener"
        onclick="window.hdvTrack && hdvTrack('contact_click', {method: 'whatsapp', property_id: {{ $property->id }}, location: '{{ $ccLugar }}'})"
