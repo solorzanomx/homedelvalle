@@ -76,4 +76,5 @@ Medir alrededor del 2027-01-06: CTR de /precios (base 0.9%) y clics de la calcul
   - Nunca «blindaje jurídico completo», «garantizamos», «ejecutamos trámites de sucesión» ni presentar a alguien del
     equipo como abogado (Ana Laura es Directora General, con 30 años de experiencia en lo legal-inmobiliario).
   - Cambió en Servicios (Legal y Gestoría), Comprar (preguntas frecuentes), el Inicio y Desarrolladores.
+- **Biografías del equipo** (2026-12-23): `users.bio` pasó de 200 a 600 caracteres (migración `2026_12_23_130000`, perfil y edición de usuario). La de Simone se cortaba en «Nosotros».
 - El subtítulo del inicio puede venir de `site_settings.hero_subheading` y pisar el texto del código: revísalo en el CRM.

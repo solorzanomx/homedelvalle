@@ -140,11 +140,11 @@
                         <div class="form-group full-width">
                             <label class="form-label">Bio</label>
                             <textarea name="bio" id="bioInput" class="form-textarea" rows="3"
-                                      maxlength="200" oninput="updateBioCounter(); updatePreview();"
+                                      maxlength="600" oninput="updateBioCounter(); updatePreview();"
                                       placeholder="Breve descripcion profesional que aparecera en tu tarjeta de agente...">{{ old('bio', $user->bio) }}</textarea>
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.2rem;">
                                 <p class="form-hint" style="margin:0;">Se muestra en tu tarjeta de agente en las propiedades.</p>
-                                <span class="bio-counter" id="bioCounter"><span id="bioCount">{{ strlen(old('bio', $user->bio ?? '')) }}</span>/200</span>
+                                <span class="bio-counter" id="bioCounter"><span id="bioCount">{{ strlen(old('bio', $user->bio ?? '')) }}</span>/600</span>
                             </div>
                             @error('bio') <p class="form-hint" style="color:var(--danger)">{{ $message }}</p> @enderror
                         </div>
@@ -436,7 +436,7 @@ function updateBioCounter() {
     var wrapper = document.getElementById('bioCounter');
     var len = input.value.length;
     count.textContent = len;
-    wrapper.className = len > 180 ? 'bio-counter warning' : 'bio-counter';
+    wrapper.className = len > 560 ? 'bio-counter warning' : 'bio-counter';
 }
 
 // === Live Preview ===

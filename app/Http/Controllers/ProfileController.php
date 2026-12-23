@@ -26,7 +26,7 @@ class ProfileController extends Controller
             'phone' => 'nullable|string|max:20',
             'whatsapp' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:300',
-            'bio' => 'nullable|string|max:200',
+            'bio' => 'nullable|string|max:600',
             'title' => 'nullable|string|max:100',
             'branch' => 'nullable|string|max:150',
             'language' => 'nullable|string|in:es,en,fr,pt',

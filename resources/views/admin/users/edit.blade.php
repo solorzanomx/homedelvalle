@@ -187,7 +187,7 @@
             </div>
             <div class="form-group full-width">
                 <label class="form-label">Acerca de</label>
-                <textarea name="bio" class="form-textarea" rows="2" maxlength="200" placeholder="Breve descripcion profesional...">{{ old('bio', $user->bio) }}</textarea>
+                <textarea name="bio" class="form-textarea" rows="3" maxlength="600" placeholder="Breve descripcion profesional...">{{ old('bio', $user->bio) }}</textarea>
                 <p class="form-hint">Maximo 200 caracteres</p>
             </div>
         </div>

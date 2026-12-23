@@ -137,7 +137,7 @@ class UserAdminController extends Controller
             'last_name' => 'nullable|string|max:255',
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
             'phone' => 'nullable|string|max:20',
-            'bio' => 'nullable|string|max:200',
+            'bio' => 'nullable|string|max:600',
             'title' => 'nullable|string|max:100',
             'timezone' => 'nullable|string|max:50',
             'show_phone_on_properties' => 'boolean',
