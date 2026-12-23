@@ -89,6 +89,48 @@
                 </div>
             </div>
 
+            {{-- Qué compra, por escrito (2026-12-23): con esto sabemos a quién le sirve un predio --}}
+            <div class="section-title">Qué terreno compra</div>
+            <p class="form-hint" style="margin:-.25rem 0 .75rem">Pídeselo por escrito (correo o WhatsApp) y anota la fecha. Es lo que nos dice a quién presentarle cada predio.</p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Terreno mínimo (m²)</label>
+                    <input type="number" name="terreno_min_m2" class="form-input" value="{{ old('terreno_min_m2', $contact->terreno_min_m2 ?? '') }}" min="0" placeholder="Ej. 280">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Terreno máximo (m²)</label>
+                    <input type="number" name="terreno_max_m2" class="form-input" value="{{ old('terreno_max_m2', $contact->terreno_max_m2 ?? '') }}" min="0" placeholder="Opcional">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Zonificación que le sirve</label>
+                    <input type="text" name="zonificacion" class="form-input" value="{{ old('zonificacion', is_array($contact->zonificacion ?? null) ? implode(', ', $contact->zonificacion) : '') }}" placeholder="Ej. H/5/20, H/6/Z (separadas por coma)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Niveles mínimos</label>
+                    <input type="number" name="niveles_min" class="form-input" value="{{ old('niveles_min', $contact->niveles_min ?? '') }}" min="1" placeholder="Ej. 5">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Viviendas mínimas</label>
+                    <input type="number" name="viviendas_min" class="form-input" value="{{ old('viviendas_min', $contact->viviendas_min ?? '') }}" min="1" placeholder="Opcional">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Frente mínimo (m)</label>
+                    <input type="number" name="frente_min_m" class="form-input" value="{{ old('frente_min_m', $contact->frente_min_m ?? '') }}" min="0" step="0.5" placeholder="Ej. 10">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Forma de pago</label>
+                    <input type="text" name="forma_pago" class="form-input" value="{{ old('forma_pago', $contact->forma_pago ?? '') }}" placeholder="Ej. contado, permuta, mixto">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Criterios por escrito el</label>
+                    <input type="date" name="criterios_confirmados_at" class="form-input" value="{{ old('criterios_confirmados_at', optional($contact?->criterios_confirmados_at)->toDateString()) }}">
+                </div>
+                <div class="form-group full-width">
+                    <label class="form-label">Otros requisitos</label>
+                    <textarea name="requisitos" class="form-textarea" rows="2" placeholder="Ej. título limpio, sin litigio, esquina, plazo para cerrar…">{{ old('requisitos', $contact->requisitos ?? '') }}</textarea>
+                </div>
+            </div>
+
             <div class="section-title">Notas</div>
             <div class="form-group">
                 <textarea name="notes" class="form-textarea" rows="3">{{ old('notes', $contact->notes ?? '') }}</textarea>

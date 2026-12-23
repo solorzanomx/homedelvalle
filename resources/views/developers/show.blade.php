@@ -68,6 +68,11 @@
                             @if($contact->phone) &middot; {{ $contact->phone }} @endif
                             @if($contact->email) &middot; {{ $contact->email }} @endif
                         </div>
+                        @if($contact->criterios())
+                        <div style="margin-top:0.25rem;font-size:0.8rem;"><strong>Compra:</strong> {{ $contact->criterios() }}
+                            @if($contact->criterios_confirmados_at)<span class="text-muted"> · por escrito el {{ $contact->criterios_confirmados_at->isoFormat('D MMM YYYY') }}</span>@else<span style="color:#b45309"> · falta pedírselo por escrito</span>@endif
+                        </div>
+                        @endif
                         @if($contact->interest_zones)
                         <div style="margin-top:0.25rem;">
                             @foreach($contact->interest_zones as $zone)

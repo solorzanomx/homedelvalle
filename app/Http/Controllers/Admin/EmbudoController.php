@@ -16,8 +16,19 @@ class EmbudoController extends Controller
         abort_unless(in_array($request->user()->role, ['super_admin', 'admin'], true), 403);
         $periodo = array_key_exists((string) $request->input('periodo'), self::PERIODOS) ? (string) $request->input('periodo') : '365';
         $desde = $periodo === 'todo' ? now()->subYears(20) : now()->subDays((int) $periodo)->startOfDay();
+        $hasta = null;
+        // Rango libre (2026-12-23): «¿cómo nos fue los 15 días después del cambio?»
+        $fecha = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? rescue(fn () => \Carbon\Carbon::parse($v), null, false) : null;
+        $rango = (bool) ($d = $fecha($request->input('desde')));
+        if ($rango) {
+            $desde = $d->startOfDay();
+            $hasta = ($fecha($request->input('hasta')) ?? now())->endOfDay();
+            if ($hasta->lt($desde)) {
+                [$desde, $hasta] = [$hasta->copy()->startOfDay(), $desde->copy()->endOfDay()];
+            }
+        }
 
-        return view('admin.embudo.index', EmbudoCanales::calcular($desde) + ['periodo' => $periodo, 'periodos' => self::PERIODOS,
+        return view('admin.embudo.index', EmbudoCanales::calcular($desde, $hasta) + ['periodo' => $periodo, 'periodos' => self::PERIODOS, 'rango' => $rango,
             'whatsapp' => \App\Support\MarketingPanel::whatsappSinRegistrar($desde)]);
     }
 }

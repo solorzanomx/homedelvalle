@@ -21,7 +21,7 @@
             'slug' => 'corretaje-premium',
             'icon' => 'key',
             'description' => 'Venta y renta de propiedades residenciales y comerciales seleccionadas. No somos un catálogo masivo: cada inmueble es evaluado, analizado y comercializado con estrategia para maximizar su valor.',
-            'features' => ['Opinión de valor con precios reales de tu colonia', 'Estrategia de comercialización personalizada', 'Red de compradores calificados', 'Negociación profesional de cierre'],
+            'features' => ['Opinión de valor con los datos de tu colonia', 'Estrategia de comercialización personalizada', 'Red de compradores calificados', 'Negociación profesional de cierre'],
             'cta_url' => '/cuanto-vale-mi-inmueble', 'cta_text' => 'Calcular cuánto vale mi inmueble',
         ],
         [

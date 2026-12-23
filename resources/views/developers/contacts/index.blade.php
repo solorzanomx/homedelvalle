@@ -102,6 +102,10 @@
                             @else
                                 —
                             @endif
+                            @if($contact->terreno_min_m2 || $contact->zonificacion)
+                                <div>{{ $contact->terreno_min_m2 ? $contact->terreno_min_m2 . '+ m²' : '' }}{{ $contact->terreno_min_m2 && $contact->zonificacion ? ' · ' : '' }}{{ implode(', ', $contact->zonificacion ?? []) }}</div>
+                            @endif
+                            @unless($contact->tieneCriterios())<div style="color:#b45309">Sin criterios por escrito</div>@endunless
                         </td>
                         <td>
                             @if($contact->status === 'active')

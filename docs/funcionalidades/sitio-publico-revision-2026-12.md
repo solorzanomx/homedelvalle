@@ -61,3 +61,13 @@ Medir alrededor del 2027-01-06: CTR de /precios (base 0.9%) y clics de la calcul
 - Cloudflare (AI Crawl Control): buscadores y asistentes de IA permitidos (OAI-SearchBot, ChatGPT-User, PerplexityBot,
   Claude-SearchBot…), entrenamiento bloqueado (Disallow). `public/robots.txt` además no rastrea `/print-property` (URL vieja, 404).
 - Bing Webmaster Tools dado de alta (importado de Search Console), sitemap enviado.
+
+## Textos que se pueden comprobar (2026-12-23)
+- **Precios:** el Observatorio publica precios de **oferta**. En lo público se dice «precios publicados», nunca «precios
+  reales» ni «operaciones reales».
+- **Constructoras:** «las constructoras que nos piden terreno», no «nuestra cartera de constructoras». Lo que compra
+  cada una se guarda por escrito en `developer_contacts`.
+- **Comisión:** 5 %, solo al cerrar, en todas las páginas. Ninguna dice «negociada».
+- **Plazos:** departamentos «en promedio 45 a 60 días, con el precio en mercado y los papeles en regla». Para predios y
+  proyectos se prometen pasos («en la primera semana te decimos…», reporte cada 14 días), no días de cierre.
+- El subtítulo del inicio puede venir de `site_settings.hero_subheading` y pisar el texto del código: revísalo en el CRM.

@@ -3,7 +3,7 @@
 @section('meta')
     <x-public.seo-meta
         title="Vende o renta tu inmueble en Benito Juárez"
-        description="Firma inmobiliaria boutique con 30 años en Benito Juárez. Calcula cuánto vale tu departamento con precios reales de tu colonia, véndelo o réntalo, o descubre si tu casa vale más como terreno para una constructora."
+        description="Firma inmobiliaria boutique con 30 años en Benito Juárez. Calcula cuánto vale tu departamento con los precios publicados en tu colonia, véndelo o réntalo, o descubre si tu casa vale más como terreno para una constructora."
         :canonical="url('/')"
     />
     {{-- Preload hero image for LCP --}}
@@ -45,7 +45,7 @@
                     {{ $siteSettings?->hero_heading ?? 'Sabemos cuánto vale tu inmueble y quién lo está buscando.' }}
                 </h1>
                 <p class="mt-6 text-lg sm:text-xl text-brand-200/80 max-w-2xl leading-relaxed">
-                    {{ $siteSettings?->hero_subheading ?? 'Vendemos y rentamos departamentos en Benito Juárez con precios reales de cada colonia, y conectamos casas y predios con las constructoras de nuestra cartera.' }}
+                    {{ $siteSettings?->hero_subheading ?? 'Vendemos y rentamos departamentos en Benito Juárez con los precios publicados en cada colonia, y presentamos casas y predios a las constructoras que nos piden terreno.' }}
                 </p>
             </div>
 
@@ -60,7 +60,7 @@
                         </div>
                         <p class="text-white text-xl font-bold leading-snug">Tengo un departamento</p>
                     </div>
-                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">¿Cuánto vale o en cuánto se renta? Calcúlalo con los precios reales de tu colonia y, si quieres, lo vendemos o lo rentamos contigo.</p>
+                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">¿Cuánto vale o en cuánto se renta? Calcúlalo con los precios publicados en tu colonia y, si quieres, lo vendemos o lo rentamos contigo.</p>
                     <a href="{{ route('landing.calculadora-valor') }}" class="group mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-brand-800 hover:bg-brand-50 transition-colors duration-300">
                         Calcular cuánto vale
                         <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -80,7 +80,7 @@
                         </div>
                         <p class="text-white text-xl font-bold leading-snug">Tengo una casa o un terreno</p>
                     </div>
-                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">Podría valer más como terreno. Escribe la dirección y ve qué permite construir: las constructoras de nuestra cartera buscan predios en Del Valle, Narvarte, Nápoles, Portales y Xoco.</p>
+                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">Podría valer más como terreno: depende de lo que permite construir tu predio. Escribe la dirección y te lo decimos con datos oficiales de SEDUVI.</p>
                     <a href="{{ route('landing.analiza-predio') }}" class="group mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white hover:bg-emerald-400 transition-colors duration-300">
                         Analizar mi predio gratis
                         <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -316,7 +316,7 @@
                                 </div>
                                 <p class="text-[0.6rem] font-bold tracking-[0.12em] uppercase text-white/60 mb-1">Propietarios de casas y predios</p>
                                 <h3 class="text-xl sm:text-2xl font-bold leading-snug">Desarrollo Inmobiliario: vende tu predio a una desarrolladora</h3>
-                                <p class="mt-3 text-sm sm:text-base text-white/70 leading-relaxed flex-1">Captamos predios en exclusiva, calculamos su valor real como terreno para desarrollar y los presentamos a nuestra cartera de constructoras activas en Benito Juárez.</p>
+                                <p class="mt-3 text-sm sm:text-base text-white/70 leading-relaxed flex-1">Captamos predios en exclusiva, calculamos su valor real como terreno para desarrollar y los presentamos a las constructoras que nos piden terreno en Benito Juárez.</p>
                                 <a href="{{ route('landing.vende-desarrolladora') }}" class="group/link mt-7 inline-flex items-center gap-2 text-sm font-semibold text-white hover:underline underline-offset-4">
                                     Evaluar mi predio sin compromiso
                                     <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover/link:translate-x-1" />

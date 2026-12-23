@@ -89,7 +89,20 @@ class DeveloperContactController extends Controller
             'budget_max' => 'nullable|numeric|min:0|gte:budget_min',
             'notes' => 'nullable|string',
             'status' => 'in:active,inactive',
+            'terreno_min_m2' => 'nullable|integer|min:0|max:100000',
+            'terreno_max_m2' => 'nullable|integer|min:0|max:100000|gte:terreno_min_m2',
+            'zonificacion' => 'nullable|string|max:190',
+            'niveles_min' => 'nullable|integer|min:1|max:60',
+            'viviendas_min' => 'nullable|integer|min:1|max:2000',
+            'frente_min_m' => 'nullable|numeric|min:0|max:1000',
+            'forma_pago' => 'nullable|string|max:190',
+            'requisitos' => 'nullable|string|max:5000',
+            'criterios_confirmados_at' => 'nullable|date',
         ]);
+
+        // Zonificación: «h/5/20, H/6/Z» → ["H/5/20", "H/6/Z"] (la diagonal es parte de la clave de SEDUVI)
+        $zon = trim((string) ($data['zonificacion'] ?? ''));
+        $data['zonificacion'] = $zon !== '' ? array_values(array_unique(array_filter(array_map(fn ($z) => mb_strtoupper(trim($z)), preg_split('/[,;]+/', $zon))))) : null;
 
         // El input llega como texto separado por comas (ej. "Del Valle, Narvarte, Nápoles")
         $zonesInput = $data['interest_zones'] ?? '';

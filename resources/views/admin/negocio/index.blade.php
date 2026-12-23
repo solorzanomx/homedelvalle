@@ -120,7 +120,7 @@
     <x-ui.tarjeta>
         @if($demanda['embudo'])
             @php $e = $demanda['embudo']; @endphp
-            <x-ui.embudo :pasos="[['Leads', (int) $e['leads']], ['Contestaron', (int) $e['contesto']], ['Visita u opinión', (int) $e['visita']], ['Trato', (int) $e['trato']], ['Cerrados', (int) $e['cierre']]]" />
+            <x-ui.embudo :pasos="[['Leads', (int) $e['leads']], ['Contestaron', (int) $e['contesto']], ['Cita', (int) $e['cita']], ['Opinión entregada', (int) $e['opinion']], ['Exclusiva firmada', (int) $e['exclusiva']], ['Cerrados', (int) $e['cierre']]]" />
             @php $pal = ['#2563eb', '#0891b2', '#f59e0b', '#10b981', '#ec4899']; $canales = $demanda['canales']->values(); @endphp
             @if($canales->isNotEmpty())
                 <div class="ui-lbl" style="margin-top:.9rem;margin-bottom:.35rem">De dónde vienen</div>

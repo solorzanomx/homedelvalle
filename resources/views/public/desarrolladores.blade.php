@@ -9,10 +9,10 @@
     />
     <x-public.json-ld type="FAQPage" :data="[
         'mainEntity' => [
-            ['@type'=>'Question','name'=>'¿Cuánto cuesta usar los servicios de Home del Valle?','acceptedAnswer'=>['@type'=>'Answer','text'=>'No cobramos por análisis ni asesoría inicial. Solo aplicamos una comisión por intermediación al cerrar exitosamente la operación, negociada según la complejidad y montos involucrados.']],
-            ['@type'=>'Question','name'=>'¿Qué tan rápido pueden colocar un proyecto?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Depende del tipo de activo. Terrenos calificados en zonas premium se colocan en 30–60 días. Producto terminado con demanda activa, en 15–45 días. Operaciones complejas requieren 60–90 días de negociación.']],
+            ['@type'=>'Question','name'=>'¿Cuánto cuesta usar los servicios de Home del Valle?','acceptedAnswer'=>['@type'=>'Answer','text'=>'No cobramos por análisis ni asesoría inicial. Cobramos 5 % de comisión, solo al cerrar la operación.']],
+            ['@type'=>'Question','name'=>'¿Qué tan rápido pueden colocar un proyecto?','acceptedAnswer'=>['@type'=>'Answer','text'=>'En la primera semana te decimos qué compradores encajan con tu proyecto. El plazo de cierre depende del activo y lo acordamos contigo desde el inicio, con un reporte cada 14 días.']],
             ['@type'=>'Question','name'=>'¿Cuáles son los requisitos para presentar un proyecto?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Información básica: ubicación exacta, m² totales y vendibles, tipo de proyecto, precio/presupuesto, documentos de propiedad, planos (si disponible) y timeline esperado. Luego se solicitan documentos complementarios según la etapa.']],
-            ['@type'=>'Question','name'=>'¿Cómo funciona la intermediación con compradores institucionales?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Evaluamos tu proyecto y lo presentamos selectivamente a inversionistas, fondos inmobiliarios y desarrolladores en nuestra cartera. Gestionamos la negociación, due diligence y cierre legal-financiero. Confidencialidad garantizada en todo el proceso.']],
+            ['@type'=>'Question','name'=>'¿Cómo funciona la intermediación con compradores institucionales?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Evaluamos tu proyecto y lo presentamos selectivamente a inversionistas, fondos inmobiliarios y desarrolladores que cumplen el perfil. Gestionamos la negociación, due diligence y cierre legal-financiero. Confidencialidad garantizada en todo el proceso.']],
             ['@type'=>'Question','name'=>'¿Ofrecen asesoría en estructuración de operaciones?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Sí. Podemos asesorar en coinversión, financiamiento, garantías, esquemas fiscales y legales complejos. Trabajamos con abogados, notarios y asesores fiscales especializados para estructurar operaciones de alto valor.']],
         ],
     ]" />
@@ -208,7 +208,7 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">No cobramos por análisis ni asesoría inicial. Solo aplicamos una comisión por intermediación al cerrar exitosamente la operación, negociada según la complejidad y montos involucrados.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">No cobramos por análisis ni asesoría inicial. Cobramos 5 % de comisión, solo al cerrar la operación.</p>
             </details>
 
             <details class="group rounded-2xl border border-gray-200/80 p-6 hover:border-brand-200 transition-all duration-300 [&_summary::-webkit-details-marker]:hidden">
@@ -218,7 +218,7 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">Depende del tipo de activo y mercado. Terrenos calificados en zonas premium se colocan en 30-60 días. Producto terminado con demanda activa, en 15-45 días. Operaciones complejas requieren 60-90 días de negociación.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">En la primera semana te decimos qué compradores encajan con tu proyecto. El plazo de cierre depende del activo y lo acordamos contigo desde el inicio, con un reporte cada 14 días.</p>
             </details>
 
             <details class="group rounded-2xl border border-gray-200/80 p-6 hover:border-brand-200 transition-all duration-300 [&_summary::-webkit-details-marker]:hidden">
@@ -238,7 +238,7 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">Evaluamos tu proyecto y lo presentamos selectivamente a inversionistas, fondos inmobiliarios y desarrolladores en nuestra cartera que cumplen perfil. Gestionamos la negociación, DD (due diligence) y cierre legal-financiero. Confidencialidad garantizada en todo el proceso.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">Evaluamos tu proyecto y lo presentamos selectivamente a inversionistas, fondos inmobiliarios y desarrolladores que cumplen el perfil. Gestionamos la negociación, DD (due diligence) y cierre legal-financiero. Confidencialidad garantizada en todo el proceso.</p>
             </details>
 
             <details class="group rounded-2xl border border-gray-200/80 p-6 hover:border-brand-200 transition-all duration-300 [&_summary::-webkit-details-marker]:hidden">

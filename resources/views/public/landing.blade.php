@@ -196,7 +196,7 @@
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
             @php
                 $benefits = $campaign['benefits'] ?? [
-                    ['icon' => 'rocket', 'title' => 'Vende más rápido', 'desc' => 'Nuestro promedio de venta es de 45 días gracias a nuestra cartera de compradores activos y estrategia de marketing digital.'],
+                    ['icon' => 'rocket', 'title' => 'Vende más rápido', 'desc' => 'En promedio vendemos en 45 a 60 días, con el precio en mercado y los papeles en regla.'],
                     ['icon' => 'users', 'title' => 'Compradores calificados', 'desc' => 'Filtramos a cada prospecto para que solo recibas visitas de personas con capacidad real de compra.'],
                     ['icon' => 'shield', 'title' => 'Asesoría profesional', 'desc' => 'Te acompañamos en cada paso: opinión de valor, negociación, aspectos legales y cierre ante notario.'],
                     ['icon' => 'chart', 'title' => 'Precio justo de mercado', 'desc' => 'Opinión de valor basada en datos reales de la zona para que no subvalores ni sobrevalores tu propiedad.'],

@@ -10,9 +10,9 @@
     <x-public.json-ld type="FAQPage" :data="[
         'mainEntity' => [
             ['@type'=>'Question','name'=>'¿Por qué mi casa puede valer más como terreno?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Cuando el uso de suelo de tu colonia permite construir un edificio, una desarrolladora no compra tu casa: compra el potencial de construir varios departamentos sobre tu terreno. Ese potencial puede valer significativamente más que la casa como vivienda usada.']],
-            ['@type'=>'Question','name'=>'¿Tengo que comprometerme a algo para saber cuánto vale?','acceptedAnswer'=>['@type'=>'Answer','text'=>'No. La revisión de tu predio es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con la demanda activa de nuestra cartera de constructoras y cuánto podría interesarles pagar antes de que decidas cualquier cosa.']],
+            ['@type'=>'Question','name'=>'¿Tengo que comprometerme a algo para saber cuánto vale?','acceptedAnswer'=>['@type'=>'Answer','text'=>'No. La revisión de tu predio es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con lo que buscan las constructoras que nos piden terreno y cuánto podría interesarles pagar antes de que decidas cualquier cosa.']],
             ['@type'=>'Question','name'=>'¿Qué pasa si mi casa está habitada o rentada?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Es lo más común. Los tiempos de una operación con desarrolladora suelen dar margen para planear la mudanza o el fin del contrato de renta. Lo importante es evaluar primero si hay interés real.']],
-            ['@type'=>'Question','name'=>'¿Cómo sé que la oferta de la desarrolladora es justa?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Nosotros representamos al propietario, no a la constructora. Analizamos el potencial constructivo real de tu predio (uso de suelo, niveles permitidos, superficie) y lo comparamos con operaciones reales de la zona para que negocies con datos.']],
+            ['@type'=>'Question','name'=>'¿Cómo sé que la oferta de la desarrolladora es justa?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Nosotros representamos al propietario, no a la constructora. Analizamos el potencial constructivo real de tu predio (uso de suelo, niveles permitidos, superficie) y lo comparamos con los precios publicados en la zona para que negocies con datos.']],
         ],
     ]" />
 @endsection
@@ -102,7 +102,7 @@
                     <x-icon name="target" class="w-6 h-6 text-brand-600" />
                 </div>
                 <h3 class="text-base font-bold text-gray-900 mt-4">La demanda</h3>
-                <p class="text-sm text-gray-500 mt-2 leading-relaxed">Nuestra cartera de constructoras nos dice qué busca antes de que tu predio salga al mercado.</p>
+                <p class="text-sm text-gray-500 mt-2 leading-relaxed">Las constructoras que nos piden terreno nos dicen qué buscan antes de que tu predio salga al mercado.</p>
             </div>
         </div>
 
@@ -194,7 +194,7 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">No. La revisión de tu predio es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con la demanda activa de nuestra cartera de constructoras y cuánto podría interesarles pagar — antes de que decidas cualquier cosa.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">No. La revisión de tu predio es gratuita, confidencial y sin compromiso. Te decimos si tu predio encaja con lo que buscan las constructoras que nos piden terreno y cuánto podría interesarles pagar — antes de que decidas cualquier cosa.</p>
             </details>
 
             <details class="group rounded-2xl border border-gray-200/80 p-6 hover:border-brand-200 transition-all duration-300 [&_summary::-webkit-details-marker]:hidden">
@@ -214,7 +214,7 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">Porque nosotros representamos al propietario, no a la constructora. Analizamos el potencial constructivo real de tu predio (uso de suelo, niveles permitidos, superficie vendible) y lo comparamos con operaciones reales de la zona, para que negocies con datos y no a ciegas.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">Porque nosotros representamos al propietario, no a la constructora. Analizamos el potencial constructivo real de tu predio (uso de suelo, niveles permitidos, superficie vendible) y lo comparamos con los precios publicados en la zona, para que negocies con datos y no a ciegas.</p>
             </details>
 
             <details class="group rounded-2xl border border-gray-200/80 p-6 hover:border-brand-200 transition-all duration-300 [&_summary::-webkit-details-marker]:hidden">

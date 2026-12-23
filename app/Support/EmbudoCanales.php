@@ -15,11 +15,14 @@ use Illuminate\Support\Facades\Schema;
  * Una persona cuenta una sola vez: se agrupa por cliente (client_id) o por lead; manda su PRIMER lead del periodo
  * (su canal). Etapas:
  *   1. Contestó — responded_at o ya es cliente.
- *   2. Visita u opinión de valor — visita (Interaction visit/valuation, del lead o del cliente) u opinión de valor
- *      de un inmueble suyo (property_valuations).
- *   3. Trato — dueño: operación de venta/renta o captación en Acuerdo de Representación; comprador/inquilino:
- *      oferta, comprador ligado a una venta o inquilino de un trato de renta.
- *   4. Cerrado — operación (venta/renta) cerrada o completada, o trato de renta entregado/activo/cerrado.
+ *   2. Cita — visita o reunión registrada (Interaction visit/valuation, del lead o del cliente). Quien llegó a una
+ *      etapa posterior cuenta como que tuvo cita.
+ *   3. Opinión de valor entregada — property_valuations `delivered` de un inmueble suyo (el «diagnóstico»). Solo
+ *      dueños; NO se infiere de etapas posteriores: si se entregó fuera del CRM no cuenta (y se nota).
+ *   4. Exclusiva firmada — dueño: Acuerdo firmado (captaciones.etapa4_completed_at), captación en etapa exclusiva u
+ *      operación de venta/renta suya o trato de renta como propietario (2026-12-23: antes iba revuelta en «Trato»).
+ *   5. Trato — exclusiva (dueños) u oferta / comprador ligado / inquilino de un trato de renta.
+ *   6. Cerrado — operación (venta/renta) cerrada o completada, o trato de renta entregado/activo/cerrado.
  *   5. Comisión — commission_amount de las operaciones cerradas DEL DUEÑO (o ligadas al lead); los tratos de renta
  *      sin operación cuentan su comisión. El lado comprador cuenta el cierre pero no suma comisión (no duplicar).
  */
@@ -38,7 +41,8 @@ class EmbudoCanales
         'manual' => 'Alta manual / WhatsApp directo',
     ];
 
-    public const ETAPAS = ['leads' => 'Leads', 'contesto' => 'Contestaron', 'visita' => 'Visita u opinión de valor', 'trato' => 'Trato', 'cierre' => 'Cerrados'];
+    public const ETAPAS = ['leads' => 'Leads', 'contesto' => 'Contestaron', 'cita' => 'Cita', 'opinion' => 'Opinión de valor entregada',
+        'exclusiva' => 'Exclusiva firmada', 'trato' => 'Trato', 'cierre' => 'Cerrados'];
 
     private const CERRADA = ['cierre', 'entrega', 'activo', 'renovacion', 'cerrado'];
 
@@ -92,7 +96,12 @@ class EmbudoCanales
         $visitaCliente = DB::table('interactions')->whereIn('type', ['visit', 'valuation'])->whereIn('client_id', $clienteIds ?: [0])->pluck('client_id')->flip();
         $valuacionCliente = Schema::hasTable('property_valuations')
             ? DB::table('property_valuations')->join('properties', 'properties.id', '=', 'property_valuations.property_id')
-                ->whereIn('properties.client_id', $clienteIds ?: [0])->pluck('properties.client_id')->flip()
+                ->whereIn('properties.client_id', $clienteIds ?: [0])
+                ->where(fn ($q) => $q->where('property_valuations.status', 'delivered')->orWhereNotNull('property_valuations.delivered_at'))
+                ->pluck('properties.client_id')->flip()
+            : collect();
+        $acuerdoFirmado = Schema::hasTable('captaciones')
+            ? DB::table('captaciones')->whereIn('client_id', $clienteIds ?: [0])->whereNotNull('etapa4_completed_at')->pluck('client_id')->flip()
             : collect();
 
         // ── Tratos y cierres ──
@@ -109,7 +118,7 @@ class EmbudoCanales
 
         $filas = [];
         foreach (array_keys(self::CANALES) as $c) {
-            $filas[$c] = ['canal' => $c, 'nombre' => self::CANALES[$c], 'leads' => 0, 'contesto' => 0, 'visita' => 0, 'trato' => 0, 'cierre' => 0, 'comision' => 0.0];
+            $filas[$c] = ['canal' => $c, 'nombre' => self::CANALES[$c], 'leads' => 0, 'contesto' => 0, 'cita' => 0, 'opinion' => 0, 'exclusiva' => 0, 'trato' => 0, 'cierre' => 0, 'comision' => 0.0];
         }
 
         foreach ($personas as $p) {
@@ -118,16 +127,18 @@ class EmbudoCanales
             $f['leads']++;
             $f['contesto'] += ! empty($p['contesto']) ? 1 : 0;
 
-            $visita = collect($p['leads'])->contains(fn ($id) => $visitaLead->has($id))
-                || collect($cl)->contains(fn ($id) => $visitaCliente->has($id) || $valuacionCliente->has($id));
+            $cita = collect($p['leads'])->contains(fn ($id) => $visitaLead->has($id))
+                || collect($cl)->contains(fn ($id) => $visitaCliente->has($id));
+            $opinion = collect($cl)->contains(fn ($id) => $valuacionCliente->has($id));
 
             $suyas = $ops->filter(fn ($o) => in_array($o->client_id, $cl) || in_array($o->form_submission_id, $p['leads']));
             $comoComprador = $ops->filter(fn ($o) => in_array($o->secondary_client_id, $cl));
             $rentasDueno = $rentas->filter(fn ($r) => in_array($r->owner_client_id, $cl));
             $rentasInquilino = $rentas->filter(fn ($r) => in_array($r->tenant_client_id, $cl));
 
-            $trato = $suyas->contains(fn ($o) => in_array($o->type, ['venta', 'renta'], true) || ($o->type === 'captacion' && $o->stage === 'exclusiva'))
-                || $comoComprador->isNotEmpty() || $rentasDueno->isNotEmpty() || $rentasInquilino->isNotEmpty()
+            $exclusiva = $suyas->contains(fn ($o) => in_array($o->type, ['venta', 'renta'], true) || ($o->type === 'captacion' && $o->stage === 'exclusiva'))
+                || $rentasDueno->isNotEmpty() || collect($cl)->contains(fn ($id) => $acuerdoFirmado->has($id));
+            $trato = $exclusiva || $comoComprador->isNotEmpty() || $rentasDueno->isNotEmpty() || $rentasInquilino->isNotEmpty()
                 || collect($cl)->contains(fn ($id) => $ofertas->has($id));
 
             $cerradasDueno = $suyas->filter(fn ($o) => in_array($o->type, ['venta', 'renta'], true) && $cerrada($o));
@@ -139,7 +150,9 @@ class EmbudoCanales
             $comision = (float) $cerradasDueno->sum('commission_amount')
                 + (float) $rentasDueno->filter(fn ($r) => ! $r->operation_id && $rentaCerrada($r))->sum('commission_amount');
 
-            $f['visita'] += ($visita || $trato || $cierre) ? 1 : 0;   // quien ya tiene trato pasó por la etapa anterior
+            $f['cita'] += ($cita || $opinion || $trato || $cierre) ? 1 : 0;   // quien ya tiene trato pasó por una cita
+            $f['opinion'] += $opinion ? 1 : 0;
+            $f['exclusiva'] += $exclusiva ? 1 : 0;
             $f['trato'] += ($trato || $cierre) ? 1 : 0;
             $f['cierre'] += $cierre ? 1 : 0;
             $f['comision'] += $comision;
@@ -147,9 +160,9 @@ class EmbudoCanales
         }
 
         $filas = collect($filas)->filter(fn ($f) => $f['leads'] > 0)->sortByDesc(fn ($f) => [$f['comision'], $f['cierre'], $f['trato'], $f['leads']])->values();
-        $total = ['nombre' => 'Total'] + collect(['leads', 'contesto', 'visita', 'trato', 'cierre', 'comision'])->mapWithKeys(fn ($k) => [$k => $filas->sum($k)])->all();
+        $total = ['nombre' => 'Total'] + collect(['leads', 'contesto', 'cita', 'opinion', 'exclusiva', 'trato', 'cierre', 'comision'])->mapWithKeys(fn ($k) => [$k => $filas->sum($k)])->all();
 
-        return ['filas' => $filas, 'total' => $total, 'desde' => $desde];
+        return ['filas' => $filas, 'total' => $total, 'desde' => $desde, 'hasta' => $hasta];
     }
 
     public static function pct(int|float $a, int|float $b): ?float

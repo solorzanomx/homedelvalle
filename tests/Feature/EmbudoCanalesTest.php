@@ -3,7 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\FormSubmission;
+use App\Http\Controllers\DeveloperContactController;
+use App\Models\DeveloperContact;
 use App\Support\EmbudoCanales;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /** Embudo por canal (2026-12-09): cada lead cae en su canal (la prioridad importa: redes y cartas ganan). */
@@ -31,5 +37,58 @@ class EmbudoCanalesTest extends TestCase
         $this->assertSame('sitio', $c(['form_type' => 'contacto', 'source_page' => '/contacto']));
         $this->assertSame(50.0, EmbudoCanales::pct(1, 2));
         $this->assertNull(EmbudoCanales::pct(1, 0));
+    }
+
+    /** 2026-12-23: cita, opinión de valor entregada y exclusiva firmada se cuentan por separado (antes revueltas). */
+    public function test_etapas_del_dueno_por_separado_y_rango_de_fechas(): void
+    {
+        $t = fn (string $n, callable $f) => [Schema::dropIfExists($n), Schema::create($n, function (Blueprint $b) use ($f) { $b->id(); $f($b); $b->timestamps(); })];
+        $t('form_submissions', fn ($b) => [$b->string('form_type')->nullable(), $b->string('source_page')->nullable(), $b->text('payload')->nullable(),
+            $b->string('lead_tag')->nullable(), $b->string('utm_source')->nullable(), $b->string('utm_campaign')->nullable(), $b->unsignedBigInteger('landing_post_id')->nullable(),
+            $b->unsignedBigInteger('client_id')->nullable(), $b->unsignedBigInteger('duplicate_of_id')->nullable(), $b->timestamp('responded_at')->nullable()]);
+        $t('interactions', fn ($b) => [$b->string('type'), $b->unsignedBigInteger('form_submission_id')->nullable(), $b->unsignedBigInteger('client_id')->nullable()]);
+        $t('properties', fn ($b) => [$b->unsignedBigInteger('client_id')->nullable()]);
+        $t('property_valuations', fn ($b) => [$b->unsignedBigInteger('property_id')->nullable(), $b->string('status')->default('draft'), $b->timestamp('delivered_at')->nullable()]);
+        $t('captaciones', fn ($b) => [$b->unsignedBigInteger('client_id'), $b->timestamp('etapa4_completed_at')->nullable()]);
+        $t('operations', fn ($b) => [$b->string('type'), $b->string('stage')->nullable(), $b->string('status')->nullable(), $b->unsignedBigInteger('client_id')->nullable(),
+            $b->unsignedBigInteger('secondary_client_id')->nullable(), $b->unsignedBigInteger('form_submission_id')->nullable(), $b->decimal('commission_amount', 14, 2)->nullable(),
+            $b->timestamp('closed_at')->nullable(), $b->timestamp('completed_at')->nullable(), $b->timestamp('cancelled_at')->nullable()]);
+        $t('purchase_offers', fn ($b) => [$b->unsignedBigInteger('client_id')->nullable()]);
+        $t('rental_processes', fn ($b) => [$b->string('stage')->nullable(), $b->string('status')->nullable(), $b->unsignedBigInteger('owner_client_id')->nullable(),
+            $b->unsignedBigInteger('tenant_client_id')->nullable(), $b->decimal('commission_amount', 14, 2)->nullable(), $b->unsignedBigInteger('operation_id')->nullable(),
+            $b->timestamp('completed_at')->nullable(), $b->timestamp('cancelled_at')->nullable()]);
+
+        $lead = fn (int $cliente, string $cuando) => DB::table('form_submissions')->insertGetId(['form_type' => 'vendedor_predio', 'lead_tag' => 'LEAD_ANALIZA_PREDIO',
+            'source_page' => '/analiza-tu-predio', 'payload' => '[]', 'client_id' => $cliente ?: null, 'responded_at' => $cliente ? now() : null, 'created_at' => $cuando]);
+        $lead(1, '2026-12-24 10:00');   // cita + opinión entregada + Acuerdo firmado
+        $lead(2, '2026-12-26 10:00');   // solo cita
+        $lead(3, '2026-12-27 10:00');   // opinión en borrador: no cuenta como entregada
+        $lead(0, '2026-12-28 10:00');   // no contestó
+        $lead(4, '2026-11-01 10:00');   // fuera del rango
+        DB::table('interactions')->insert([['type' => 'visit', 'client_id' => 1], ['type' => 'visit', 'client_id' => 2]]);
+        DB::table('properties')->insert([['id' => 10, 'client_id' => 1], ['id' => 30, 'client_id' => 3]]);
+        DB::table('property_valuations')->insert([['property_id' => 10, 'status' => 'delivered', 'delivered_at' => now()], ['property_id' => 30, 'status' => 'draft', 'delivered_at' => null]]);
+        DB::table('captaciones')->insert(['client_id' => 1, 'etapa4_completed_at' => now()]);
+
+        $r = EmbudoCanales::calcular(\Carbon\Carbon::parse('2026-12-24'), \Carbon\Carbon::parse('2026-12-31 23:59'));
+        $tot = $r['total'];
+        $this->assertSame([4, 3, 2, 1, 1, 1, 0], [$tot['leads'], $tot['contesto'], $tot['cita'], $tot['opinion'], $tot['exclusiva'], $tot['trato'], $tot['cierre']]);
+        $this->assertSame('analiza_predio', $r['filas'][0]['canal']);
+    }
+
+    /** Criterios de constructora por escrito (2026-12-23): la zonificación de SEDUVI lleva diagonales y no se parte. */
+    public function test_criterios_de_constructora(): void
+    {
+        $req = Request::create('/', 'POST', ['name' => 'Adquisiciones', 'status' => 'active', 'zonificacion' => 'h/5/20, H/6/Z; H/6/Z',
+            'terreno_min_m2' => 280, 'niveles_min' => 5, 'frente_min_m' => '10', 'budget_min' => 15000000, 'budget_max' => 30000000,
+            'forma_pago' => 'contado', 'criterios_confirmados_at' => '2026-12-23']);
+        $m = new \ReflectionMethod(DeveloperContactController::class, 'validated');
+        $datos = $m->invoke(new DeveloperContactController(), $req);
+        $this->assertSame(['H/5/20', 'H/6/Z'], $datos['zonificacion']);
+
+        $c = (new DeveloperContact())->forceFill($datos);
+        $this->assertSame('280+ m² · H/5/20, H/6/Z · 5+ niveles · frente 10+ m · $15–30 M · contado', $c->criterios());
+        $this->assertTrue($c->tieneCriterios());
+        $this->assertFalse((new DeveloperContact())->forceFill(['terreno_min_m2' => 280])->tieneCriterios());   // sin fecha = no por escrito
     }
 }

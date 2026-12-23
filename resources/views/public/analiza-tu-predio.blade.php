@@ -91,7 +91,7 @@
             </div>
         </div>
         <p class="mt-10 text-center text-sm text-gray-500">
-            ¿Ya sabes que quieres vender a una constructora? <a href="{{ route('landing.vende-desarrolladora') }}" class="font-semibold text-brand-600 underline">Así trabajamos con nuestra cartera de desarrolladoras</a>.
+            ¿Ya sabes que quieres vender a una constructora? <a href="{{ route('landing.vende-desarrolladora') }}" class="font-semibold text-brand-600 underline">Así trabajamos con las constructoras</a>.
         </p>
     </div>
 </section>

@@ -7,17 +7,20 @@ En **Leads → 📈 Embudo por canal** ves, para cada canal (blog, cartas, Vende
 |---|---|
 | Leads | Personas que llegaron por ese canal en el periodo (si alguien escribió dos veces, cuenta una, en el canal de su primer mensaje) |
 | Contestaron | Respondieron o ya son clientes |
-| Visita u opinión de valor | Tuvieron visita o una opinión de valor de su inmueble |
-| Trato | Dueños con Acuerdo de Representación u operación; compradores o inquilinos con oferta o trato de renta |
+| Cita | Tuvieron visita o reunión registrada |
+| Opinión entregada | A su inmueble se le **entregó** la Opinión de Valor (botón 📤 Entregar). Si se la diste fuera del CRM, no cuenta |
+| Exclusiva firmada | El dueño firmó el Acuerdo de Representación o su inmueble ya está en venta o renta con nosotros |
+| Trato | La exclusiva, más compradores o inquilinos con oferta o trato de renta |
 | Cerrados | Se vendió, se rentó o compraron |
 | Comisión | Lo que dejaron las operaciones cerradas, en el canal por el que llegó el **dueño** del inmueble |
 
-Arriba eliges el periodo: 30 días, 3 meses, 6 meses, un año o desde el inicio. Se cuentan los leads que **llegaron** en ese periodo y todo lo que pasó con ellos hasta hoy.
+Arriba eliges el periodo: 30 días, 3 meses, 6 meses, un año o desde el inicio. También puedes poner **fechas exactas** (desde / hasta) y pulsar **Ver**: sirve para comparar los 15 días después de un cambio contra los 15 días anteriores. Se cuentan los leads que **llegaron** en ese periodo y todo lo que pasó con ellos hasta hoy.
 
 ## Qué decidir con esto
 - **Un canal con muchos leads y pocos que contestan:** el primer mensaje tarda o no conecta. Revisa el procedimiento de ese caso.
 - **Muchos contestan y pocos llegan a visita:** falta proponer la visita con dos horarios.
-- **Llegan a visita pero no a trato:** hay que reforzar la entrega y el cierre.
+- **Tienen cita pero no reciben opinión de valor:** la entrega se está atrasando.
+- **Reciben opinión pero no firman la exclusiva:** el problema está en la conversación de cierre, no en la captación.
 - **El canal que más comisión deja por lead** es donde conviene poner más tiempo y dinero (por ejemplo, más cartas o más artículos de ese tema).
 
 ## Para que los números sean reales

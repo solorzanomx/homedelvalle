@@ -255,7 +255,7 @@
 <section style="background:#eff6ff;border-top:1px solid #bfdbfe;padding:2.2rem 1.5rem;text-align:center;">
     <div style="max-width:580px;margin:0 auto;">
         <h2 style="font-size:1.1rem;font-weight:700;color:#1e3a8a;margin-bottom:.5rem;">¿Cuánto vale tu departamento en {{ $colonia->name }}?</h2>
-        <p style="font-size:.86rem;color:#1e40af;margin-bottom:1.1rem;line-height:1.65;">Pon los m², la antigüedad y los cajones: te mostramos el rango de valor de tu inmueble con los precios reales de la zona.</p>
+        <p style="font-size:.86rem;color:#1e40af;margin-bottom:1.1rem;line-height:1.65;">Pon los m², la antigüedad y los cajones: te mostramos el rango de valor de tu inmueble con los precios publicados en la zona.</p>
         <a href="{{ route('landing.calculadora-valor') }}?colonia={{ $colonia->id }}"
            style="display:inline-block;background:#2563eb;color:#fff;padding:.7rem 1.6rem;border-radius:8px;font-weight:600;font-size:.9rem;text-decoration:none;">
             Calcular cuánto vale mi depa →
