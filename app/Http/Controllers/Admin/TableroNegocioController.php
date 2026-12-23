@@ -19,11 +19,14 @@ class TableroNegocioController extends Controller
     {
         $this->soloAdmin($request);
 
+        $demanda = TableroNegocio::demanda();
+
         return view('admin.negocio.index', [
+            'quincena' => TableroNegocio::quincena(),
             'dinero' => TableroNegocio::dinero(),
-            'predios' => TableroNegocio::predios(),
+            'predios' => TableroNegocio::predios($demanda['segmentos']['duenos'] ?? null),
             'inventario' => TableroNegocio::inventario(),
-            'demanda' => TableroNegocio::demanda(),
+            'demanda' => $demanda,
         ]);
     }
 

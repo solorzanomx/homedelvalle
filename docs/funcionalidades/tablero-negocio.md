@@ -16,6 +16,28 @@
 - `TableroNegocioController` (`admin.negocio`, `admin.negocio.meta`), vista `admin/negocio/index` (estilos en línea),
   menú «Negocio» debajo de «Hoy» solo para admins.
 
+## Revisión 2026-12-23 (Alejandro: «separar el embudo… revisa todo el tablero»)
+Orden nuevo: **Esta quincena → Dinero → Los tres embudos → Predios → constructoras → Inventario**.
+- **🗓 Esta quincena** (`quincena()`): últimos 15 días contra los 15 anteriores, por FECHA del hecho: leads de dueños,
+  opiniones de valor entregadas (`delivered_at`), exclusivas firmadas, Panoramas legales enviados; y constructoras con
+  criterios por escrito (N de las activas). Ligas al embudo de dueños por cohorte de ambos periodos. Las entrevistas a
+  dueños, casos documentados y testimonios no están en el CRM (se dice en pantalla, no se inventan).
+- **Exclusivas firmadas: UNA definición** (`exclusivasFirmadas()`): Acuerdo firmado (`captaciones.etapa4_completed_at`)
+  o, si ese dueño nunca firmó Acuerdo en el CRM, su operación de venta/renta creada en el periodo. La usan la quincena y
+  el inventario («exclusivas firmadas este mes»; antes contaba operaciones creadas).
+- **Dinero:** + **Honorarios legales aceptados** (`honorariosLegales()`: Panorama «Aceptó» con monto; aún no es cobrado).
+  El texto de gastos ya dice que los fijos entran solos.
+- **Los tres embudos** (`demanda()` → `EmbudoCanales::calcular(90 días)['segmentos']`): Captación de dueños, Compradores e
+  inquilinos, Legal; cada uno con su pregunta, quién lo atiende (`responsables()`: reparto de leads de Configuración; en
+  legal, los dos), embudo «N de M», primera respuesta en horas hábiles, % contactados, «esperan hoy» (la bandeja
+  `por_contactar` partida por embudo) y de dónde vienen. Aviso ámbar con los «sin tipo». El bloque Velocidad aparte se
+  quitó (mezclaba 30 días con el embudo de 90).
+- **Predios → constructoras con dos puntas** (`predios($duenos)`): cartas (PredioProspecto), dueños de predio por el
+  sitio (canales Analiza tu predio y Vende a desarrolladora del embudo de dueños) y constructoras (`constructoras()`:
+  activas, con criterios por escrito, fichas técnicas mandadas en 90 días = correos «Ficha técnica — …» que salieron).
+- **Inventario:** «sin visitas» = ninguna visita no cancelada en 30 días y solo si lleva `DIAS_ANTES_DE_PEDIR_VISITAS`
+  (14) publicado. Se quitó el «Próximamente».
+
 ## Diseño (2026-12-15)
 - **Franja héroe** azul marino: anillo SVG del % de la meta con marca blanca de «dónde deberías ir hoy», curva del año en
   Chart.js 4.4 (CDN, como analytics): cobrado acumulado (área verde), ritmo de la meta (punteado blanco) y «con lo que viene»
@@ -31,6 +53,9 @@
 ## INVARIANTES
 - Ninguna cifra se calcula distinto a su pantalla de detalle: si cambias una regla (comisión cobrada, bandeja, semáforo de
   precio, embudo), cámbiala en su pieza, no aquí.
+- Nunca un embudo que mezcle dueños, compradores y legal: cada tipo de lead en el suyo (`EmbudoCanales::segmento`).
+- «Exclusiva firmada» se cuenta solo con `exclusivasFirmadas()` en el tablero.
+- Con números chicos, cifras («N de M»); el embudo no marca «aquí se pierde más» con menos de 5 en el paso anterior.
 - Cada cifra abre su lista (drill-down) o liga a la pantalla que la forma.
 - `PROB_*`: crecen hacia el cierre; lo firmado/cerrado nunca está «en camino» (test).
 

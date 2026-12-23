@@ -65,6 +65,6 @@ class SistemaDisenoTest extends TestCase
         $this->assertStringContainsString('ui-c-ambar', $h);
         $this->assertStringContainsString('$31,794', $h);
         $e = \Illuminate\Support\Facades\Blade::render('<x-ui.embudo :pasos="[[\'Leads\', 100], [\'Contestaron\', 10], [\'Trato\', 8]]" />');
-        $this->assertStringContainsString('10 % pasa · aquí se pierde más', $e);
+        $this->assertStringContainsString('10 de 100 · 10 % · aquí se pierde más', $e);   // 2026-12-23: cifra + % («N de M»)
     }
 }

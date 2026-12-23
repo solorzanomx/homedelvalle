@@ -28,7 +28,14 @@ class EmbudoController extends Controller
             }
         }
 
-        return view('admin.embudo.index', EmbudoCanales::calcular($desde, $hasta) + ['periodo' => $periodo, 'periodos' => self::PERIODOS, 'rango' => $rango,
+        // Tres embudos (2026-12-23): dueños, compradores e inquilinos, legal (+ sin tipo). Default: dueños.
+        $segmento = array_key_exists((string) $request->input('segmento'), EmbudoCanales::SEGMENTOS) ? (string) $request->input('segmento') : 'duenos';
+        $r = EmbudoCanales::calcular($desde, $hasta);
+        $sg = $r['segmentos'][$segmento];
+
+        // (las filas y el total del embudo elegido van PRIMERO: con «+» gana la izquierda y $r trae los de todo junto)
+        return view('admin.embudo.index', ['segmento' => $segmento, 'sg' => $sg, 'filas' => $sg['filas'], 'total' => $sg['total']] + $r + [
+            'periodo' => $periodo, 'periodos' => self::PERIODOS, 'rango' => $rango,
             'whatsapp' => \App\Support\MarketingPanel::whatsappSinRegistrar($desde)]);
     }
 }

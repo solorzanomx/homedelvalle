@@ -36,4 +36,48 @@ class TableroNegocioTest extends TestCase
         // Fuente única: los leads por contactar se cuentan con la misma regla que la bandeja
         $this->assertStringContainsString("aplicarBandeja(FormSubmission::query(), 'por_contactar')", file_get_contents(app_path('Support/TableroNegocio.php')));
     }
+
+    /** Una sola definición de «exclusiva firmada» (2026-12-23): Acuerdo firmado, o la operación si ese dueño nunca firmó Acuerdo. */
+    public function test_exclusivas_firmadas_una_definicion(): void
+    {
+        \Illuminate\Support\Facades\Schema::dropIfExists('captaciones');
+        \Illuminate\Support\Facades\Schema::create('captaciones', fn ($b) => [$b->id(), $b->unsignedBigInteger('client_id')->nullable(), $b->timestamp('etapa4_completed_at')->nullable(), $b->timestamps()]);
+        \Illuminate\Support\Facades\Schema::dropIfExists('operations');
+        \Illuminate\Support\Facades\Schema::create('operations', fn ($b) => [$b->id(), $b->string('type'), $b->unsignedBigInteger('client_id')->nullable(), $b->timestamp('cancelled_at')->nullable(), $b->timestamps()]);
+        $db = \Illuminate\Support\Facades\DB::table(...);
+        $db('captaciones')->insert(['client_id' => 1, 'etapa4_completed_at' => '2026-12-10']);
+        $db('operations')->insert([
+            ['type' => 'venta', 'client_id' => 1, 'created_at' => '2026-12-10'],   // misma exclusiva que su Acuerdo: no se cuenta dos veces
+            ['type' => 'renta', 'client_id' => 2, 'created_at' => '2026-12-12'],   // sin Acuerdo en el CRM: cuenta la operación
+            ['type' => 'comprador', 'client_id' => 3, 'created_at' => '2026-12-12'], // búsqueda de un comprador: no es exclusiva
+            ['type' => 'venta', 'client_id' => 1, 'created_at' => '2026-12-20'],   // dueño con Acuerdo: su operación posterior no suma
+        ]);
+        $n = fn ($a, $b) => TableroNegocio::exclusivasFirmadas(\Carbon\Carbon::parse($a), \Carbon\Carbon::parse($b));
+        $this->assertSame(2, $n('2026-12-01', '2026-12-15'));
+        $this->assertSame(0, $n('2026-12-16', '2026-12-31'));
+    }
+
+    public function test_honorarios_legales_solo_los_aceptados(): void
+    {
+        \Illuminate\Support\Facades\Schema::dropIfExists('form_submissions');
+        \Illuminate\Support\Facades\Schema::create('form_submissions', fn ($b) => [$b->id(), $b->string('form_type')->nullable(), $b->text('payload')->nullable(), $b->timestamps()]);
+        $l = fn (array $pan) => \Illuminate\Support\Facades\DB::table('form_submissions')->insert(['form_type' => 'contacto', 'payload' => json_encode(['panorama' => $pan]),
+            'created_at' => now(), 'updated_at' => now()]);
+        $l(['cotizacion_estado' => 'acepto', 'cotizado' => 10000]);
+        $l(['cotizacion_estado' => 'lo_piensa', 'cotizado' => 15000]);
+        $l(['cotizacion_estado' => 'acepto']);   // sin monto: no suma
+        $h = TableroNegocio::honorariosLegales();
+        $this->assertSame([10000.0, 1], [$h['monto'], $h['casos']]);
+    }
+
+    /** Con números chicos el embudo dice «N de M» y no grita «aquí se pierde más». */
+    public function test_embudo_no_alerta_con_numeros_chicos(): void
+    {
+        $chico = \Illuminate\Support\Facades\Blade::render('<x-ui.embudo :pasos="[[\'Leads\', 3], [\'Cita\', 0]]" />');
+        $this->assertStringContainsString('0 de 3', $chico);
+        $this->assertStringNotContainsString('aquí se pierde más', $chico);
+        $grande = \Illuminate\Support\Facades\Blade::render('<x-ui.embudo :pasos="[[\'Leads\', 20], [\'Cita\', 2], [\'Exclusiva\', 1]]" />');
+        $this->assertStringContainsString('aquí se pierde más', $grande);
+        $this->assertStringContainsString('2 de 20', $grande);
+    }
 }

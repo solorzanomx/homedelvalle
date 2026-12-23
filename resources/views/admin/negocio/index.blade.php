@@ -62,6 +62,27 @@
 </x-ui.aviso>
 @endif
 
+{{-- ══ Esta quincena (2026-12-23): lo que se mide en la revisión de 15 días, por fecha del hecho ══ --}}
+@php
+    $qa = $quincena['actual']; $qb = $quincena['anterior']; $qc = $quincena['constructoras'];
+    $antes = fn ($k) => 'quincena anterior: ' . number_format($qb[$k]);
+@endphp
+<x-ui.seccion titulo="🗓 Esta quincena" :ayuda="'del ' . $quincena['desde']->isoFormat('D MMM') . ' a hoy, contra los 15 días anteriores'" />
+<x-ui.rejilla min="180px">
+    <x-ui.kpi etiqueta="Leads de dueños" :valor="$qa['leads_duenos']" :sub="$antes('leads_duenos')" />
+    <x-ui.kpi etiqueta="Opiniones de valor entregadas" :valor="$qa['opiniones']" :color="$qa['opiniones'] ? 'verde' : null" :sub="$antes('opiniones')" />
+    <x-ui.kpi etiqueta="Exclusivas firmadas" :valor="$qa['exclusivas']" :color="$qa['exclusivas'] ? 'verde' : null" :sub="$antes('exclusivas')" />
+    <x-ui.kpi etiqueta="Panoramas legales enviados" :valor="$qa['panoramas']" :sub="$antes('panoramas')" />
+    <x-ui.kpi etiqueta="Constructoras con criterios por escrito" :valor="$qc['con_criterios'] . ' de ' . $qc['activas']" :color="$qc['con_criterios'] ? 'verde' : 'ambar'"
+              sub="activas en Desarrolladores" :href="route('developer-contacts.index')" liga="Capturar criterios →" />
+</x-ui.rejilla>
+<div class="ui-sub" style="margin:.3rem 0 0">
+    Comparar el embudo de dueños por cohorte:
+    <a class="ui-liga" style="display:inline" href="{{ route('admin.embudo', ['segmento' => 'duenos', 'desde' => $quincena['antes_desde']->toDateString(), 'hasta' => $quincena['desde']->copy()->subDay()->toDateString()]) }}">15 días anteriores</a> ·
+    <a class="ui-liga" style="display:inline" href="{{ route('admin.embudo', ['segmento' => 'duenos', 'desde' => $quincena['desde']->toDateString()]) }}">esta quincena</a>.
+    Las entrevistas a dueños, los casos documentados y los testimonios no se registran en el CRM.
+</div>
+
 {{-- ══ Dinero ══ --}}
 <x-ui.seccion titulo="💰 Dinero" ayuda="¿cuánto gano y cuánto viene?" />
 @php
@@ -79,8 +100,10 @@
               :sub="$dinero['camino']->count() . ' tratos · ' . $m($dinero['camino_bruto']) . ' si todos cierran'">
         @if($partesCamino)<div style="margin-top:.6rem"><x-ui.barra :partes="$partesCamino" formato="$" /></div>@endif
     </x-ui.kpi>
+    <x-ui.kpi etiqueta="Honorarios legales aceptados" :valor="$dinero['honorarios']['monto']" prefijo="$" :color="$dinero['honorarios']['casos'] ? 'ambar' : null"
+              :sub="$dinero['honorarios']['casos'] . ' ' . ($dinero['honorarios']['casos'] === 1 ? 'caso aceptó' : 'casos aceptaron') . ' en el Panorama · aún no es cobrado'" />
     <x-ui.kpi :etiqueta="'Gastos de ' . now()->locale('es')->isoFormat('MMMM')" :valor="$dinero['gastos_mes']" prefijo="$"
-              sub="hoy solo se registran los de IA; los fijos llegan con Finanzas paso 2" :href="route('admin.finance.transactions', ['type' => 'expense'])" liga="Ver gastos →" />
+              sub="fijos (entran solos) e IA; los demás se capturan en Finanzas" :href="route('admin.finance.transactions', ['type' => 'expense'])" liga="Ver gastos →" />
 </x-ui.rejilla>
 {{-- Listas de detalle (debajo para no apretar las tarjetas) --}}
 <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:.3rem">
@@ -96,13 +119,58 @@
     @endif
 </div>
 
-{{-- ══ Predios y Demanda ══ --}}
-<x-ui.rejilla min="360px" gap="1rem">
-<div>
-    <x-ui.seccion titulo="🏗 Predios → constructoras" ayuda="tu ingreso #1" />
+{{-- ══ Tres embudos (2026-12-23): dueños, compradores e inquilinos, legal. Antes uno solo revuelto. ══ --}}
+@php
+    $pal = ['#2563eb', '#0891b2', '#f59e0b', '#10b981', '#ec4899'];
+    $colores = ['duenos' => ['#1d4ed8', '#2563eb'], 'compradores' => ['#0e7490', '#0891b2'], 'legal' => ['#6d28d9', '#7c3aed']];
+    $horas = fn ($h) => $h === null ? '—' : ($h < 1 ? round($h * 60) . ' min' : $h . ' h');
+@endphp
+<x-ui.seccion titulo="📈 Los tres embudos" ayuda="leads que llegaron en los últimos 90 días · cada persona cuenta una vez por embudo" />
+<x-ui.rejilla min="300px" gap="1rem">
+@foreach(['duenos', 'compradores', 'legal'] as $seg)
+    @php $sg = $demanda['segmentos'][$seg] ?? null; @endphp
+    @continue(! $sg)
+    @php $t = $sg['total']; $resp = $demanda['responsables'][$seg] ?? null; $pc = $demanda['por_contactar_seg'][$seg] ?? 0; @endphp
     <x-ui.tarjeta>
+        <div style="font-weight:700;font-size:1rem">{{ $sg['icono'] }} {{ $sg['nombre'] }}</div>
+        <div class="ui-sub" style="margin-bottom:.7rem">{{ $sg['pregunta'] }}@if($resp) · lo atiende {{ $resp }}@endif</div>
+        @if($t['leads'])
+            <x-ui.embudo :pasos="collect($sg['etapas'])->map(fn ($lbl, $k) => [$lbl, (int) $t[$k]])->values()->all()" :desde="$colores[$seg][0]" :hasta="$colores[$seg][1]" />
+        @else
+            <div class="ui-sub">Sin leads de este tipo en 90 días.</div>
+        @endif
+        <div style="display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.8rem">
+            <div><div class="ui-lbl">Primera respuesta</div><strong>{{ $horas($sg['mediana_horas']) }}</strong> <span class="ui-sub">hábiles · mediana</span></div>
+            <div><div class="ui-lbl">Contactados</div><strong>{{ $sg['contactados_pct'] !== null ? $sg['contactados_pct'] . ' %' : '—' }}</strong></div>
+            <div><div class="ui-lbl">Esperan hoy</div><strong style="color:{{ $pc ? 'var(--ui-rojo)' : 'var(--ui-verde)' }}">{{ $pc }}</strong></div>
+        </div>
+        @if($seg === 'duenos' && $t['comision'] > 0)<div class="ui-sub" style="margin-top:.4rem">Comisión de sus cierres: <strong>{{ $m($t['comision']) }}</strong></div>@endif
+        @if($seg === 'legal' && $t['honorarios'] > 0)<div class="ui-sub" style="margin-top:.4rem">Honorarios aceptados: <strong>{{ $m($t['honorarios']) }}</strong></div>@endif
+        @php $canales = $sg['filas']->sortByDesc('leads')->take(5)->values(); @endphp
+        @if($canales->isNotEmpty())
+            <div class="ui-lbl" style="margin-top:.9rem;margin-bottom:.35rem">De dónde vienen</div>
+            <x-ui.barra :alto="10" :partes="$canales->map(fn ($c, $i) => ['nombre' => \Illuminate\Support\Str::limit($c['nombre'], 22), 'valor' => $c['leads'], 'color' => $pal[$i % 5], 'mostrar' => $c['leads']])->all()" />
+        @endif
+        <a href="{{ route('admin.embudo', ['periodo' => '90', 'segmento' => $seg]) }}" class="ui-liga">Ver por canal →</a>
+    </x-ui.tarjeta>
+@endforeach
+</x-ui.rejilla>
+@php $otros = $demanda['segmentos']['otros']['total']['leads'] ?? 0; @endphp
+@if($otros)
+<x-ui.aviso color="ambar" style="margin-top:.6rem">
+    ❔ {{ $otros }} {{ $otros === 1 ? 'persona llegó' : 'personas llegaron' }} sin decir qué busca (formulario de contacto general, brokers): no entran a ningún embudo hasta que se sepa.
+    Al convertirlas a cliente, marca qué le interesa (comprar, vender, rentar) y se acomodan solas.
+    <a href="{{ route('admin.embudo', ['periodo' => '90', 'segmento' => 'otros']) }}">Ver cuáles canales →</a>
+</x-ui.aviso>
+@endif
+
+{{-- ══ Predios → constructoras: las dos puntas (2026-12-23) ══ --}}
+<x-ui.seccion titulo="🏗 Predios → constructoras" ayuda="tu ingreso #1: dueños de predio de un lado, constructoras que compran del otro" />
+<x-ui.rejilla min="300px" gap="1rem">
+    <x-ui.tarjeta>
+        <div style="font-weight:700">✉️ Dueños por carta</div>
         @if($predios)
-            <x-ui.embudo :pasos="[['Con carta', $predios['con_carta']], ['Respondieron', $predios['respondieron']], ['Interesados', $predios['interesados']], ['Visita', $predios['visita']], ['Captados', $predios['captados']]]" desde="#0e7490" hasta="#0891b2" />
+            <x-ui.embudo :pasos="[['Con carta', $predios['con_carta']], ['Respondieron', $predios['respondieron']], ['Interesados', $predios['interesados']], ['Visita', $predios['visita']], ['Captados', $predios['captados']]]" desde="#0e7490" hasta="#0891b2" style="margin-top:.6rem" />
             <div class="ui-sub" style="margin-top:.7rem;text-align:center">{{ number_format($predios['cartas']) }} cartas enviadas en total</div>
             @if($predios['ultimos']->isNotEmpty())
             <x-ui.desplegable titulo="Últimos que respondieron">
@@ -114,47 +182,36 @@
             <div class="ui-sub">Sin datos de prospección todavía.</div>
         @endif
     </x-ui.tarjeta>
-</div>
-<div>
-    <x-ui.seccion titulo="📈 Demanda" ayuda="últimos 90 días" />
     <x-ui.tarjeta>
-        @if($demanda['embudo'])
-            @php $e = $demanda['embudo']; @endphp
-            <x-ui.embudo :pasos="[['Leads', (int) $e['leads']], ['Contestaron', (int) $e['contesto']], ['Cita', (int) $e['cita']], ['Opinión entregada', (int) $e['opinion']], ['Exclusiva firmada', (int) $e['exclusiva']], ['Cerrados', (int) $e['cierre']]]" />
-            @php $pal = ['#2563eb', '#0891b2', '#f59e0b', '#10b981', '#ec4899']; $canales = $demanda['canales']->values(); @endphp
-            @if($canales->isNotEmpty())
-                <div class="ui-lbl" style="margin-top:.9rem;margin-bottom:.35rem">De dónde vienen</div>
-                <x-ui.barra :alto="12" :partes="$canales->map(fn ($c, $i) => ['nombre' => \Illuminate\Support\Str::limit($c['nombre'], 22), 'valor' => $c['leads'], 'color' => $pal[$i % 5], 'mostrar' => $c['leads']])->all()" />
-            @endif
-            <a href="{{ route('admin.embudo', ['periodo' => '90']) }}" class="ui-liga">Ver por canal →</a>
+        <div style="font-weight:700">🌐 Dueños de predio por el sitio</div>
+        <div class="ui-sub">Analiza tu predio y Vende a desarrolladora · 90 días</div>
+        @php $ps = $predios['sitio'] ?? ['leads' => 0, 'contesto' => 0, 'cita' => 0, 'exclusiva' => 0]; @endphp
+        @if($ps['leads'])
+            <x-ui.embudo :pasos="[['Leads', $ps['leads']], ['Contestaron', $ps['contesto']], ['Visita al predio', $ps['cita']], ['Exclusiva firmada', $ps['exclusiva']]]" desde="#0e7490" hasta="#0891b2" style="margin-top:.6rem" />
+        @else
+            <div class="ui-sub" style="margin-top:.6rem">Sin leads de predio del sitio en 90 días.</div>
         @endif
+        <a href="{{ route('admin.embudo', ['periodo' => '90', 'segmento' => 'duenos']) }}" class="ui-liga">Ver en el embudo de dueños →</a>
     </x-ui.tarjeta>
-</div>
-</x-ui.rejilla>
-
-{{-- ══ Velocidad de respuesta ══ --}}
-@php
-    $h = $demanda['mediana_horas'];
-    $textoH = $h === null ? '—' : ($h < 1 ? round($h * 60) . ' min' : ($h < 48 ? round($h, 1) . ' h' : round($h / 24, 1) . ' días'));
-    $pct = $demanda['contactados_pct'];
-@endphp
-<x-ui.seccion titulo="⚡ Velocidad de respuesta" ayuda="quien contesta en la primera hora gana el lead" />
-<x-ui.rejilla min="220px">
-    <x-ui.medidor :valor="$h" :texto="$textoH" sub="mediana de la primera respuesta · 30 días" />
-    <x-ui.kpi etiqueta="Leads · 30 días" :valor="$demanda['leads_30']" sub="sin contar repetidos" />
-    <x-ui.kpi etiqueta="Contactados" :valor="$pct !== null ? $pct . ' %' : '—'" :color="($pct ?? 0) >= 60 ? 'verde' : 'rojo'" sub="de los leads de 30 días · la raya es la meta (60 %)">
-        <div class="ui-barra" style="height:8px;margin-top:.6rem;position:relative"><div style="width:{{ $pct ?? 0 }}%;background:{{ ($pct ?? 0) >= 60 ? 'var(--ui-verde)' : 'var(--ui-rojo)' }}"></div><div style="position:absolute;left:60%;top:-2px;bottom:-2px;width:2px;background:#0f172a;opacity:.35"></div></div>
-    </x-ui.kpi>
-    <x-ui.kpi etiqueta="Por contactar hoy" :valor="$demanda['por_contactar'] ?? 0" :color="$demanda['por_contactar'] ? 'rojo' : 'verde'"
-              :href="route('admin.form-submissions.index', ['bandeja' => 'por_contactar'])" liga="Abrir la bandeja →" />
+    <x-ui.tarjeta>
+        <div style="font-weight:700">🏢 Constructoras que compran</div>
+        @php $cs = $predios['constructoras'] ?? ['activas' => 0, 'con_criterios' => 0, 'fichas_90' => 0]; @endphp
+        <div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin-top:.7rem">
+            <div><div class="ui-lbl">Activas</div><div class="ui-num sm">{{ $cs['activas'] }}</div></div>
+            <div><div class="ui-lbl">Criterios por escrito</div><div class="ui-num sm {{ $cs['con_criterios'] ? 'ui-c-verde' : 'ui-c-ambar' }}">{{ $cs['con_criterios'] }}</div></div>
+            <div><div class="ui-lbl">Fichas mandadas · 90 días</div><div class="ui-num sm">{{ $cs['fichas_90'] }}</div></div>
+        </div>
+        <div class="ui-sub" style="margin-top:.6rem">Sin criterios por escrito no sabes qué predio ofrecerle. Cuentan las fichas técnicas enviadas por correo desde la ficha del inmueble.</div>
+        <a href="{{ route('developer-contacts.index') }}" class="ui-liga">Ir a Desarrolladores →</a>
+    </x-ui.tarjeta>
 </x-ui.rejilla>
 
 {{-- ══ Inventario: mapa de calor ══ --}}
 @php $nCol = $inventario['filas']->countBy('color'); @endphp
-<x-ui.seccion titulo="🏠 Inventario" :ayuda="$inventario['total'] . ' disponibles · ' . $inventario['venta'] . ' venta · ' . $inventario['renta'] . ' renta · ' . $inventario['exclusivas_mes'] . ' nuevas este mes'" />
+<x-ui.seccion titulo="🏠 Inventario" :ayuda="$inventario['total'] . ' disponibles · ' . $inventario['venta'] . ' venta · ' . $inventario['renta'] . ' renta · ' . $inventario['exclusivas_mes'] . ' exclusivas firmadas este mes'" />
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.7rem">
     <x-ui.pildora color="rojo">● {{ $nCol['rojo'] ?? 0 }} urgentes · +60 días y arriba del mercado</x-ui.pildora>
-    <x-ui.pildora color="ambar">● {{ $nCol['ambar'] ?? 0 }} a vigilar · +45 días, sin visitas o caras</x-ui.pildora>
+    <x-ui.pildora color="ambar">● {{ $nCol['ambar'] ?? 0 }} a vigilar · +45 días, sin visitas en 30 días o caras</x-ui.pildora>
     <x-ui.pildora color="verde">● {{ $nCol['verde'] ?? 0 }} sanas</x-ui.pildora>
 </div>
 <div class="ui-calor">
@@ -168,7 +225,6 @@
     @endforelse
 </div>
 
-<p class="ui-sub" style="margin-top:1.6rem;text-align:center">Próximamente: comparación contra el mes anterior, pronóstico del trimestre, rentas y renovaciones, equipo y «3 cosas que mover esta semana».</p>
 @endsection
 
 @section('scripts')

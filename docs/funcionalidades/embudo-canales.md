@@ -32,12 +32,40 @@ Pregunta de Alejandro: ¿qué canal trae **dinero**, no solo leads? La pantalla 
     activo o cerrado.
 - **Comisión:** `commission_amount` de las operaciones cerradas **del dueño** (o ligadas al lead), más los tratos de renta del dueño cerrados sin operación. El lado comprador cuenta el cierre pero **no** suma comisión, para no contarla dos veces.
 
+## Tres embudos (2026-12-23)
+Alejandro: el embudo «está contemplando tanto las citas de depas en venta o renta… y los que preguntan por vender sus
+inmuebles… y los que necesitan soluciones legales». Con todo junto, el comprador que visitaba un depa contaba como «Cita»
+de un dueño y el embudo marcaba «0 % pasa · aquí se pierde más» hacia la opinión de valor, que solo existe para dueños.
+
+- **`segmento()`** usa la MISMA clasificación que el manual de procedimientos (`ProtocoloLeads::caso`):
+  - **legal:** caso `sucesion` o un lead con Panorama (`payload.panorama`);
+  - **duenos:** `CASOS_DUENOS` (predios, calculadora, vendedor, propietario_renta);
+  - **compradores:** `CASOS_COMPRADORES` (portal, comprador, arrendatario) o `interes_inmueble`;
+  - **otros** (sin tipo): contacto general, brokers, b2b. Si ya es cliente, `segmentoPorInteres()` lo ubica por
+    `clients.interest_types` (venta/renta_propietario → dueños; compra/renta_inquilino → compradores).
+- **`ETAPAS_SEGMENTO`**, cada embudo con sus pasos:
+  - **Dueños:** visita a su inmueble → opinión de valor **o precio** (al dueño que renta cuenta su exclusiva como precio
+    acordado) → exclusiva firmada → cerrado (+ comisión).
+  - **Compradores e inquilinos:** visita agendada → visita hecha (`completed_at` sin `no_asistio`, o con opinión) →
+    oferta o apartado (`purchase_offers`, comprador ligado, inquilino de un trato de renta) → cerrado (también su
+    búsqueda `comprador`/`inquilino` cerrada).
+  - **Legal:** llamada (Interaction `llamada`) o Panorama empezado → Panorama enviado (`enviado_at`) → Aceptó honorarios
+    (`cotizacion_estado = acepto`, suma `cotizado`) → terminó en exclusiva.
+- Una persona cuenta **una vez por embudo** (canal = su primer lead de ese tipo): quien heredó y luego vende está en
+  Legal y en Dueños. El total de siempre (`filas`/`total`) sigue existiendo.
+- Las visitas **canceladas** (`outcome` cancelada) ya no cuentan en ningún embudo.
+- Por embudo: **primera respuesta en horas hábiles** (`PrimerContacto::minutosHabiles`, mediana de `contacted_at`) y % contactados.
+- Pantalla: pestañas por embudo (`?segmento=duenos|compradores|legal|otros`, default dueños), columnas de su embudo,
+  «N de M» en vez de «%». El componente `<x-ui.embudo>` solo marca «aquí se pierde más» si el paso anterior tiene ≥ 5.
+
 ## INVARIANTES
 - Nunca contar a una persona dos veces ni la comisión dos veces (dueño y comprador).
 - Comparaciones de ids sin tipo estricto: MySQL puede devolverlos como texto.
 - Solo admins.
 - «Opinión entregada» y «Exclusiva firmada» son conteos propios, no acumulados: no inventar el paso si no se registró.
-- `ETAPAS` también la usa el Tablero del negocio (`admin/negocio`, bloque Demanda): si cambias una clave, cámbiala allá.
+- El Tablero del negocio (`admin/negocio`) usa `segmentos` y `ETAPAS_SEGMENTO`: si cambias una clave, revisa la vista.
+- Un solo clasificador de tipo de lead: `segmento()` se apoya en `ProtocoloLeads::caso`; no crear otro.
+- Al comprador nunca se le cuenta «opinión de valor»: es un paso solo de dueños (test).
 
 ## Para que sirva
 El embudo es tan bueno como lo que se registra: convertir los leads a cliente y registrar visitas, opiniones de valor y tratos desde su ficha. El `commission_amount` de cada operación cerrada tiene que estar lleno.

@@ -28,6 +28,9 @@ class TableroNegocio
         'oferta_aceptada' => 0.60, 'investigacion' => 0.70, 'contrato' => 0.85, 'entrega' => 0.95,
     ];
 
+    /** Un inmueble recién publicado no se marca «sin visitas» antes de estos días. */
+    public const DIAS_ANTES_DE_PEDIR_VISITAS = 14;
+
     public const PROB_RENTA = ['publicacion' => 0.15, 'busqueda' => 0.30, 'investigacion' => 0.60, 'contrato' => 0.85];
 
     public static function meta(): ?float
@@ -90,18 +93,28 @@ class TableroNegocio
             'ritmo' => $meta ? $cobrado - $esperadoHoy : null,   // + adelante, − atrás
             'falta' => $meta ? max(0, $meta - $cobrado) : null,
             'gastos_mes' => $gastosMes,
+            'honorarios' => self::honorariosLegales(),
             'ventas_sin_comision' => Operation::where('type', 'venta')->where('status', 'completed')->whereNull('commission_amount')->count(),
         ];
     }
 
-    public static function predios(): array
+    /**
+     * Predios → constructoras con sus DOS puntas (2026-12-23): los dueños de predio (cartas + los que llegan por el sitio:
+     * Analiza tu predio y Vende a desarrolladora, del mismo embudo de dueños) y las constructoras que compran (criterios
+     * por escrito y fichas técnicas mandadas).
+     */
+    public static function predios(?array $duenos = null): array
     {
         if (! Schema::hasTable('predio_prospectos')) {
             return [];
         }
         $q = fn () => PredioProspecto::query();
+        $sitio = collect($duenos['filas'] ?? [])->filter(fn ($f) => in_array($f['canal'], ['vende_desarrolladora', 'analiza_predio'], true));
 
         return [
+            'sitio' => ['leads' => $sitio->sum('leads'), 'contesto' => $sitio->sum('contesto'), 'cita' => $sitio->sum('cita'),
+                'exclusiva' => $sitio->sum('exclusiva')],
+            'constructoras' => self::constructoras(),
             'con_carta' => $q()->where('cartas_enviadas', '>', 0)->count(),
             'cartas' => (int) $q()->sum('cartas_enviadas'),
             'respondieron' => $q()->whereNotNull('respondio_at')->count(),
@@ -115,12 +128,18 @@ class TableroNegocio
     public static function inventario(): array
     {
         $props = Property::with(['marketColonia', 'photos'])->where('status', 'available')->get();
-        $visitas = Interaction::where('type', 'visit')->where('scheduled_at', '>=', now()->subDays(14))->whereIn('property_id', $props->pluck('id'))
+        // «Sin visitas» (2026-12-23): ninguna visita (no cancelada) en 30 días, y solo si lleva 14+ días publicado. Antes
+        // contaba 14 días fijos y un inmueble publicado hace 5 días salía en ámbar.
+        $visitas = Interaction::where('type', 'visit')->where('scheduled_at', '>=', now()->subDays(30))->whereIn('property_id', $props->pluck('id'))
+            ->where(fn ($q) => $q->whereNull('outcome')->orWhereNotIn('outcome', ['cancelada', 'cancelled']))
             ->distinct()->pluck('property_id')->flip();
-        $filas = $props->map(fn (Property $p) => [
-            'p' => $p, 'dias' => PropiedadLista::dias($p), 'mercado' => rescue(fn () => PropiedadLista::mercado($p), null, false),
-            'renta' => in_array($p->operation_type, ['rental', 'temporary_rental'], true), 'sin_visitas' => ! isset($visitas[$p->id]),
-        ]);
+        $filas = $props->map(function (Property $p) use ($visitas) {
+            $dias = PropiedadLista::dias($p);
+
+            return ['p' => $p, 'dias' => $dias, 'mercado' => rescue(fn () => PropiedadLista::mercado($p), null, false),
+                'renta' => in_array($p->operation_type, ['rental', 'temporary_rental'], true),
+                'sin_visitas' => ! isset($visitas[$p->id]) && ($dias === null || $dias >= self::DIAS_ANTES_DE_PEDIR_VISITAS)];
+        });
 
         // Semáforo por inmueble: rojo = viejo Y caro; ámbar = >45 días, sin visitas o caro; verde = en rango y con visitas
         $filas = $filas->map(function ($f) {
@@ -140,27 +159,106 @@ class TableroNegocio
             'caras' => $filas->filter(fn ($f) => ($f['mercado']['texto'] ?? null) === 'Arriba del mercado')->values(),
             'sin_visitas' => $filas->where('sin_visitas', true)->sortByDesc('dias')->values(),
             'captaciones_mes' => Operation::where('type', 'captacion')->where('created_at', '>=', now()->startOfMonth())->count(),
-            'exclusivas_mes' => Operation::whereIn('type', ['venta', 'renta'])->where('created_at', '>=', now()->startOfMonth())->count(),
+            'exclusivas_mes' => self::exclusivasFirmadas(now()->startOfMonth(), now()),
         ];
     }
 
+    /**
+     * Tres embudos (2026-12-23): dueños, compradores e inquilinos, legal. Cada uno con su velocidad de respuesta en horas
+     * hábiles, quién lo atiende y cuántos esperan hoy. Mismo periodo (90 días) para todo el bloque.
+     */
     public static function demanda(): array
     {
-        $desde = now()->subDays(30);
-        $leads = FormSubmission::where('created_at', '>=', $desde)->whereNull('duplicate_of_id');
-        $contactados = (clone $leads)->whereNotNull('contacted_at')->get(['created_at', 'contacted_at']);
-        $horas = $contactados->map(fn ($l) => max(0, $l->created_at->diffInMinutes($l->contacted_at)) / 60)->sort()->values();
-        $mediana = $horas->isEmpty() ? null : $horas[intdiv($horas->count(), 2)];
-        $total = (clone $leads)->count();
         $embudo = rescue(fn () => EmbudoCanales::calcular(now()->subDays(90)), null, false);
+        $porContactar = rescue(fn () => LeadResumen::aplicarBandeja(FormSubmission::query(), 'por_contactar')->get()
+            ->countBy(fn ($l) => EmbudoCanales::segmento($l)), collect(), false);
 
         return [
-            'leads_30' => $total,
-            'contactados_pct' => $total ? round($contactados->count() / $total * 100) : null,
-            'mediana_horas' => $mediana,
-            'por_contactar' => rescue(fn () => LeadResumen::aplicarBandeja(FormSubmission::query(), 'por_contactar')->count(), null, false),
             'embudo' => $embudo['total'] ?? null,
-            'canales' => isset($embudo['filas']) ? collect($embudo['filas'])->take(5) : collect(),
+            'segmentos' => $embudo['segmentos'] ?? [],
+            'por_contactar' => $porContactar->sum(),
+            'por_contactar_seg' => $porContactar->all(),
+            'responsables' => self::responsables(),
         ];
+    }
+
+    /** Quién atiende cada embudo: el reparto de leads (Configuración) y, en lo legal, los dos. */
+    public static function responsables(): array
+    {
+        $s = rescue(fn () => DB::table('site_settings')->first(), null, false);
+        $nombre = fn ($id) => $id ? \App\Models\User::whereKey($id)->value('name') : null;
+        $sitio = $nombre($s->leads_sitio_user_id ?? null);
+        $portales = $nombre($s->leads_portales_user_id ?? null);
+
+        return ['duenos' => $sitio, 'compradores' => $portales,
+            'legal' => collect([$sitio, $portales])->filter()->unique()->implode(' y ') ?: null, 'otros' => $sitio];
+    }
+
+    /**
+     * Exclusivas firmadas en un periodo — UNA definición para el tablero (2026-12-23; antes el inventario contaba
+     * operaciones creadas y el embudo, Acuerdos firmados): el Acuerdo firmado de una captación (etapa4_completed_at) o,
+     * si ese dueño nunca tuvo captación firmada, la operación de venta/renta creada en el periodo.
+     */
+    public static function exclusivasFirmadas(\Carbon\Carbon $desde, \Carbon\Carbon $hasta): int
+    {
+        $capt = Schema::hasTable('captaciones');
+        $firmadas = $capt ? DB::table('captaciones')->whereBetween('etapa4_completed_at', [$desde, $hasta])->pluck('client_id') : collect();
+        $conAcuerdo = $capt ? DB::table('captaciones')->whereNotNull('etapa4_completed_at')->whereNotNull('client_id')->pluck('client_id')->flip() : collect();
+        $ops = DB::table('operations')->whereIn('type', ['venta', 'renta'])->whereNull('cancelled_at')->whereBetween('created_at', [$desde, $hasta])
+            ->get(['id', 'client_id'])->reject(fn ($o) => $o->client_id && $conAcuerdo->has($o->client_id));
+
+        return $firmadas->map(fn ($c, $i) => $c ? 'c' . $c : 'a' . $i)
+            ->merge($ops->map(fn ($o) => $o->client_id ? 'c' . $o->client_id : 'o' . $o->id))->unique()->count();
+    }
+
+    /**
+     * Esta quincena contra la anterior (2026-12-23): lo que se mide en la revisión de 15 días. Por FECHA del hecho, no
+     * por cohorte: lo que pasó en estos 15 días.
+     */
+    public static function quincena(): array
+    {
+        $fin = now();
+        $corte = now()->subDays(15)->startOfDay();
+        $ini = now()->subDays(30)->startOfDay();
+        $leads = FormSubmission::whereNull('duplicate_of_id')->where('created_at', '>=', $ini)
+            ->get(['id', 'form_type', 'source_page', 'payload', 'lead_tag', 'landing_post_id', 'created_at']);
+        $panoramas = FormSubmission::where('payload', 'like', '%enviado_at%')->get(['id', 'payload'])
+            ->map(fn ($l) => PanoramaLegal::guardado($l)['enviado_at'] ?? null)->filter()->map(fn ($f) => \Carbon\Carbon::parse($f));
+        $periodo = function ($a, $b) use ($leads, $panoramas) {
+            return [
+                'leads_duenos' => $leads->filter(fn ($l) => $l->created_at->gte($a) && $l->created_at->lt($b) && EmbudoCanales::segmento($l) === 'duenos')->count(),
+                'opiniones' => Schema::hasTable('property_valuations') ? DB::table('property_valuations')->where('delivered_at', '>=', $a)->where('delivered_at', '<', $b)->count() : 0,
+                'exclusivas' => self::exclusivasFirmadas($a, $b),
+                'panoramas' => $panoramas->filter(fn ($f) => $f->gte($a) && $f->lt($b))->count(),
+            ];
+        };
+
+        return ['actual' => $periodo($corte, $fin), 'anterior' => $periodo($ini, $corte), 'desde' => $corte, 'antes_desde' => $ini,
+            'constructoras' => self::constructoras()];
+    }
+
+    /** La punta compradora de predios: constructoras activas, cuántas dieron criterios por escrito y fichas mandadas. */
+    public static function constructoras(): array
+    {
+        $con = Schema::hasTable('developer_contacts');
+        $activas = $con ? DB::table('developer_contacts')->where('status', 'active') : null;
+
+        return [
+            'activas' => $con ? (clone $activas)->count() : 0,
+            'con_criterios' => $con && Schema::hasColumn('developer_contacts', 'criterios_confirmados_at') ? (clone $activas)->whereNotNull('criterios_confirmados_at')->count() : 0,
+            // Correos «Ficha técnica — …» que salieron (PropertyTechnicalFichaController); los detenidos por el modo prueba no cuentan
+            'fichas_90' => Schema::hasTable('messages') ? DB::table('messages')->where('channel', 'email')->where('subject', 'like', 'Ficha técnica — %')
+                ->whereNotIn('status', ['detenido', 'failed', 'queued', 'skipped', 'bounced'])->where('created_at', '>=', now()->subDays(90))->count() : 0,
+        ];
+    }
+
+    /** Honorarios de casos legales que el cliente ACEPTÓ (Panorama → ¿Qué dijo? = Aceptó). Aún no es cobrado. */
+    public static function honorariosLegales(): array
+    {
+        $casos = FormSubmission::where('payload', 'like', '%acepto%')->get(['id', 'payload'])
+            ->map(fn ($l) => ['id' => $l->id, 'g' => PanoramaLegal::guardado($l)])
+            ->filter(fn ($x) => ($x['g']['cotizacion_estado'] ?? null) === 'acepto' && (float) ($x['g']['cotizado'] ?? 0) > 0);
+
+        return ['monto' => (float) $casos->sum(fn ($x) => (float) $x['g']['cotizado']), 'casos' => $casos->count(), 'ids' => $casos->pluck('id')->all()];
     }
 }

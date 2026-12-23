@@ -40,13 +40,15 @@ class EmbudoCanalesTest extends TestCase
     }
 
     /** 2026-12-23: cita, opinión de valor entregada y exclusiva firmada se cuentan por separado (antes revueltas). */
-    public function test_etapas_del_dueno_por_separado_y_rango_de_fechas(): void
+    private function tablas(): void
     {
         $t = fn (string $n, callable $f) => [Schema::dropIfExists($n), Schema::create($n, function (Blueprint $b) use ($f) { $b->id(); $f($b); $b->timestamps(); })];
         $t('form_submissions', fn ($b) => [$b->string('form_type')->nullable(), $b->string('source_page')->nullable(), $b->text('payload')->nullable(),
             $b->string('lead_tag')->nullable(), $b->string('utm_source')->nullable(), $b->string('utm_campaign')->nullable(), $b->unsignedBigInteger('landing_post_id')->nullable(),
-            $b->unsignedBigInteger('client_id')->nullable(), $b->unsignedBigInteger('duplicate_of_id')->nullable(), $b->timestamp('responded_at')->nullable()]);
-        $t('interactions', fn ($b) => [$b->string('type'), $b->unsignedBigInteger('form_submission_id')->nullable(), $b->unsignedBigInteger('client_id')->nullable()]);
+            $b->unsignedBigInteger('client_id')->nullable(), $b->unsignedBigInteger('duplicate_of_id')->nullable(), $b->timestamp('responded_at')->nullable(),
+            $b->timestamp('contacted_at')->nullable()]);
+        $t('interactions', fn ($b) => [$b->string('type'), $b->unsignedBigInteger('form_submission_id')->nullable(), $b->unsignedBigInteger('client_id')->nullable(),
+            $b->string('outcome')->nullable(), $b->timestamp('completed_at')->nullable(), $b->timestamp('feedback_submitted_at')->nullable()]);
         $t('properties', fn ($b) => [$b->unsignedBigInteger('client_id')->nullable()]);
         $t('property_valuations', fn ($b) => [$b->unsignedBigInteger('property_id')->nullable(), $b->string('status')->default('draft'), $b->timestamp('delivered_at')->nullable()]);
         $t('captaciones', fn ($b) => [$b->unsignedBigInteger('client_id'), $b->timestamp('etapa4_completed_at')->nullable()]);
@@ -57,7 +59,12 @@ class EmbudoCanalesTest extends TestCase
         $t('rental_processes', fn ($b) => [$b->string('stage')->nullable(), $b->string('status')->nullable(), $b->unsignedBigInteger('owner_client_id')->nullable(),
             $b->unsignedBigInteger('tenant_client_id')->nullable(), $b->decimal('commission_amount', 14, 2)->nullable(), $b->unsignedBigInteger('operation_id')->nullable(),
             $b->timestamp('completed_at')->nullable(), $b->timestamp('cancelled_at')->nullable()]);
+        $t('clients', fn ($b) => [$b->text('interest_types')->nullable()]);
+    }
 
+    public function test_etapas_del_dueno_por_separado_y_rango_de_fechas(): void
+    {
+        $this->tablas();
         $lead = fn (int $cliente, string $cuando) => DB::table('form_submissions')->insertGetId(['form_type' => 'vendedor_predio', 'lead_tag' => 'LEAD_ANALIZA_PREDIO',
             'source_page' => '/analiza-tu-predio', 'payload' => '[]', 'client_id' => $cliente ?: null, 'responded_at' => $cliente ? now() : null, 'created_at' => $cuando]);
         $lead(1, '2026-12-24 10:00');   // cita + opinión entregada + Acuerdo firmado
@@ -74,6 +81,77 @@ class EmbudoCanalesTest extends TestCase
         $tot = $r['total'];
         $this->assertSame([4, 3, 2, 1, 1, 1, 0], [$tot['leads'], $tot['contesto'], $tot['cita'], $tot['opinion'], $tot['exclusiva'], $tot['trato'], $tot['cierre']]);
         $this->assertSame('analiza_predio', $r['filas'][0]['canal']);
+    }
+
+    /**
+     * Tres embudos (2026-12-23): el comprador que visita un depa ya no es «Cita» de un dueño; lo legal tiene sus pasos;
+     * el lead sin tipo que ya es cliente se ubica por lo marcado en su ficha; una visita cancelada no cuenta.
+     */
+    public function test_tres_embudos_separados(): void
+    {
+        $this->tablas();
+        $ins = fn (array $a) => DB::table('form_submissions')->insertGetId($a + ['payload' => '[]', 'created_at' => '2026-12-20 10:00']);
+        // Comprador de portal con visita hecha y oferta
+        $ins(['form_type' => 'inmuebles24', 'client_id' => 1, 'responded_at' => now(), 'contacted_at' => '2026-12-21 10:00']);
+        DB::table('interactions')->insert(['type' => 'visit', 'client_id' => 1, 'completed_at' => now()]);
+        DB::table('purchase_offers')->insert(['client_id' => 1]);
+        // Inquilino de portal con visita CANCELADA: no cuenta
+        $ins(['form_type' => 'easybroker', 'client_id' => 2, 'responded_at' => now()]);
+        DB::table('interactions')->insert(['type' => 'visit', 'client_id' => 2, 'outcome' => 'cancelada']);
+        // Dueño que renta: exclusiva (trato de renta como propietario) cuenta como precio acordado
+        $ins(['form_type' => 'propietario_renta', 'client_id' => 3, 'responded_at' => now()]);
+        DB::table('rental_processes')->insert(['stage' => 'publicacion', 'owner_client_id' => 3]);
+        // Herencia con Panorama enviado y honorarios aceptados
+        $ins(['form_type' => 'contacto', 'client_id' => 4, 'responded_at' => now(),
+            'payload' => json_encode(['panorama' => ['enviado_at' => '2026-12-22 10:00', 'cotizacion_estado' => 'acepto', 'cotizado' => 10000]])]);
+        // Contacto general que ya es cliente y quiere vender → dueños; otro sin nada → sin tipo
+        DB::table('clients')->insert([['id' => 5, 'interest_types' => '["venta"]'], ['id' => 6, 'interest_types' => null]]);
+        $ins(['form_type' => 'contacto', 'source_page' => '/contacto', 'client_id' => 5]);
+        $ins(['form_type' => 'contacto', 'source_page' => '/contacto', 'client_id' => 6]);
+
+        $r = EmbudoCanales::calcular(\Carbon\Carbon::parse('2026-12-01'), \Carbon\Carbon::parse('2026-12-31'));
+        $s = $r['segmentos'];
+
+        $c = $s['compradores']['total'];
+        $this->assertSame([2, 2, 1, 1, 1, 0], [$c['leads'], $c['contesto'], $c['visita'], $c['visita_hecha'], $c['oferta'], $c['cierre']]);
+        $this->assertSame(50.0, $s['compradores']['contactados_pct']);
+        $this->assertSame(1.0, $s['compradores']['mediana_horas']);   // llegó en domingo, se contactó el lunes 10:00 = 1 h hábil (no 24)
+
+        $d = $s['duenos']['total'];
+        $this->assertSame([2, 1, 1, 1, 0], [$d['leads'], $d['cita'], $d['opinion'], $d['exclusiva'], $d['cierre']]);
+
+        $l = $s['legal']['total'];
+        $this->assertSame([1, 1, 1, 1, 0], [$l['leads'], $l['llamada'], $l['panorama'], $l['acepto'], $l['exclusiva']]);
+        $this->assertSame(10000.0, $l['honorarios']);
+
+        $this->assertSame(1, $s['otros']['total']['leads']);
+        // El embudo de siempre sigue sumando a todos (6 personas)
+        $this->assertSame(6, $r['total']['leads']);
+    }
+
+    public function test_segmento_de_cada_lead(): void
+    {
+        $seg = fn (array $a) => EmbudoCanales::segmento($this->lead($a));
+        $this->assertSame('compradores', $seg(['form_type' => 'inmuebles24']));
+        $this->assertSame('compradores', $seg(['form_type' => 'interes_inmueble']));
+        $this->assertSame('compradores', $seg(['form_type' => 'arrendatario']));
+        $this->assertSame('duenos', $seg(['form_type' => 'vendedor']));
+        $this->assertSame('duenos', $seg(['form_type' => 'propietario_renta']));
+        $this->assertSame('duenos', $seg(['form_type' => 'vendedor', 'payload' => ['origen' => 'calculadora_valor']]));
+        $this->assertSame('legal', $seg(['form_type' => 'vendedor_predio', 'payload' => ['origen' => 'blog_calculadora_sucesion']]));
+        $this->assertSame('legal', $seg(['form_type' => 'contacto', 'payload' => ['panorama' => ['tipo' => 'juicio']]]));
+        $this->assertSame('otros', $seg(['form_type' => 'contacto', 'source_page' => '/contacto']));
+        $this->assertSame('duenos', EmbudoCanales::segmentoPorInteres(['renta_propietario']));
+        $this->assertSame('compradores', EmbudoCanales::segmentoPorInteres(['compra']));
+        $this->assertNull(EmbudoCanales::segmentoPorInteres([]));
+        // Cada embudo tiene sus pasos y todos empiezan en Leads
+        foreach (EmbudoCanales::ETAPAS_SEGMENTO as $k => $etapas) {
+            $this->assertArrayHasKey($k, EmbudoCanales::SEGMENTOS);
+            $this->assertSame('leads', array_key_first($etapas));
+        }
+        $this->assertArrayNotHasKey('opinion', EmbudoCanales::ETAPAS_SEGMENTO['compradores']);   // al comprador no se le entrega opinión
+        // La pantalla muestra el embudo elegido: sus filas/total van antes que los de todo junto (con «+» gana la izquierda)
+        $this->assertStringContainsString("'total' => \$sg['total']] + \$r", file_get_contents(app_path('Http/Controllers/Admin/EmbudoController.php')));
     }
 
     /** Criterios de constructora por escrito (2026-12-23): la zonificación de SEDUVI lleva diagonales y no se parte. */
