@@ -171,3 +171,6 @@ Schedule::command('llamadas:avisar')->everyFiveMinutes()->withoutOverlapping(10)
 Schedule::command('finanzas:gastos-fijos')->dailyAt('06:30')->withoutOverlapping()->onFailure(fn () => \Illuminate\Support\Facades\Log::error('finanzas:gastos-fijos failed'));
 // Primer contacto: aviso a las 2 h y 24 h hábiles sin que nadie le escriba al lead (docs/funcionalidades/secuencias-predio.md)
 Schedule::command('leads:primer-contacto')->everyFifteenMinutes()->withoutOverlapping(10)->onFailure(fn () => \Illuminate\Support\Facades\Log::error('leads:primer-contacto failed'));
+
+// Fuentes oficiales del blog (2026-12-23, docs/funcionalidades/blog-fuentes-oficiales.md): ligas que ya no abren → tarea
+Schedule::command('blog:revisar-fuentes')->name('blog-revisar-fuentes')->monthlyOn(2, '09:30')->withoutOverlapping();

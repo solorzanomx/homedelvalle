@@ -110,6 +110,7 @@ class BlogRevisorAutomatico
             $avisos[] = $k;
         }
         array_push($avisos, ...self::ligasRotas($nuevo));
+        array_push($avisos, ...self::fuentes($post->title . '', $nuevo, $texto));
         if ($p = self::parecidoAPublicado($post)) {
             $avisos[] = $p;
         }
@@ -202,7 +203,35 @@ class BlogRevisorAutomatico
         return $out;
     }
 
-    /** «En 2026 se discutió una iniciativa…»: afirmaciones legales con año que no podemos verificar. */
+    /**
+     * Fuentes oficiales (2026-12-23, docs/funcionalidades/blog-fuentes-oficiales.md): un artículo de zonificación,
+     * herencias, impuestos o renta debe nombrar a la institución que lo regula (el sitio la liga sola), y no llevar
+     * ligas externas fuera del catálogo (las URLs inventadas o de sitios no oficiales restan confianza).
+     */
+    private static function fuentes(string $titulo, string $html, string $texto): array
+    {
+        $out = [];
+        $temas = array_intersect(\App\Support\FuentesOficiales::temas($titulo, $texto), ['zonificacion', 'herencia', 'impuestos', 'renta', 'condominio']);
+        if ($temas && ! \App\Support\FuentesOficiales::mencionadas($texto)) {
+            $out[] = 'Sin fuente oficial: es un tema de ' . implode(' / ', $temas) . ' y no nombra a ninguna institución (SEDUVI, Registro Público, Código Civil, SAT…). Agrega quién lo regula y un «Cómo comprobarlo tú».';
+        }
+        $oficiales = \App\Support\FuentesOficiales::dominios();
+        preg_match_all('/href=["\'](https?:\/\/([^\/"\']+)[^"\']*)/i', $html, $m, PREG_SET_ORDER);
+        foreach ($m as [, $url, $host]) {
+            $host = strtolower($host);
+            if (str_contains($host, 'homedelvalle.mx') || $host === 'wa.me' || in_array($host, $oficiales, true) || str_ends_with($host, '.gob.mx')) {
+                continue;
+            }
+            $out[] = 'Liga externa no oficial: ' . $url . ' — cámbiala por una fuente oficial o quítala.';
+            if (count($out) >= 4) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+        /** «En 2026 se discutió una iniciativa…»: afirmaciones legales con año que no podemos verificar. */
     private static function leyesConAnio(string $texto): array
     {
         $out = [];

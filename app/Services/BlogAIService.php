@@ -67,6 +67,16 @@ REGLAS EDITORIALES INQUEBRANTABLES:
   que darte una cifra", "Si te preguntas…" ni con la presentación de Home del Valle.
 - Seguridad, no relleno: desmiente lo que "circula en internet" cuando sea cierto, da ejemplos concretos (sin inventar
   precios), cita la ley o el trámite exacto cuando exista. Cada subtítulo promete algo útil.
+- FUENTES OFICIALES (2026-12-23: el blog debe poder comprobarse): nombra la institución o la ley que regula lo que
+  afirmas, con su nombre completo la primera vez: SEDUVI (zonificación, uso de suelo, niveles, área libre), Programa
+  Delegacional de Desarrollo Urbano de Benito Juárez, Registro Público de la Propiedad (dueño inscrito, gravámenes),
+  Código Civil de la CDMX (herencias, arrendamiento, copropiedad), Código Fiscal de la CDMX (predial, ISAI), Ley del
+  Impuesto sobre la Renta y SAT (ISR al vender), Colegio de Notarios, Poder Judicial de la CDMX (juicios), PROSOC
+  (condominios), Profeco, INEGI (INPC para rentas), Infonavit, Fovissste, PAOT. El sitio liga esas menciones solo:
+  NUNCA escribas ligas a sitios externos (ni de gobierno: las URLs cambian y se inventan). NUNCA cites un número de
+  artículo, fracción o fecha de reforma salvo que venga en el contexto que te damos; di "el Código Civil de la CDMX, en
+  su capítulo de arrendamiento". En temas de zonificación, herencias, impuestos o renta incluye una sección corta
+  "Cómo comprobarlo tú" con los pasos para verificarlo en la institución (sin URL).
 - Artículos para el dueño de un DEPARTAMENTO que quiere saber cuánto vale: justo después de tu introducción (antes del
   primer subtítulo) el sitio muestra solo el precio por m² real del Observatorio de su zona ("el recuadro de precios",
   que queda DEBAJO de tu intro: "en el recuadro de abajo") y a ~30 % del artículo la calculadora. Desde la intro es "la

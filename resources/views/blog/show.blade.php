@@ -78,6 +78,16 @@
             .hdv-blog input:not([type=checkbox]):not([type=radio]), .hdv-blog select, .hdv-blog textarea { font-size: 16px !important; }
         }
         .hdv-mbar, .hdv-atajo { display: none; }
+        /* Fuentes oficiales (2026-12-23) */
+        .prose a.hdv-fuente { text-decoration-style: dotted; }
+        .hdv-fuentes { margin: 2rem 0 1rem; padding: 1.1rem 1.25rem; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: .75rem; background: #f8fafc; }
+        .hdv-fuentes-tit { font-weight: 700; color: #0d1d35; font-size: 1rem; }
+        .hdv-fuentes-sub { margin: .25rem 0 .6rem; color: #475569; font-size: .9rem; }
+        .hdv-fuentes ul { margin: 0; padding-left: 1.1rem; list-style: disc; }
+        .hdv-fuentes li { margin: .35rem 0; font-size: .9rem; line-height: 1.45; color: #334155; }
+        .hdv-fuentes li a { color: #1d4ed8; font-weight: 600; text-decoration: underline; }
+        .hdv-fuentes li span { color: #475569; }
+        .hdv-fuentes-pie { margin: .7rem 0 0; font-size: .8rem; color: #64748b; }
         @media (max-width: 639px) {
             .hdv-atajo { display: block; margin: 1.25rem 0 0.5rem; }
             .hdv-atajo a { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .8rem 1rem; border-radius: .9rem;
@@ -237,8 +247,12 @@
                 // vieja es el prospecto exacto de ese funnel) en vez de ir al
                 // final del post — decisión confirmada, resto de categorías
                 // sin cambio.
+                // Fuentes oficiales (2026-12-23, docs/funcionalidades/blog-fuentes-oficiales.md): la primera mención de
+                // cada institución se liga ANTES de inyectar módulos (nunca liga dentro de un CTA).
+                $cuerpoConFuentes = \App\Support\FuentesOficiales::enlazar((string) $post->rendered_body);
+                $fuentesHtml = \App\Support\FuentesOficiales::recuadro((string) $post->title, $cuerpoConFuentes);
                 $enhanced = \App\Support\BlogBodyEnhancer::enhance(
-                    $post->rendered_body,
+                    $cuerpoConFuentes,
                     $material ? '' : $valuationCtaHtml,
                     $material ? '' : view('blog._cta-predio', ['post' => $post])->render(),
                     $post->title,
@@ -281,6 +295,8 @@
                 {!! $enhanced['second'] !!}
             </article>
             @endif
+
+            {!! $fuentesHtml !!}
 
             {{-- Auto CTA por categoría (el de abajo, sin cluster) — se SUPRIME si el cuerpo del post
                  ya termina con un CTA propio (el {{CTA2}} de la BD suele vivir al final): dos
