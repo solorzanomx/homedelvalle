@@ -30,30 +30,40 @@
 - El feed solo responde con un token de 40 caracteres de un usuario activo; renovarlo invalida el anterior. Lleva nombres de clientes: es privado.
 - Rutas del calendario ANTES de `Route::resource('tasks')` (si no, `tasks/calendario` cae en `tasks.show`).
 
-## Videollamadas con Google Meet automático (2026-12-22)
-- Al agendar una 🎥 videollamada **sin liga pegada**, `GoogleMeet::crear` (llamado desde `Llamadas::agendar`) hace esto:
-  - crea el evento en el Google Calendar del **responsable**, con sala de Meet;
-  - guarda `meeting_url`, `google_event_id` y `google_calendar`.
-  Así aparece en Calendar y en la app de Meet.
-- Mover la llamada (desde la ficha o arrastrando en el calendario) cambia el evento con `GoogleMeet::mover`. Ponerle el
-  resultado «Se canceló» lo borra con `GoogleMeet::cancelar`.
-- Conexión: cuenta de servicio con **delegación de todo el dominio** y el permiso
-  `https://www.googleapis.com/auth/calendar.events` en admin.google.com, más **Google Calendar API** habilitada en el
-  proyecto de Google Cloud.
-  - Usa el mismo JSON que Drive (`services.google_calendar.credentials_path`) y actúa como el correo del responsable,
-    que debe ser `@homedelvalle.mx` (`GOOGLE_WORKSPACE_DOMAIN`).
-  - Se apaga con `GOOGLE_MEET_ACTIVO=false`.
-  - Para probarla: `php artisan google:probar-meet correo@homedelvalle.mx`. Crea y borra un evento de prueba y dice
-    qué falta.
+## Google Calendar: llamadas, videollamadas (con Meet) y visitas (2026-12-22)
+- Cada 📞 llamada, 🎥 videollamada y 🏠 visita con hora se crea sola en el Google Calendar de quien la atiende:
+  - llamadas: el responsable (`user_id`);
+  - visitas: `Interaction::asesor()`.
+- Lo dispara el **modelo** `Interaction` (`created`/`updated`/`deleted` → `GoogleMeet::alCrear/alCambiar/alBorrar`). Por
+  eso cuenta cualquier camino: CRM, app, formulario de visita, calendario y `VisitaCambios`. No llames a `GoogleMeet`
+  desde pantallas.
+- **Videollamada sin liga pegada:** el evento lleva sala de Meet y la liga se guarda en `meeting_url`. Si se pegó una
+  liga de Zoom o Teams, el evento se crea sin Meet y con esa liga.
+- **Cambiar la hora** (`scheduled_at`) mueve el evento. **Cancelar** (`outcome` cancelada/cancelled/llamada_cancelada) o
+  **borrar** lo quita, y limpia `google_event_id`; si después se reprograma, se vuelve a crear. Lo terminado se queda
+  en Google como historial.
+- Solo se crea para lo que es a futuro (desde 1 h antes). Lo que ya estaba agendado antes de conectar se sube con
+  `php artisan google:sincronizar-agenda --dry-run`, y luego sin `--dry-run`.
+- Conexión:
+  - cuenta de servicio con **delegación de todo el dominio** y el permiso `https://www.googleapis.com/auth/calendar.events`
+    (admin.google.com);
+  - **Google Calendar API** habilitada en el proyecto de ESA cuenta (console.cloud.google.com);
+  - mismo JSON que Drive (`services.google_calendar.credentials_path`), actuando como el correo del responsable, que
+    debe ser `@homedelvalle.mx` (`GOOGLE_WORKSPACE_DOMAIN`);
+  - se apaga con `GOOGLE_MEET_ACTIVO=false`;
+  - para probarla: `php artisan google:probar-meet correo@homedelvalle.mx`.
 - INVARIANTES:
-  - `sendUpdates=none` siempre. Google nunca le escribe al cliente; la liga le llega por el WhatsApp o el correo del
-    CRM, que pasan por el modo prueba. No agregues al cliente como invitado.
-  - Nunca bloquea: si Google falla, la llamada se agenda igual, el aviso dice el motivo y la liga se pega a mano.
-  - Una liga pegada (Zoom/Teams) se respeta: no se crea evento.
-- Mapa: `app/Support/GoogleMeet.php`, `app/Console/Commands/ProbarGoogleMeet.php`, migración `2026_12_22_180000`
-  (columnas en `interactions`), `config/services.php` (`google_calendar`), `partials/_llamadas` y
-  `tests/Feature/GoogleMeetTest.php`, con Google simulado.
+  - `sendUpdates=none` siempre. Google nunca le escribe al cliente; lo que le llega es el WhatsApp o el correo del CRM,
+    que pasan por el modo prueba. No agregues al cliente como invitado.
+  - Nunca bloquea: si Google falla, se agenda igual y el aviso dice el motivo.
+  - En pruebas nunca se toca Google (`disponible()` es false con `runningUnitTests`, salvo el servicio simulado).
+- Mapa:
+  - `app/Support/GoogleMeet.php` y `Interaction::booted`;
+  - comandos `ProbarGoogleMeet` y `SincronizarAgendaGoogle`;
+  - migración `2026_12_22_180000` (columnas `google_event_id` y `google_calendar` en `interactions`);
+  - `config/services.php` (`google_calendar`) y `partials/_llamadas`;
+  - `tests/Feature/GoogleMeetTest.php`, con Google simulado.
 
 ## Pendientes
-- Las llamadas por teléfono también podrían ir al Google Calendar (hoy solo las videollamadas; el feed .ics ya las trae).
+- Tareas con hora y recordatorios todavía no van a Google Calendar (sí al feed .ics).
 - Arrastrar visitas en el calendario respetando `VisitaCambios` (aviso al dueño).

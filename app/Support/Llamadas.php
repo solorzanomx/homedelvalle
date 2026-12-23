@@ -64,7 +64,7 @@ class Llamadas
         if ($esLead && ! in_array($para->status, ['lost', 'won'], true)) {
             $para->update(['next_follow_up_at' => $cuando]);   // la llamada es su próximo seguimiento
         }
-        GoogleMeet::crear($i);   // videollamada sin liga pegada → sala de Meet en su Google Calendar (2026-12-22)
+        // Google Calendar (y sala de Meet si es video sin liga): lo hace Interaction::created → GoogleMeet::alCrear (2026-12-22)
 
         return $i;
     }
@@ -73,7 +73,6 @@ class Llamadas
     public static function mover(Interaction $i, Carbon $cuando): void
     {
         $i->update(['scheduled_at' => $cuando, 'reminder_sent_at' => null]);
-        GoogleMeet::mover($i);
         $lead = $i->formSubmission;
         if ($lead && ! in_array($lead->status, ['lost', 'won'], true)) {
             $lead->update(['next_follow_up_at' => $cuando]);
@@ -85,9 +84,6 @@ class Llamadas
     {
         $i->update(['outcome' => 'llamada_' . $resultado, 'completed_at' => now(),
             'description' => trim($i->description . ' · ' . (self::RESULTADOS[$resultado] ?? $resultado) . ($nota ? ' — ' . $nota : ''))]);
-        if ($resultado === 'cancelada') {
-            GoogleMeet::cancelar($i);   // que no se quede en su Google Calendar
-        }
         $lead = $i->formSubmission;
         if ($lead && $resultado !== 'cancelada') {
             LeadSeguimiento::registrar($lead, $resultado === 'contesto' ? 'contesto' : 'llamada_sin_respuesta',

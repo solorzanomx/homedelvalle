@@ -115,7 +115,7 @@
                 <div id="{{ $idLl }}-video" style="{{ old('modalidad') === 'video' ? '' : 'display:none' }}">
                     @if(\App\Support\GoogleMeet::disponible())
                     {{-- Google Meet conectado (2026-12-22): sin liga, el CRM crea la sala en el Google Calendar de quien la hace --}}
-                    <div style="font-size:.76rem;color:#15803d;margin-bottom:.25rem">✓ La liga de Google Meet se crea sola y queda en el Google Calendar de quien la hace.</div>
+                    <div style="font-size:.76rem;color:#15803d;margin-bottom:.25rem">✓ La liga de Google Meet se crea sola. Llamadas, videollamadas y visitas quedan en el Google Calendar de quien las hace.</div>
                     <input type="url" name="url" class="form-input" value="{{ old('url') }}" placeholder="Solo si es por Zoom o Teams: pega aquí su liga" style="font-size:{{ $fsIn }};width:100%">
                     @else
                     <div style="display:flex;gap:.35rem;flex-wrap:wrap">

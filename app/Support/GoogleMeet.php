@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Interaction;
+use App\Models\User;
 use Google\Client as GoogleClient;
 use Google\Service\Calendar;
 use Google\Service\Calendar\ConferenceData;
@@ -12,18 +13,20 @@ use Google\Service\Calendar\Event;
 use Google\Service\Calendar\EventDateTime;
 
 /**
- * Videollamadas con liga de Google Meet automática (2026-12-22, docs/funcionalidades/agenda-llamadas-y-calendario.md).
- * Alejandro: «conectar mi Google business para agendar videollamadas y que se agenden en la app del video».
+ * Agenda del CRM en el Google Calendar de cada persona (2026-12-22, docs/funcionalidades/agenda-llamadas-y-calendario.md).
+ * Alejandro: «conectar mi Google business para agendar videollamadas…» y luego «¿lo mismo con llamadas y citas?».
  *
- * Al agendar una 🎥 videollamada SIN liga pegada, el CRM crea el evento en el Google Calendar de quien la atiende,
- * con su sala de Meet. Usa la cuenta de servicio con delegación de dominio y el permiso `calendar.events`, actuando
- * como el responsable (su correo debe ser de Workspace). Así aparece en Calendar y en la app de Meet.
- * Mover → cambia el evento; cancelar → lo borra. Google NO le manda nada al cliente (`sendUpdates=none`): la liga
- * le llega por el WhatsApp o el correo del CRM, que respetan el modo prueba. NUNCA bloquea: si Google falla, la
- * llamada se agenda igual y la liga se pega a mano.
+ * 📞 llamadas, 🎥 videollamadas (con sala de Meet si no se pegó liga) y 🏠 visitas a inmuebles se crean, mueven y borran
+ * solas en el Google Calendar de quien las atiende. Se disparan con los eventos del modelo Interaction (created /
+ * updated / deleted), así que cualquier camino cuenta: CRM, app, formulario o calendario.
+ * Cuenta de servicio con delegación de dominio y el permiso `calendar.events`, actuando como el responsable (correo
+ * @homedelvalle.mx). Google NO le manda nada al cliente (`sendUpdates=none`): lo que le llega es el WhatsApp o el correo
+ * del CRM, que respetan el modo prueba. NUNCA bloquea: si Google falla, se agenda igual en el CRM.
  */
 class GoogleMeet
 {
+    public const CANCELADAS = ['cancelada', 'cancelled', 'llamada_cancelada'];
+
     /** Para pruebas: fn (string $correo) => objeto con ->events (insert/patch/delete). */
     public static $servicio = null;
 
@@ -31,43 +34,98 @@ class GoogleMeet
 
     public static function disponible(): bool
     {
+        if (self::$servicio !== null) {
+            return true;
+        }
+        if (app()->runningUnitTests()) {
+            return false;   // las pruebas nunca tocan un calendario real
+        }
+
         return (bool) config('services.google_calendar.activo', true)
-            && (self::$servicio !== null || is_file(base_path((string) config('services.google_calendar.credentials_path'))));
+            && is_file(base_path((string) config('services.google_calendar.credentials_path')));
     }
 
-    /** El calendario donde va: el correo de Workspace del responsable (o null y por qué no). */
+    /** ¿Esta interacción va al calendario? Llamadas y visitas con hora, sin terminar ni cancelar. */
+    public static function aplica(Interaction $i): bool
+    {
+        return in_array($i->type, ['llamada', 'visit'], true) && $i->scheduled_at && ! $i->completed_at
+            && ! in_array($i->outcome, self::CANCELADAS, true);
+    }
+
+    /** Quién la atiende: en llamadas el responsable; en visitas el asesor del lead o cliente. */
+    public static function responsable(Interaction $i): ?User
+    {
+        return $i->type === 'visit' ? $i->asesor() : $i->user;
+    }
+
+    /** El calendario donde va: el correo de Workspace del responsable (o null). */
     public static function calendarioDe(Interaction $i): ?string
     {
-        $correo = mb_strtolower(trim((string) $i->user?->email));
+        $correo = mb_strtolower(trim((string) self::responsable($i)?->email));
         $dominio = mb_strtolower((string) config('services.google_calendar.dominio', 'homedelvalle.mx'));
 
         return $correo !== '' && str_ends_with($correo, '@' . $dominio) ? $correo : null;
     }
 
-    /** Crea el evento con su sala de Meet y guarda la liga en la llamada. true si quedó. */
+    // ─── Eventos del modelo (Interaction::booted) ──────────────────────────────
+
+    public static function alCrear(Interaction $i): void
+    {
+        if (self::aplica($i) && $i->scheduled_at->gt(now()->subHour())) {
+            self::crear($i);
+        }
+    }
+
+    public static function alCambiar(Interaction $i): void
+    {
+        if ($i->wasChanged('outcome') && in_array($i->outcome, self::CANCELADAS, true)) {
+            self::cancelar($i);
+
+            return;
+        }
+        if ($i->wasChanged('scheduled_at') && self::aplica($i)) {
+            $i->google_event_id ? self::mover($i) : self::crear($i);   // reprogramar una cancelada la vuelve a crear
+        }
+    }
+
+    public static function alBorrar(Interaction $i): void
+    {
+        self::cancelar($i);
+    }
+
+    // ─── Crear, mover, cancelar ──────────────────────────────────────────────
+
+    /** Crea el evento (con sala de Meet si es videollamada sin liga) y lo guarda en la interacción. true si quedó. */
     public static function crear(Interaction $i): bool
     {
         self::$ultimoError = null;
-        if ($i->modalidad !== 'video' || $i->meeting_url || $i->google_event_id || ! $i->scheduled_at) {
+        if ($i->google_event_id || ! self::aplica($i)) {
             return false;
         }
         if (! self::disponible()) {
-            return self::fallo('Google Meet no está conectado.');
+            return self::fallo('Google Calendar no está conectado.');
         }
         if (! ($cal = self::calendarioDe($i))) {
-            return self::fallo('El responsable no tiene correo @' . config('services.google_calendar.dominio') . '.');
+            return self::fallo('Quien la atiende no tiene correo @' . config('services.google_calendar.dominio') . '.');
         }
+        $conMeet = $i->type === 'llamada' && $i->modalidad === 'video' && ! $i->meeting_url;
         try {
             $ev = self::evento($i);
-            $ev->setConferenceData(new ConferenceData(['createRequest' => new CreateConferenceRequest([
-                'requestId' => 'hdv-ll-' . $i->id . '-' . substr(md5((string) microtime(true)), 0, 8),
-                'conferenceSolutionKey' => new ConferenceSolutionKey(['type' => 'hangoutsMeet']),
-            ])]));
+            if ($conMeet) {
+                $ev->setConferenceData(new ConferenceData(['createRequest' => new CreateConferenceRequest([
+                    'requestId' => 'hdv-ll-' . $i->id . '-' . substr(md5((string) microtime(true)), 0, 8),
+                    'conferenceSolutionKey' => new ConferenceSolutionKey(['type' => 'hangoutsMeet']),
+                ])]));
+            }
             $hecho = self::servicio($cal)->events->insert('primary', $ev, ['conferenceDataVersion' => 1, 'sendUpdates' => 'none']);
-            $liga = $hecho->getHangoutLink() ?: collect($hecho->getConferenceData()?->getEntryPoints() ?? [])->firstWhere('entryPointType', 'video')?->getUri();
-            $i->forceFill(['google_event_id' => $hecho->getId(), 'google_calendar' => $cal, 'meeting_url' => $liga ?: null])->save();
+            $datos = ['google_event_id' => $hecho->getId(), 'google_calendar' => $cal];
+            if ($conMeet) {
+                $datos['meeting_url'] = $hecho->getHangoutLink()
+                    ?: collect($hecho->getConferenceData()?->getEntryPoints() ?? [])->firstWhere('entryPointType', 'video')?->getUri();
+            }
+            $i->forceFill($datos)->saveQuietly();
 
-            return (bool) $liga ?: self::fallo('Google creó el evento pero sin sala de Meet.');
+            return ! $conMeet || ! empty($datos['meeting_url']) ?: self::fallo('Google creó el evento pero sin sala de Meet.');
         } catch (\Throwable $e) {
             report($e);
 
@@ -75,7 +133,7 @@ class GoogleMeet
         }
     }
 
-    /** Nueva hora (desde la ficha o arrastrando en el calendario). */
+    /** Nueva hora (desde la ficha, la app o arrastrando en el calendario). */
     public static function mover(Interaction $i): void
     {
         if (! $i->google_event_id || ! $i->google_calendar || ! self::disponible()) {
@@ -97,6 +155,9 @@ class GoogleMeet
             self::servicio($i->google_calendar)->events->delete('primary', $i->google_event_id, ['sendUpdates' => 'none']);
         } catch (\Throwable $e) {
             report($e);
+        }
+        if ($i->exists) {
+            $i->forceFill(['google_event_id' => null, 'google_calendar' => null])->saveQuietly();
         }
     }
 
@@ -123,20 +184,36 @@ class GoogleMeet
         }
     }
 
-    /** Título sin datos sensibles más allá del nombre (es el calendario del propio asesor) y liga a la ficha. */
+    /** El evento: es el calendario del propio asesor, así que lleva nombre, teléfono y liga a la ficha. */
     private static function evento(Interaction $i): Event
     {
-        $fin = $i->scheduled_at->copy()->addMinutes($i->duracion_min ?: 30);
         $tz = config('app.timezone', 'America/Mexico_City');
         $ficha = $i->form_submission_id ? route('admin.form-submissions.show', $i->form_submission_id) : ($i->client_id ? route('clients.show', $i->client_id) : null);
+        $nombre = Llamadas::nombre($i);
+        $tel = Llamadas::telefono($i);
+        if ($i->type === 'visit') {
+            $min = 45;   // igual que el .ics de la visita
+            $titulo = '🏠 Visita · ' . $nombre . ($i->property?->colony ? ' · ' . $i->property->colony : '');
+            $lugar = VisitaCambios::direccion($i);
+            $desc = collect([$i->property?->title ? 'Inmueble: ' . $i->property->title : null, $tel ? 'Tel. ' . $tel : null,
+                $i->property_id ? 'Inmueble en el CRM: ' . route('properties.show', $i->property_id) : null])->filter()->implode("\n");
+        } else {
+            $min = $i->duracion_min ?: 30;
+            $video = $i->modalidad === 'video';
+            $titulo = ($video ? '🎥 Videollamada · ' : '📞 Llamada · ') . $nombre;
+            $lugar = $video ? ($i->meeting_url ?: null) : ($tel ? 'Tel. ' . $tel : null);
+            $desc = collect([trim(preg_replace('/^(🎥 Videollamada|📞 Llamada) agendada:?\s*/u', '', (string) $i->description)) ?: null,
+                ! $video && $tel ? 'Llamar: tel:+52' . $tel : null, $video && $i->meeting_url ? 'Liga: ' . $i->meeting_url : null])->filter()->implode("\n");
+        }
 
-        return new Event([
-            'summary' => 'Videollamada · ' . Llamadas::nombre($i) . ' · Home del Valle',
-            'description' => trim(preg_replace('/^🎥 Videollamada agendada:?\s*/u', '', (string) $i->description) . ($ficha ? "\n\nFicha en el CRM: {$ficha}" : '')),
+        return new Event(array_filter([
+            'summary' => $titulo,
+            'location' => $lugar,
+            'description' => trim($desc . ($ficha ? "\n\nFicha en el CRM: {$ficha}" : '')),
             'start' => new EventDateTime(['dateTime' => $i->scheduled_at->toIso8601String(), 'timeZone' => $tz]),
-            'end' => new EventDateTime(['dateTime' => $fin->toIso8601String(), 'timeZone' => $tz]),
-            'reminders' => ['useDefault' => false, 'overrides' => [['method' => 'popup', 'minutes' => 10]]],
-        ]);
+            'end' => new EventDateTime(['dateTime' => $i->scheduled_at->copy()->addMinutes($min)->toIso8601String(), 'timeZone' => $tz]),
+            'reminders' => ['useDefault' => false, 'overrides' => [['method' => 'popup', 'minutes' => $i->type === 'visit' ? 60 : 10]]],
+        ], fn ($v) => $v !== null && $v !== ''));
     }
 
     private static function servicio(string $correo)

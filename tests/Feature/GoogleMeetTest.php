@@ -50,6 +50,8 @@ class GoogleMeetTest extends TestCase
             protected $table = 'interactions';
 
             public function save(array $options = []) { return true; }   // sin base de datos
+
+            public function saveQuietly(array $options = []) { return true; }
         })->forceFill(array_merge(['id' => 9, 'type' => 'llamada', 'modalidad' => 'video', 'duracion_min' => 30,
             'scheduled_at' => Carbon::parse('2027-01-08 11:00'), 'description' => '🎥 Videollamada agendada: Explicarle su caso'], $extra));
         $i->exists = true;
@@ -74,10 +76,8 @@ class GoogleMeetTest extends TestCase
         $this->assertStringContainsString('Videollamada', $titulo);
     }
 
-    public function test_no_toca_google_si_ya_trae_liga_es_telefono_o_el_correo_no_es_del_dominio(): void
+    public function test_no_toca_google_si_el_correo_no_es_del_dominio(): void
     {
-        $this->assertFalse(GoogleMeet::crear($this->llamada('ana@homedelvalle.mx', ['meeting_url' => 'https://zoom.us/j/1'])));
-        $this->assertFalse(GoogleMeet::crear($this->llamada('ana@homedelvalle.mx', ['modalidad' => 'telefono'])));
         $this->assertFalse(GoogleMeet::crear($this->llamada('ana@gmail.com')));
         $this->assertStringContainsString('@homedelvalle.mx', GoogleMeet::$ultimoError);
         $this->assertSame([], $this->llamadas);
@@ -94,11 +94,34 @@ class GoogleMeetTest extends TestCase
         $this->assertSame(['delete', 'ev123', ['sendUpdates' => 'none']], $ops[1]);
     }
 
-    public function test_esta_conectado_en_agendar_mover_y_resultado(): void
+    public function test_visitas_y_llamadas_por_telefono_tambien_van_sin_meet(): void
     {
-        $src = file_get_contents(app_path('Support/Llamadas.php'));
-        foreach (['GoogleMeet::crear($i)', 'GoogleMeet::mover($i)', 'GoogleMeet::cancelar($i)'] as $s) {
-            $this->assertStringContainsString($s, $src);
+        $v = $this->llamada('ana@homedelvalle.mx', ['type' => 'visit', 'modalidad' => null]);
+        $v->setRelation('property', (new \App\Models\Property())->forceFill(['id' => 5, 'title' => 'Depto en Narvarte', 'address' => 'Calle Ejemplo 1', 'colony' => 'Narvarte']));
+        $this->assertTrue(GoogleMeet::crear($v));
+        $this->assertNull($v->meeting_url);
+        $this->assertStringContainsString('Visita', $this->llamadas[1][2]);
+
+        $t = $this->llamada('ana@homedelvalle.mx', ['modalidad' => 'telefono']);
+        $this->assertTrue(GoogleMeet::crear($t));
+        $this->assertNull($t->meeting_url);
+        $this->assertStringContainsString('Llamada', $this->llamadas[3][2]);
+    }
+
+    public function test_cancelada_o_terminada_no_va(): void
+    {
+        $this->assertFalse(GoogleMeet::crear($this->llamada('ana@homedelvalle.mx', ['outcome' => 'cancelada'])));
+        $this->assertFalse(GoogleMeet::crear($this->llamada('ana@homedelvalle.mx', ['completed_at' => now()])));
+        $this->assertSame([], $this->llamadas);
+    }
+
+    public function test_conectado_en_el_modelo_y_nunca_en_pruebas(): void
+    {
+        $src = file_get_contents(app_path('Models/Interaction.php'));
+        foreach (['GoogleMeet::alCrear($i)', 'GoogleMeet::alCambiar($i)', 'GoogleMeet::alBorrar($i)'] as $x) {
+            $this->assertStringContainsString($x, $src);
         }
+        GoogleMeet::$servicio = null;
+        $this->assertFalse(GoogleMeet::disponible());   // las pruebas nunca tocan un calendario real
     }
 }

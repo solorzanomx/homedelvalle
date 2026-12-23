@@ -30,6 +30,11 @@ class Interaction extends Model
     /** 2026-12-03: al agendar una visita (por cualquier camino) se avisa al dueño si tiene Portal y lo quiere. */
     protected static function booted(): void
     {
+        // Google Calendar de quien la atiende: llamadas, videollamadas (con Meet) y visitas (2026-12-22, GoogleMeet).
+        // Aquí y no en cada pantalla: así cuenta cualquier camino (CRM, app, formulario, calendario).
+        static::created(fn (self $i) => in_array($i->type, ['llamada', 'visit'], true) ? \App\Support\GoogleMeet::alCrear($i) : null);
+        static::updated(fn (self $i) => in_array($i->type, ['llamada', 'visit'], true) ? \App\Support\GoogleMeet::alCambiar($i) : null);
+        static::deleted(fn (self $i) => $i->google_event_id ? \App\Support\GoogleMeet::alBorrar($i) : null);
         static::created(function (self $i) {
             if ($i->type === 'visit' && $i->property_id && $i->scheduled_at) {
                 \App\Support\AvisosDueno::visitaAgendada($i);

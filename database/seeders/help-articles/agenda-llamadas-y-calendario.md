@@ -6,6 +6,8 @@ Ahora puedes agendar una **llamada o videollamada con día y hora** con cualquie
 1. En la ficha del lead o del cliente (o en la app, al abrirlo), busca la tarjeta **📞 Llamadas y videollamadas**.
 2. Elige **📞 Llamada** o **🎥 Videollamada**. Toca uno de los **horarios libres** o pon el día y la hora.
 3. Para videollamada con **Google Meet no pegues nada**: el CRM crea la liga solo y la pone en el Google Calendar de quien la hace, así que también aparece en la app de Meet. Si la cambias de hora o la cancelas en el CRM, Google se actualiza. Google no le manda nada al cliente: la liga le llega con tu WhatsApp o tu correo de confirmación. Solo si es por Zoom o Teams, pega su liga. Si sale el aviso «Sin liga de Meet», crea una sala en meet.google.com y pégala en la llamada.
+
+**Todo queda en tu Google Calendar:** las llamadas, las videollamadas y las visitas a inmuebles se agregan solas al Google Calendar de quien las atiende. Llevan el nombre del cliente, el teléfono o la dirección y la liga a su ficha, con aviso 10 minutos antes (1 hora en visitas). Si la cambias de hora o la cancelas en el CRM o en la app, Google se actualiza. Para eso, tu correo en el CRM tiene que ser tu cuenta @homedelvalle.mx.
 4. Escribe para qué es y quién la hace. Pulsa **Agendar**.
 
 Si a esa hora ya tienes otra llamada, una visita o una tarea, el sistema te avisa antes de guardar.
