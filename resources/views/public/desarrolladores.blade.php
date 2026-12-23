@@ -13,7 +13,7 @@
             ['@type'=>'Question','name'=>'¿Qué tan rápido pueden colocar un proyecto?','acceptedAnswer'=>['@type'=>'Answer','text'=>'En la primera semana te decimos qué compradores encajan con tu proyecto. El plazo de cierre depende del activo y lo acordamos contigo desde el inicio, con un reporte cada 14 días.']],
             ['@type'=>'Question','name'=>'¿Cuáles son los requisitos para presentar un proyecto?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Información básica: ubicación exacta, m² totales y vendibles, tipo de proyecto, precio/presupuesto, documentos de propiedad, planos (si disponible) y timeline esperado. Luego se solicitan documentos complementarios según la etapa.']],
             ['@type'=>'Question','name'=>'¿Cómo funciona la intermediación con compradores institucionales?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Evaluamos tu proyecto y lo presentamos selectivamente a inversionistas, fondos inmobiliarios y desarrolladores que cumplen el perfil. Gestionamos la negociación, due diligence y cierre legal-financiero. Confidencialidad garantizada en todo el proceso.']],
-            ['@type'=>'Question','name'=>'¿Ofrecen asesoría en estructuración de operaciones?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Sí. Podemos asesorar en coinversión, financiamiento, garantías, esquemas fiscales y legales complejos. Trabajamos con abogados, notarios y asesores fiscales especializados para estructurar operaciones de alto valor.']],
+            ['@type'=>'Question','name'=>'¿Ofrecen asesoría en estructuración de operaciones?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Sí. Te orientamos en coinversión, financiamiento y garantías, y la parte fiscal y legal la estructuramos junto con notarios, abogados y asesores fiscales especializados en operaciones de alto valor.']],
         ],
     ]" />
 @endsection
@@ -248,7 +248,7 @@
                         <x-icon name="chevron-down" class="w-5 h-5 text-gray-500" />
                     </span>
                 </summary>
-                <p class="mt-4 text-sm text-gray-500 leading-relaxed">Sí. Podemos asesorar en coinversión, financiamiento, garantías, esquemas fiscales y legales complejos. Trabajamos con abogados, notarios y asesores fiscales especializados para estructurar operaciones de alto valor.</p>
+                <p class="mt-4 text-sm text-gray-500 leading-relaxed">Sí. Te orientamos en coinversión, financiamiento y garantías, y la parte fiscal y legal la estructuramos junto con notarios, abogados y asesores fiscales especializados en operaciones de alto valor.</p>
             </details>
         </div>
     </div>

@@ -36,8 +36,8 @@
             'title' => 'Legal y Gestoría',
             'slug' => 'legal-gestoria',
             'icon' => 'shield',
-            'description' => 'Regularización documental, sucesiones y blindaje jurídico en escrituración. Cada operación que ejecutamos cuenta con respaldo legal completo para proteger los intereses de todas las partes.',
-            'features' => ['Regularización de escrituras', 'Trámites de sucesión', 'Blindaje jurídico en compraventa', 'Asesoría fiscal inmobiliaria'],
+            'description' => 'Revisamos tu caso y coordinamos con la notaría la regularización de documentos, la sucesión y la escrituración, asesorados por nuestra abogada de confianza. Lo legal lo formaliza el notario; nosotros te acompañamos en cada paso.',
+            'features' => ['Revisión de documentos', 'Coordinación de sucesiones con notaría', 'Acompañamiento hasta la escritura', 'Orientación fiscal (el cálculo lo hace el notario)'],
         ],
         [
             'title' => 'Preparación para vender',

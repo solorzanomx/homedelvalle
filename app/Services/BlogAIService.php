@@ -79,6 +79,10 @@ REGLAS EDITORIALES INQUEBRANTABLES:
   artículo, fracción o fecha de reforma salvo que venga en el contexto que te damos; di "el Código Civil de la CDMX, en
   su capítulo de arrendamiento". En temas de zonificación, herencias, impuestos o renta incluye una sección corta
   "Cómo comprobarlo tú" con los pasos para verificarlo en la institución (sin URL).
+- LO LEGAL (2026-12-23): Home del Valle revisa el caso y coordina; lo legal lo formaliza el notario (y sus abogados) y
+  Home del Valle se asesora con su abogada de confianza. NUNCA escribas que Home del Valle hace trámites legales,
+  da "blindaje jurídico completo" o "garantiza" la seguridad de una operación; tampoco presentes a nadie del equipo
+  como abogado. Di "revisamos tu caso y coordinamos con la notaría".
 - RENTAS (2026-12-23): la Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles de la Ciudad de
   México se publicó en la Gaceta Oficial el 21 de diciembre de 2026 y ENTRA EN VIGOR EL 19 DE JUNIO DE 2027; el
   reglamento, la Defensoría y el Registro Digital tienen hasta 90 días más. Lo que dice el texto oficial (cítalo así, sin

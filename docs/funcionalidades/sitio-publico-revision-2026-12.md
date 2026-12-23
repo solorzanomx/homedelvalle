@@ -70,4 +70,10 @@ Medir alrededor del 2027-01-06: CTR de /precios (base 0.9%) y clics de la calcul
 - **Comisión:** 5 %, solo al cerrar, en todas las páginas. Ninguna dice «negociada».
 - **Plazos:** departamentos «en promedio 45 a 60 días, con el precio en mercado y los papeles en regla». Para predios y
   proyectos se prometen pasos («en la primera semana te decimos…», reporte cada 14 días), no días de cierre.
+- **Lo legal** (2026-12-23):
+  - Home del Valle **revisa el caso y coordina**, el **notario** formaliza y la empresa se asesora con su abogada de
+    confianza (la Lic. Grelia, en «Nosotros»).
+  - Nunca «blindaje jurídico completo», «garantizamos», «ejecutamos trámites de sucesión» ni presentar a alguien del
+    equipo como abogado (Ana Laura es Directora General, con 30 años de experiencia en lo legal-inmobiliario).
+  - Cambió en Servicios (Legal y Gestoría), Comprar (preguntas frecuentes), el Inicio y Desarrolladores.
 - El subtítulo del inicio puede venir de `site_settings.hero_subheading` y pisar el texto del código: revísalo en el CRM.

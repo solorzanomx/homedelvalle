@@ -173,7 +173,7 @@
         $defaultSteps = [
             ['num' => '01', 'title' => 'Identificamos la demanda', 'description' => 'Analizamos las necesidades de desarrolladores, inversionistas y compradores calificados.'],
             ['num' => '02', 'title' => 'Captamos activos estratégicos', 'description' => 'Buscamos propiedades que se alineen con los requerimientos técnicos y comerciales identificados.'],
-            ['num' => '03', 'title' => 'Ejecutamos la operación', 'description' => 'Estrategia de salida rápida con red de contactos consolidada y blindaje jurídico completo.'],
+            ['num' => '03', 'title' => 'Ejecutamos la operación', 'description' => 'Estrategia de salida con red de contactos consolidada y documentación revisada hasta la escritura ante notario.'],
         ];
         $bmSteps = $siteSettings?->business_model_steps ?? $defaultSteps;
     @endphp
@@ -252,7 +252,7 @@
                 'title'       => 'Vende tu propiedad',
                 'label'       => 'Propietarios',
                 'description' => 'Opinión de valor gratuita, compradores calificados y cierre seguro. Sin catálogo masivo, con atención personalizada.',
-                'features'    => ['Opinión de valor gratuita en 24 h', 'Venta en 45–60 días', 'Seguridad jurídica completa'],
+                'features'    => ['Opinión de valor gratuita en 24 h', 'Venta en 45–60 días', 'Escritura ante notario'],
                 'link_text'   => 'Solicitar opinión de valor',
                 'link_url'    => '/vende-tu-propiedad',
                 'highlighted' => false,
