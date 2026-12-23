@@ -51,6 +51,28 @@ Lo que hace ahora, en **todos** los artículos a la vez, al mostrarlos (sin toca
 2. Abre un artículo de uso de suelo: «SEDUVI» ligado una vez y el recuadro al final.
 3. `php artisan blog:revisar-fuentes --sin-tarea`
 
+## Ediciones a mano en producción (2026-12-23)
+- **Revisión legal de programados:**
+  - #136 aumento de renta: tope = inflación del año anterior, Código Civil de la CDMX art. 2448-D reformado en 2024 y
+    validado por la Suprema Corte en 2026, con el INPC del INEGI;
+  - #148 testamento: el Mes del Testamento es en septiembre; en diciembre aplica la Jornada Notarial del Colegio de
+    Notarios, con descuentos vigentes hasta el 31-dic-2026;
+  - #141 renta por noches: el padrón de anfitriones es obligatorio desde 2026 (`estanciaeventual.cdmx.gob.mx`); el
+    tope de noches está impugnado.
+- **Sección «Cómo comprobarlo tú» antes de las preguntas frecuentes (35 artículos):**
+  - 16 programados: 93, 94, 95, 136, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151 y 152;
+  - los 19 publicados más leídos de zonificación, herencias, venta, ISR y renta: 38, 40, 42, 43, 44, 48, 49, 50, 51,
+    53, 54, 55, 64, 85, 106, 112, 114, 120 y 125.
+- **Ligas y datos corregidos:**
+  - #3: SEDUVI es «Desarrollo Urbano y Vivienda», no tiene «catastro digital», y la liga de INEGI se cambió por los
+    valores unitarios del Código Fiscal;
+  - #8 y #9: citaban el Código Civil **Federal** (Justia) en temas que regula el Código Civil de la CDMX.
+- Sin tocar:
+  - #163 (borrador) cita NBER y Zillow: el revisor lo marca y lo decide Alejandro;
+  - #41 VRC no lleva «Cómo comprobarlo tú» porque no es una norma oficial.
+- Gotcha: algunos artículos guardan los acentos como entidades (`&oacute;`). Para verificar texto, parsea el HTML y usa
+  `textContent`; nunca busques la cadena literal.
+
 ## Pendientes
 - Cifras oficiales con fecha (INPC del mes, índice SHF del trimestre) dentro del recuadro: requieren leerlas de la
   fuente cada mes; hoy solo se liga.
