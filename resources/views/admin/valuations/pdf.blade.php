@@ -448,7 +448,7 @@ body { padding: 0 16mm; }
 @endphp
 <div class="sec nb">
     <div class="sec-hd"><span class="sec-n">{{ $sec->next() }}</span><span class="sec-t">Uso de suelo y catastro</span></div>
-    <p class="sec-s">{{ $sf['direccion'] }} · {{ $sf['colonia'] }}{{ $sf['cp'] ? ' · C.P. ' . $sf['cp'] : '' }} — datos oficiales de SEDUVI y del catastro 2021.</p>
+    <p class="sec-s">{{ $sf['direccion'] }} · {{ $sf['colonia'] }}{{ $sf['cp'] ? ' · C.P. ' . $sf['cp'] : '' }} — zonificación oficial (antes SEDUVI) y catastro 2021.</p>
     <div class="chars">
         @foreach($sedCells as $c)<div class="card suave nb"><span class="lbl">{{ $c[0] }}</span><b>{{ $c[1] }}</b></div>@endforeach
     </div>

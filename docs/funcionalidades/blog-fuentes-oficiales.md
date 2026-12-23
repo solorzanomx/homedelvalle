@@ -80,6 +80,16 @@ Lo que hace ahora, en **todos** los artículos a la vez, al mostrarlos (sin toca
 - Gotcha: algunos artículos guardan los acentos como entidades (`&oacute;`). Para verificar texto, parsea el HTML y usa
   `textContent`; nunca busques la cadena literal.
 
+## Fuera del blog: textos al cliente (2026-12-23)
+Lo que ve el cliente ahora dice «zonificación oficial (antes SEDUVI)». Cambió en:
+- el sitio: inicio, Analiza tu predio con su reporte y su tabla, y Vende a desarrolladora;
+- el correo del análisis;
+- los PDFs: carta, Paquete de entrega, Presentación, Opinión de Valor con su anexo, y ficha técnica;
+- los mensajes de WhatsApp de predio, `SecuenciaPredio` y la guía para constructoras de `ProtocoloLeads`.
+
+Sin tocar, porque son del equipo: las pantallas internas del CRM, el manual del broker, los nombres de clases y las
+columnas (`seduvi_*`).
+
 ## Pendientes
 - Cifras oficiales con fecha (INPC del mes, índice SHF del trimestre) dentro del recuadro: requieren leerlas de la
   fuente cada mes; hoy solo se liga.

@@ -176,7 +176,7 @@ strong { color: #0f172a; }
             @if($d['terreno_escritura'])
             <tr><td>Superficie según escritura</td><td>{{ $m2($d['terreno_escritura'], 2) }}</td></tr>
             @endif
-            <tr><td>Superficie según SEDUVI</td><td>{{ $m2($d['terreno_seduvi'], 2) }}</td></tr>
+            <tr><td>Superficie según la zonificación oficial</td><td>{{ $m2($d['terreno_seduvi'], 2) }}</td></tr>
             <tr><td>Superficie según catastro</td><td>{{ $m2($d['terreno_catastro'], 0) }}</td></tr>
             <tr><td>Frente</td><td>{{ $d['frente'] ? rtrim(rtrim(number_format($d['frente'], 2), '0'), '.') . ' m' : '—' }}</td></tr>
             <tr><td>Fondo</td><td>{{ $d['fondo'] ? ($d['fondo_aprox'] ? '~' : '') . rtrim(rtrim(number_format($d['fondo'], 1), '0'), '.') . ' m' : '—' }}{!! $d['fondo_aprox'] ? ' <span class="src">(superficie ÷ frente)</span>' : '' !!}</td></tr>
@@ -220,7 +220,7 @@ strong { color: #0f172a; }
         <p>{!! nl2br(e($d['entorno'])) !!}</p>
         @endif
         @if($d['ocultar_numero'])
-        <p style="font-size:8.8px;color:#64748b;">La ubicación exacta, la cuenta catastral y la ficha oficial de SEDUVI se comparten al agendar la visita.</p>
+        <p style="font-size:8.8px;color:#64748b;">La ubicación exacta, la cuenta catastral y la ficha oficial de zonificación se comparten al agendar la visita.</p>
         @endif
         @if($d['restricciones'])
         <p><strong>Restricciones:</strong> {{ $d['restricciones'] }}</p>
@@ -245,7 +245,7 @@ strong { color: #0f172a; }
             @endif
             <li class="{{ $d['tiene_predial'] ? '' : 'pend' }}">Predial {{ $d['tiene_predial'] ? 'disponible para revisión' : 'por confirmar' }}</li>
             @if($d['tiene_seduvi'])
-            <li>Zonificación verificada en SEDUVI{{ $d['seduvi_fecha'] ? ' (' . \Carbon\Carbon::parse($d['seduvi_fecha'])->format('d/m/Y') . ')' : '' }}</li>
+            <li>Zonificación verificada en el visor oficial (CiudadMX){{ $d['seduvi_fecha'] ? ' (' . \Carbon\Carbon::parse($d['seduvi_fecha'])->format('d/m/Y') . ')' : '' }}</li>
             @endif
         </ul>
         @if($d['situacion_legal'])
@@ -271,7 +271,7 @@ strong { color: #0f172a; }
 </div>
 
 <div class="disclaimer">
-    Fuentes: Secretaría de Desarrollo Urbano y Vivienda (SEDUVI, consulta de divulgación de uso de suelo por predio) y Catastro de la Ciudad de México (padrón 2021), publicados en sig.cdmx.gob.mx. La consulta de SEDUVI no produce efectos jurídicos; para efectos legales se requiere el Certificado Único de Zonificación de Uso del Suelo.
+    Fuentes: zonificación oficial de la Ciudad de México, publicada por la Secretaría de Desarrollo Urbano y Vivienda (SEDUVI), hoy Secretaría de Planeación, Ordenamiento Territorial y Coordinación Metropolitana (consulta de divulgación de uso de suelo por predio) y Catastro de la Ciudad de México (padrón 2021), publicados en sig.cdmx.gob.mx. Esta consulta no produce efectos jurídicos; para efectos legales se requiere el Certificado Único de Zonificación de Uso del Suelo.
     Construcción máxima = terreno × (1 − área libre) × niveles; m² vendibles con {{ (int) (\App\Support\FichaPredioData::EFICIENCIA * 100) }}% de eficiencia. Las cifras de proyecto y ventas son estimaciones de referencia, sujetas a restricciones particulares del predio, normas de ordenación y proyecto ejecutivo, y no constituyen avalúo.
     Documento confidencial para uso exclusivo del destinatario. Folio {{ $folio }}.
 </div>

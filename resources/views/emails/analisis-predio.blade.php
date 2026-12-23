@@ -49,16 +49,16 @@
                 </tr>
             </table>
             <p style="margin:14px 0 0;padding:12px 14px;background:#fffbeb;border-radius:8px;font-size:13px;line-height:1.5;color:#92400e">
-                <strong>Es un estimado preliminar</strong> con datos públicos de SEDUVI y catastro. Lo que tu predio permite de verdad depende del frente, la forma del terreno y sus restricciones: eso lo confirmamos en la revisión.
+                <strong>Es un estimado preliminar</strong> con la zonificación oficial (antes SEDUVI) y el catastro. Lo que tu predio permite de verdad depende del frente, la forma del terreno y sus restricciones: eso lo confirmamos en la revisión.
             </p>
         @else
-            <p style="margin:0 0 16px;font-size:15px;line-height:1.6">No encontramos tu dirección en la base de SEDUVI. La revisamos a mano con la cuenta catastral y te escribimos con el análisis.</p>
+            <p style="margin:0 0 16px;font-size:15px;line-height:1.6">No encontramos tu dirección en la base oficial de zonificación. La revisamos a mano con la cuenta catastral y te escribimos con el análisis.</p>
         @endif
 
         <p style="margin:20px 0 6px;font-size:15px;font-weight:bold">En la revisión de tu predio (sin costo ni compromiso) te entregamos:</p>
         <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7">
             <li>La confirmación de lo que permite tu predio.</li>
-            <li>La ficha técnica con la ficha oficial de SEDUVI.</li>
+            <li>La ficha técnica con la ficha oficial de zonificación.</li>
             <li>Cuánto vale como terreno y qué buscan hoy las constructoras en tu colonia.</li>
             <li>Tus opciones: venta de contado o a cambio de departamentos.</li>
         </ul>

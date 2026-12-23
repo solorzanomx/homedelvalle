@@ -413,7 +413,7 @@ strong { color: #1e293b; }
       @endphp
 
       @if($isConstructor)
-        <p>Para una constructora, tu predio vale por <strong>lo que permite construir</strong>: niveles, área libre y número de viviendas que marca su zonificación. Por eso no lo presentamos con un precio por m² de terreno, sino con los <strong>datos oficiales de SEDUVI y del catastro</strong> de tu predio y lo que se puede desarrollar ahí.</p>
+        <p>Para una constructora, tu predio vale por <strong>lo que permite construir</strong>: niveles, área libre y número de viviendas que marca su zonificación. Por eso no lo presentamos con un precio por m² de terreno, sino con los <strong>datos oficiales de zonificación y del catastro</strong> de tu predio y lo que se puede desarrollar ahí.</p>
         @php $prediosAnalizados = rescue(fn () => \App\Models\PredioProspecto::count(), 0, false); $nConstr = \App\Support\PresentacionDatos::constructoras(); @endphp
         @if($prediosAnalizados || $nConstr >= 3)
         <div class="insight-box">

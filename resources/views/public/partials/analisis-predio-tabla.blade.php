@@ -16,7 +16,7 @@
         $a['multiplo'] ? ['Se podría construir', 'unas ' . $a['multiplo'] . ' veces lo que hay hoy'] : null,
     ]);
 @endphp
-<p class="mt-5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 leading-relaxed"><strong>Estimado preliminar.</strong> Sale de datos públicos de SEDUVI y catastro (2021). No considera frente, forma del terreno, restricciones ni normas que pueden subir o bajar lo permitido: eso lo confirmamos en la revisión de {{ $su }} predio.</p>
+<p class="mt-5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 leading-relaxed"><strong>Estimado preliminar.</strong> Sale de la zonificación oficial (antes SEDUVI) y del catastro (2021). No considera frente, forma del terreno, restricciones ni normas que pueden subir o bajar lo permitido: eso lo confirmamos en la revisión de {{ $su }} predio.</p>
 <div class="mt-3 divide-y divide-gray-100 rounded-xl border border-gray-100">
     @foreach($filas as [$k, $v])
         <div class="flex justify-between gap-4 px-4 py-3 text-sm">

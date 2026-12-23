@@ -129,7 +129,7 @@
                     01
                 </div>
                 <h3 class="text-lg font-bold text-gray-900">Escribe la dirección de tu casa</h3>
-                <p class="mt-3 text-sm text-gray-500 leading-relaxed">En segundos ves cuántos departamentos permite construir tu predio, con los datos oficiales de SEDUVI y catastro. No necesitas planos ni documentos.</p>
+                <p class="mt-3 text-sm text-gray-500 leading-relaxed">En segundos ves cuántos departamentos permite construir tu predio, con los datos oficiales de zonificación (antes SEDUVI) y catastro. No necesitas planos ni documentos.</p>
             </div>
 
             <div class="relative p-8 rounded-2xl bg-white border border-gray-200/80 hover:border-brand-200 hover:shadow-premium-lg transition-all duration-500" x-data x-intersect.once="$el.classList.add('animate-fade-in-up')" style="animation-delay: 100ms">

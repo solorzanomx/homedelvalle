@@ -174,7 +174,7 @@ class ProtocoloLeads
             'quien' => 'broker',
             'busca' => 'Predios que encajen con su proyecto.',
             'objetivo' => 'Entender su PERFIL DE BÚSQUEDA (zona, m², zonificación, tipo de proyecto, presupuesto) en una llamada y sumarlo a la cartera de Constructoras.',
-            'mensaje' => 'Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos de SEDUVI y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?',
+            'mensaje' => 'Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos oficiales de zonificación y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?',
             'despues' => ['Alta en Constructoras con su perfil.', 'Fichas técnicas de predios que encajen: nunca el análisis interno ni el número exterior.'],
             'nunca' => ['Dar la dirección exacta de un predio sin Acuerdo con el dueño.'],
             'broker' => ['Siempre: lo atiende el broker.'],

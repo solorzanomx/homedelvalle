@@ -142,7 +142,7 @@
     <div class="sub">La zonificación de su predio permitiría hasta {{ $p->viviendas }} departamentos</div>
 
     <p>Estimado propietario:</p>
-    <p>Somos Home del Valle, con oficina en Heriberto Frías 903-A, aquí en la colonia Del Valle. Con los datos públicos de SEDUVI y del catastro hicimos este estimado preliminar de su predio:</p>
+    <p>Somos Home del Valle, con oficina en Heriberto Frías 903-A, aquí en la colonia Del Valle. Con la zonificación oficial de la Ciudad y el catastro hicimos este estimado preliminar de su predio:</p>
 
     <table class="datos">
         <tr><td>Zonificación</td><td>{{ $p->clave }} · hasta {{ $p->niveles }} niveles</td></tr>
@@ -177,7 +177,7 @@
     </div>
 
     <div class="pie">
-        Estimado preliminar con datos públicos de SEDUVI y catastro de Benito Juárez (catastro 2021). Los departamentos salen de la densidad que permite su zonificación; lo construible, del terreno sin el área libre por los niveles. No considera frente, restricciones ni normas particulares del predio y no sustituye el Certificado Único de Zonificación.
+        Estimado preliminar con la zonificación oficial de la Ciudad (antes SEDUVI) y el catastro de Benito Juárez (2021). Los departamentos salen de la densidad que permite su zonificación; lo construible, del terreno sin el área libre por los niveles. No considera frente, restricciones ni normas particulares del predio y no sustituye el Certificado Único de Zonificación.
         Home del Valle · {{ $contacto['direccion'] }} · homedelvalle.mx · Aviso de privacidad: homedelvalle.mx/legal/aviso-de-privacidad. Si no desea recibir más correspondencia, escríbanos con la referencia y no volveremos a enviarle.
     </div>
 </div>

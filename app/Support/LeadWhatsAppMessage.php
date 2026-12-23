@@ -204,7 +204,7 @@ class LeadWhatsAppMessage
     {
         return match ($tipo) {
             'predio_chico' => "{$hola} {$quien} Te escribo de nuevo por tu casa{$en}: con los metros, recámaras y unas fotos te preparo sin costo una opinión de valor preliminar, para que sepas con qué cuentas. ¿Te la preparo?",
-            'predio' => "{$hola} {$quien} Sobre tu predio{$en}: te puedo confirmar con la ficha oficial de SEDUVI qué permite construir y tus opciones. ¿Te lo mando por aquí?",
+            'predio' => "{$hola} {$quien} Sobre tu predio{$en}: te puedo confirmar con la ficha oficial de zonificación qué permite construir y tus opciones. ¿Te lo mando por aquí?",
             'propietario' => "{$hola} {$quien} Te escribo de nuevo: si me compartes la dirección o los m² aproximados de tu inmueble, te preparo una opinión de valor con lo que se está vendiendo{$en}. Sin costo ni compromiso.",
             'busca' => $aviso
                 ? "{$hola} {$quien} ¿Sigue en pie tu interés en «{$aviso}»? Si no te terminó de convencer, dime qué buscas (zona, recámaras, presupuesto) y te mando 3 opciones parecidas."

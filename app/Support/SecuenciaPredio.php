@@ -79,7 +79,7 @@ class SecuenciaPredio
             ! empty($p['terreno_m2']) && ! empty($p['viviendas_permitidas']) && $conPotencial => "tu terreno de {$p['terreno_m2']} m² permite hasta {$p['viviendas_permitidas']} departamentos",
             ! empty($p['terreno_m2']) && ! empty($p['zonificacion']) => "tu terreno de {$p['terreno_m2']} m² tiene zonificación {$p['zonificacion']}",
             ! empty($p['zonificacion']) => "tu predio tiene zonificación {$p['zonificacion']}",
-            default => 'lo revisamos con los datos oficiales de SEDUVI',
+            default => 'lo revisamos con los datos oficiales de zonificación',
         };
     }
 

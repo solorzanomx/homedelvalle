@@ -59,7 +59,7 @@
 
 @php
     $top = '<div class="top"><div>' . ($brandLogoSrc ? '<img src="' . e($brandLogoSrc) . '" alt="Home del Valle">' : '<strong>' . e($brandLogoFallback) . '</strong>') . '</div><div class="meta">' . e($fecha) . '<br>Folio ' . e($folio) . ' · Confidencial</div></div>';
-    $pie = '<div class="pie">Estimado preliminar con datos públicos de SEDUVI y catastro de Benito Juárez y con el Observatorio de Precios de Home del Valle (anuncios reales de la zona). No es un avalúo ni una oferta de compra: el valor final depende de la revisión de documentos y de las ofertas reales. Los impuestos (ISR, ISAI) los calcula el notario. Documento confidencial para el propietario. Home del Valle · Heriberto Frías 903-A, Col. del Valle, Benito Juárez, CDMX · Aviso de privacidad: homedelvalle.mx/legal/aviso-de-privacidad</div>';
+    $pie = '<div class="pie">Estimado preliminar con la zonificación oficial (antes SEDUVI) y el catastro de Benito Juárez y con el Observatorio de Precios de Home del Valle (anuncios reales de la zona). No es un avalúo ni una oferta de compra: el valor final depende de la revisión de documentos y de las ofertas reales. Los impuestos (ISR, ISAI) los calcula el notario. Documento confidencial para el propietario. Home del Valle · Heriberto Frías 903-A, Col. del Valle, Benito Juárez, CDMX · Aviso de privacidad: homedelvalle.mx/legal/aviso-de-privacidad</div>';
 @endphp
 
 {{-- ═══ 1. Resumen ═══ --}}
@@ -121,7 +121,7 @@
     </table>
     <h3>Qué significa para usted</h3>
     <p>Con {{ $pr['niveles'] ?? 'los' }} niveles y {{ $n($pr['terreno']) }} m² de terreno, en su predio cabría un edificio de {{ $viviendas ? 'hasta ' . $viviendas . ' departamentos' : 'varios departamentos' }}. Mientras más se pueda construir respecto de lo que hay hoy, más le interesa a una constructora, y más puede valer como terreno.</p>
-    <p class="nota">Fuente: SEDUVI (zonificación{{ $pr['seduvi_fecha'] ? ', consulta del ' . \Illuminate\Support\Carbon::parse($pr['seduvi_fecha'])->format('d/m/Y') : '' }}) y catastro de Benito Juárez. Lo que se puede construir es un estimado: lo confirma el Certificado Único de Zonificación y puede cambiar por restricciones particulares del predio.</p>
+    <p class="nota">Fuente: zonificación oficial de la CDMX (antes SEDUVI{{ $pr['seduvi_fecha'] ? ', consulta del ' . \Illuminate\Support\Carbon::parse($pr['seduvi_fecha'])->format('d/m/Y') : '' }}) y catastro de Benito Juárez. Lo que se puede construir es un estimado: lo confirma el Certificado Único de Zonificación y puede cambiar por restricciones particulares del predio.</p>
     {!! $pie !!}
 </div>
 

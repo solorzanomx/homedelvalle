@@ -54,7 +54,7 @@
             Esta Opinión de Valor la elabora {{ $siteName }} con base en datos de oferta publicada y los ajustes estadísticos descritos en este documento.
             <b>No constituye un avalúo</b> con efectos fiscales, notariales o de crédito hipotecario; para esos efectos se requiere un perito valuador con cédula.
             El valor de cierre depende de las condiciones de cada negociación. Las estimaciones de impuestos son de orientación; confirma el cálculo del ISR con tu notario.
-            @if($conSeduvi) Uso de suelo: SEDUVI; registro catastral: Catastro de la Ciudad de México (padrón 2021), publicados en el Sistema de Información Geográfica de la CDMX. Información pública e indicativa; para efectos legales consulta el Certificado Único de Zonificación de Uso del Suelo. @endif
+            @if($conSeduvi) Uso de suelo: zonificación oficial publicada por SEDUVI (hoy Secretaría de Planeación, Ordenamiento Territorial y Coordinación Metropolitana); registro catastral: Catastro de la Ciudad de México (padrón 2021), publicados en el Sistema de Información Geográfica de la CDMX. Información pública e indicativa; para efectos legales consulta el Certificado Único de Zonificación de Uso del Suelo. @endif
             © {{ now()->year }} {{ $siteName }}.
         </div>
 </div>

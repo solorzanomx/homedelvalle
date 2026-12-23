@@ -52,7 +52,7 @@
 {{-- ── 2. Lo que permite (sin candado) + datos ── --}}
 @if($paso === 'adelanto')
     @if($noEncontrado || ! $a)
-        <h2 class="text-xl font-extrabold text-gray-900">No encontramos ese número en la base de SEDUVI</h2>
+        <h2 class="text-xl font-extrabold text-gray-900">No encontramos ese número en la base oficial de zonificación</h2>
         <p class="mt-1 text-sm text-gray-600">Pasa con lotes sin número o casas en esquina. Déjanos tu WhatsApp y lo revisamos a mano: te escribimos hoy mismo.</p>
         <button type="button" wire:click="otraDireccion" class="mt-2 text-sm text-brand-600 underline">Probar otra forma de escribirla</button>
     @else

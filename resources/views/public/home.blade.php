@@ -80,7 +80,7 @@
                         </div>
                         <p class="text-white text-xl font-bold leading-snug">Tengo una casa o un terreno</p>
                     </div>
-                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">Podría valer más como terreno: depende de lo que permite construir tu predio. Escribe la dirección y te lo decimos con datos oficiales de SEDUVI.</p>
+                    <p class="mt-3 text-[15px] text-brand-200/80 leading-relaxed flex-1">Podría valer más como terreno: depende de lo que permite construir tu predio. Escribe la dirección y te lo decimos con los datos oficiales de zonificación de la Ciudad.</p>
                     <a href="{{ route('landing.analiza-predio') }}" class="group mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white hover:bg-emerald-400 transition-colors duration-300">
                         Analizar mi predio gratis
                         <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />

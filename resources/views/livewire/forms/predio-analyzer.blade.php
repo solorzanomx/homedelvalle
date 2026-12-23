@@ -17,7 +17,7 @@
     {{-- ── 1. Buscar ── --}}
     @if($paso === 'buscar')
         <h2 class="text-xl font-extrabold text-gray-900">¿Qué se puede construir en tu predio?</h2>
-        <p class="mt-1 text-sm text-gray-500">Escribe la dirección. Usamos los datos oficiales de SEDUVI y catastro de Benito Juárez.</p>
+        <p class="mt-1 text-sm text-gray-500">Escribe la dirección. Usamos la zonificación oficial de la Ciudad (antes SEDUVI) y el catastro de Benito Juárez.</p>
         <form wire:submit="buscar" data-form-name="analiza_predio_busqueda" class="mt-6 space-y-4">
             <div class="grid grid-cols-3 gap-3">
                 <div class="col-span-2">
@@ -40,7 +40,7 @@
             @endif
             <button type="submit" wire:loading.attr="disabled" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-brand-700 transition-colors disabled:opacity-60">
                 <span wire:loading.remove wire:target="buscar">Analizar mi predio gratis</span>
-                <span wire:loading wire:target="buscar">Buscando en SEDUVI y catastro…</span>
+                <span wire:loading wire:target="buscar">Buscando en zonificación y catastro…</span>
             </button>
             <p class="text-xs text-gray-400 text-center">Solo predios en Benito Juárez. Confidencial.</p>
         </form>
@@ -125,7 +125,7 @@
         </form>
     @else
         @if($noEncontrado)
-            <h2 class="text-xl font-extrabold text-gray-900">No encontramos esa dirección en la base de SEDUVI</h2>
+            <h2 class="text-xl font-extrabold text-gray-900">No encontramos esa dirección en la base oficial de zonificación</h2>
             <p class="mt-1 text-sm text-gray-600">Pasa con números con letra, predios subdivididos o calles con otro nombre oficial. Déjanos tus datos y lo revisamos a mano con la cuenta catastral (sin costo).</p>
             <button type="button" wire:click="otraDireccion" class="mt-3 text-sm text-brand-600 underline">Probar otra forma de escribirla</button>
         @else
@@ -245,7 +245,7 @@
             <p class="font-semibold text-gray-900">En la revisión de tu predio (sin costo) te entregamos:</p>
             <ul class="mt-1.5 space-y-1 list-disc pl-5 text-xs">
                 <li>La confirmación de lo que permite tu predio, revisando frente, forma y restricciones.</li>
-                <li>La ficha técnica con la ficha oficial de SEDUVI.</li>
+                <li>La ficha técnica con la ficha oficial de zonificación.</li>
                 <li>Cuánto vale como terreno y qué buscan hoy las constructoras en tu colonia.</li>
                 <li>Las opciones de venta: de contado o a cambio de departamentos.</li>
             </ul>

@@ -401,7 +401,7 @@ Si quieren conservarla o solo resolver la sucesión, los pasos 4 y 5 cambian:
 **Objetivo del primer contacto:** Entender su PERFIL DE BÚSQUEDA (zona, m², zonificación, tipo de proyecto, presupuesto) en una llamada y sumarlo a la cartera de Constructoras.
 
 **Primer mensaje (guía):**
-> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos de SEDUVI y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?
+> Buenas tardes, {nombre}. Te saluda {asesor}, de Home del Valle. Recibí lo que buscan en {zona}. Trabajamos predios en Benito Juárez con datos oficiales de zonificación y catastro. ¿Te parece una llamada de 15 minutos para afinar su perfil?
 
 **Paso a paso (el mismo de la tarjeta 🧭 Camino en la ficha del lead):**
 1. **Llamada de perfil:** Zona, m², zonificación, tipo de proyecto y presupuesto. Lo atiende el broker. _(Herramienta: Llamada.)_

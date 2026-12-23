@@ -41,7 +41,7 @@
                         </div>
                     @endforeach
                 </div>
-                <p class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 leading-relaxed"><strong>Estimado preliminar</strong> con datos públicos de SEDUVI y catastro. Lo que tu predio permite de verdad depende del frente, la forma del terreno y sus restricciones: lo confirmamos en la revisión, sin costo.</p>
+                <p class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 leading-relaxed"><strong>Estimado preliminar</strong> con la zonificación oficial (antes SEDUVI) y el catastro. Lo que tu predio permite de verdad depende del frente, la forma del terreno y sus restricciones: lo confirmamos en la revisión, sin costo.</p>
             @else
                 <p class="mt-4 text-sm text-gray-600">Estamos revisando tu predio a mano con la cuenta catastral. Te escribimos con el análisis.</p>
             @endif

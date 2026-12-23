@@ -5,11 +5,11 @@
 @section('meta')
     <x-public.seo-meta
         title="Analiza tu predio gratis: qué puedes construir en Benito Juárez"
-        description="Escribe tu dirección y en segundos ve tu zonificación de SEDUVI, cuántos departamentos permite tu terreno y si le interesa a una constructora. Datos oficiales, sin costo."
+        description="Escribe tu dirección y en segundos ve tu zonificación oficial (antes SEDUVI), cuántos departamentos permite tu terreno y si le interesa a una constructora. Datos oficiales, sin costo."
     />
     <x-public.json-ld type="FAQPage" :data="[
         'mainEntity' => [
-            ['@type'=>'Question','name'=>'¿De dónde salen los datos?','acceptedAnswer'=>['@type'=>'Answer','text'=>'De las bases públicas de SEDUVI (zonificación: niveles, área libre y densidad) y de catastro de Benito Juárez (terreno, construcción y año). Son informativos y no sustituyen el Certificado Único de Zonificación.']],
+            ['@type'=>'Question','name'=>'¿De dónde salen los datos?','acceptedAnswer'=>['@type'=>'Answer','text'=>'De la zonificación oficial de la Ciudad de México (niveles, área libre y densidad), que antes publicaba SEDUVI y hoy la Secretaría de Planeación, Ordenamiento Territorial y Coordinación Metropolitana, y de catastro de Benito Juárez (terreno, construcción y año). Son informativos y no sustituyen el Certificado Único de Zonificación.']],
             ['@type'=>'Question','name'=>'¿Cómo se calcula cuántos departamentos permite mi predio?','acceptedAnswer'=>['@type'=>'Answer','text'=>'Con la densidad de tu zonificación: una vivienda por cada cierta cantidad de metros de terreno (Norma de Ordenación 11). Los metros construibles salen del terreno, el área libre y los niveles permitidos.']],
             ['@type'=>'Question','name'=>'¿Me dicen cuánto vale mi predio?','acceptedAnswer'=>['@type'=>'Answer','text'=>'El valor como terreno depende del frente, la forma del predio y lo que buscan hoy las constructoras. Lo calculamos contigo, sin costo, a partir de este análisis.']],
         ],
@@ -48,7 +48,7 @@
             <div>
                 <div class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/10 px-4 py-1.5 text-sm text-brand-200 mb-6">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    Datos oficiales de SEDUVI y catastro
+                    Datos oficiales de zonificación y catastro
                 </div>
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
                     ¿Tu casa vale más como terreno? Analiza tu predio gratis
