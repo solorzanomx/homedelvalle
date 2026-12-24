@@ -52,7 +52,8 @@ class FelicitacionTemporada
             'lead' => fn () => DB::table('form_submissions')->whereNotNull('email')->whereNull('client_id')->whereNull('duplicate_of_id')
                 ->where(fn ($q) => $q->whereNull('lead_tag')->orWhere('lead_tag', '!=', 'LEAD_BROKER'))
                 ->where(fn ($q) => $q->whereNull('lost_reason')->orWhereNotIn('lost_reason', ['numero_equivocado', 'repetido']))
-                ->orderBy('id')->get(['email', 'full_name'])->map(fn ($l) => [$l->email, $l->full_name]),
+                // Los más recientes primero: con límite diario de envíos (2026-12-23, 80 al día), los leads tibios van antes
+                ->orderByDesc('id')->get(['email', 'full_name'])->map(fn ($l) => [$l->email, $l->full_name]),
         ];
 
         $out = collect();

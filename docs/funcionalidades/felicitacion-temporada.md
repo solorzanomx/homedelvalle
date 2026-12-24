@@ -18,6 +18,11 @@ encabezado de la marca, una sola vez por persona, a todo el CRM, enviado desde e
   muestra a ese correo; `--enviar` manda a todos (~1.6 por segundo, debajo del límite de Resend); `--limite=N`.
 - Vista `emails/temporada-navidad.blade.php` (tablas, estilos en línea, 600 px, sin botones de venta).
 
+## Límite diario de envíos (2026-12-23)
+El proveedor de correo permite ~80 al día en total (incluye los automáticos del CRM). Orden de prioridad = orden de
+`TIPOS` (equipo, clientes, brokers, constructoras, proveedores, comisionistas) y los leads **del más reciente al más
+viejo**. Se reparte con `--enviar --limite=N` un día tras otro; cada corrida sigue donde se quedó la anterior.
+
 ## INVARIANTES
 - Todo sale por `EmailService::send` (candado del modo prueba y pausa por cliente); el comando revisa `ModoPrueba::permitido`
   antes y marca «detenido» sin quemar el envío.
