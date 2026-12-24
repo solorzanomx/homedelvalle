@@ -93,4 +93,23 @@ class ResendClicsYSuprimidosTest extends TestCase
         $this->assertSame(['warm', 'hot'], DB::table('form_submissions')->orderBy('id')->pluck('lead_temperature')->all());
         $this->assertSame(0, DB::table('interactions')->where('description', 'like', '🖱%')->count());
     }
+
+    /** 2026-12-23 (Héctor, Erick): solo un rebote permanente que no sea buzón lleno vuelve inválido el correo. */
+    public function test_rebote_temporal_o_buzon_lleno_no_invalida(): void
+    {
+        $this->correo(1, 'Felices fiestas de parte de Home del Valle', 't');
+        $this->correo(2, 'Felices fiestas de parte de Home del Valle', 'p');
+        $this->correo(3, 'Felices fiestas de parte de Home del Valle', 's');
+        $w = new HandleResendWebhook();
+        $w->handleBounced(new \Resend\Laravel\Events\EmailBounced(['data' => ['email_id' => 't', 'bounce' => ['type' => 'Temporary', 'subType' => 'General', 'message' => 'try again later']]]));
+        $w->handleBounced(new \Resend\Laravel\Events\EmailBounced(['data' => ['email_id' => 'p', 'bounce' => ['type' => 'Permanent', 'subType' => 'General', 'message' => '550 user unknown']]]));
+        $w->handleSuppressed(new EmailSuppressed(['data' => ['email_id' => 's', 'suppressed' => ['type' => 'OnAccountSuppressionList',
+            'message' => 'Recipient’s inbox is full: The message couldn’t be delivered because the recipient’s inbox has no available space.']]]));
+
+        $this->assertNull(\App\Models\ContactConsent::estado('l1@dominio.mx', null)['email']);
+        $this->assertSame('bounced', \App\Models\ContactConsent::estado('l2@dominio.mx', null)['email']);
+        $this->assertNull(\App\Models\ContactConsent::estado('l3@dominio.mx', null)['email']);
+        $this->assertSame('Temporary', json_decode(DB::table('messages')->where('external_id', 't')->value('metadata'), true)['rebote']['type']);
+        $this->assertFalse(HandleResendWebhook::esInvalido('Permanent', 'MailboxFull', null));
+    }
 }

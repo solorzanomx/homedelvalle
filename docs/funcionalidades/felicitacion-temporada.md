@@ -30,6 +30,10 @@ viejo**. Se reparte con `--enviar --limite=N` un día tras otro; cada corrida si
   todo primer clic marcaba «caliente» + «buen momento para escribirle».
 - `handleSuppressed` (evento `email.suppressed`): mensaje `suppressed`, `ContactConsent` bounced con source `suprimido`
   y `envios_temporada` en «suprimido». **El webhook en Resend debe tener activado el evento email.suppressed.**
+- **Solo un rebote permanente invalida el correo** (2026-12-23, Héctor en iCloud y Erick con buzón lleno):
+  `HandleResendWebhook::esInvalido` = `bounce.type` Permanent, sin subtipo de buzón lleno/contenido y sin mensaje
+  temporal (`esTemporal`: inbox full, over quota, try again later…). Un «suppressed» por buzón lleno tampoco. El motivo
+  que da Resend queda en `messages.metadata.rebote|suprimido`. Antes cualquier rebote marcaba inválido para siempre.
 - `php artisan correo:temporada-clics [--aplicar]`: para los que se calentaron antes del arreglo: nota corregida y de
   vuelta a tibio si no hay otra señal real en 30 días (contestó, llamada, visita). Nunca borra.
 - **🚫 Bajas y correos inválidos** (`/admin/email/bajas`, liga en Correo → Configuración): estado vigente por correo,

@@ -95,8 +95,13 @@ class HandleResendWebhook
     {
         $message = $this->findMessage($event->payload);
         $message?->markBounced();
-        // Correo inválido: deja de usarse en "Enviar a interesados" (docs/funcionalidades/enviar-a-interesados.md)
-        if ($to = $message?->metadata['to'] ?? null) {
+        $rebote = (array) ($event->payload['data']['bounce'] ?? []);
+        $this->anotarMotivo($message, 'rebote', $rebote);
+        // Correo inválido: deja de usarse en "Enviar a interesados" (docs/funcionalidades/enviar-a-interesados.md).
+        // Solo si el rebote es PERMANENTE y no es buzón lleno (2026-12-23: Héctor, cuenta de iCloud que 2 días antes
+        // recibió su Panorama; antes cualquier rebote lo marcaba inválido para siempre).
+        if (self::esInvalido($rebote['type'] ?? null, $rebote['subType'] ?? null, $rebote['message'] ?? null)
+            && ($to = $message?->metadata['to'] ?? null)) {
             \App\Models\ContactConsent::registrar('email', 'bounced', $to, null, 'rebote');
         }
     }
@@ -119,12 +124,39 @@ class HandleResendWebhook
     {
         $message = $this->findMessage($event->payload);
         $message?->update(['status' => 'suppressed']);
+        $sup = (array) ($event->payload['data']['suppressed'] ?? []);
+        $this->anotarMotivo($message, 'suprimido', $sup);
         $to = $message?->metadata['to'] ?? (is_array($event->payload['data']['to'] ?? null) ? ($event->payload['data']['to'][0] ?? null) : ($event->payload['data']['to'] ?? null));
-        if ($to) {
+        // Buzón lleno (2026-12-23, Erick): Resend también suprime por eso, pero la cuenta existe; no es correo inválido
+        if ($to && ! self::esTemporal($sup['message'] ?? null)) {
             \App\Models\ContactConsent::registrar('email', 'bounced', $to, null, 'suprimido');
             if (\Illuminate\Support\Facades\Schema::hasTable('envios_temporada')) {
                 \Illuminate\Support\Facades\DB::table('envios_temporada')->where('email', mb_strtolower(trim($to)))->update(['estado' => 'suprimido', 'updated_at' => now()]);
             }
+        }
+    }
+
+    /** Rebote que vuelve inválido el correo: permanente y que no sea buzón lleno ni algo temporal. */
+    public static function esInvalido(?string $tipo, ?string $subtipo, ?string $mensaje): bool
+    {
+        return strcasecmp((string) $tipo, 'Permanent') === 0
+            && ! in_array(strtolower((string) $subtipo), ['mailboxfull', 'messagetoolarge', 'contentrejected', 'attachmentrejected'], true)
+            && ! self::esTemporal($mensaje);
+    }
+
+    /** Buzón lleno, cuota, «intenta más tarde»: la cuenta existe. */
+    public static function esTemporal(?string $mensaje): bool
+    {
+        return (bool) preg_match('/inbox is full|mailbox (is )?full|over quota|quota exceeded|no available space|storage|try again later|temporar/i', (string) $mensaje);
+    }
+
+    /** Guarda el motivo que dio Resend en el mensaje (para leerlo sin entrar a Resend). */
+    private function anotarMotivo(?Message $message, string $clave, array $detalle): void
+    {
+        if ($message && $detalle) {
+            $meta = (array) $message->metadata;
+            $meta[$clave] = array_intersect_key($detalle, array_flip(['type', 'subType', 'message']));
+            $message->update(['metadata' => $meta]);
         }
     }
 
