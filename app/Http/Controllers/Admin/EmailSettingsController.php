@@ -128,4 +128,33 @@ class EmailSettingsController extends Controller
 
         return back()->with('error', 'No se pudo enviar el correo. Revisa la configuracion SMTP y los logs.');
     }
+
+    /** Motivo legible de cada registro de baja o correo inválido (contact_consents.source). */
+    public const MOTIVOS_BAJA = [
+        'baja-correo' => 'Se dio de baja con la liga del correo',
+        'list-unsubscribe' => 'Se dio de baja desde Gmail u Outlook',
+        'spam' => 'Marcó un correo como spam',
+        'rebote' => 'El correo rebotó (no existe)',
+        'suprimido' => 'Resend lo bloqueó (suppressed): ya había rebotado o marcado spam',
+    ];
+
+    /**
+     * Bajas y correos inválidos (2026-12-23): el estado vigente de cada correo (manda el registro más reciente, como en
+     * ContactConsent::estado). Quien aparece aquí no recibe felicitaciones, nutrición ni «Enviar a interesados».
+     */
+    public function bajas(\Illuminate\Http\Request $request)
+    {
+        $vigente = \App\Models\ContactConsent::where('channel', 'email')->whereNotNull('email')->orderBy('id')->get()
+            ->keyBy('email')->filter(fn ($c) => in_array($c->status, ['optout', 'bounced'], true))->sortByDesc('created_at');
+        $correos = $vigente->keys()->all();
+        $nombres = \App\Models\FormSubmission::whereIn('email', $correos)->orderByDesc('id')->get(['id', 'email', 'full_name'])->keyBy(fn ($l) => mb_strtolower($l->email));
+        $clientes = \App\Models\Client::whereIn('email', $correos)->get(['id', 'email', 'name'])->keyBy(fn ($c) => mb_strtolower($c->email));
+        $filtro = in_array($request->input('estado'), ['optout', 'bounced'], true) ? $request->input('estado') : null;
+
+        return view('admin.email.bajas', [
+            'filas' => $filtro ? $vigente->where('status', $filtro) : $vigente,
+            'total' => $vigente->count(), 'bajas' => $vigente->where('status', 'optout')->count(), 'invalidos' => $vigente->where('status', 'bounced')->count(),
+            'nombres' => $nombres, 'clientes' => $clientes, 'filtro' => $filtro, 'motivos' => self::MOTIVOS_BAJA,
+        ]);
+    }
 }

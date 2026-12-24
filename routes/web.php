@@ -848,6 +848,8 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
         Route::post('/email/envios-manuales', [EmailSettingsController::class, 'enviosManuales'])->name('email.envios-manuales');
         Route::post('/email/settings/send-test', [EmailSettingsController::class, 'sendTest'])->name('email.settings.send-test');
         Route::post('/email/settings/test-imap', [EmailSettingsController::class, 'testImap'])->name('email.settings.test-imap');
+        // Bajas y correos inválidos (2026-12-23): quién ya no recibe correos y por qué
+        Route::get('/email/bajas', [EmailSettingsController::class, 'bajas'])->name('email.bajas');
 
         // Email templates
         Route::post('/email/templates/upload-image', [EmailTemplateController::class, 'uploadImage'])->name('email.templates.upload-image');

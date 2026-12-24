@@ -16,3 +16,9 @@ Si se corta a la mitad, vuelve a correr el paso 3: **no repite** a quien ya le l
 
 ## Si alguien responde
 Las respuestas llegan al buzón de contacto@homedelvalle.mx. Contesta personalmente a quien escriba: es la mejor oportunidad del año para retomar una plática.
+
+## Clics y bajas
+- En Resend, **clicked** solo dice que dio clic en alguna liga. El CRM ahora guarda en cuál. Un clic en **Darme de baja** no da de baja: la baja queda hasta que la persona presiona el botón de la página.
+- Un clic en la felicitación **no** marca al lead como caliente: solo deja una nota 🎄 en su historial.
+- **Suppressed** en Resend = correo que ya rebotó o que alguien marcó como spam. El CRM lo marca como **correo inválido** y deja de usarlo.
+- En **Correo → Configuración → 🚫 Bajas y correos inválidos** ves quién ya no recibe correos y por qué.

@@ -71,6 +71,14 @@ class FelicitacionTemporada
         return $out->reject(fn ($d) => in_array(ContactConsent::estado($d['email'], null)['email'] ?? null, ['optout', 'bounced'], true));
     }
 
+    /** ¿Este asunto es de una felicitación de temporada? (para que un clic no caliente al lead) */
+    public static function esAsunto(string $asunto): bool
+    {
+        $asunto = trim(preg_replace('/^\[Muestra\]\s*/', '', $asunto));
+
+        return collect(self::CAMPANAS)->contains(fn ($c) => $c['asunto'] === $asunto);
+    }
+
     public static function valido(string $correo): bool
     {
         if (! filter_var($correo, FILTER_VALIDATE_EMAIL)) {

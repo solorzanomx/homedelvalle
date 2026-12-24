@@ -23,7 +23,20 @@ El proveedor de correo permite ~80 al día en total (incluye los automáticos de
 `TIPOS` (equipo, clientes, brokers, constructoras, proveedores, comisionistas) y los leads **del más reciente al más
 viejo**. Se reparte con `--enviar --limite=N` un día tras otro; cada corrida sigue donde se quedó la anterior.
 
+## Clics, bajas y «suppressed» (2026-12-23, webhook de Resend)
+- `HandleResendWebhook::handleClicked` guarda **en qué liga** dio clic (`messages.metadata.clics`, últimos 10).
+- Un clic en una liga de baja (`esLigaDeBaja`) **nunca** calienta al lead ni deja nota. Un clic en una felicitación de
+  temporada (`FelicitacionTemporada::esAsunto`) deja solo la nota «🎄 Dio clic en la felicitación» sin calentar. Antes
+  todo primer clic marcaba «caliente» + «buen momento para escribirle».
+- `handleSuppressed` (evento `email.suppressed`): mensaje `suppressed`, `ContactConsent` bounced con source `suprimido`
+  y `envios_temporada` en «suprimido». **El webhook en Resend debe tener activado el evento email.suppressed.**
+- `php artisan correo:temporada-clics [--aplicar]`: para los que se calentaron antes del arreglo: nota corregida y de
+  vuelta a tibio si no hay otra señal real en 30 días (contestó, llamada, visita). Nunca borra.
+- **🚫 Bajas y correos inválidos** (`/admin/email/bajas`, liga en Correo → Configuración): estado vigente por correo,
+  quién es (lead/cliente) y por qué (`EmailSettingsController::MOTIVOS_BAJA`).
+
 ## INVARIANTES
+- Un clic en «Darme de baja» o en una felicitación masiva no es señal de interés (test `ResendClicsYSuprimidosTest`).
 - Todo sale por `EmailService::send` (candado del modo prueba y pausa por cliente); el comando revisa `ModoPrueba::permitido`
   antes y marca «detenido» sin quemar el envío.
 - Nunca dos correos a la misma persona en una campaña; nunca a quien se dio de baja o rebotó.

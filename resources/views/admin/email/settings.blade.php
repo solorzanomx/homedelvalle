@@ -13,6 +13,7 @@
     </div>
 </div>
 
+<p style="margin:0 0 .8rem;font-size:.85rem"><a href="{{ route('admin.email.bajas') }}" style="color:var(--primary);font-weight:600">🚫 Bajas y correos inválidos →</a> <span style="color:var(--text-muted)">quién ya no recibe correos y por qué</span></p>
 {{-- Modo prueba (App\Support\ModoPrueba): ningún correo a leads/clientes hasta activarlo --}}
 @php $mp = \App\Support\ModoPrueba::activo(); $detenidos = \App\Support\ModoPrueba::detenidos(); @endphp
 <div class="card" id="modo-prueba" style="margin-bottom:1.5rem;border-left:4px solid {{ $mp ? '#f59e0b' : '#10b981' }}">

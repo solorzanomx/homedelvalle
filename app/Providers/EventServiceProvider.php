@@ -38,6 +38,9 @@ class EventServiceProvider extends ServiceProvider
         EmailClicked::class => [
             [HandleResendWebhook::class, 'handleClicked'],
         ],
+        \Resend\Laravel\Events\EmailSuppressed::class => [
+            [HandleResendWebhook::class, 'handleSuppressed'],
+        ],
         EmailDelivered::class => [
             [HandleResendWebhook::class, 'handleDelivered'],
         ],

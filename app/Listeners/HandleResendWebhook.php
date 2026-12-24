@@ -11,6 +11,7 @@ use Resend\Laravel\Events\EmailComplained;
 use Resend\Laravel\Events\EmailDelivered;
 use Resend\Laravel\Events\EmailFailed;
 use Resend\Laravel\Events\EmailOpened;
+use Resend\Laravel\Events\EmailSuppressed;
 
 /**
  * Traduce los webhooks de Resend (llegan como eventos de Laravel gracias al
@@ -54,9 +55,28 @@ class HandleResendWebhook
         $primero = is_null($message->clicked_at);
         $message->markClicked();
 
+        // En qué liga dio clic (2026-12-23): Resend lo manda en data.click.link; antes no se guardaba
+        $liga = (string) ($event->payload['data']['click']['link'] ?? '');
+        if ($liga !== '') {
+            $meta = (array) $message->metadata;
+            $meta['clics'] = array_slice(array_merge((array) ($meta['clics'] ?? []), [['liga' => mb_substr($liga, 0, 300), 'at' => now()->toDateTimeString()]]), -10);
+            $message->update(['metadata' => $meta]);
+        }
+        $esBaja = self::esLigaDeBaja($liga);
+        $esTemporada = \App\Support\FelicitacionTemporada::esAsunto((string) $message->subject);
+
+        // Un clic en «Darme de baja» o en una felicitación masiva NO es señal de interés (2026-12-23, Navidad: los leads
+        // que daban clic en la baja o en la liga del sitio salían «calientes»). La felicitación deja solo una nota.
+        if ($primero && ! $esBaja && $esTemporada && $message->trackable_type === \App\Models\FormSubmission::class
+            && ($lead = \App\Models\FormSubmission::find($message->trackable_id))) {
+            \App\Models\Interaction::create(['form_submission_id' => $lead->id, 'client_id' => $lead->client_id,
+                'user_id' => \App\Support\LeadNutricion::responsableId($lead), 'type' => 'note',
+                'description' => '🎄 Dio clic en la felicitación «' . \Illuminate\Support\Str::limit((string) $message->subject, 60) . '» (no es señal de interés por sí sola).']);
+        }
+
         // Primer clic de un lead (2026-12-17, caso real: Resend decía «clicked» y la ficha «Enviado»): es la mejor señal para
         // escribirle → caliente + nota en su historial
-        if ($primero && $message->trackable_type === \App\Models\FormSubmission::class && ($lead = \App\Models\FormSubmission::find($message->trackable_id))) {
+        if ($primero && ! $esBaja && ! $esTemporada && $message->trackable_type === \App\Models\FormSubmission::class && ($lead = \App\Models\FormSubmission::find($message->trackable_id))) {
             if ($lead->lead_temperature !== 'hot' && ! in_array($lead->status, ['lost', 'won'], true)) {
                 $lead->update(['lead_temperature' => 'hot']);
             }
@@ -89,6 +109,29 @@ class HandleResendWebhook
         if ($to = $message?->metadata['to'] ?? null) {
             \App\Models\ContactConsent::registrar('email', 'optout', $to, null, 'spam');
         }
+    }
+
+    /**
+     * Suprimido (2026-12-23): Resend no lo entregó porque el correo ya rebotó antes o alguien lo marcó como spam. Para el
+     * CRM es un correo que no sirve: igual que un rebote (deja de usarse en felicitaciones, nutrición, Enviar a interesados).
+     */
+    public function handleSuppressed(EmailSuppressed $event): void
+    {
+        $message = $this->findMessage($event->payload);
+        $message?->update(['status' => 'suppressed']);
+        $to = $message?->metadata['to'] ?? (is_array($event->payload['data']['to'] ?? null) ? ($event->payload['data']['to'][0] ?? null) : ($event->payload['data']['to'] ?? null));
+        if ($to) {
+            \App\Models\ContactConsent::registrar('email', 'bounced', $to, null, 'suprimido');
+            if (\Illuminate\Support\Facades\Schema::hasTable('envios_temporada')) {
+                \Illuminate\Support\Facades\DB::table('envios_temporada')->where('email', mb_strtolower(trim($to)))->update(['estado' => 'suprimido', 'updated_at' => now()]);
+            }
+        }
+    }
+
+    /** La liga de baja del correo (Entregabilidad::ligaBaja) o la de nutrición. */
+    public static function esLigaDeBaja(string $liga): bool
+    {
+        return str_contains($liga, '/correo/baja/') || str_contains($liga, '/nutricion/baja/') || str_contains($liga, '/baja/');
     }
 
     public function handleFailed(EmailFailed $event): void
