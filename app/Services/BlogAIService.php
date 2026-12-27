@@ -362,7 +362,7 @@ Devuelve exactamente este JSON (sin texto fuera del JSON):
     {"anchor": "texto del enlace", "url": "/precios", "context": "frase donde aparece"}
   ],
   "image_prompts": {
-    "featured": "Photorealistic cinematic wide-angle shot, luxury real estate in Benito Juárez CDMX, [describe specific scene relevant to article topic], golden hour lighting, modern architecture, tree-lined street, no people, no text, no watermarks, 16:9 landscape, shot on Sony A7R V, professional real estate photography",
+    "featured": "Photorealistic editorial photo, [ESCENA DE PORTADA: el objeto o el momento central del tema según las reglas de la portada — NUNCA una fachada de edificio genérica], [encuadre: cenital / detalle de cerca / interior / calle, distinto al de otras portadas], [luz y hora del día], Mexico City, no text, no watermarks, 16:9 landscape",
     "interior_1": "Photorealistic interior shot, [scene relevant to first main section], modern luxury apartment in Mexico City, natural light, clean minimalist design, no people, no text, 16:9 landscape",
     "interior_2": "Photorealistic [scene relevant to second main section of article], Benito Juárez CDMX, professional photography, warm natural light, no people, no text, 16:9 landscape",
     "interior_3": "Photorealistic lifestyle real estate photo, [scene relevant to conclusion/CTA section], Mexico City neighborhood, aspirational mood, no people, no text, 16:9 landscape"
@@ -384,6 +384,14 @@ Instrucciones para el body HTML:
 - Incluye los internal_links como <a href="url">anchor</a> en el texto
 - Menciona colonias de Benito Juárez cuando sea natural hacerlo
 - En image_prompts, reemplaza los corchetes [describe...] con descripciones específicas al tema del artículo
+- PORTADA ("featured", 2026-12-27: todas las portadas salían como el mismo edificio de lujo): muestra EL TEMA del artículo, no "bienes raíces". Elige la escena por tipo de tema:
+  · Herencias / sucesiones / testamento: objetos de familia y papeles — escrituras viejas, un sobre amarillo, llaves antiguas sobre una mesa de madera, una sala mexicana de los años 70, la fachada de una casa vieja de dos pisos con herrería.
+  · Impuestos / ISR / notario / costos: un escritorio con documentos, calculadora, sello y pluma; una sala de espera de notaría (sin rostros).
+  · Rentas / inquilinos / contratos: llaves entregadas de mano a mano (solo manos), un contrato sobre una barra de cocina, la puerta de un departamento.
+  · Uso de suelo / predios / constructoras: vista aérea de una manzana con casas viejas y un terreno, un plano o maqueta, una obra temprana con cimbra.
+  · Vender un departamento: un interior luminoso y vacío listo para mostrarse, un detalle (ventana, piso de madera, balcón).
+  · Colonia: una calle arbolada con jacarandas, un parque o un mercado (sin marcas ni letreros legibles).
+  PROHIBIDO en la portada: torres de cristal, "luxury", fachadas de edificios modernos de lujo y el mismo atardecer dorado de siempre (salvo que el artículo trate de un edificio). Varía el encuadre (cenital, detalle, interior, exterior), la hora y la paleta.
 - REGLA DURA en image_prompts: NUNCA pidas personas con rostro visible (el generador difumina las caras y se ve falso). Si la escena necesita gente, especifica "seen from behind", "over-the-shoulder view", "hands only" o "people small in the distance". Prefiere escenas sin personas: arquitectura, calles, interiores, documentos, detalles.
 PROMPT;
     }

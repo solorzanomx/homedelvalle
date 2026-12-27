@@ -237,13 +237,13 @@
         </table>
         @if($sinLeads->isNotEmpty())
         <div style="margin-top:.8rem;padding:.6rem .8rem;border-radius:8px;background:#fef2f2;font-size:0.78rem">
-            <strong style="color:#b91c1c">🚨 Tráfico sin leads (90 días)</strong> — Google sí los manda, pero nadie deja sus datos. Revisa que la intro prometa la herramienta (calculadora / Analiza tu predio) y que el formulario responda lo que buscaron.
+            <strong style="color:#b91c1c">🚨 Tráfico sin leads (90 días)</strong> — Google sí los manda, pero nadie deja sus datos (la IA recibe esta lista como «no imitar tal cual»). Revisa que la intro prometa la herramienta (calculadora / Analiza tu predio) y que el formulario responda lo que buscaron.
             <ul style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($sinLeads->take(8) as $r)<li><a href="{{ url('/blog/' . $r['post']->slug) }}" target="_blank">{{ \Illuminate\Support\Str::limit($r['post']->title, 75) }}</a> — {{ number_format($r['clics']) }} clics, 0 leads @if($r['ctr'] !== null) · CTR {{ $r['ctr'] }} % @endif</li>@endforeach</ul>
         </div>
         @endif
         <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:.8rem;font-size:0.78rem">
-            <div style="flex:1;min-width:260px"><strong>🏆 Los que más dan</strong>
-                <ol style="margin:.3rem 0 0 1.1rem;padding:0">@foreach($desempeno->take(8) as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }} — {{ $r['leads'] }} leads · {{ $r['puntaje'] }} pts @if($r['conversion'] !== null) · <strong>{{ $r['conversion'] }}</strong> leads por 100 clics @endif</li>@endforeach</ol>
+            <div style="flex:1;min-width:260px"><strong>🏆 Los que dan leads</strong> <span style="color:var(--text-muted)">(lo que la IA imita)</span>
+                <ol style="margin:.3rem 0 0 1.1rem;padding:0">@foreach(\App\Support\BlogDesempeno::ganadores($desempeno) as $r)<li>{{ \Illuminate\Support\Str::limit($r['post']->title, 70) }} — {{ $r['leads'] }} leads · {{ $r['puntaje'] }} pts @if($r['conversion'] !== null) · <strong>{{ $r['conversion'] }}</strong> leads por 100 clics @endif</li>@endforeach</ol>
             </div>
             @php $flojos = $desempeno->filter(fn ($r) => $r['dias'] >= 30 && $r['leads'] === 0)->sortBy('puntaje')->take(6); @endphp
             @if($flojos->isNotEmpty())

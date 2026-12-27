@@ -83,3 +83,15 @@ Venían del análisis de Search Console: «propiedad sin testamento» tenía 239
 
 ## Pendiente
 - Reporte mensual «Qué aprendió el blog».
+
+## Lo que la IA imita (2026-12-27)
+Antes los «ganadores» que recibía «Generar más temas» se ordenaban por puntos, y 6 de 8 tenían 0 leads (tráfico de
+Google, vistas y clics de robots a WhatsApp).
+- `BlogDesempeno::ganadores()`: solo artículos **con leads**, ordenados por leads por cada 100 clics y luego por leads.
+  La pantalla («🏆 Los que dan leads») y el prompt usan la misma función.
+- `sinLeads()` va al prompt como «atraen visitas pero NO dan leads: no los imites tal cual».
+- `huecos()` pasa por `esTema()`: fuera la marca, las direcciones («vista melbourne 1956») y las colonias sueltas.
+- **Portada** (`BlogAIService`, image_prompts.featured): la plantilla ya no trae «luxury real estate… modern
+  architecture» (todas salían como el mismo edificio). La escena sale del tema: herencias = papeles y objetos de familia;
+  impuestos = escritorio y notaría; rentas = llaves y contrato; predios = vista aérea o plano; departamento = un interior
+  vacío; colonia = una calle arbolada. Prohibido: torres de cristal y fachadas de lujo genéricas.

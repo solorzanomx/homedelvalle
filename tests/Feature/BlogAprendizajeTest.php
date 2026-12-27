@@ -147,6 +147,28 @@ class BlogAprendizajeTest extends TestCase
         $this->assertNotNull($sin);
     }
 
+    /** 2026-12-27: la IA imita solo lo que da leads; las búsquedas de marca, direcciones y colonias no son temas. */
+    public function test_ganadores_solo_con_leads_y_busquedas_que_son_temas(): void
+    {
+        $trafico = $this->makePost(['slug' => 'vender-departamento-sin-inmobiliaria', 'published_at' => now()->subDays(60), 'views_count' => 90000]);
+        $con = $this->makePost(['slug' => 'cuanto-cuesta-sucesion', 'published_at' => now()->subDays(60)]);
+        FormSubmission::withoutEvents(fn () => FormSubmission::forceCreate(['form_type' => 'vendedor', 'full_name' => 'X', 'phone' => '5500000000', 'landing_post_id' => $con->id]));
+        $g = BlogDesempeno::ganadores();
+        $this->assertSame([$con->id], $g->map(fn ($r) => $r['post']->id)->all());   // el de muchas vistas y 0 leads no es «ganador»
+        $this->assertNotNull($trafico);
+
+        $this->assertFalse(BlogDesempeno::esTema('home del valle'));
+        $this->assertFalse(BlogDesempeno::esTema('vista melbourne 1956'));
+        $this->assertFalse(BlogDesempeno::esTema('del valle centro'));
+        $this->assertTrue(BlogDesempeno::esTema('cesión de derechos de una casa'));
+        $this->assertTrue(BlogDesempeno::esTema('registro digital de contratos de arrendamiento cdmx 2024'));
+
+        // La portada ya no es un edificio de lujo fijo
+        $ia = file_get_contents(app_path('Services/BlogAIService.php'));
+        $this->assertStringNotContainsString('luxury real estate in Benito Juárez CDMX', $ia);
+        $this->assertStringContainsString('PORTADA ("featured"', $ia);
+    }
+
     /** 2026-12-09: tráfico sin leads y títulos para Google (solo meta, nunca slug; se mide el CTR antes/después). */
     public function test_trafico_sin_leads_y_titulos_para_google(): void
     {

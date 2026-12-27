@@ -143,12 +143,42 @@ class BlogDesempeno
             return collect();
         }
 
-        // Por búsqueda (sumando todas las páginas): 15+ impresiones y ningún artículo nuestro arriba de la posición 10
+        // Por búsqueda (sumando todas las páginas): 15+ impresiones y ningún artículo nuestro arriba de la posición 10.
+        // Sin la marca, direcciones ni colonias sueltas (2026-12-27: «home del valle», «vista melbourne 1956», «del valle
+        // centro» salían como «temas» y la IA podía escribir de ellos).
         return DB::table('blog_search_queries')
             ->selectRaw('consulta, SUM(impresiones) as impresiones, SUM(clics) as clics, MIN(posicion) as posicion, MAX(post_id) as post_id')
             ->groupBy('consulta')
             ->havingRaw('SUM(impresiones) >= 15 AND (MAX(post_id) IS NULL OR MIN(posicion) > 10)')
-            ->orderByDesc('impresiones')->limit($n)->get();
+            ->orderByDesc('impresiones')->limit($n * 3)->get()
+            ->filter(fn ($h) => self::esTema((string) $h->consulta))->take($n)->values();
+    }
+
+    /** ¿Una búsqueda sirve como tema? No la marca, no una dirección (calle + número), no el nombre de una colonia solo. */
+    public static function esTema(string $consulta): bool
+    {
+        $q = trim(mb_strtolower($consulta));
+        if ($q === '' || str_contains($q, 'home del valle') || str_contains($q, 'homedelvalle')) {
+            return false;
+        }
+        $palabras = preg_split('/\s+/', $q);
+        if (count($palabras) <= 4 && preg_match('/\b\d{2,5}\b/', $q) && ! preg_match('/\b20\d\d\b/', $q)) {
+            return false;   // «vista melbourne 1956», «providencia 1122»: una dirección, no un tema
+        }
+        $sinColonia = trim(preg_replace('/^(colonia|col\.?)\s+/', '', $q));
+        $colonias = collect(\App\Support\BenitoJuarezColonias::validValues())->map(fn ($c) => mb_strtolower(trim((string) $c)));
+
+        return ! $colonias->contains($sinColonia) && ! in_array($sinColonia, ['benito juarez', 'benito juárez', 'cdmx'], true);
+    }
+
+    /**
+     * 🏆 Los que de verdad convierten (2026-12-27): solo artículos con leads, por leads cada 100 clics y luego por leads.
+     * Antes se ordenaba por puntos y 6 de los 8 «ganadores» que recibía la IA tenían 0 leads (tráfico de Google/vistas).
+     */
+    public static function ganadores(?Collection $filas = null, int $n = 8): Collection
+    {
+        return ($filas ?? self::porPost())->filter(fn ($r) => $r['leads'] > 0)
+            ->sortByDesc(fn ($r) => [$r['conversion'] ?? 0, $r['leads']])->take($n)->values();
     }
 
     /** Lo que se le pasa a la IA al generar el mapa de temas. Vacío si todavía no hay datos suficientes. */
@@ -160,7 +190,9 @@ class BlogDesempeno
             return '';
         }
         $tipos = self::porTipo($maduros)->map(fn ($t) => "  - {$t['nombre']}: {$t['puntaje']} pts/mes promedio · {$t['leads']} leads · {$t['posts']} artículos")->implode("\n");
-        $ganadores = $maduros->take(8)->map(fn ($r) => '  - «' . $r['post']->title . "» ({$r['leads']} leads" . ($r['clics'] ? ", {$r['clics']} clics de Google" : '') . ')')->implode("\n");
+        $ganadores = self::ganadores($maduros)->map(fn ($r) => '  - «' . $r['post']->title . "» ({$r['leads']} leads"
+            . ($r['conversion'] !== null ? ", {$r['conversion']} leads por cada 100 clics" : '') . ')')->implode("\n");
+        $traficoSinLeads = self::sinLeads($maduros)->take(6)->map(fn ($r) => '  - «' . $r['post']->title . "» ({$r['clics']} clics de Google, 0 leads)")->implode("\n");
         $flojos = $maduros->filter(fn ($r) => $r['dias'] >= 30 && $r['leads'] === 0)->sortBy('puntaje')->take(6)
             ->map(fn ($r) => '  - «' . $r['post']->title . '»')->implode("\n");
         $huecos = self::huecos()->map(fn ($h) => "  - \"{$h->consulta}\" ({$h->impresiones} impresiones en 28 días" . ($h->posicion ? ', posición ' . round($h->posicion) : '') . ')')->implode("\n");
@@ -168,7 +200,8 @@ class BlogDesempeno
         return "DESEMPEÑO REAL DEL BLOG (datos del CRM: leads, WhatsApp, Google). APRENDE DE ESTO:\n"
             . "Reparte los temas así: ~70 % en los tipos y formatos que más funcionan, ~20 % variaciones de los artículos ganadores (otro ángulo u otra colonia, SIN competir por la misma búsqueda), ~10 % exploración de algo nuevo.\n"
             . "Por tipo (de mejor a peor):\n{$tipos}\n"
-            . "Artículos ganadores (imita su intención de búsqueda y su enfoque):\n{$ganadores}\n"
+            . ($ganadores ? "Artículos ganadores: los ÚNICOS que dan leads (imita su intención de búsqueda: una pregunta de dinero o de plazo con una herramienta que la responde):\n{$ganadores}\n" : '')
+            . ($traficoSinLeads ? "Atraen visitas de Google pero NO dan leads (no los imites tal cual; si escribes algo parecido, llévalo a una decisión con dinero o plazo):\n{$traficoSinLeads}\n" : '')
             . ($flojos ? "Artículos que NO están dando leads (evita temas parecidos o cambia el enfoque):\n{$flojos}\n" : '')
             . ($huecos ? "Búsquedas reales en Google donde aparecemos sin un artículo que las responda (son los mejores temas nuevos; si encaja, usa la búsqueda casi literal como keyword):\n{$huecos}\n" : '');
     }
