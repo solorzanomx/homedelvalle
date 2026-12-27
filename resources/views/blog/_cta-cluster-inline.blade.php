@@ -16,7 +16,7 @@
 @endphp
 @if($waUrl)
 <div class="not-prose my-8">
-    <a href="{{ $waUrl }}" target="_blank" rel="noopener"
+    <a href="{{ $waUrl }}" target="_blank" rel="noopener nofollow"
        data-track-location="cta_inline" data-cta-variant="{{ $cluster ?? 'default' }}"
        class="group flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl bg-brand-50 border border-brand-100 px-6 py-5 hover:bg-brand-100/70 hover:border-brand-300 transition-all duration-300">
         <div class="flex-1">

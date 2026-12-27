@@ -39,3 +39,15 @@ lo liga a su lead como con `L456`. Prueba: `WhatsAppFolioTest`.
 - **Buscadores** (2026-12-17): `WhatsAppEntrante::idDeBusqueda` (folio verificado, «L376», «#376») en Leads del CRM
   (`FormSubmissionsTable::idsBusqueda`, también su lead principal si se unió por repetido) y en la app (Hoy y Leads; si ya es
   cliente, sale el cliente). Un número suelto sigue buscando por teléfono.
+
+
+## Solo clics de personas (2026-12-27)
+En 30 días había 987 clics a WhatsApp del blog, **0 leads**, repartidos parejo (5–24) en 95 artículos: robots que
+siguen la liga `/wa/{post}` sin decir que son robots. Le daban puntos (×5) a temas que no convierten en
+`BlogDesempeno` («Vender departamento sin inmobiliaria» salía 2.º con 0 leads).
+- `BlogWaController` registra el clic **solo si el Referer es una página de homedelvalle.mx** (`BlogWaClic::origenPropio`);
+  a todos se les redirige igual (sin código si no cuenta).
+- Ligas con `rel="noopener nofollow"` y `robots.txt` con `Disallow: /wa/` y `/contacto/wa/`.
+- Conteos (Blog → Leads, puntaje de `BlogDesempeno`, Marketing) usan `BlogWaClic::humanos()`: con origen en el sitio o
+  ya ligados a un lead. Lo viejo no se borra.
+- INVARIANTE: nunca `rel="noreferrer"` en los botones `/wa/` (sin Referer, ningún clic contaría).

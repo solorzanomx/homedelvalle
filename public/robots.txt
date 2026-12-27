@@ -6,5 +6,8 @@ Disallow: /register
 Disallow: /password/
 # Dirección del sitio anterior que ya no existe (404): los robots la seguían pidiendo miles de veces (2026-12-15)
 Disallow: /print-property
+# Botones de WhatsApp del blog y de las fichas (2026-12-27): solo redirigen; los robots que los seguían contaban como clics
+Disallow: /wa/
+Disallow: /contacto/wa/
 
 Sitemap: https://homedelvalle.mx/sitemap.xml

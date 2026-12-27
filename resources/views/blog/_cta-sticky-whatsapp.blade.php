@@ -12,7 +12,7 @@
     <a href="#hdv-form" class="hdv-mbar-go" data-track-location="cta_barra_movil" data-cta-variant="{{ $cluster ?? 'default' }}">{{ $accion }}</a>
     @endif
     @if($waUrl)
-    <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="hdv-mbar-wa{{ $accion ? '' : ' solo' }}" aria-label="Escríbenos por WhatsApp"
+    <a href="{{ $waUrl }}" target="_blank" rel="noopener nofollow" class="hdv-mbar-wa{{ $accion ? '' : ' solo' }}" aria-label="Escríbenos por WhatsApp"
        data-track-location="cta_sticky" data-cta-variant="{{ $cluster ?? 'default' }}">
         <x-icon name="brands/whatsapp" class="w-5 h-5" />@unless($accion) <span>WhatsApp</span>@endunless
     </a>

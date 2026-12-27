@@ -29,14 +29,24 @@ class MarketingArreglosTest extends TestCase
         DB::table('posts')->insert(['id' => 32, 'title' => 'Artículo ficticio', 'slug' => 'articulo-ficticio']);
         DB::table('site_settings')->insert(['whatsapp_number' => '5500000000']);
 
-        $ua = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) Safari', 'HTTP_CF_CONNECTING_IP' => '201.1.1.1'];
+        $origen = 'https://homedelvalle.mx/blog/articulo-ficticio';
+        $ua = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) Safari', 'HTTP_CF_CONNECTING_IP' => '201.1.1.1', 'HTTP_REFERER' => $origen];
         $a = $this->get('/wa/32', $ua);
         $b = $this->get('/wa/32', $ua);
         $this->assertSame(1, DB::table('blog_wa_clics')->count());
         $this->assertSame($a->headers->get('Location'), $b->headers->get('Location'));   // mismo código en el mensaje
 
-        $this->get('/wa/32', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) Safari', 'HTTP_CF_CONNECTING_IP' => '201.2.2.2']);
+        $this->get('/wa/32', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) Safari', 'HTTP_CF_CONNECTING_IP' => '201.2.2.2', 'HTTP_REFERER' => $origen]);
         $this->assertSame(2, DB::table('blog_wa_clics')->count());                       // otra persona sí cuenta
+
+        // 2026-12-27: sin origen en el sitio (robot que sigue la liga) no cuenta, pero igual se le redirige
+        $robot = $this->get('/wa/32', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows) Chrome', 'HTTP_CF_CONNECTING_IP' => '201.3.3.3']);
+        $robot->assertRedirect();
+        $this->get('/wa/32', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows) Chrome', 'HTTP_CF_CONNECTING_IP' => '201.4.4.4', 'HTTP_REFERER' => 'https://otro-sitio.com/x']);
+        $this->assertSame(2, DB::table('blog_wa_clics')->count());
+        DB::table('blog_wa_clics')->insert(['code' => 'VIEJO1', 'post_id' => 32, 'referrer' => null, 'created_at' => now()]);   // histórico de robot
+        $this->assertSame(2, \App\Models\BlogWaClic::humanos()->count());
+        $this->assertStringContainsString('Disallow: /wa/', file_get_contents(public_path('robots.txt')));
         $this->assertStringNotContainsString('201.', (string) DB::table('blog_wa_clics')->value('ip_hash'));   // nunca la IP
     }
 
@@ -148,10 +158,12 @@ class MarketingArreglosTest extends TestCase
 
         Schema::dropIfExists('blog_wa_clics');
         Schema::dropIfExists('contacto_clics');
-        Schema::create('blog_wa_clics', fn (Blueprint $t) => [$t->id(), $t->string('code'), $t->unsignedBigInteger('form_submission_id')->nullable(), $t->timestamp('created_at')->nullable()]);
+        Schema::create('blog_wa_clics', fn (Blueprint $t) => [$t->id(), $t->string('code'), $t->string('referrer')->nullable(), $t->unsignedBigInteger('form_submission_id')->nullable(), $t->timestamp('created_at')->nullable()]);
         Schema::create('contacto_clics', fn (Blueprint $t) => [$t->id(), $t->string('code'), $t->string('canal'), $t->unsignedBigInteger('form_submission_id')->nullable(), $t->timestamps()]);
-        DB::table('blog_wa_clics')->insert([['code' => 'A', 'form_submission_id' => null, 'created_at' => now()], ['code' => 'B', 'form_submission_id' => 5, 'created_at' => now()],
-            ['code' => 'C', 'form_submission_id' => null, 'created_at' => now()->subDays(60)]]);
+        $o = 'https://homedelvalle.mx/blog/x';
+        DB::table('blog_wa_clics')->insert([['code' => 'A', 'referrer' => $o, 'form_submission_id' => null, 'created_at' => now()], ['code' => 'B', 'referrer' => null, 'form_submission_id' => 5, 'created_at' => now()],
+            ['code' => 'C', 'referrer' => $o, 'form_submission_id' => null, 'created_at' => now()->subDays(60)],
+            ['code' => 'R', 'referrer' => null, 'form_submission_id' => null, 'created_at' => now()]]);   // robot (sin origen): no cuenta
         DB::table('contacto_clics')->insert([['code' => 'D', 'canal' => 'whatsapp', 'created_at' => now()], ['code' => 'E', 'canal' => 'llamar', 'created_at' => now()]]);
 
         $w = \App\Support\MarketingPanel::whatsappSinRegistrar(now()->subDays(30));

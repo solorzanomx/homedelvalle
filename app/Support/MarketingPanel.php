@@ -28,7 +28,8 @@ class MarketingPanel
 
             return ['clics' => $q()->count(), 'sin' => $q()->whereNull('form_submission_id')->count()];
         };
-        $blog = $contar('blog_wa_clics');
+        // Solo clics de personas: con origen en el sitio o ya ligados a un lead (BlogWaClic::humanos, 2026-12-27)
+        $blog = $contar('blog_wa_clics', fn ($q) => $q->where(fn ($w) => $w->where('referrer', 'like', '%homedelvalle.mx%')->orWhereNotNull('form_submission_id')));
         $ficha = $contar('contacto_clics', fn ($q) => $q->where('canal', 'whatsapp'));
         // Antes del 15-dic-2026 los clics repetidos del mismo visitante contaban cada uno (no había ip_hash)
         $conRepetidos = Schema::hasTable('blog_wa_clics') && Schema::hasColumn('blog_wa_clics', 'ip_hash')

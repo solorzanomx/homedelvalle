@@ -65,7 +65,7 @@ class BlogDesempeno
             ->selectRaw('landing_post_id as id, COUNT(*) as n, SUM(CASE WHEN responded_at IS NOT NULL THEN 1 ELSE 0 END) as contestaron, SUM(CASE WHEN client_id IS NOT NULL OR status = ? THEN 1 ELSE 0 END) as avanzaron, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as n90', ['won', now()->subDays(90)])
             ->groupBy('landing_post_id')->get()->keyBy('id');
         $wa = Schema::hasTable('blog_wa_clics')
-            ? BlogWaClic::whereIn('post_id', $ids)->selectRaw('post_id as id, COUNT(*) as n')->groupBy('post_id')->pluck('n', 'id') : collect();
+            ? BlogWaClic::humanos()->whereIn('post_id', $ids)->selectRaw('post_id as id, COUNT(*) as n')->groupBy('post_id')->pluck('n', 'id') : collect();
         $gsc = self::hayBuscador()
             ? DB::table('post_search_stats')->whereIn('post_id', $ids)->where('fecha', '>=', now()->subDays(90)->toDateString())
                 ->selectRaw('post_id as id, SUM(clics) as clics, SUM(impresiones) as impresiones, SUM(posicion * impresiones) / NULLIF(SUM(impresiones), 0) as posicion')->groupBy('post_id')->get()->keyBy('id')

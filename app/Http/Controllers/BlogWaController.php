@@ -28,7 +28,9 @@ class BlogWaController extends Controller
                 ->where('created_at', '>=', now()->subMinutes(30))->latest('id')->first();
             $code = $previo?->code;
         }
-        if (! $code && ! preg_match(self::BOTS, (string) $request->userAgent())) {
+        // Solo cuenta si viene de una página del sitio (2026-12-27): una persona da clic en el artículo y trae su Referer;
+        // los robots que siguen la liga llegan sin él. A todos se les redirige igual.
+        if (! $code && ! preg_match(self::BOTS, (string) $request->userAgent()) && BlogWaClic::origenPropio($request->headers->get('referer'))) {
             $code = BlogWhatsapp::codigo();
             BlogWaClic::create([
                 'code' => $code, 'post_id' => $p?->id, 'ip_hash' => $huella, 'location' => Str::limit((string) $request->query('l'), 40, ''),
