@@ -341,6 +341,7 @@ class MovilController extends Controller
         }
         $payload = $lead->payload ?? [];
         $payload['ai_respuesta'] = $texto;
+        unset($payload['wa_editado']);   // una sugerencia nueva reemplaza la versión editada (2026-12-27)
         $payload['ai_situacion'] = $ia->ultimaSituacion ?? ($payload['ai_situacion'] ?? null);
         $payload['ai_gancho'] = $ia->ultimoGancho;   // para medir qué gancho concreta citas
         FormSubmission::withoutEvents(fn () => $lead->update(['payload' => $payload]));
@@ -375,9 +376,12 @@ class MovilController extends Controller
                 $texto .= "\n\n" . $extras[$k][1];
             }
         }
-        // Lo que escribió (o corrigió) queda como la última respuesta
+        // Lo que escribió (o corrigió) queda como la última respuesta, y la corrección enseña a la IA su estilo (2026-12-27)
+        $propuesta = (string) \App\Support\PresentacionBlog::fresca($lead, ($lead->payload ?? [])['ai_respuesta'] ?? null);
+        \App\Support\EstiloRespuestas::registrar($lead, $request->user(), \App\Support\LeadWhatsAppMessage::toque($lead), $propuesta, trim($d['texto']));
         $payload = $lead->payload ?? [];
         $payload['ai_respuesta'] = trim($d['texto']);
+        unset($payload['wa_editado']);
         FormSubmission::withoutEvents(fn () => $lead->update(['payload' => $payload]));
 
         if ($d['canal'] === 'whatsapp') {

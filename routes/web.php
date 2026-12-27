@@ -778,6 +778,10 @@ Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(fu
     Route::patch('/form-submissions/{formSubmission}/contacto', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'contacto'])->name('form-submissions.contacto');
     Route::post('/form-submissions/{formSubmission}/cartera', [\App\Http\Controllers\CarteraController::class, 'invitar'])->name('form-submissions.cartera');
     Route::get('/form-submissions/{formSubmission}/whatsapp', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'whatsappRedirect'])->name('form-submissions.whatsapp');
+    Route::post('/form-submissions/{formSubmission}/whatsapp', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'whatsappEditado'])->name('form-submissions.whatsapp-editado');
+    // 🧠 Estilo aprendido de las correcciones a las respuestas sugeridas (2026-12-27)
+    Route::get('/estilo-respuestas', [\App\Http\Controllers\Admin\EstiloRespuestasController::class, 'index'])->name('estilo-respuestas');
+    Route::post('/estilo-respuestas', [\App\Http\Controllers\Admin\EstiloRespuestasController::class, 'update'])->name('estilo-respuestas.update');
     Route::delete('/form-submissions/{formSubmission}', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'destroy'])->name('form-submissions.destroy');
     Route::delete('/form-submissions', [\App\Http\Controllers\Admin\FormSubmissionController::class, 'bulkDestroy'])->name('form-submissions.bulk-destroy');
 

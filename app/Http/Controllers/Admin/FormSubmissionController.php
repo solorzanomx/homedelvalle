@@ -809,6 +809,7 @@ class FormSubmissionController extends Controller
 
         $payload = $formSubmission->payload ?? [];
         $payload['ai_respuesta'] = $respuesta;
+        unset($payload['wa_editado']);   // una sugerencia nueva reemplaza la versión editada (2026-12-27)
         $payload['ai_situacion'] = $classifier->ultimaSituacion;
         $payload['ai_gancho'] = $classifier->ultimoGancho;   // qué gancho del inmueble usó (2026-12-04)
 
@@ -891,7 +892,43 @@ class FormSubmissionController extends Controller
         }
 
         // El mensaje se arma ANTES de registrar el intento: depende del toque en que va (LeadWhatsAppMessage)
-        $message = \App\Support\LeadWhatsAppMessage::build($formSubmission, request()->user());
+        return $this->abrirWhatsApp($formSubmission, \App\Support\LeadWhatsAppMessage::build($formSubmission, request()->user()));
+    }
+
+    /**
+     * Mensaje editado en la ficha (2026-12-27, docs/funcionalidades/estilo-respuestas.md): «💾 Guardar cambios» lo deja
+     * listo para cualquier botón de WhatsApp; «💬 Responder por WhatsApp» lo guarda y lo abre. Cada corrección se registra
+     * para que la IA aprenda el estilo de quien la hizo (EstiloRespuestas).
+     */
+    public function whatsappEditado(Request $request, FormSubmission $formSubmission)
+    {
+        $d = $request->validate(['texto' => 'required|string|max:3000', 'accion' => 'nullable|in:guardar,whatsapp']);
+        $texto = trim(str_replace("\r\n", "\n", $d['texto']));
+        $toque = \App\Support\LeadWhatsAppMessage::toque($formSubmission);
+        $propuesta = \App\Support\LeadWhatsAppMessage::propuesta($formSubmission, $request->user());
+        $cambio = \App\Support\EstiloRespuestas::normalizar($texto) !== \App\Support\EstiloRespuestas::normalizar($propuesta);
+
+        $payload = $formSubmission->payload ?? [];
+        if ($cambio) {
+            $payload['wa_editado'] = ['toque' => $toque, 'texto' => $texto, 'por' => $request->user()?->id, 'at' => now()->toDateTimeString()];
+        } else {
+            unset($payload['wa_editado']);   // lo regresó a como estaba
+        }
+        FormSubmission::withoutEvents(fn () => $formSubmission->update(['payload' => $payload]));
+        \App\Support\EstiloRespuestas::registrar($formSubmission, $request->user(), $toque, $propuesta, $texto);
+
+        if (($d['accion'] ?? 'whatsapp') === 'guardar') {
+            return back()->with('success', $cambio ? 'Mensaje guardado: los botones de WhatsApp ya mandan tu versión.' : 'Sin cambios contra la propuesta.');
+        }
+        if (! $formSubmission->phone || $formSubmission->phone === 'sin teléfono') {
+            return back()->with('error', 'Este lead no tiene WhatsApp registrado.');
+        }
+
+        return $this->abrirWhatsApp($formSubmission->fresh(), $texto);
+    }
+
+    private function abrirWhatsApp(FormSubmission $formSubmission, string $message)
+    {
         if (\App\Support\LeadWhatsAppMessage::horariosVencidos($message)) {
             return back()->with('error', 'El mensaje propone un día que ya pasó. Pulsa «Regenerar» para que proponga horarios nuevos.');
         }

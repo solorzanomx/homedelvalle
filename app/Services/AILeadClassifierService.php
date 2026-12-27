@@ -318,6 +318,11 @@ REGLAS . "\n" . \App\Support\EstiloMensajes::reglasIA();
             $conGancho = true;   // la presentación es más larga que un mensaje normal
             $lineaNotas .= "\n\nPRESENTACIÓN TRANQUILA (decisión de Alejandro para leads del blog): no vendas ni propongas cita; preséntate, di cuándo y dónde dejó sus datos, ponte a sus órdenes y termina con UNA pregunta suave. Usa este mensaje como modelo de tono y estructura (puedes variar las palabras):\n{$presentacion}";
         }
+        // Estilo aprendido de cómo corrige quien firma (2026-12-27, EstiloRespuestas): reglas + 2 mensajes reales suyos
+        $firma = \App\Support\LeadResumen::responsable($lead) ?? auth()->user();
+        if ($estilo = rescue(fn () => \App\Support\EstiloRespuestas::paraPrompt($firma, \App\Support\ProtocoloLeads::caso($lead)), '', false)) {
+            $lineaNotas .= "\n\n{$estilo}";
+        }
         // App del celular (2026-12-04): "Otra versión" / "Más corto" sobre la respuesta anterior
         if ($ajuste) {
             $lineaNotas .= "\n\nAJUSTE QUE PIDE EL ASESOR: {$ajuste}";

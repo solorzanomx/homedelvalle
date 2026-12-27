@@ -35,6 +35,9 @@ Schedule::command('blog:publish-scheduled')->everyMinute()->withoutOverlapping()
 // cada hora mantiene el colchón sin corridas largas.
 // Cada 15 min (antes cada hora): un bloque de 10 borradores tarda ~2.5 h en vez de 10 h. Uno por corrida.
 // ── Blog que aprende (2026-12-09, docs/funcionalidades/blog-aprendizaje.md) ──
+// La respuesta sugerida aprende de las correcciones de cada asesor (2026-12-27, docs/funcionalidades/estilo-respuestas.md)
+Schedule::command('leads:aprender-estilo')->everyThirtyMinutes()->withoutOverlapping(20)
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('leads:aprender-estilo scheduled run failed'));
 Schedule::command('blog:lecciones')->everyThirtyMinutes()->withoutOverlapping(20)
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('blog:lecciones scheduled run failed'));
 Schedule::command('blog:proponer-titulos')->weeklyOn(1, '07:00')->withoutOverlapping(30)

@@ -93,8 +93,28 @@ class LeadWhatsAppMessage
         return $t === 0 ? 'Seguimiento (ya contestó)' : self::TOQUES[$t];
     }
 
-    public static function build(FormSubmission $lead, ?User $asesor = null): string
+    /**
+     * El mensaje editado a mano para el toque en que va (2026-12-27, docs/funcionalidades/estilo-respuestas.md): lo guardó
+     * la persona en la ficha del lead antes de mandarlo. Al avanzar de toque deja de aplicar; regenerar con IA lo borra.
+     */
+    public static function editado(FormSubmission $lead): ?string
     {
+        $e = ($lead->payload ?? [])['wa_editado'] ?? null;
+
+        return is_array($e) && (int) ($e['toque'] ?? 0) === self::toque($lead) && trim((string) ($e['texto'] ?? '')) !== '' ? (string) $e['texto'] : null;
+    }
+
+    /** Lo que propone el CRM para este toque sin la edición a mano (para comparar y aprender). */
+    public static function propuesta(FormSubmission $lead, ?User $asesor = null): string
+    {
+        return self::build($lead, $asesor, false);
+    }
+
+    public static function build(FormSubmission $lead, ?User $asesor = null, bool $conEdicion = true): string
+    {
+        if ($conEdicion && ($editado = self::editado($lead)) !== null) {
+            return $editado;
+        }
         $payload = $lead->payload ?? [];
         // Firma quien LLEVA al lead; si no tiene responsable, quien lo manda (2026-12-04)
         $asesor = LeadResumen::responsable($lead) ?? $asesor ?? auth()->user();

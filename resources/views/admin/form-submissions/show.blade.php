@@ -176,7 +176,7 @@
                         <p style="margin:0 0 .3rem;font-size:0.72rem;color:#047857">Lo que manda el botón verde · <strong>{{ \App\Support\LeadWhatsAppMessage::etiquetaToque($submission) }}</strong></p>
                         <p style="margin:0;font-size:0.88rem;color:#064e3b;line-height:1.55;white-space:pre-line">{{ $msgAhora }}</p>
                         @if($vencidoAhora)<p style="margin:.45rem 0 0;font-size:.8rem;color:#b45309;background:#fffbeb;border-radius:6px;padding:.35rem .55rem">⚠ Propone un día que ya pasó: pulsa <strong>Regenerar</strong> para que ofrezca horarios nuevos. Mientras, el botón de WhatsApp no lo manda.</p>@endif
-                        <p style="margin:0.5rem 0 0;font-size:0.72rem;color:#059669">{{ $cadencia ? 'Es el mensaje de este toque de la cadencia; puedes editarlo en WhatsApp antes de enviarlo.' : 'Redactada por IA con el brief y tus notas internas — revísala antes de enviar; el WhatsApp ya la lleva precargada. Tip: escribe una observación en Notas internas y pulsa Regenerar para afinarla (y que salga firmada con tu nombre).' }}</p>
+                        <p style="margin:0.5rem 0 0;font-size:0.72rem;color:#059669">{{ $cadencia ? 'Es el mensaje de este toque de la cadencia; edítalo a tu gusto en «Contactar» antes de mandarlo.' : 'Redactada por IA con el brief y tus notas internas — edítala a tu gusto en «Contactar» antes de mandarla (la IA aprende de tus cambios). Tip: escribe una observación en Notas internas y pulsa Regenerar para afinarla (y que salga firmada con tu nombre).' }}</p>
                         @else
                         <p style="margin:0;font-size:0.85rem;color:#065f46">Genera con IA el primer mensaje: usa el brief del lead, tus <strong>Notas internas</strong> como contexto, y firma con tu nombre.</p>
                         @endif
@@ -541,16 +541,24 @@
             <div class="card-header"><h3>Contactar</h3></div>
             <div class="card-body">
                 @if($submission->phone && $submission->phone !== 'sin teléfono')
-                <a href="{{ route('admin.form-submissions.whatsapp', $submission) }}"
-                   target="_blank" class="btn btn-primary" style="width:100%;justify-content:center;background:#25D366;border-color:#25D366">
-                    💬 Responder por WhatsApp
-                </a>
-                {{-- Mensaje según el toque de la cadencia (LeadWhatsAppMessage): día 0 / 3 / 7 / 14 --}}
-                <details style="margin-top:.45rem">
-                    <summary style="font-size:.74rem;color:var(--text-muted);cursor:pointer"><strong>{{ \App\Support\LeadWhatsAppMessage::etiquetaToque($submission) }}</strong> · ver el mensaje</summary>
-                    <p style="font-size:.78rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:.5rem .65rem;margin:.4rem 0 0;white-space:pre-line">{{ \App\Support\LeadWhatsAppMessage::build($submission) }}</p>
-                </details>
-                <p style="font-size:0.72rem;color:var(--text-muted);margin:0.4rem 0 0;line-height:1.4">Lo puedes editar en WhatsApp antes de enviarlo. Al abrirlo queda registrado como intento y se programa el siguiente seguimiento.</p>
+                {{-- Mensaje editable antes de mandarlo (2026-12-27, docs/funcionalidades/estilo-respuestas.md): lo que guardes lo
+                     mandan todos los botones de WhatsApp de este toque, y la IA aprende tu estilo de cada corrección. --}}
+                @php $editadoWa = \App\Support\LeadWhatsAppMessage::editado($submission); @endphp
+                <form method="POST" action="{{ route('admin.form-submissions.whatsapp-editado', $submission) }}" target="_blank">
+                    @csrf
+                    <label style="display:block;font-size:.74rem;color:var(--text-muted);margin-bottom:.25rem">
+                        <strong>{{ \App\Support\LeadWhatsAppMessage::etiquetaToque($submission) }}</strong> · edítalo a tu gusto antes de mandarlo
+                        @if($editadoWa)<span style="color:#047857;font-weight:600"> · ✏️ tu versión</span>@endif
+                    </label>
+                    <textarea name="texto" rows="7" maxlength="3000" class="form-textarea" style="width:100%;font-size:.82rem;line-height:1.5;background:#f0fdf4;border-color:#bbf7d0">{{ \App\Support\LeadWhatsAppMessage::build($submission) }}</textarea>
+                    <button type="submit" name="accion" value="whatsapp" class="btn btn-primary" style="width:100%;justify-content:center;background:#25D366;border-color:#25D366;margin-top:.4rem">
+                        💬 Responder por WhatsApp
+                    </button>
+                    <button type="submit" name="accion" value="guardar" formtarget="_self" class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:.35rem">
+                        💾 Guardar cambios sin mandar
+                    </button>
+                </form>
+                <p style="font-size:0.72rem;color:var(--text-muted);margin:0.4rem 0 0;line-height:1.4">Al abrir WhatsApp queda registrado como intento y se programa el siguiente seguimiento. La IA aprende de tus cambios: <a href="{{ route('admin.estilo-respuestas') }}" style="color:var(--primary)">🧠 lo que ya aprendió de ti</a>.</p>
                 @endif
 
                 @if($submission->email && !empty($submission->payload['ai_respuesta'] ?? null))
