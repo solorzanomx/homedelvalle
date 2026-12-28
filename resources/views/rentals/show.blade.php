@@ -421,7 +421,14 @@
             @include('rentals._guarantee_route', ['rental' => $rental])
             @include('rentals._co_tenant', ['rental' => $rental])
 
-        @php $inv = $rental->investigation; @endphp
+        @php
+            $inv = $rental->investigation;
+            // Lo que el inquilino llenó en su Portal: prellena lo vacío para que aquí solo se COMPRUEBE (2026-12-27)
+            $decl = \App\Models\TenantInvestigation::declarado($inv?->tenantClient ?? $rental->tenantClient);
+            $invVal = fn(string $k) => ($inv?->{$k} !== null && $inv?->{$k} !== '') ? $inv->{$k} : ($decl[$k] ?? null);
+            $delPortal = fn(string $k) => (($inv?->{$k} === null || $inv?->{$k} === '') && isset($decl[$k]))
+                ? '<p class="form-hint" style="color:#2563eb;">📝 Lo llenó en su Portal: compruébalo</p>' : '';
+        @endphp
 
         {{-- Apartado --}}
         <div class="card" style="margin-bottom:1.25rem;">
@@ -670,25 +677,41 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Ocupación / Puesto</label>
-                                <input type="text" name="occupation" class="form-input" value="{{ $inv?->occupation }}" placeholder="Ej. Gerente de Ventas">
+                                <input type="text" name="occupation" class="form-input" value="{{ $invVal('occupation') }}" placeholder="Ej. Gerente de Ventas">{!! $delPortal('occupation') !!}
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Empresa / Empleador</label>
-                                <input type="text" name="employer" class="form-input" value="{{ $inv?->employer }}" placeholder="Ej. Grupo Comercial XYZ">
+                                <input type="text" name="employer" class="form-input" value="{{ $invVal('employer') }}" placeholder="Ej. Grupo Comercial XYZ">{!! $delPortal('employer') !!}
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Antigüedad (años)</label>
-                                <input type="number" name="employment_years" class="form-input" value="{{ $inv?->employment_years }}" min="0" max="99">
+                                <input type="number" name="employment_years" class="form-input" value="{{ $invVal('employment_years') }}" min="0" max="99">{!! $delPortal('employment_years') !!}
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Tipo de ingreso</label>
                                 <select name="income_type" class="form-select">
                                     <option value="">— Seleccionar —</option>
                                     @foreach(\App\Models\TenantInvestigation::INCOME_TYPES as $k => $v)
-                                        <option value="{{ $k }}" {{ $inv?->income_type === $k ? 'selected' : '' }}>{{ $v }}</option>
+                                        <option value="{{ $k }}" {{ $invVal('income_type') === $k ? 'selected' : '' }}>{{ $v }}</option>
                                     @endforeach
                                 </select>
+                                {!! $delPortal('income_type') !!}
                             </div>
+                            @php
+                                $tc = $inv?->tenantClient ?? $rental->tenantClient;
+                                $extraPortal = $tc ? array_filter([
+                                    'Teléfono de la empresa' => $tc->employer_phone,
+                                    'Dirección de la empresa' => $tc->employer_address,
+                                    'Antigüedad (como la escribió)' => $tc->job_seniority,
+                                    'Otros ingresos' => $tc->other_income_amount ? '$' . number_format((float) $tc->other_income_amount) . ($tc->other_income_description ? ' · ' . $tc->other_income_description : '') : null,
+                                ]) : [];
+                            @endphp
+                            @if($extraPortal)
+                            <div style="grid-column:1/-1;font-size:.8rem;color:var(--text-muted);background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;">
+                                <strong style="color:var(--text);">Para comprobar (lo escribió en su Portal):</strong>
+                                @foreach($extraPortal as $lbl => $val)<br>{{ $lbl }}: <strong style="color:var(--text);">{{ $val }}</strong>@endforeach
+                            </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -699,7 +722,7 @@
                     <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
                         <div class="form-group" style="grid-column:1/-1;">
                             <label class="form-label">Ingreso mensual (MXN)</label>
-                            <input type="number" name="monthly_income" class="form-input" value="{{ $inv?->monthly_income }}" min="0" step="100" placeholder="45000">
+                            <input type="number" name="monthly_income" class="form-input" value="{{ $invVal('monthly_income') }}" min="0" step="100" placeholder="45000">{!! $delPortal('monthly_income') !!}
                         </div>
                         <div class="form-group">
                             <label class="form-label" style="display:flex;align-items:center;gap:.5rem;">

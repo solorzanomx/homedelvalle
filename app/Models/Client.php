@@ -58,6 +58,14 @@ class Client extends Model
                 $c->birth_date = $f;
             }
         });
+
+        // Se corrigió el CURP o el nombre: las INE ya leídas se vuelven a comparar (sin IA), para que no se quede
+        // un «no coincide» viejo (incidente 2026-12-27, docs/funcionalidades/ine-frente-y-vuelta.md).
+        static::updated(function (Client $c) {
+            if ($c->wasChanged(['curp', 'name'])) {
+                rescue(fn() => app(\App\Services\IdDocumentAIVerificationService::class)->recomparar($c), null, false);
+            }
+        });
     }
 
     protected $fillable = [

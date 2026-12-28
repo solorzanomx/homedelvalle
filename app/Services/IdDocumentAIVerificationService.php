@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Client;
 use App\Models\Document;
+use App\Models\RentalAval;
 use App\Services\AI\Providers\AnthropicProvider;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -119,8 +120,14 @@ class IdDocumentAIVerificationService
                 return;
             }
 
-            // Sin cliente (documento de una operación): se leen los datos, sin comparar contra nadie
-            [$status, $notes] = $client ? $this->compare($extracted, $client) : [null, 'Leída por la IA (sin cliente para comparar).'];
+            // INE del aval: se compara contra el AVAL capturado, nunca contra el inquilino (incidente 2026-12-27,
+            // renta #13: la INE del aval salía «no coincide» con el nombre y CURP del inquilino).
+            if (self::esDelAval($document)) {
+                [$status, $notes] = $this->compararConAval($extracted, $document, $client);
+            } else {
+                // Sin cliente (documento de una operación): se leen los datos, sin comparar contra nadie
+                [$status, $notes] = $client ? $this->compare($extracted, $client) : [null, 'Leída por la IA (sin cliente para comparar).'];
+            }
 
             $document->update([
                 'ai_extracted_data'      => $extracted,
@@ -226,15 +233,124 @@ PROMPT;
         return is_array($data) ? $data : null;
     }
 
+    public static function esDelAval(Document $document): bool
+    {
+        return str_starts_with((string) $document->category, 'aval_');
+    }
+
+    /** El aval del trato del documento (o, sin trato, el último aval del inquilino). */
+    public static function avalDe(Document $document, ?Client $client = null): ?RentalAval
+    {
+        if ($document->rental_process_id) {
+            $aval = RentalAval::where('rental_process_id', $document->rental_process_id)->latest()->first();
+            if ($aval) {
+                return $aval;
+            }
+        }
+        $clientId = $client?->id ?? $document->client_id;
+
+        return $clientId ? RentalAval::where('client_id', $clientId)->latest()->first() : null;
+    }
+
+    /**
+     * Compara la INE del aval contra los datos del aval (nombre y CURP de rental_avales; si no hay registro, el nombre
+     * escrito en el trato). Si el aval no tiene CURP capturado, toma el de su INE (nunca reemplaza uno escrito).
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    public function compararConAval(array $extracted, Document $document, ?Client $client = null): array
+    {
+        $aval = self::avalDe($document, $client);
+        $nombre = $aval?->name;
+        if (! $nombre && $document->rental_process_id) {
+            $nombre = \App\Models\RentalProcess::whereKey($document->rental_process_id)->value('aval_nombre');
+        }
+
+        $curpIne = strtoupper(trim((string) ($extracted['curp'] ?? '')));
+        if ($aval && ! $aval->curp && preg_match('/^[A-Z0-9]{18}$/', $curpIne)) {
+            $aval->update(['curp' => $curpIne]);
+        }
+
+        if (! $nombre && ! $aval?->curp) {
+            $leido = trim(($extracted['nombre_completo'] ?? '') . ($curpIne ? " · CURP {$curpIne}" : ''));
+
+            return [null, 'INE del aval' . ($leido ? " ({$leido})" : '') . '. Captura los datos del aval para compararla.'];
+        }
+
+        [$status, $notes] = $this->compararCon($extracted, (string) $nombre, (string) $aval?->curp);
+
+        return [$status, 'Aval: ' . $notes];
+    }
+
+    /**
+     * Vuelve a comparar las identificaciones ya leídas (sin llamar a la IA) cuando cambian los datos con los que se
+     * comparan: si el CURP o el nombre se corrigieron después de subir la INE, el aviso «no coincide» viejo se quitaba
+     * solo hasta volver a subirla (incidente 2026-12-27).
+     */
+    public function recomparar(Client $client): int
+    {
+        $n = 0;
+        Document::where('client_id', $client->id)
+            ->whereIn('category', array_values(array_filter(self::ID_CATEGORIES, fn($c) => ! str_starts_with($c, 'aval_'))))
+            ->whereNotNull('ai_extracted_data')
+            ->get()
+            ->each(function (Document $d) use ($client, &$n) {
+                $data = $d->ai_extracted_data;
+                if (! is_array($data) || empty($data['legible']) || ($data['caras'] ?? null) === 'reverso'
+                    || ! in_array($d->ai_verification_status, ['match', 'mismatch', 'expired'], true)) {
+                    return;
+                }
+                [$status, $notes] = $this->compare($data, $client);
+                if ($status !== $d->ai_verification_status || $notes !== $d->ai_verification_notes) {
+                    $d->update(['ai_verification_status' => $status, 'ai_verification_notes' => $notes]);
+                    $n++;
+                }
+            });
+
+        return $n;
+    }
+
+    /** Lo mismo para las INE del aval cuando se corrigen sus datos. */
+    public function recompararAval(RentalAval $aval): int
+    {
+        $n = 0;
+        Document::query()
+            ->where(function ($q) use ($aval) {
+                $aval->rental_process_id ? $q->where('rental_process_id', $aval->rental_process_id) : $q->where('client_id', $aval->client_id);
+            })
+            ->whereIn('category', ['aval_ine_frente', 'aval_ine_ambas'])
+            ->whereNotNull('ai_extracted_data')
+            ->get()
+            ->each(function (Document $d) use (&$n) {
+                $data = $d->ai_extracted_data;
+                if (! is_array($data) || empty($data['legible']) || ($data['caras'] ?? null) === 'reverso') {
+                    return;
+                }
+                [$status, $notes] = $this->compararConAval($data, $d);
+                if ($status !== $d->ai_verification_status || $notes !== $d->ai_verification_notes) {
+                    $d->update(['ai_verification_status' => $status, 'ai_verification_notes' => $notes]);
+                    $n++;
+                }
+            });
+
+        return $n;
+    }
+
     /** @return array{0: string, 1: string} [status, notes] */
     public function compare(array $extracted, Client $client): array
+    {
+        return $this->compararCon($extracted, (string) $client->name, (string) $client->curp);
+    }
+
+    /** @return array{0: string, 1: string} [status, notes] */
+    private function compararCon(array $extracted, string $nombreRegistrado, string $curpRegistrado): array
     {
         $notes = [];
         $hasMismatch = false;
 
         // Nombre — comparación por tokens (no exacta: acentos, orden, nombres compuestos)
         $extractedName = $this->normalizeName($extracted['nombre_completo'] ?? '');
-        $clientName    = $this->normalizeName($client->name ?? '');
+        $clientName    = $this->normalizeName($nombreRegistrado);
         if ($extractedName && $clientName) {
             $extractedTokens = array_filter(explode(' ', $extractedName));
             $clientTokens    = array_filter(explode(' ', $clientName));
@@ -242,7 +358,7 @@ PROMPT;
             $minTokens = min(count($extractedTokens), count($clientTokens));
             if ($minTokens > 0 && $overlap / $minTokens < 0.6) {
                 $hasMismatch = true;
-                $notes[] = "Nombre no coincide (documento: \"{$extracted['nombre_completo']}\" vs registrado: \"{$client->name}\").";
+                $notes[] = "Nombre no coincide (documento: \"{$extracted['nombre_completo']}\" vs registrado: \"{$nombreRegistrado}\").";
             } else {
                 $notes[] = 'Nombre coincide.';
             }
@@ -250,7 +366,7 @@ PROMPT;
 
         // CURP
         $extractedCurp = strtoupper(trim($extracted['curp'] ?? ''));
-        $clientCurp    = strtoupper(trim($client->curp ?? ''));
+        $clientCurp    = strtoupper(trim($curpRegistrado));
         if ($extractedCurp && $clientCurp) {
             if ($extractedCurp !== $clientCurp) {
                 $hasMismatch = true;

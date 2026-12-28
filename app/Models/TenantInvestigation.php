@@ -16,6 +16,35 @@ class TenantInvestigation extends Model
         'owner_decision', 'owner_decision_at', 'owner_decision_notes',
     ];
 
+    /** Tipo de ingreso del Portal (clients.income_type) → el de la investigación. */
+    const INCOME_TYPE_DESDE_PORTAL = ['empleado' => 'employed', 'independiente' => 'self_employed', 'empresario' => 'business_owner', 'otro' => 'other'];
+
+    /**
+     * Lo que el inquilino declaró en su Portal («Trabajo e ingresos» y ocupación), con las claves de la investigación.
+     * El trato lo muestra prellenado para que el asesor solo lo COMPRUEBE (2026-12-27: antes salía vacío y parecía que
+     * el inquilino no tenía dónde llenarlo).
+     *
+     * @return array<string, mixed>
+     */
+    public static function declarado(?Client $c): array
+    {
+        if (! $c) {
+            return [];
+        }
+        $anios = null;
+        if ($c->job_seniority !== null && preg_match('/\d+/', (string) $c->job_seniority, $m)) {
+            $anios = min(99, (int) $m[0]);
+        }
+
+        return array_filter([
+            'occupation'       => $c->occupation ?: null,
+            'employer'         => $c->employer_name ?: null,
+            'employment_years' => $anios,
+            'income_type'      => self::INCOME_TYPE_DESDE_PORTAL[$c->income_type ?? ''] ?? null,
+            'monthly_income'   => $c->income_amount ? (float) $c->income_amount : null,
+        ], fn($v) => $v !== null);
+    }
+
     const INCOME_TYPES = [
         'employed'       => 'Empleado (nómina)',
         'self_employed'  => 'Independiente / Freelance',

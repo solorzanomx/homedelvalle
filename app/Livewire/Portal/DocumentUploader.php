@@ -256,8 +256,8 @@ class DocumentUploader extends Component
             // de Datos personales / Identificación con lo que dice la
             // identificación en vez de que el cliente lo vuelva a escribir
             // a mano (y para corregir de una vez si lo que había escrito
-            // no coincidía).
-            if (!empty($document->ai_extracted_data['legible'])) {
+            // no coincidía). NUNCA con la INE del aval: llenaba los datos del inquilino con los del aval (2026-12-27).
+            if (!empty($document->ai_extracted_data['legible']) && ! IdDocumentAIVerificationService::esDelAval($document)) {
                 $this->dispatch('id-data-extracted', data: $document->ai_extracted_data);
             }
         }
