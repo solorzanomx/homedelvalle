@@ -23,3 +23,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 docs/memoria-claude/
+# Livewire: se publica solo en cada composer install (post-autoload-dump), igual que vendor/ (2026-12-28)
+/public/vendor/livewire
+# Certificado https: archivos temporales de Let's Encrypt
+/.well-known/acme-challenge
+/public/.well-known/acme-challenge

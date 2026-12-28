@@ -9,8 +9,8 @@ revisa y guarda el resultado; avisa al celular y por correo a los admins **solo 
 
 | Chequeo | Qué mira | Rojo si… |
 |---|---|---|
-| Archivos del servidor | `git status --porcelain --untracked-files=all` | cambio o archivo nuevo en `app/`, `routes/`, `config/`, `bootstrap/`, `public/` o un script |
-| Carpetas de subidas | `storage/app/public` (lo que sirve `/storage`) | cualquier script (`.php`, `.phtml`, `foto.php.jpg`…) o `.htaccess` |
+| Archivos del servidor | `git status --porcelain --untracked-files=all` (`core.fileMode=false`; sin `storage/`, `bootstrap/cache/` ni `.well-known/acme-challenge/`: `esDeOperacion`) | cambio o archivo nuevo en `app/`, `routes/`, `config/`, `bootstrap/`, `public/` o un script |
+| Carpetas de subidas y documentos | todo `storage/app` (public se sirve por `/storage`; private son los documentos) | cualquier script (`.php`, `.phtml`, `foto.php.jpg`…) o `.htaccess` |
 | Dependencias | `composer.lock` contra la API de avisos de Packagist (cada 20 h) | aviso alto o crítico |
 | Configuración | APP_DEBUG, APP_ENV, APP_KEY, `/register`, cookie segura | depuración prendida, registro abierto, sin llave |
 | Archivos privados en internet | `/.env`, `/.git/config`, `laravel.log`, `composer.lock` en los 3 dominios | se pueden descargar |
@@ -34,6 +34,14 @@ revisa y guarda el resultado; avisa al celular y por correo a los admins **solo 
 - Lo aceptado se compara por huella: aceptar no es «ignorar para siempre».
 - Las alertas pasan por `Accesos::alertar` (admins, push + correo del equipo).
 - Lo que solo puede verse desde el servidor (expuestos, certificado) da «Sin dato» en local.
+
+- **Livewire** se publica solo en cada `composer install` (`post-autoload-dump` en composer.json) y `public/vendor/livewire`
+  está en `.gitignore`. Antes alguien lo publicó a mano en el servidor y quedó una copia vieja tras subir a Livewire 4.4.
+
+## Primera revisión en el servidor (2026-12-28)
+53 archivos distintos a Git, ninguno con señal de intrusión: permisos de `.gitignore` en storage, retos de Let's Encrypt,
+miniaturas, Livewire publicado a mano, 2 CSS de una compilación vieja en `public/build/assets` y 2 volcados
+(`posts_body.json`, `posts_dump.json`) en la raíz. Ajustes: ignorar lo de operación y publicar Livewire en el deploy.
 
 ## Cómo probarlo
 `php artisan test --filter=SeguridadRevisionTest`; `php artisan seguridad:revisar --sin-avisos` (en local los archivos sin

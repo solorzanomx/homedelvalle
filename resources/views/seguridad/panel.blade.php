@@ -44,8 +44,8 @@
             </div>
             <p style="font-size:.86rem;color:var(--text-muted);margin-top:.35rem;line-height:1.45;">{{ $c['detalle'] }}</p>
             @if(! empty($c['items']))
-            <div style="margin-top:.5rem;max-height:260px;overflow:auto;">
-                @foreach(array_slice($c['items'], 0, 30) as $i)
+            <div style="margin-top:.5rem;max-height:420px;overflow:auto;">
+                @foreach(array_slice($c['items'], 0, 200) as $i)
                 <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.35rem 0;border-top:1px solid #eef2f7;font-size:.8rem;">
                     <div style="min-width:0;">
                         <code style="word-break:break-all;color:{{ ($i['grave'] ?? false) ? '#b91c1c' : '#0f172a' }};">{{ $i['ruta'] ?? '' }}</code>
@@ -60,7 +60,7 @@
                     @endif
                 </div>
                 @endforeach
-                @if(count($c['items']) > 30)<div style="font-size:.78rem;color:var(--text-muted);padding-top:.3rem;">… y {{ count($c['items']) - 30 }} más.</div>@endif
+                @if(count($c['items']) > 200)<div style="font-size:.78rem;color:var(--text-muted);padding-top:.3rem;">… y {{ count($c['items']) - 200 }} más.</div>@endif
             </div>
             @endif
         </x-ui.tarjeta>

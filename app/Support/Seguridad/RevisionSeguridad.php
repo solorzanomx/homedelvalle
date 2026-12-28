@@ -23,7 +23,7 @@ class RevisionSeguridad
 {
     public const TITULOS = [
         'archivos' => 'Archivos del servidor',
-        'subidas' => 'Carpetas de subidas',
+        'subidas' => 'Carpetas de subidas y documentos',
         'dependencias' => 'Dependencias',
         'configuracion' => 'Configuración',
         'expuestos' => 'Archivos privados en internet',
@@ -40,7 +40,7 @@ class RevisionSeguridad
         $aceptados = DB::table('seguridad_aceptados')->pluck('huella', 'ruta')->all();
         $c = [];
         $c['archivos'] = self::archivos(self::gitStatus(), $aceptados);
-        $c['subidas'] = self::subidas([storage_path('app/public')], $aceptados);
+        $c['subidas'] = self::subidas([storage_path('app')], $aceptados);   // public (se sirve por /storage) y privados
         $c['dependencias'] = $conRed && self::toca('dependencias', 20) ? self::dependencias() : self::anterior('dependencias');
         $c['configuracion'] = self::configuracion();
         $c['expuestos'] = $conRed ? self::expuestos() : self::anterior('expuestos');
@@ -84,7 +84,9 @@ class RevisionSeguridad
     public static function gitStatus(): ?string
     {
         try {
-            $p = new Process([config('seguridad.git', 'git'), '-c', 'safe.directory=' . base_path(), 'status', '--porcelain', '--untracked-files=all'], base_path(), null, null, 60);
+            // core.fileMode=false: un cambio solo de permisos (aaPanel los ajusta) no es un cambio de contenido
+            $p = new Process([config('seguridad.git', 'git'), '-c', 'safe.directory=' . base_path(), '-c', 'core.fileMode=false',
+                'status', '--porcelain', '--untracked-files=all'], base_path(), null, null, 60);
             $p->run();
 
             return $p->isSuccessful() ? $p->getOutput() : null;
@@ -109,7 +111,7 @@ class RevisionSeguridad
             if (str_contains($ruta, ' -> ')) {
                 $ruta = explode(' -> ', $ruta)[1];
             }
-            if (self::aceptado($ruta, base_path($ruta), $aceptados)) {
+            if (self::esDeOperacion($ruta) || self::aceptado($ruta, base_path($ruta), $aceptados)) {
                 continue;
             }
             $tipo = $cod === '??' ? 'nuevo' : (str_contains($cod, 'D') ? 'borrado' : 'cambiado');
@@ -124,6 +126,16 @@ class RevisionSeguridad
         return self::r($graves ? 'alerta' : 'aviso',
             count($items) . ' archivo(s) distintos a Git' . ($graves ? ', ' . $graves . ' en código o en public' : '') . '. Si no los cambió alguien del equipo, puede ser una intrusión.',
             $items);
+    }
+
+    /**
+     * Lo que el sistema escribe al operar (caché, sesiones, vistas compiladas, logs, miniaturas) y los archivos temporales
+     * del certificado. storage/app se revisa aparte en «Carpetas de subidas» buscando código.
+     */
+    public static function esDeOperacion(string $ruta): bool
+    {
+        return str_starts_with($ruta, 'storage/') || str_starts_with($ruta, 'bootstrap/cache/')
+            || str_contains($ruta, '.well-known/acme-challenge/');
     }
 
     /** Scripts dentro de carpetas donde solo debería haber fotos y documentos. */

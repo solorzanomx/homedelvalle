@@ -12,17 +12,19 @@ class SeguridadRevisionTest extends TestCase
 {
     public function test_archivos_distintos_a_git_y_cuales_son_graves(): void
     {
-        $porcelana = " M resources/views/home.blade.php\n?? public/x.php\n?? storage/notas.txt\n M app/Models/User.php\n R  a.txt -> docs/b.md\n";
+        $porcelana = " M resources/views/home.blade.php\n?? public/x.php\n?? notas.txt\n M app/Models/User.php\n R  a.txt -> docs/b.md\n";
         $r = RevisionSeguridad::archivos($porcelana, []);
         $this->assertSame('alerta', $r['estado']);
         $porRuta = collect($r['items'])->keyBy('ruta');
         $this->assertTrue($porRuta['public/x.php']['grave']);
         $this->assertSame('nuevo', $porRuta['public/x.php']['tipo']);
         $this->assertTrue($porRuta['app/Models/User.php']['grave']);
-        $this->assertFalse($porRuta['storage/notas.txt']['grave']);
+        $this->assertFalse($porRuta['notas.txt']['grave']);   // en la raíz: aviso, no alerta
         $this->assertTrue($porRuta->has('docs/b.md'));   // renombrado: cuenta el destino
         $this->assertTrue($porRuta->has('resources/views/home.blade.php'));   // la primera línea empieza con espacio: no se come la «r»
 
+        // lo que escribe el sistema al operar y el certificado no cuentan
+        $this->assertSame('ok', RevisionSeguridad::archivos(" M storage/logs/.gitignore\n D storage/framework/cache/.gitignore\n?? storage/framework/cache/doc-thumbs/a.jpg\n?? .well-known/acme-challenge/abc\n?? public/.well-known/acme-challenge/x\n?? bootstrap/cache/packages.php\n", [])['estado']);
         $this->assertSame('ok', RevisionSeguridad::archivos('', [])['estado']);
         $this->assertSame('sin_dato', RevisionSeguridad::archivos(null, [])['estado']);
         // aceptado sin archivo en disco (huella null) deja de avisar
