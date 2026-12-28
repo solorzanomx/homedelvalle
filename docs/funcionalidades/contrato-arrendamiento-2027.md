@@ -17,6 +17,27 @@ mano («[Si es DEPÓSITO…]», «[AJUSTAR…]»), sin aval con inmueble, sin Re
   que faltan, qué cambió por cláusula = `nota_revision`) + contrato completo + firmas.
 - Cada cláusula trae `simple` (en palabras simples), para la pantalla de revisión y la hoja de resumen (pendientes).
 
+## Revisión jurídica del 2026-12-27 (aplicada)
+- **Generales** de dueña, inquilino y aval (nacionalidad, estado civil, ocupación, identificación, CURP, RFC) en sus declaraciones.
+- **Aval**: domicilio para notificaciones y, si está casado por sociedad conyugal (`RentalAval::necesitaConyuge`,
+  condición `aval_conyuge`), declaración y firma de su cónyuge. Datos nuevos en `rental_avales` (domicilio,
+  estado_civil, regimen_matrimonial, conyuge_nombre, ocupacion, nacionalidad): Portal «Tu aval» y CRM (Contratos →
+  «🛡️ Datos del aval para el contrato», `rentals.aval-contrato`).
+- **Mantenimiento y predial** (`rental_processes.mantenimiento_a_cargo`, en Editar trato); predial siempre del dueño.
+- **Conservación y reparaciones** (el arrendador repara lo necesario; el inquilino avisa en 3 días y paga lo menor);
+  se quitó la renuncia «no condicionará el pago de rentas a mejoras» (derechos irrenunciables, CC 2448).
+- **Desocupación**: oposición a la tácita reconducción (CC 2487), sin el art. 2478; pena de una renta extra por mes.
+- **Penas moderadas**: atraso 10% de la mensualidad (antes 1% diario), subarriendo dos meses (antes 100% restante).
+- **Renuncias sin artículos no verificados** (2846-2848 fuera; dicho en palabras).
+- **Pagarés**: 11 de 12 (el primero se paga a la firma), «no negociables, no a la orden»; `PagaresGeneratorService`
+  ya genera la serie desde el 2.º mes con la cláusula `no_negociable`.
+- **Agregadas**: pago a la CLABE de la dueña, avisos por correo/WhatsApp, ocupantes y prohibición de hospedaje
+  temporal, visitas de inspección con 48 h, intermediación (HDV no es parte; honorarios del dueño), entrega de llaves,
+  seguro recomendado, base del INPC, ratificación de firmas ante notario opcional.
+- **Fecha de firma** a mano (`{{fecha_firma}}`); antes era la fecha de generación del PDF.
+- «Qué revisar» suma las preguntas de cada punto y los datos que faltan (generales, CLABE, mantenimiento, aval).
+- Resync de la plantilla: `2026_12_27_160100_…` (solo las cláusulas de la plantilla; los contratos ya generados no cambian).
+
 ## Mapa de archivos
 - `app/Support/Contratos/PlantillaVivienda2027.php` — texto de la plantilla (sembrada por `2026_12_27_150100_…`; la
   «Estándar» queda inactiva, `down()` la reactiva).

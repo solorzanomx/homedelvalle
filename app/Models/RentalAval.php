@@ -42,7 +42,18 @@ class RentalAval extends Model
         'property_has_mortgage',
         'property_free_of_liens',
         'notes',
+        // Para el contrato (2026-12-27)
+        'domicilio', 'estado_civil', 'regimen_matrimonial', 'conyuge_nombre', 'ocupacion', 'nacionalidad',
     ];
+
+    const ESTADOS_CIVILES = ['soltero' => 'Soltera/o', 'casado' => 'Casada/o', 'divorciado' => 'Divorciada/o', 'viudo' => 'Viuda/o', 'union_libre' => 'Unión libre'];
+    const REGIMENES = ['sociedad_conyugal' => 'Sociedad conyugal (bienes mancomunados)', 'separacion_bienes' => 'Separación de bienes'];
+
+    /** ¿Su cónyuge tiene que consentir? Casado por sociedad conyugal (o sin saber el régimen): el inmueble puede ser común. */
+    public function necesitaConyuge(): bool
+    {
+        return $this->estado_civil === 'casado' && $this->regimen_matrimonial !== 'separacion_bienes';
+    }
 
     protected $casts = [
         'id_expiry'              => 'date',

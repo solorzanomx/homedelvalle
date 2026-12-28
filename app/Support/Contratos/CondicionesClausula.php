@@ -26,6 +26,7 @@ class CondicionesClausula
         'vivienda' => 'Es vivienda (casa o departamento)',
         'estacionamiento' => 'Tiene cajón de estacionamiento',
         'amueblado' => 'Está amueblado',
+        'aval_conyuge' => 'El aval está casado por sociedad conyugal (firma su cónyuge)',
     ];
 
     public static function aplica(?string $condicion, ?RentalProcess $r): bool
@@ -61,6 +62,7 @@ class CondicionesClausula
             'vivienda' => in_array($r->property?->property_type, ['House', 'CondoHouse', 'Apartment'], true),
             'estacionamiento' => (int) $r->property?->parking > 0,
             'amueblado' => (bool) $r->property?->furnished,
+            'aval_conyuge' => $ruta === TenantRoadmap::ROUTE_AVAL && (bool) $r->avales->first()?->necesitaConyuge(),
             default => true,   // una condición desconocida no esconde la cláusula (mejor que sobre a que falte)
         };
     }

@@ -616,6 +616,7 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('contracts/{contract}/versions/{version}/download', [ContractController::class, 'downloadVersion'])->name('contracts.versions.download');
     Route::post('contracts/{contract}/versions/{version}/send', [ContractController::class, 'sendVersion'])->name('contracts.versions.send');
     Route::post('contracts/{contract}/versions/{version}/sign', [ContractController::class, 'signVersion'])->name('contracts.versions.sign');
+    Route::patch('rentals/{rental}/aval-contrato', [\App\Http\Controllers\ContratoRevisionLegalController::class, 'guardarAval'])->name('rentals.aval-contrato');
     Route::get('contracts/{contract}/revision-legal.docx', [\App\Http\Controllers\ContratoRevisionLegalController::class, 'word'])->name('contracts.revision-legal');
     Route::post('contracts/{contract}/clauses', [ContractClauseController::class, 'store'])->name('contracts.clauses.store');
     Route::put('contracts/{contract}/clauses/{clause}', [ContractClauseController::class, 'update'])->name('contracts.clauses.update');

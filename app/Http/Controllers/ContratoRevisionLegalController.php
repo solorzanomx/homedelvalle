@@ -14,6 +14,30 @@ use App\Support\Contratos\RevisionLegalContrato;
  */
 class ContratoRevisionLegalController extends Controller
 {
+    /** Datos del aval para el contrato, capturados por el asesor (cuando el inquilino no los llena en su Portal). */
+    public function guardarAval(\Illuminate\Http\Request $request, \App\Models\RentalProcess $rental)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:200',
+            'nacionalidad' => 'nullable|string|max:60', 'ocupacion' => 'nullable|string|max:120',
+            'estado_civil' => 'nullable|in:' . implode(',', array_keys(\App\Models\RentalAval::ESTADOS_CIVILES)),
+            'regimen_matrimonial' => 'nullable|in:' . implode(',', array_keys(\App\Models\RentalAval::REGIMENES)),
+            'conyuge_nombre' => 'nullable|string|max:200',
+            'curp' => 'nullable|string|max:18', 'rfc' => 'nullable|string|max:13',
+            'id_type' => 'nullable|string|max:30', 'id_number' => 'nullable|string|max:60',
+            'phone' => 'nullable|string|max:20', 'email' => 'nullable|email|max:150',
+            'domicilio' => 'nullable|string|max:255',
+            'property_address' => 'nullable|string|max:200', 'property_colony' => 'nullable|string|max:100',
+            'property_municipality' => 'nullable|string|max:100', 'property_state' => 'nullable|string|max:60',
+            'property_zip' => 'nullable|string|max:5', 'property_folio_real' => 'nullable|string|max:80',
+            'escritura_numero' => 'nullable|string|max:80',
+        ]);
+        $aval = $rental->avales()->latest()->first();
+        $aval ? $aval->update($data) : \App\Models\RentalAval::create($data + ['rental_process_id' => $rental->id, 'client_id' => $rental->tenant_client_id]);
+
+        return back()->with('success', 'Datos del aval guardados. Si ya generaste el contrato, genera una versión nueva para que los tome.');
+    }
+
     public function word(Contract $contract)
     {
         abort_unless($contract->rental_process_id, 404, 'Por ahora solo para contratos de arrendamiento.');
@@ -68,7 +92,8 @@ class ContratoRevisionLegalController extends Controller
             $d->html($sust($f->body));
         }
         foreach (array_filter(['EL ARRENDADOR' => $tokens['{{propietario_nombre}}'] ?? '', 'EL ARRENDATARIO' => $tokens['{{inquilino_nombre}}'] ?? '',
-            ($tokens['{{obligado_nombre}}'] ?? '') ? 'EL OBLIGADO SOLIDARIO' : 'EL AVAL' => ($tokens['{{obligado_nombre}}'] ?? '') ?: ($tokens['{{aval_nombre}}'] ?? '')]) as $rol => $nombre) {
+            ($tokens['{{obligado_nombre}}'] ?? '') ? 'EL OBLIGADO SOLIDARIO' : 'EL AVAL' => ($tokens['{{obligado_nombre}}'] ?? '') ?: ($tokens['{{aval_nombre}}'] ?? ''),
+            'CÓNYUGE DEL AVAL' => \App\Support\Contratos\CondicionesClausula::aplica('aval_conyuge', $r) ? ($tokens['{{aval_conyuge}}'] ?? '') : '']) as $rol => $nombre) {
             $d->parrafo(' ')->parrafo('_______________________________', ['center' => true])
                 ->parrafo([[$rol, true]], ['center' => true])->parrafo($nombre, ['center' => true]);
         }

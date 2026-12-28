@@ -255,6 +255,15 @@
                             <p class="form-hint">Distinto del obligado solidario — firma como "AVAL" en los Pagarés. Solo texto, no tiene Portal ni documentos propios.</p>
                         </div>
                         <div class="form-group">
+                            <label class="form-label">Cuota de mantenimiento del condominio</label>
+                            <select name="mantenimiento_a_cargo" class="form-select">
+                                <option value="">— Definir (va en el contrato) —</option>
+                                @foreach(\App\Models\RentalProcess::MANTENIMIENTO_A_CARGO as $k => $v)
+                                <option value="{{ $k }}" {{ old('mantenimiento_a_cargo', $rental->mantenimiento_a_cargo) === $k ? 'selected' : '' }}>{{ $v }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group">
                             <label class="form-label">Monto de depósito</label>
                             <input type="number" name="deposit_amount" x-model.number="depositAmount"
                                    class="form-input" step="0.01" min="0" placeholder="0.00">

@@ -1239,6 +1239,42 @@
                             <label class="form-label">Número de ID</label>
                             <input type="text" name="id_number" class="form-input" value="{{ old('id_number',$aval?->id_number) }}">
                         </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Domicilio donde vive el aval</label>
+                            <input type="text" name="domicilio" class="form-input" value="{{ old('domicilio',$aval?->domicilio) }}" placeholder="Calle, número, colonia, alcaldía o municipio, C.P.">
+                            <p class="form-hint">Va en el contrato para enviarle avisos.</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Nacionalidad</label>
+                            <input type="text" name="nacionalidad" class="form-input" value="{{ old('nacionalidad',$aval?->nacionalidad) }}" placeholder="Mexicana">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Ocupación</label>
+                            <input type="text" name="ocupacion" class="form-input" value="{{ old('ocupacion',$aval?->ocupacion) }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Estado civil</label>
+                            <select name="estado_civil" class="form-select">
+                                <option value="">Seleccionar</option>
+                                @foreach(\App\Models\RentalAval::ESTADOS_CIVILES as $k => $v)
+                                <option value="{{ $k }}" {{ old('estado_civil',$aval?->estado_civil)===$k?'selected':'' }}>{{ $v }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Si está casada/o: régimen</label>
+                            <select name="regimen_matrimonial" class="form-select">
+                                <option value="">Seleccionar</option>
+                                @foreach(\App\Models\RentalAval::REGIMENES as $k => $v)
+                                <option value="{{ $k }}" {{ old('regimen_matrimonial',$aval?->regimen_matrimonial)===$k?'selected':'' }}>{{ $v }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Nombre del cónyuge del aval (si está casada/o)</label>
+                            <input type="text" name="conyuge_nombre" class="form-input" value="{{ old('conyuge_nombre',$aval?->conyuge_nombre) }}">
+                            <p class="form-hint">Con sociedad conyugal, su cónyuge también firma el contrato: el inmueble en garantía es de los dos.</p>
+                        </div>
                     </div>
 
                     <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;margin:1rem 0 .6rem;">Inmueble del aval en garantía</div>

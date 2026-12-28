@@ -1499,6 +1499,35 @@
                 </div>
             </div>
 
+            {{-- Datos del aval para el contrato (2026-12-27): el inquilino los llena en «Tu aval»; aquí los completa el asesor --}}
+            @if(\App\Support\Contratos\CondicionesClausula::aplica('garantia:aval', $rental))
+            @php $avC = $rental->avales->first(); $fA = fn($k) => old($k, $avC?->{$k}); @endphp
+            <details style="margin-bottom:1rem;border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;" @if(! $avC?->domicilio || ! $avC?->property_address) open @endif>
+                <summary style="cursor:pointer;font-weight:700;">🛡️ Datos del aval para el contrato {{ $avC?->name ? '— ' . $avC->name : '' }}</summary>
+                <form method="POST" action="{{ route('rentals.aval-contrato', $rental->id) }}" style="margin-top:.75rem;">
+                    @csrf @method('PATCH')
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem;">
+                        @foreach(['name' => 'Nombre completo *', 'nacionalidad' => 'Nacionalidad', 'ocupacion' => 'Ocupación', 'curp' => 'CURP', 'rfc' => 'RFC', 'id_type' => 'Identificación (INE, pasaporte)', 'id_number' => 'Número de identificación', 'phone' => 'Teléfono / WhatsApp', 'email' => 'Correo'] as $k => $l)
+                        <label class="form-group" style="margin:0;"><span class="form-label">{{ $l }}</span><input name="{{ $k }}" class="form-input" value="{{ $fA($k) }}" @if($k === 'name') required @endif></label>
+                        @endforeach
+                        <label class="form-group" style="margin:0;"><span class="form-label">Estado civil</span>
+                            <select name="estado_civil" class="form-select"><option value="">—</option>@foreach(\App\Models\RentalAval::ESTADOS_CIVILES as $k => $v)<option value="{{ $k }}" @selected($fA('estado_civil') === $k)>{{ $v }}</option>@endforeach</select></label>
+                        <label class="form-group" style="margin:0;"><span class="form-label">Régimen (si está casada/o)</span>
+                            <select name="regimen_matrimonial" class="form-select"><option value="">—</option>@foreach(\App\Models\RentalAval::REGIMENES as $k => $v)<option value="{{ $k }}" @selected($fA('regimen_matrimonial') === $k)>{{ $v }}</option>@endforeach</select></label>
+                        <label class="form-group" style="margin:0;"><span class="form-label">Nombre del cónyuge</span><input name="conyuge_nombre" class="form-input" value="{{ $fA('conyuge_nombre') }}"></label>
+                    </div>
+                    <label class="form-group" style="margin:.6rem 0 0;display:block;"><span class="form-label">Domicilio donde vive (para avisos)</span><input name="domicilio" class="form-input" value="{{ $fA('domicilio') }}"></label>
+                    <div style="font-size:.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:.75rem 0 .4rem;">Inmueble en garantía</div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem;">
+                        @foreach(['property_address' => 'Calle y número', 'property_colony' => 'Colonia', 'property_municipality' => 'Alcaldía o municipio', 'property_state' => 'Estado', 'property_zip' => 'C.P.', 'escritura_numero' => 'Núm. de escritura', 'property_folio_real' => 'Folio real'] as $k => $l)
+                        <label class="form-group" style="margin:0;"><span class="form-label">{{ $l }}</span><input name="{{ $k }}" class="form-input" value="{{ $fA($k) }}"></label>
+                        @endforeach
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary" style="margin-top:.75rem;">Guardar datos del aval</button>
+                </form>
+            </details>
+            @endif
+
             {{-- Contracts List --}}
             @if($rental->contracts->isEmpty())
                 <div style="text-align:center; padding:2rem; color:var(--text-muted);">

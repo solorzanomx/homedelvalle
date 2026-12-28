@@ -80,6 +80,12 @@
         <div class="sign-line"><div class="sign-name">{{ $terceroNombre }}</div></div>
     </div>
     @endif
+    @if(!empty($conyugeNombre))
+    <div class="sign-col">
+        <div class="sign-heading">CÓNYUGE DEL AVAL</div>
+        <div class="sign-line"><div class="sign-name">{{ $conyugeNombre }}</div></div>
+    </div>
+    @endif
 </div>
 </div>
 

@@ -7,7 +7,15 @@ El contrato se arma desde el trato con la plantilla **«Contrato de Arrendamient
 - **Numera solo** las declaraciones y cláusulas, sin huecos.
 - Llena los datos del trato: dirección completa, escritura y folio real, renta y depósito en letras, estacionamiento, si está amueblado, el inmueble del aval. Si falta un dato, te lo dice debajo del contrato.
 - Ya viene **encaminado a la Ley de Rentas Justas** (entra en vigor el 19 de junio de 2027): incremento máximo la inflación, prórroga de un año para el inquilino al corriente, no discriminación, registro digital.
-- El aval también rubrica cada hoja.
+- El aval también rubrica cada hoja y, si está casado por sociedad conyugal, su cónyuge también firma.
+- Lleva las generales de cada persona, la cuenta CLABE de la dueña para el pago, quién paga el mantenimiento, avisos por correo y WhatsApp, y que Home del Valle solo intermedió.
+- La fecha de firma se escribe a mano el día que se firma.
+- Los pagarés son 11 (el primer mes se paga a la firma) y dicen «no negociable».
+
+## Antes de generarlo, captura
+- **Editar trato → Cuota de mantenimiento**: quién la paga.
+- **Contratos → 🛡️ Datos del aval para el contrato** (si el inquilino no los llenó en su Portal): domicilio, estado civil, cónyuge, identificación e inmueble en garantía.
+- En las fichas de la dueña y del inquilino: identificación, CURP y la CLABE de la dueña.
 
 ## Cómo se usa
 1. En el trato → **Contratos** → **Generar contrato**.

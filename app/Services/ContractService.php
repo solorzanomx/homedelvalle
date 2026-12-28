@@ -119,6 +119,33 @@ class ContractService
 
         $cajones = (int) ($p?->parking ?? 0);
         $meses = (int) ($rental->lease_duration_months ?: 12);
+        $o = $rental->ownerClient;
+        $t = $rental->tenantClient;
+
+        // Generales de una persona (2026-12-27): nacionalidad, estado civil, ocupación, identificación, CURP y RFC.
+        $generales = function (?string $nac, ?string $civil, ?string $ocup, ?string $idTipo, ?string $idNum, ?string $curp, ?string $rfc, ?string $genero = null) {
+            $civiles = ['soltero' => ['soltero', 'soltera'], 'casado' => ['casado', 'casada'], 'divorciado' => ['divorciado', 'divorciada'],
+                'viudo' => ['viudo', 'viuda'], 'union_libre' => ['en unión libre', 'en unión libre']];
+            $f = $genero === 'M' ? 1 : 0;   // en la ficha: H = hombre, M = mujer
+            $x = array_filter([
+                $nac ? 'de nacionalidad ' . mb_strtolower($nac) : null,
+                'mayor de edad',
+                $civil && isset($civiles[$civil]) ? 'de estado civil ' . $civiles[$civil][$f] : null,
+                $ocup ? 'de ocupación ' . mb_strtolower($ocup) : null,
+                $idNum ? 'quien se identifica con ' . ($idTipo === 'pasaporte' ? 'pasaporte' : 'credencial para votar') . ' número ' . $idNum : null,
+                $curp ? 'con CURP ' . strtoupper($curp) : null,
+                $rfc ? 'RFC ' . strtoupper($rfc) : null,
+            ]);
+
+            return count($x) > 1 ? ', ' . implode(', ', $x) : '';
+        };
+
+        $email = fn($c) => $c?->email && ! str_contains($c->email, '@sin-correo') ? $c->email : null;
+        $contacto = function (string $rol, ?string $correo, ?string $tel) {
+            $d = array_filter([$correo ? 'correo electrónico ' . $correo : null, $tel ? 'WhatsApp ' . $tel : null]);
+
+            return $d ? "{$rol}: " . implode(' y ', $d) : null;
+        };
 
         return [
             '{{propiedad_direccion_completa}}' => $junta([$p?->address, $p?->colony ? 'colonia ' . $p->colony : null,
@@ -135,7 +162,32 @@ class ContractService
                 ? 'El inmueble cuenta con ' . $cajones . ' ' . ($cajones === 1 ? 'cajón' : 'cajones') . ' de estacionamiento para uso de "EL ARRENDATARIO", conforme al reglamento del condominio, en su caso.'
                 : 'El inmueble se arrienda sin cajón de estacionamiento.',
             '{{objeto_complemento}}' => $p?->furnished ? ', amueblado y equipado conforme al inventario de entrega que firman las partes' : '',
-            '{{pagares_numero}}' => (string) $meses,
+            // El primer mes se paga a la firma: los pagarés son por las mensualidades siguientes (antes salían 12 de 12)
+            '{{pagares_numero}}' => (string) max(1, $meses - 1),
+            '{{propietario_generales}}' => $o ? $generales($o->nationality, $o->marital_status, $o->occupation, $o->id_type, $o->id_number, $o->curp, $o->rfc, $o->gender) : '',
+            '{{inquilino_generales}}' => $t ? $generales($t->nationality, $t->marital_status, $t->occupation, $t->id_type, $t->id_number, $t->curp, $t->rfc, $t->gender) : '',
+            '{{aval_generales}}' => $a ? $generales($a->nacionalidad, $a->estado_civil, $a->ocupacion, $a->id_type, $a->id_number, $a->curp, $a->rfc) : '',
+            '{{aval_domicilio}}' => $a?->domicilio ?: '',
+            '{{aval_conyuge}}' => $a?->conyuge_nombre ?: '______________________________',
+            '{{pago_cuenta}}' => $o?->bank_clabe
+                ? ' o mediante transferencia a la cuenta CLABE ' . preg_replace('/\s+/', '', $o->bank_clabe) . ($o->bank_name ? ' de ' . $o->bank_name : '') . ' a nombre de "EL ARRENDADOR", sirviendo el comprobante de la transferencia como recibo'
+                : ' o en la cuenta que "EL ARRENDADOR" indique por escrito',
+            '{{contactos_texto}}' => implode('; ', array_filter([
+                $contacto('"EL ARRENDADOR"', $email($o), $o?->whatsapp ?: $o?->phone),
+                $contacto('"EL ARRENDATARIO"', $email($t), $t?->whatsapp ?: $t?->phone),
+                $a ? $contacto('"EL AVAL"', $a->email, $a->phone) : null,
+            ])),
+            '{{ocupantes_texto}}' => $t?->occupants_count
+                ? ' El inmueble será habitado por "EL ARRENDATARIO" y por las personas que con él vivan, hasta un total de ' . (int) $t->occupants_count . ' ' . ((int) $t->occupants_count === 1 ? 'persona' : 'personas') . '.'
+                : '',
+            '{{mantenimiento_texto}}' => match ($rental->mantenimiento_a_cargo) {
+                'arrendatario' => 'La cuota de mantenimiento del condominio' . ((float) $p?->maintenance_fee > 0 ? ', que a la fecha es de $' . number_format((float) $p->maintenance_fee, 2) . ' mensuales,' : '') . ' será a cargo de "EL ARRENDATARIO", quien la pagará puntualmente a la administración y entregará los comprobantes a "EL ARRENDADOR" cuando éste los solicite. Las cuotas extraordinarias para obras o mejoras del condominio serán a cargo de "EL ARRENDADOR".',
+                'arrendador' => 'La cuota de mantenimiento del condominio está incluida en la renta y será pagada por "EL ARRENDADOR", al igual que las cuotas extraordinarias.',
+                'no_aplica' => 'El inmueble no causa cuota de mantenimiento de condominio.',
+                default => '',
+            },
+            // La fecha de firma se escribe a mano el día que se firma (antes salía la fecha en que se generó el PDF)
+            '{{fecha_firma}}' => '____ de ________________ de ________',
             '{{aval_inmueble}}' => $a ? $junta([$a->property_address, $a->property_colony ? 'colonia ' . $a->property_colony : null, $a->property_municipality, $a->property_state, $a->property_zip ? 'C.P. ' . $a->property_zip : null]) : '',
             '{{aval_acredita}}' => $a ? $acredita($a->escritura_numero, $a->property_folio_real) : '',
         ];
@@ -321,6 +373,9 @@ class ContractService
             'plazoEscrituracion' => $tokens['{{fecha_limite_escrituracion}}'] ?? '',
             'terceroLabel' => $terceroLabel,
             'terceroNombre' => $terceroNombre,
+            // Con sociedad conyugal, el cónyuge del aval también firma (2026-12-27)
+            'conyugeNombre' => ! $isSale && $contract->rentalProcess && \App\Support\Contratos\CondicionesClausula::aplica('aval_conyuge', $contract->rentalProcess)
+                ? ($tokens['{{aval_conyuge}}'] ?? null) : null,
         ])->render();
 
         $versionNumber = $contract->nextVersionNumber();

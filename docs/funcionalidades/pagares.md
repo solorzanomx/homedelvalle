@@ -80,3 +80,10 @@ Rodríguez León, Calle Indiana 53-301-A).
 - PDF real de 12 páginas (306KB), header/footer de marca, montos y fechas de vencimiento
   correctos mes a mes (incluyendo el cruce de año nuevo), ambos co-arrendatarios firmando.
 - Suite completa: mismos 9 fallos preexistentes (Mail/V4, ajenos), 121 passed, sin regresiones.
+
+## 2026-12-27: serie desde el 2.º mes y «no negociable»
+- El primer mes se paga a la firma del contrato, así que la serie es de `lease_duration_months − 1` pagarés y el
+  primero vence en el segundo mes (antes 12 de 12, uno por un mes ya pagado). Igual que la cláusula PAGARÉS del
+  contrato «Vivienda CDMX 2027» (`docs/funcionalidades/contrato-arrendamiento-2027.md`).
+- Cláusula nueva `no_negociable` («no a la orden»: no se endosa a un tercero; se devuelve cancelado contra el pago).
+- Pendiente de la asesoría legal: los moratorios del 5% mensual + cobro anticipado de la serie, sumados a la pena del contrato.

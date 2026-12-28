@@ -30,6 +30,8 @@ class PagaresGeneratorService
         'aceleracion' => 'LAS PARTES ACUERDAN QUE LA FALTA EN EL CUMPLIMIENTO DEL PRESENTE PAGARÉ DARÁ LUGAR AL COBRO ANTICIPADO DEL RESTO DE LOS PAGARÉS QUE FORMAN PARTE DE LA SERIE. DEVENGARÁ ADEMÁS INTERESES MORATORIOS MENSUALES, A PARTIR DE LA FECHA DE SU VENCIMIENTO Y HASTA SU TOTAL LIQUIDACIÓN, A RAZÓN DEL 5% (CINCO POR CIENTO) SOBRE LA CANTIDAD ADEUDADA, COMPUTADOS MENSUALMENTE HASTA EL DÍA EN QUE SE REALICE EL PAGO TOTAL DE LA CANTIDAD ADEUDADA, JUNTO CON LOS INTERESES MORATORIOS.',
         'jurisdiccion' => 'PARA LA INTERPRETACIÓN Y CUMPLIMIENTO DEL PRESENTE PAGARÉ, LAS PARTES ACUERDAN EXPRESAMENTE EN SOMETERSE A LA JURISDICCIÓN Y COMPETENCIA DE LOS TRIBUNALES DEL FUERO COMÚN DE LA CIUDAD DE MÉXICO, RENUNCIANDO EXPRESAMENTE A CUALQUIER OTRA QUE LES PUDIERA CORRESPONDER.',
         'protesto' => 'EL PRESENTE PAGARÉ NO REQUERIRÁ DE PROTESTO.',
+        // «No a la orden»: no se puede endosar a un tercero (así el inquilino no corre el riesgo de pagar dos veces)
+        'no_negociable' => 'PAGARÉ NO NEGOCIABLE, CON LA CLÁUSULA «NO A LA ORDEN». SE DEVOLVERÁ CANCELADO AL SUSCRIPTOR CONTRA EL PAGO DE LA RENTA DEL MES QUE DOCUMENTA.',
     ];
 
     const CLAUSE_LABELS = [
@@ -37,6 +39,7 @@ class PagaresGeneratorService
         'aceleracion' => 'Aceleración e intereses moratorios',
         'jurisdiccion' => 'Jurisdicción',
         'protesto' => 'Sin protesto',
+        'no_negociable' => 'No negociable',
     ];
 
     /**
@@ -71,7 +74,9 @@ class PagaresGeneratorService
     {
         $rental->loadMissing(['property', 'ownerClient', 'tenantClient', 'coTenant', 'obligado']);
 
-        $total = (int) ($rental->lease_duration_months ?: 12);
+        // El primer mes se paga a la firma del contrato: los pagarés son por las mensualidades SIGUIENTES (2026-12-27,
+        // igual que la cláusula PAGARÉS del contrato «Vivienda CDMX 2027»; antes salían 12 de 12, uno por un mes ya pagado).
+        $total = max(1, (int) ($rental->lease_duration_months ?: 12) - 1);
         $monto = (float) ($rental->monthly_rent ?? 0);
 
         $start = $rental->lease_start_date ? Carbon::parse($rental->lease_start_date) : now();
@@ -79,7 +84,7 @@ class PagaresGeneratorService
 
         $pagares = [];
         for ($i = 1; $i <= $total; $i++) {
-            $due = $start->copy()->startOfMonth()->addMonthsNoOverflow($i - 1);
+            $due = $start->copy()->startOfMonth()->addMonthsNoOverflow($i);
             $due->day(min($day, $due->daysInMonth));
             // addDays(), no se fija el día directo — así corre bien al mes siguiente si el día
             // de pago + la prórroga ya no cabe en el mes (ej. día 28 + 5 → 2 del mes siguiente).
@@ -135,7 +140,7 @@ class PagaresGeneratorService
             'total_letras' => $data['totalLetras'],
         ];
 
-        $clauses = collect(['serie', 'aceleracion', 'jurisdiccion', 'protesto'])->map(fn ($key) => [
+        $clauses = collect(['serie', 'no_negociable', 'aceleracion', 'jurisdiccion', 'protesto'])->map(fn ($key) => [
             'key' => $key,
             'body' => self::clause($key, $tokens),
         ])->values();

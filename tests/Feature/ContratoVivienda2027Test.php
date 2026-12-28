@@ -19,6 +19,7 @@ class ContratoVivienda2027Test extends TestCase
     {
         $rental = new RentalProcess($r);
         $rental->setRelation('property', new Property($p + ['property_type' => 'Apartment']));
+        $rental->setRelation('avales', collect());
 
         return $rental;
     }
@@ -34,6 +35,11 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertTrue(CondicionesClausula::aplica('vivienda', $aval));
         $this->assertTrue(CondicionesClausula::aplica('', $aval));
         $this->assertFalse(CondicionesClausula::aplica('vivienda,!deposito', $aval));
+        $this->assertFalse(CondicionesClausula::aplica('aval_conyuge', $aval));
+        $aval->setRelation('avales', collect([new \App\Models\RentalAval(['estado_civil' => 'casado', 'regimen_matrimonial' => 'sociedad_conyugal'])]));
+        $this->assertTrue(CondicionesClausula::aplica('aval_conyuge', $aval));
+        $aval->setRelation('avales', collect([new \App\Models\RentalAval(['estado_civil' => 'casado', 'regimen_matrimonial' => 'separacion_bienes'])]));
+        $this->assertFalse(CondicionesClausula::aplica('aval_conyuge', $aval));
 
         $local = $this->trato(['guarantee_type' => 'poliza_juridica'], ['property_type' => 'Commercial']);
         $this->assertTrue(CondicionesClausula::aplica('garantia:poliza', $local));
@@ -56,6 +62,17 @@ class ContratoVivienda2027Test extends TestCase
             '{{propiedad_direccion_completa}}', '{{propiedad_acredita}}', '{{renta_letras}}', '{{deposito_letras}}', '{{iva_texto}}',
             '{{estacionamiento_texto}}', '{{objeto_complemento}}', '{{pagares_numero}}', '{{aval_inmueble}}', '{{aval_acredita}}',
         ]));
+        // Revisión jurídica 2026-12-27: sin penas excesivas, sin la renuncia de mejoras, oposición a la tácita reconducción
+        $todoTxt = implode(' ', array_column(PlantillaVivienda2027::clausulas(), 3));
+        $this->assertStringNotContainsString('1% (uno por ciento) diario', $todoTxt);
+        $this->assertStringNotContainsString('el triple', $todoTxt);
+        $this->assertStringNotContainsString('no condicionará el pago de rentas', $todoTxt);
+        $this->assertStringNotContainsString('2478', $todoTxt);
+        $this->assertStringNotContainsString('2846', $todoTxt);
+        $this->assertStringContainsString('2487', $todoTxt);
+        $this->assertStringContainsString('no negociables', $todoTxt);
+        $this->assertStringContainsString('{{fecha_firma}}', $todoTxt);
+        $this->assertStringNotContainsString('{{fecha_actual}}', $todoTxt);
         $claves = array_keys(\App\Services\ContractService::variablesContrato2027(tap($this->trato([]), fn($r) => $r->setRelation('avales', collect()))));
 
         foreach (PlantillaVivienda2027::clausulas() as [$sec, $titulo, $aplica, $body]) {

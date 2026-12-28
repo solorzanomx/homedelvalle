@@ -429,6 +429,13 @@ class PortalExpedienteController extends Controller
             'property_has_mortgage' => 'nullable|boolean',
             'property_free_of_liens'=> 'nullable|boolean',
             'notes'                 => 'nullable|string|max:500',
+            // Para el contrato (2026-12-27)
+            'domicilio'             => 'nullable|string|max:255',
+            'nacionalidad'          => 'nullable|string|max:60',
+            'ocupacion'             => 'nullable|string|max:120',
+            'estado_civil'          => 'nullable|in:' . implode(',', array_keys(RentalAval::ESTADOS_CIVILES)),
+            'regimen_matrimonial'   => 'nullable|in:' . implode(',', array_keys(RentalAval::REGIMENES)),
+            'conyuge_nombre'        => 'nullable|string|max:200',
         ]);
 
         $validated['client_id'] = $client->id;
