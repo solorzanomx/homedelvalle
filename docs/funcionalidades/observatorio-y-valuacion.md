@@ -288,3 +288,6 @@ aparecen en pantallas internas del CRM y en la documentación técnica. Test:
   avalúo» en el anexo; colores #0d1d35 + #2563eb solo aquí (Presentación y Servicios siguen con `_brand_data.php`).
 - `_pdf_mercado` se borró: «Tu inmueble en su mercado» y «Estrategia» viven en el cuerpo.
 - Probar: renderizar una valuación con `OpinionValorPdf::generar` y revisar con `pdftoppm` (portada + 4–5 hojas).
+
+## 2026-12-28 — Un anuncio con datos imposibles ya no tumba una zona
+Ciudad de los Deportes · Renta falló diario del 9 al 28-dic: un anuncio traía más de 255 cajones y `market_comparables.parking` es tinyint. `ObservatorioV3::cuenta()` guarda recámaras/baños/cajones solo si van de 0 a 50 (si no, vacío) y un anuncio que no se puede guardar se omite con aviso en el log, sin perder el resto de la zona.

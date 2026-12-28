@@ -119,18 +119,33 @@ class ObservatorioV3
                 'operation_type' => $op, 'property_type' => Subtipo::propertyType($tipo),
                 'subtipo' => $a['subtipo'] ?? $c->subtipo, 'titulo' => isset($a['titulo']) ? Str::limit($a['titulo'], 250, '') : $c->titulo,
                 'm2_construction' => $tipo === 'land' ? null : $a['m2'], 'm2_total' => $tipo === 'land' ? $a['m2'] : ($a['m2_terreno'] ?? $c->m2_total),
-                'bedrooms' => $a['recamaras'], 'bathrooms' => $a['banos'], 'parking' => $a['estacionamientos'],
+                // Cifras imposibles para un inmueble (plaza con 300 cajones) → vacías: la columna es tinyint y un anuncio así
+                // tumbaba la zona completa cada día (2026-12-09 a 12-28, Ciudad de los Deportes · Renta)
+                'bedrooms' => self::cuenta($a['recamaras']), 'bathrooms' => self::cuenta($a['banos']), 'parking' => self::cuenta($a['estacionamientos']),
                 'age_years' => $a['edad'] ?? $c->age_years, 'age_category' => $a['categoria'] ?? $c->age_category,
                 'list_price' => $a['precio'], 'price_m2' => round($a['pm2'], 2), 'maintenance_fee' => $a['cuota'] ?? $c->maintenance_fee,
                 'period' => $hoy->copy()->startOfMonth()->toDateString(), 'source' => 'portal',
                 'address_hint' => $a['portal'], 'source_url' => $a['url'] ?? $c->source_url, 'is_verified' => true,
                 'first_seen_at' => $c->first_seen_at ?? $hoy, 'last_seen_at' => $hoy, 'price_history' => array_slice($historial, -24),
                 'ficha_at' => ! empty($a['ficha_nueva']) ? $hoy : $c->ficha_at,
-            ])->save();
+            ]);
+            try {
+                $c->save();
+            } catch (\Illuminate\Database\QueryException $e) {
+                // Un anuncio con un dato que no cabe se salta; ya no tumba el resto de la zona
+                \Illuminate\Support\Facades\Log::warning("Observatorio: anuncio {$a['portal']}:{$a['id']} omitido: " . Str::limit($e->getMessage(), 200));
+                continue;
+            }
             $nuevos += $nuevo ? 1 : 0;
         }
 
         return ['nuevos' => $nuevos, 'bajaron' => $bajaron];
+    }
+
+    /** Recámaras, baños o cajones creíbles para un inmueble (0–50); lo demás es un error del anuncio. */
+    public static function cuenta($v): ?int
+    {
+        return is_numeric($v) && (int) $v >= 0 && (int) $v <= 50 ? (int) $v : null;
     }
 
     /** Pool vigente sin repetidos entre portales (misma propiedad en varios). */

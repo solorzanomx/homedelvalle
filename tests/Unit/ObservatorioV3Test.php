@@ -22,4 +22,14 @@ class ObservatorioV3Test extends TestCase
         $this->assertStringContainsString("Schedule::command('market:observatorio')", $cron);
         $this->assertStringNotContainsString("Schedule::command('market:refresh')", $cron);   // Perplexity traía ~0 anuncios
     }
+
+    public function test_un_anuncio_con_300_cajones_no_tumba_la_zona(): void
+    {
+        $this->assertSame(2, ObservatorioV3::cuenta(2));
+        $this->assertSame(2, ObservatorioV3::cuenta('2.5'));
+        $this->assertNull(ObservatorioV3::cuenta(300));   // la columna es tinyint: antes fallaba la zona entera cada día
+        $this->assertNull(ObservatorioV3::cuenta(null));
+        $this->assertNull(ObservatorioV3::cuenta(-1));
+        $this->assertStringContainsString('catch (\\Illuminate\\Database\\QueryException', file_get_contents(app_path('Services/Market/ObservatorioV3.php')));
+    }
 }
