@@ -115,6 +115,49 @@ class SeguridadController extends Controller
 
     // ── Solo admins ──
 
+    /** 🛡 Seguridad: el semáforo de la última revisión automática (seguridad:revisar). */
+    public function panel()
+    {
+        $ultima = \Illuminate\Support\Facades\DB::table('revisiones_seguridad')->latest('id')->first();
+
+        return view('seguridad.panel', [
+            'ultima' => $ultima,
+            'chequeos' => $ultima ? (json_decode($ultima->resultado, true) ?: []) : [],
+            'historial' => \Illuminate\Support\Facades\DB::table('revisiones_seguridad')->latest('id')->limit(48)->get(['estado', 'created_at']),
+            'aceptados' => \Illuminate\Support\Facades\DB::table('seguridad_aceptados')->latest('id')->limit(50)->get(),
+        ]);
+    }
+
+    public function revisarAhora()
+    {
+        \Illuminate\Support\Facades\Artisan::call('seguridad:revisar');
+
+        return redirect()->route('admin.seguridad.index')->with('success', 'Revisión terminada.');
+    }
+
+    /** «Lo revisé, es nuestro»: ese archivo con ESE contenido deja de avisar; si cambia, vuelve a avisar. */
+    public function aceptar(Request $request)
+    {
+        $ruta = (string) $request->validate(['ruta' => 'required|string|max:500'])['ruta'];
+        abort_if(str_contains($ruta, '..'), 422);
+        $path = base_path($ruta);
+        \Illuminate\Support\Facades\DB::table('seguridad_aceptados')->where('ruta', $ruta)->delete();
+        \Illuminate\Support\Facades\DB::table('seguridad_aceptados')->insert([
+            'ruta' => $ruta, 'huella' => is_file($path) ? hash_file('sha256', $path) : null,
+            'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        \Illuminate\Support\Facades\Artisan::call('seguridad:revisar', ['--sin-red' => true, '--sin-avisos' => true]);
+
+        return back()->with('success', 'Aceptado. Si ese archivo cambia, volverá a avisar.');
+    }
+
+    public function quitarAceptado(int $id)
+    {
+        \Illuminate\Support\Facades\DB::table('seguridad_aceptados')->where('id', $id)->delete();
+
+        return back()->with('success', 'Se volverá a revisar ese archivo.');
+    }
+
     public function accesos(Request $request)
     {
         $q = Acceso::with('user:id,name,last_name,email')->latest('created_at');

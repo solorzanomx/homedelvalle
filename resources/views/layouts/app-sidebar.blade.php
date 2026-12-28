@@ -785,7 +785,7 @@
                             <span class="nav-icon"><x-icon name="puzzle" class="w-4 h-4" /></span> Integraciones
                         </a>
                         @if(auth()->user()?->role === 'admin')
-                        <a href="{{ route('admin.seguridad.accesos') }}" class="nav-item {{ request()->routeIs('admin.seguridad.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.seguridad.index') }}" class="nav-item {{ request()->routeIs('admin.seguridad.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="lock" class="w-4 h-4" /></span> Seguridad
                         </a>
                         @endif

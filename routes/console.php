@@ -177,3 +177,7 @@ Schedule::command('leads:primer-contacto')->everyFifteenMinutes()->withoutOverla
 
 // Fuentes oficiales del blog (2026-12-23, docs/funcionalidades/blog-fuentes-oficiales.md): ligas que ya no abren → tarea
 Schedule::command('blog:revisar-fuentes')->name('blog-revisar-fuentes')->monthlyOn(2, '09:30')->withoutOverlapping();
+
+// Seguridad (2026-12-28, docs/funcionalidades/seguridad-revision.md): archivos contra Git, subidas, dependencias,
+// configuración y cuentas; avisa solo lo grave nuevo.
+Schedule::command('seguridad:revisar')->hourlyAt(17)->withoutOverlapping(30)->onFailure(fn () => \Illuminate\Support\Facades\Log::error('seguridad:revisar failed'));

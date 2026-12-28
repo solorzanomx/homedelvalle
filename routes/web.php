@@ -713,6 +713,10 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
 // Admin Routes (admin, editor, viewer tienen acceso al panel)
 Route::middleware(['auth', 'viewer', 'dos_pasos'])->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin')->group(function () {
+        Route::get('/seguridad', [\App\Http\Controllers\SeguridadController::class, 'panel'])->name('seguridad.index');
+        Route::post('/seguridad/revisar', [\App\Http\Controllers\SeguridadController::class, 'revisarAhora'])->middleware('throttle:6,1')->name('seguridad.revisar');
+        Route::post('/seguridad/aceptar', [\App\Http\Controllers\SeguridadController::class, 'aceptar'])->name('seguridad.aceptar');
+        Route::delete('/seguridad/aceptados/{id}', [\App\Http\Controllers\SeguridadController::class, 'quitarAceptado'])->name('seguridad.aceptado.quitar');
         Route::get('/seguridad/accesos', [\App\Http\Controllers\SeguridadController::class, 'accesos'])->name('seguridad.accesos');
         Route::post('/seguridad/usuarios/{user}/quitar-dos-pasos', [\App\Http\Controllers\SeguridadController::class, 'quitarA'])->name('seguridad.quitar');
     });

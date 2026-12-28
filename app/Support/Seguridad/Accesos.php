@@ -97,16 +97,17 @@ class Accesos
         }
     }
 
-    public static function alertar(string $titulo, string $texto, ?User $tambien = null): void
+    public static function alertar(string $titulo, string $texto, ?User $tambien = null, ?string $url = null): void
     {
         try {
             $admins = User::whereIn('role', DosPasos::ROLES_OBLIGATORIA)->where('is_active', true)->get();
             $todos = $admins->push($tambien)->filter()->unique('id');
-            AvisosPush::enviar($todos, 'seguridad', '🛡 ' . $titulo, $texto, route('admin.seguridad.accesos'));
+            $url ??= route('admin.seguridad.accesos');
+            AvisosPush::enviar($todos, 'seguridad', '🛡 ' . $titulo, $texto, $url);
             if (app()->runningUnitTests()) {
                 return;
             }
-            $html = '<p>' . e($texto) . '</p><p><a href="' . e(route('admin.seguridad.accesos')) . '">Ver accesos</a></p>';
+            $html = '<p>' . e($texto) . '</p><p><a href="' . e($url) . '">Ver en el CRM</a></p>';
             foreach ($todos as $u) {
                 if ($u->email) {
                     app(EmailService::class)->send($u->email, 'Seguridad: ' . $titulo, $html, $u->name, $texto);

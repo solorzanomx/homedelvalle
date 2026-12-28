@@ -2,6 +2,7 @@
 @section('title', 'Seguridad · Accesos')
 
 @section('content')
+<p style="font-size:.85rem;margin-bottom:.4rem;"><a href="{{ route('admin.seguridad.index') }}">← Seguridad</a></p>
 <x-ui.seccion titulo="🛡 Accesos al CRM" ayuda="quién entró, desde dónde, y los intentos que fallaron" />
 
 <div class="ui-rejilla" style="--ui-min:200px;margin-bottom:1.2rem;">
