@@ -624,12 +624,41 @@
 
         {{-- Estado actual --}}
         @if($inv)
+        {{-- Resultado para la dueña (App\Support\ResultadoInvestigacion): lo mismo que ella verá en su Portal --}}
+        @php
+            $resDuena = \App\Support\ResultadoInvestigacion::para($rental);
+            $telDuena = $rental->ownerClient?->whatsapp ?: $rental->ownerClient?->phone;
+        @endphp
+        <div class="card" style="margin-bottom:1rem;">
+            <div class="card-header"><h3>📋 Resultado para la dueña</h3>
+                <span style="font-size:.75rem;font-weight:700;padding:.2rem .6rem;border-radius:20px;{{ $resDuena['listo'] ? 'background:#dcfce7;color:#166534;' : 'background:#fef3c7;color:#92400e;' }}">{{ $resDuena['listo'] ? 'Listo para presentar' : count($resDuena['pendientes']) . ' pendiente' . (count($resDuena['pendientes']) > 1 ? 's' : '') }}</span>
+            </div>
+            <div class="card-body" style="font-size:.85rem;">
+                <div style="display:flex;flex-wrap:wrap;gap:.4rem .9rem;">
+                    @foreach($resDuena['puntos'] as $p)
+                    <span>{{ $p['ok'] ? '✅' : '⏳' }} {{ $p['titulo'] }}</span>
+                    @endforeach
+                    <span>{{ $resDuena['garantia']['ok'] ? '✅' : '⏳' }} {{ $resDuena['garantia']['titulo'] }}</span>
+                </div>
+                @if(! $resDuena['listo'])
+                <p style="margin:.6rem 0 0;color:#92400e;">Antes de presentarlo falta: {{ implode(' · ', $resDuena['pendientes']) }}. Se marca ✅ cuando el documento está <strong>aprobado</strong> en Documentos o cuando palomeas la casilla aquí abajo (ingreso verificado, buró, referencias).</p>
+                @endif
+                <p style="margin:.6rem 0 0;color:var(--text-muted);">La dueña ve el porcentaje de la renta sobre el ingreso, <strong>nunca el monto</strong> (al inquilino le dijimos que es confidencial), ni la calle del inmueble del aval.</p>
+                @if($inv->visible_to_owner && $telDuena)
+                <a href="{{ \App\Support\AvisoDeEtapa::wa($telDuena, \App\Support\ResultadoInvestigacion::mensajeDuena($rental)) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="margin-top:.75rem;">💬 Mandarle el resultado por WhatsApp</a>
+                @endif
+                @if(! $rental->ownerClient?->portalUser)
+                <p style="margin:.6rem 0 0;color:#991b1b;">La dueña no tiene acceso a su Portal: créaselo desde su ficha para que pueda ver el resultado y confirmar.</p>
+                @endif
+            </div>
+        </div>
+
         <div style="background:{{ $inv->visible_to_owner ? '#f0fdf4' : '#f8fafc' }};border:1px solid {{ $inv->visible_to_owner ? '#bbf7d0' : 'var(--border)' }};border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;">
             <div style="display:flex;align-items:center;gap:.75rem;">
                 <span style="font-size:1.25rem;">{{ $inv->visible_to_owner ? '👁️' : '🔒' }}</span>
                 <div>
                     <div style="font-size:.85rem;font-weight:700;color:var(--text);">
-                        {{ $inv->visible_to_owner ? 'Visible para el propietario' : 'No presentada al propietario aún' }}
+                        {{ $inv->visible_to_owner ? 'La dueña ya puede ver el resultado' : 'Todavía no se lo presentas a la dueña' }}
                     </div>
                     @if($inv->presented_at)
                     <div style="font-size:.75rem;color:var(--text-muted);">Presentada el {{ $inv->presented_at->format('d/m/Y H:i') }}</div>
@@ -648,7 +677,7 @@
             <form method="POST" action="{{ route('rentals.investigacion.toggle', $rental->id) }}">
                 @csrf @method('PATCH')
                 <button type="submit" class="btn btn-sm {{ $inv->visible_to_owner ? 'btn-outline' : 'btn-primary' }}">
-                    {{ $inv->visible_to_owner ? '🔒 Ocultar del portal' : '📤 Presentar al propietario' }}
+                    {{ $inv->visible_to_owner ? '🔒 Ocultar del portal' : '📤 Presentar el resultado a la dueña' }}
                 </button>
             </form>
         </div>

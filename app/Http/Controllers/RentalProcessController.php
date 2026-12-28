@@ -882,9 +882,9 @@ class RentalProcessController extends Controller
                 Notification::create([
                     'user_id' => $ownerPortalUser->id,
                     'type'    => 'system',
-                    'title'   => 'Tenemos un candidato para tu inmueble',
-                    'body'    => 'Hemos completado la investigación. Ingresa al portal para revisar el perfil y dar tu respuesta.',
-                    'data'    => ['url' => null],
+                    'title'   => 'Terminamos la investigación de tu inquilino',
+                    'body'    => 'Revisa el resultado y confírmalo para pasar al contrato.',
+                    'data'    => ['url' => route('portal.rentals.investigacion', $rental->id)],
                 ]);
 
                 // Email al propietario
@@ -898,7 +898,9 @@ class RentalProcessController extends Controller
                 }
             }
 
-            return back()->with('success', 'Candidato presentado al propietario. Se envió notificación.');
+            return back()->with('success', $ownerPortalUser
+                ? 'Resultado presentado a la dueña: le llegó aviso en su Portal y por correo. Mándale también el WhatsApp.'
+                : 'Resultado listo, pero la dueña no tiene Portal: créale su acceso para que pueda verlo y confirmar.');
         }
 
         return back()->with('success', 'Candidato ocultado del portal.');

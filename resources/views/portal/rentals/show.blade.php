@@ -107,6 +107,17 @@
 
 @if($role === 'propietario')
     @include('portal._owner_poliza', ['rental' => $rental])
+    {{-- Resultado de la investigación del inquilino (2026-12-27): antes solo se llegaba desde el correo --}}
+    @if($rental->investigation?->visible_to_owner)
+    @php $invDec = $rental->investigation->owner_decision; @endphp
+    <a href="{{ route('portal.rentals.investigacion', $rental->id) }}" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;background:#fff;border:1px solid {{ in_array($invDec, ['approved', 'declined'], true) ? 'var(--border)' : '#2563eb' }};border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;text-decoration:none;color:var(--text);">
+        <span>
+            <strong style="display:block;font-size:.92rem;">Resultado de la investigación de tu inquilino</strong>
+            <span style="font-size:.82rem;color:var(--text-muted);">{{ $invDec === 'approved' ? 'Ya lo confirmaste: preparamos el contrato.' : ($invDec === 'declined' ? 'Decidiste no rentarle.' : 'Revísalo y confírmalo para pasar al contrato.') }}</span>
+        </span>
+        <span style="font-weight:700;color:#2563eb;white-space:nowrap;">Ver →</span>
+    </a>
+    @endif
 @endif
 
 @if($role === 'inquilino')

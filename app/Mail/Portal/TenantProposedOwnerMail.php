@@ -18,7 +18,7 @@ class TenantProposedOwnerMail extends Mailable
     public function envelope(): Envelope
     {
         $addr = $this->rental->property?->address ?? 'tu inmueble';
-        return new Envelope(subject: "Tenemos un candidato para {$addr}");
+        return new Envelope(subject: "Resultado de la investigación de tu inquilino · {$addr}");
     }
 
     public function content(): Content
