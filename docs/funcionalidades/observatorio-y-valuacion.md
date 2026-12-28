@@ -291,3 +291,6 @@ aparecen en pantallas internas del CRM y en la documentación técnica. Test:
 
 ## 2026-12-28 — Un anuncio con datos imposibles ya no tumba una zona
 Ciudad de los Deportes · Renta falló diario del 9 al 28-dic: un anuncio traía más de 255 cajones y `market_comparables.parking` es tinyint. `ObservatorioV3::cuenta()` guarda recámaras/baños/cajones solo si van de 0 a 50 (si no, vacío) y un anuncio que no se puede guardar se omite con aviso en el log, sin perder el resto de la zona.
+
+## 2026-12-28 — Reporte trimestral revisado (T4 2026)
+`ReporteMercadoService`: cada casilla del reporte necesita `MIN_REPORTE` = 10 anuncios (el sitio sigue publicando desde 5; casas seminuevas con 7 anuncios salían más baratas que las antiguas), locales/oficinas en renta con UNA antigüedad para todas las zonas (`edadLocal`, antes cada zona daba la primera que tenía y Álamos salía con oficinas antiguas), tabla de terrenos solo con 3+ zonas (`MIN_ZONAS_TERRENO`) y destacados «m² más alto en depto seminuevo» (antes «zona con el m² más alto», que Del Valle nuevo contradecía). El trimestre sale de la fecha en que se genera: el T4 se descarga antes del 1-ene.

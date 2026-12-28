@@ -13,11 +13,37 @@ use Spatie\Browsershot\Browsershot;
  */
 class ReporteMercadoService
 {
+    /**
+     * En el reporte (prensa, constructoras) cada casilla necesita 10 anuncios o más; el sitio publica desde 5.
+     * Revisión 2026-12-28: casas seminuevas con 7 anuncios salían más baratas que las antiguas.
+     */
+    public const MIN_REPORTE = 10;
+
+    /** Terrenos: la tabla solo sale si hay al menos 3 zonas con dato (con una sola se veía pobre). */
+    public const MIN_ZONAS_TERRENO = 3;
+
+    public static function confiable($s): ?object
+    {
+        return $s && (int) $s->sample_size >= self::MIN_REPORTE ? $s : null;
+    }
+
     /** Datos del reporte, incluidos los destacados calculados (nada redactado por IA). */
     public function datos(): array
     {
-        $zonas = ObservatorioResumen::zonas();
+        // Solo casillas con MIN_REPORTE anuncios o más (destacados incluidos)
+        $zonas = array_map(function ($z) {
+            foreach (['venta', 'renta'] as $op) {
+                $z[$op] = collect($z[$op])->map(fn ($ages) => collect($ages)->filter(fn ($s) => self::confiable($s))->all())->filter()->all();
+            }
+            if ($z['rendimiento'] && ! (isset($z['venta']['apartment'][$z['rendimiento']['edad']]) && isset($z['renta']['apartment'][$z['rendimiento']['edad']]))) {
+                $z['rendimiento'] = null;
+            }
+
+            return $z;
+        }, ObservatorioResumen::zonas());
         $cifras = ObservatorioResumen::cifras();
+        // Locales y oficinas en renta: UNA antigüedad para todas las zonas (antes cada zona daba la primera que tenía)
+        $edadLocal = collect(['mid', 'new', 'old'])->sortByDesc(fn ($e) => collect($zonas)->filter(fn ($z) => isset($z['renta']['office'][$e]))->count())->first();
 
         // Destacados: depto seminuevo en venta (o la antigüedad con más zonas publicadas)
         $edadRef = collect(['mid', 'old', 'new'])->sortByDesc(fn ($e) => collect($zonas)->filter(fn ($z) => isset($z['venta']['apartment'][$e]))->count())->first();
@@ -33,7 +59,9 @@ class ReporteMercadoService
         return [
             'sinDatos' => $sinDatos,
             'zonas' => $zonas, 'cifras' => $cifras, 'trimestre' => ObservatorioResumen::trimestre(),
-            'edadRef' => $edadRef,
+            'edadRef' => $edadRef, 'edadLocal' => $edadLocal,
+            'terrenos' => collect($zonas)->filter(fn ($z) => isset($z['venta']['land']['all']))->count() >= self::MIN_ZONAS_TERRENO
+                ? collect($zonas)->filter(fn ($z) => isset($z['venta']['land']['all']))->values()->all() : [],
             // "la más cara / la más accesible" solo tiene sentido comparando 2 zonas o más
             'mayor' => $conRef->count() >= 2 ? $conRef->sortByDesc('precio')->first() : null,
             'menor' => $conRef->count() >= 2 ? $conRef->sortBy('precio')->first() : null,

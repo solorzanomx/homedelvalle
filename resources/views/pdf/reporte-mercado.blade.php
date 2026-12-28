@@ -60,14 +60,14 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
     <h2>Lo más importante</h2>
     <p class="sub">Calculado con los precios publicados del Observatorio, sin estimaciones.</p>
     <div class="destacados">
-        @if($mayor)<div class="dest"><b>{{ $mayor['zona'] }}</b><span>zona con el m² más alto · depto {{ mb_strtolower($E[$edadRef]) }}: ${{ number_format($mayor['precio']) }}/m²</span></div>@endif
-        @if($menor && $menor !== $mayor)<div class="dest"><b>{{ $menor['zona'] }}</b><span>zona con el m² más accesible · depto {{ mb_strtolower($E[$edadRef]) }}: ${{ number_format($menor['precio']) }}/m²</span></div>@endif
+        @if($mayor)<div class="dest"><b>{{ $mayor['zona'] }}</b><span>m² más alto en depto {{ mb_strtolower($E[$edadRef]) }}: ${{ number_format($mayor['precio']) }}/m²</span></div>@endif
+        @if($menor && $menor !== $mayor)<div class="dest"><b>{{ $menor['zona'] }}</b><span>m² más accesible en depto {{ mb_strtolower($E[$edadRef]) }}: ${{ number_format($menor['precio']) }}/m²</span></div>@endif
         @if($primaNuevo !== null)<div class="dest"><b>+{{ $primaNuevo }}%</b><span>lo que cuesta de más un depto nuevo contra uno antiguo en la misma zona (mediana)</span></div>@endif
         @if($mejorRendimiento)<div class="dest"><b>{{ $mejorRendimiento['rendimiento']['pct'] }}% anual</b><span>rendimiento bruto de renta más alto: {{ $mejorRendimiento['zona']->name }} (depto)</span></div>@endif
     </div>
 
     <h2>Venta · precio por m² de construcción</h2>
-    <p class="sub">Mediana de anuncios vigentes. Debajo, cuántos anuncios lo respaldan.</p>
+    <p class="sub">Mediana de anuncios vigentes. Debajo, cuántos anuncios lo respaldan; en este reporte, solo casillas con {{ \App\Services\Market\ReporteMercadoService::MIN_REPORTE }} anuncios o más.</p>
     <table>
         <tr><th>Zona</th><th>Depto nuevo</th><th>Depto seminuevo</th><th>Depto antiguo</th><th>Casa seminuevo</th><th>Casa antigua</th></tr>
         @foreach($zonas as $z)
@@ -89,22 +89,21 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
     <h2>Renta · departamentos y locales</h2>
     <p class="sub">Mediana por m² al mes y, para departamentos, renta de un depto de 75 m².</p>
     <table>
-        <tr><th>Zona</th><th>Depto seminuevo</th><th>Depto 75 m² / mes</th><th>Local / oficina</th><th>Rendimiento bruto</th></tr>
+        <tr><th>Zona</th><th>Depto seminuevo</th><th>Depto 75 m² / mes</th><th>Local / oficina {{ $edadLocal ? mb_strtolower($E[$edadLocal]) : '' }}</th><th>Rendimiento bruto</th></tr>
         @foreach($zonas as $z)
-        @php $r = $z['renta']['apartment']['mid'] ?? $z['renta']['apartment']['old'] ?? $z['renta']['apartment']['new'] ?? null; $o = collect($z['renta']['office'] ?? [])->first(); @endphp
+        @php $r = $z['renta']['apartment']['mid'] ?? $z['renta']['apartment']['old'] ?? $z['renta']['apartment']['new'] ?? null; $o = $edadLocal ? ($z['renta']['office'][$edadLocal] ?? null) : null; @endphp
         <tr>
             <td><b>{{ $z['zona']->name }}</b></td>
             <td class="num">{{ $r ? '$' . number_format((float) $r->price_m2_avg) . '/m²' : '—' }}@if($r)<span class="n">{{ $r->sample_size }} anuncios</span>@endif</td>
             <td class="num">{{ $r ? '$' . number_format(round($r->price_m2_avg * 75, -2)) : '—' }}</td>
-            <td class="num">{{ $o ? '$' . number_format((float) $o->price_m2_avg) . '/m²' : '—' }}</td>
+            <td class="num">{{ $o ? '$' . number_format((float) $o->price_m2_avg) . '/m²' : '—' }}@if($o)<span class="n">{{ $o->sample_size }} anuncios</span>@endif</td>
             <td class="num">{{ $z['rendimiento'] ? $z['rendimiento']['pct'] . '%' : '—' }}</td>
         </tr>
         @endforeach
     </table>
     <p class="nota" style="margin-top:-12px;margin-bottom:20px;">Rendimiento bruto = renta anual ÷ precio de venta, ambos por m² y con la misma antigüedad. No descuenta predial, mantenimiento, vacancia ni impuestos.</p>
 
-    @php $terrenos = collect($zonas)->filter(fn ($z) => isset($z['venta']['land']['all'])); @endphp
-    @if($terrenos->isNotEmpty())
+    @if(count($terrenos))
     <h2>Terrenos en venta · precio por m² de terreno</h2>
     <table>
         <tr><th>Zona</th><th>Mediana</th><th>Mitad central</th><th>Anuncios</th></tr>

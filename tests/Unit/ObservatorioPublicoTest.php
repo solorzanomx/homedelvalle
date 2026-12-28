@@ -21,6 +21,12 @@ class ObservatorioPublicoTest extends TestCase
         $this->assertStringContainsString('toIso8601String()', $res);              // el caché no restaura objetos Carbon
         $rep = file_get_contents(app_path('Services/Market/ReporteMercadoService.php'));
         $this->assertStringContainsString('count() >= 2', $rep);                    // "la más cara" solo comparando zonas
+        // Revisión del reporte T4 2026 (2026-12-28): 10+ anuncios por casilla, locales con UNA antigüedad, terrenos con 3+ zonas
+        $this->assertNull(\App\Services\Market\ReporteMercadoService::confiable((object) ['sample_size' => 7]));
+        $this->assertNotNull(\App\Services\Market\ReporteMercadoService::confiable((object) ['sample_size' => 10]));
+        $pdf = file_get_contents(resource_path('views/pdf/reporte-mercado.blade.php'));
+        $this->assertStringContainsString("['office'][\$edadLocal]", $pdf);
+        $this->assertStringNotContainsString('zona con el m² más alto', $pdf);
         $web = file_get_contents(base_path('routes/web.php'));
         $this->assertLessThan(strpos($web, "'/{zona}'"), strpos($web, "'/metodologia'"));   // antes de /{zona}
         $met = file_get_contents(resource_path('views/public/mercado/metodologia.blade.php'));
