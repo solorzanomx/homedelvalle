@@ -71,8 +71,7 @@ class RevisionLegalContrato
                 $faltan[] = 'Domicilio para notificaciones del inquilino.';
             }
             if (! $r->property?->escritura_numero && ! $r->property?->folio_real) {
-                $faltan[] = 'Sin escritura ni folio real: el contrato dice que la dueña declara bajo protesta ser la propietaria'
-                    . ($r->property?->cuenta_catastral ? ' (con la cuenta catastral).' : '; pon la cuenta catastral de su boleta predial.');
+                $faltan[] = 'Sin escritura ni folio real: el contrato dice que la dueña declara bajo protesta de decir verdad ser la propietaria.';
             }
             if ($c('garantia:aval')) {
                 $a = $r->avales->first();

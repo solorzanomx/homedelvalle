@@ -95,16 +95,12 @@ class ContractService
     }
 
     /**
-     * Sin escritura ni folio real (2026-12-28): quien renta declara bajo protesta que es la dueña, con la cuenta
-     * catastral de su boleta predial si la tenemos, y responde frente al inquilino. Nunca dice «no hay escritura».
+     * Sin escritura ni folio real (2026-12-28): quien renta solo declara bajo protesta que es la dueña
+     * (decisión de Alejandro: sin cuenta catastral ni más). Nunca dice «no hay escritura».
      */
-    public static function declaraSinEscritura(?string $cuenta): string
+    public static function declaraSinEscritura(): string
     {
-        $cuenta = trim((string) $cuenta);
-
-        return ' Que manifiesta bajo protesta de decir verdad ser su legítimo propietario'
-            . ($cuenta !== '' ? ', que el inmueble se identifica con la cuenta catastral ' . $cuenta : '')
-            . ' y que se obliga a responder a "EL ARRENDATARIO" frente a cualquier persona que pretenda disputarle el uso o goce del inmueble.';
+        return ' Que lo manifiesta bajo protesta de decir verdad.';
     }
 
     /**
@@ -168,11 +164,11 @@ class ContractService
                 // la ficha guarda la ciudad como venga («mexico», «CDMX»…): en el contrato, el nombre oficial
                 $p?->city && preg_match('/m[eé]xico|cdmx|ciudad|benito|\bdf\b/i', $p->city) ? 'Ciudad de México' : $p?->city,
                 $p?->zipcode ? 'C.P. ' . $p->zipcode : null]),
-            // Sin escritura ni folio real (2026-12-28): la dueña lo declara bajo protesta, con la cuenta catastral de su boleta predial
+            // Sin escritura ni folio real (2026-12-28): la dueña declara bajo protesta que es la propietaria
             '{{propiedad_acredita}}' => $acredita($p?->escritura_numero, $p?->folio_real,
                 $p?->escritura_fecha ? \Illuminate\Support\Carbon::parse($p->escritura_fecha)->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : null,
                 $p?->notario_nombre ? trim('el Notario Público ' . ($p->notario_numero ? 'número ' . $p->notario_numero . ' ' : '') . ($p->notario_plaza ? 'de ' . $p->notario_plaza . ', ' : '') . 'Lic. ' . $p->notario_nombre) : null)
-                ?: self::declaraSinEscritura($p?->cuenta_catastral),
+                ?: self::declaraSinEscritura(),
             '{{renta_letras}}' => $rental->monthly_rent ? \App\Support\NumeroALetras::pesosMonedaNacional((float) $rental->monthly_rent) : '',
             '{{deposito_letras}}' => $rental->deposit_amount ? \App\Support\NumeroALetras::pesosMonedaNacional((float) $rental->deposit_amount) : '',
             '{{iva_texto}}' => $vivienda ? '' : ', más el Impuesto al Valor Agregado correspondiente',

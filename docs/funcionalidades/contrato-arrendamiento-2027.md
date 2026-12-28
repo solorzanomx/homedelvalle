@@ -91,5 +91,5 @@ En 📝 Armar contrato cada persona tiene arriba «Nombre(s), como en la INE», 
 cambia solo: hay que generar una versión nueva.
 
 ## Sin escritura: declaración bajo protesta (2026-12-28)
-Si el inmueble no tiene `escritura_numero` ni `folio_real`, `{{propiedad_acredita}}` ya no queda vacío: sale `ContractService::declaraSinEscritura()` — quien renta manifiesta bajo protesta de decir verdad ser el legítimo propietario, con la **cuenta catastral** de la boleta predial (`properties.cuenta_catastral`, campo en Armar contrato → Inmueble) y la obligación de responder al inquilino frente a quien le dispute el uso. Con escritura o folio sale la frase de siempre.
-INVARIANTES: la frase nunca dice que falta la escritura; la boleta predial no se cita como prueba de propiedad (solo identifica el inmueble). La hoja «Qué revisar» del Word lo señala. Texto pendiente de validar por Ana Laura.
+Si el inmueble no tiene `escritura_numero` ni `folio_real`, `{{propiedad_acredita}}` ya no queda vacío: sale `ContractService::declaraSinEscritura()` → «Que es propietario del inmueble ubicado en … Que lo manifiesta bajo protesta de decir verdad.» Decisión de Alejandro: solo la declaración, sin cuenta catastral ni otra frase. Con escritura o folio sale la frase de siempre.
+INVARIANTES: la frase nunca dice que falta la escritura. La hoja «Qué revisar» del Word lo señala. (`properties.cuenta_catastral` existe pero el contrato no la usa.)

@@ -36,7 +36,7 @@ class DatosContrato
         '{{aval_acredita}}' => ['aval.escritura_numero', 'aval.property_folio_real'],
         '{{obligado_domicilio}}' => [],
         '{{propiedad_direccion_completa}}' => ['property.colony', 'property.zipcode'],
-        '{{propiedad_acredita}}' => ['property.escritura_numero', 'property.folio_real', 'property.escritura_fecha', 'property.notario_nombre', 'property.cuenta_catastral'],
+        '{{propiedad_acredita}}' => ['property.escritura_numero', 'property.folio_real', 'property.escritura_fecha', 'property.notario_nombre'],
         '{{propiedad_uso}}' => [],
         '{{renta_mensual}}' => ['rental.monthly_rent'],
         '{{renta_letras}}' => ['rental.monthly_rent'],
@@ -139,8 +139,6 @@ class DatosContrato
                 self::campo('property', 'notario_nombre', 'Notario (nombre)', $p->notario_nombre, false),
                 self::campo('property', 'notario_numero', 'Notaría número', $p->notario_numero, false),
                 self::campo('property', 'folio_real', 'Folio real', $p->folio_real, true),
-                self::campo('property', 'cuenta_catastral', 'Cuenta catastral (boleta predial)', $p->cuenta_catastral, false, 'text', [],
-                    'Si no hay escritura, el contrato dice que la dueña lo declara bajo protesta, con esta cuenta.'),
                 self::campo('property', 'parking', 'Cajones de estacionamiento', $p->parking, false, 'entero'),
                 self::campo('property', 'furnished', '¿Amueblado?', $p->furnished === null ? null : ($p->furnished ? '1' : '0'), false, 'select', ['1' => 'Sí, con inventario', '0' => 'No']),
                 self::campo('property', 'maintenance_fee', 'Cuota de mantenimiento al mes', $p->maintenance_fee !== null ? (string) (float) $p->maintenance_fee : null, false, 'dinero'),
@@ -216,7 +214,7 @@ class DatosContrato
             'property' => [
                 'colony' => 'nullable|string|max:120', 'zipcode' => ['nullable', 'regex:/^\d{5}$/'], 'escritura_numero' => 'nullable|string|max:80',
                 'escritura_fecha' => 'nullable|date', 'notario_nombre' => 'nullable|string|max:150', 'notario_numero' => 'nullable|string|max:20',
-                'folio_real' => 'nullable|string|max:80', 'cuenta_catastral' => 'nullable|string|max:30', 'parking' => 'nullable|integer|min:0|max:20', 'furnished' => 'nullable|in:0,1',
+                'folio_real' => 'nullable|string|max:80', 'parking' => 'nullable|integer|min:0|max:20', 'furnished' => 'nullable|in:0,1',
                 'maintenance_fee' => 'nullable|numeric|min:0|max:1000000',
             ],
             'rental' => [

@@ -145,18 +145,12 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertSame([], \App\Support\Contratos\DatosContrato::nombreLegal('owner', new \App\Models\Client(['is_company' => true])));
     }
 
-    public function test_sin_escritura_la_duena_declara_bajo_protesta_con_la_cuenta_catastral(): void
+    public function test_sin_escritura_la_duena_declara_bajo_protesta(): void
     {
-        $d = \App\Services\ContractService::declaraSinEscritura('040-272-25');
-        $this->assertStringContainsString('bajo protesta de decir verdad', $d);
-        $this->assertStringContainsString('cuenta catastral 040-272-25', $d);
-        $this->assertStringContainsString('"EL ARRENDATARIO"', $d);
+        $d = \App\Services\ContractService::declaraSinEscritura();
+        $this->assertSame(' Que lo manifiesta bajo protesta de decir verdad.', $d);
         $this->assertStringNotContainsString('escritura', $d);   // nunca dice que no hay escritura
-        $this->assertStringNotContainsString('catastral', \App\Services\ContractService::declaraSinEscritura(null));
-        $this->assertStringContainsString('declaraSinEscritura', file_get_contents(app_path('Services/ContractService.php')));
-        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('property.cuenta_catastral'));
-        $this->assertContains('property.cuenta_catastral', \App\Support\Contratos\DatosContrato::TOKENS['{{propiedad_acredita}}']);
-        $this->assertContains('cuenta_catastral', (new \App\Models\Property)->getFillable());
+        $this->assertStringContainsString('?: self::declaraSinEscritura()', file_get_contents(app_path('Services/ContractService.php')));
     }
 
     public function test_la_vista_previa_marca_lo_que_viene_del_trato_y_lo_que_falta(): void
