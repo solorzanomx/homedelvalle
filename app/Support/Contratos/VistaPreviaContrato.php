@@ -105,7 +105,7 @@ class VistaPreviaContrato
             '{{aval_generales}}' => 'generales del aval', '{{propietario_domicilio}}' => 'domicilio de la dueña',
             '{{inquilino_domicilio}}' => 'domicilio del inquilino', '{{aval_domicilio}}' => 'domicilio del aval',
             '{{aval_inmueble}}' => 'inmueble del aval', '{{aval_acredita}}' => 'escritura y folio del inmueble del aval',
-            '{{propiedad_acredita}}' => 'escritura y folio del inmueble', '{{aval_conyuge}}' => 'nombre del cónyuge del aval',
+            '{{propiedad_acredita}}' => 'cómo acredita la propiedad', '{{aval_conyuge}}' => 'nombre del cónyuge del aval',
             '{{mantenimiento_texto}}' => 'quién paga el mantenimiento', '{{contactos_texto}}' => 'correos y WhatsApp',
             '{{ocupantes_texto}}' => 'personas que vivirán ahí', '{{renta_mensual}}' => 'renta', '{{renta_letras}}' => 'renta',
             '{{deposito}}' => 'depósito', '{{deposito_letras}}' => 'depósito', '{{fecha_inicio}}' => 'fecha de inicio',

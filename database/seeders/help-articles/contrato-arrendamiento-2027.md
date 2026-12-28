@@ -6,6 +6,7 @@ El contrato se arma desde el trato con la plantilla **«Contrato de Arrendamient
 - Pone **solo las cláusulas que aplican** a ese trato: si es con aval, sale la declaración y la cláusula del aval con su inmueble; si hay pagarés o depósito, sus cláusulas; si es póliza u obligado solidario, las suyas. Ya no hay textos entre corchetes que borrar a mano.
 - **Numera solo** las declaraciones y cláusulas, sin huecos.
 - Llena los datos del trato: dirección completa, escritura y folio real, renta y depósito en letras, estacionamiento, si está amueblado, el inmueble del aval. Si falta un dato, te lo dice debajo del contrato.
+- **Sin escritura:** si el inmueble no tiene escritura ni folio real capturados, el contrato no los pide: dice que la dueña declara bajo protesta de decir verdad que es la propietaria y que responde frente al inquilino. Pon en «Armar contrato» la **cuenta catastral** de su boleta predial para que el inmueble quede identificado. Guarda la boleta predial en el expediente.
 - Ya viene **encaminado a la Ley de Rentas Justas** (entra en vigor el 19 de junio de 2027): incremento máximo la inflación, prórroga de un año para el inquilino al corriente, no discriminación, registro digital.
 - El aval también rubrica cada hoja y, si está casado por sociedad conyugal, su cónyuge también firma.
 - Lleva las generales de cada persona, la cuenta CLABE de la dueña para el pago, quién paga el mantenimiento, avisos por correo y WhatsApp, y que Home del Valle solo intermedió.

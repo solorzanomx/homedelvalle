@@ -70,8 +70,9 @@ class RevisionLegalContrato
             if (! $r->tenantClient?->legal_address) {
                 $faltan[] = 'Domicilio para notificaciones del inquilino.';
             }
-            if ($v['{{propiedad_acredita}}'] === '') {
-                $faltan[] = 'Escritura y folio real del inmueble (ficha del inmueble → Legal): sin eso no se dice cómo acredita la propiedad.';
+            if (! $r->property?->escritura_numero && ! $r->property?->folio_real) {
+                $faltan[] = 'Sin escritura ni folio real: el contrato dice que la dueña declara bajo protesta ser la propietaria'
+                    . ($r->property?->cuenta_catastral ? ' (con la cuenta catastral).' : '; pon la cuenta catastral de su boleta predial.');
             }
             if ($c('garantia:aval')) {
                 $a = $r->avales->first();
