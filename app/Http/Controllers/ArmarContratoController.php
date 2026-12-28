@@ -2,35 +2,52 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Contract;
+use App\Models\Operation;
 use App\Models\RentalProcess;
 use App\Services\ContractService;
-use App\Support\Contratos\DatosContrato;
-use App\Support\Contratos\RevisionLegalContrato;
+use App\Support\Contratos\FuenteContrato;
+use App\Support\Contratos\FuenteRenta;
+use App\Support\Contratos\FuenteVenta;
 use App\Support\Contratos\VistaPreviaContrato;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 /**
  * «Armar contrato» (2026-12-27): el contrato en vivo al centro y, en el panel lateral, todos los datos que necesita,
- * por persona, que se guardan solos. Ver docs/funcionalidades/contrato-arrendamiento-2027.md.
+ * por persona, que se guardan solos. Mismo funcionamiento para el arrendamiento (renta) y la promesa de compraventa
+ * (venta): cada una aporta su FuenteContrato. Ver docs/funcionalidades/contrato-arrendamiento-2027.md.
  */
 class ArmarContratoController extends Controller
 {
-    public function show(RentalProcess $rental)
-    {
-        $rental->load(['ownerClient', 'tenantClient', 'property', 'avales']);
+    // ── Renta ──
+    public function show(RentalProcess $rental) { return $this->pantalla(new FuenteRenta($rental)); }
+    public function guardar(Request $request, RentalProcess $rental) { return $this->guardarDato($request, new FuenteRenta($rental)); }
+    public function vista(RentalProcess $rental) { return response()->json($this->parcial(new FuenteRenta($rental))); }
+    public function generar(RentalProcess $rental, ContractService $svc) { return $this->generarContrato(new FuenteRenta($rental), $svc); }
+    public function rearmar(RentalProcess $rental, ContractService $svc) { return $this->rearmarContrato(new FuenteRenta($rental), $svc); }
 
-        return view('rentals.contrato', $this->datos($rental) + [
-            'rental' => $rental,
-            'sugerencias' => DatosContrato::sugerencias($rental),
+    // ── Venta (promesa de compraventa) ──
+    public function showVenta(Operation $operation) { return $this->pantalla(new FuenteVenta($operation)); }
+    public function guardarVenta(Request $request, Operation $operation) { return $this->guardarDato($request, new FuenteVenta($operation)); }
+    public function generarVenta(Operation $operation, ContractService $svc) { return $this->generarContrato(new FuenteVenta($operation), $svc); }
+    public function rearmarVenta(Operation $operation, ContractService $svc) { return $this->rearmarContrato(new FuenteVenta($operation), $svc); }
+
+    private function pantalla(FuenteContrato $f)
+    {
+        $vista = VistaPreviaContrato::para($f);
+
+        return view('rentals.contrato', [
+            'fuente' => $f, 'grupos' => $f->grupos(), 'avance' => $this->avance($f), 'vista' => $vista,
+            'revision' => $f->revision($vista['contrato']), 'sugerencias' => $f->sugerencias(),
         ]);
     }
 
-    /** Guarda UN campo (lista cerrada en DatosContrato::regla) y regresa la vista y el avance actualizados. */
-    public function guardar(Request $request, RentalProcess $rental)
+    /** Guarda UN campo (lista cerrada de la fuente) y regresa la vista y el avance actualizados. */
+    private function guardarDato(Request $request, FuenteContrato $f)
     {
         $id = (string) $request->input('campo');
-        $regla = DatosContrato::regla($id);
+        $regla = $f->regla($id);
         abort_unless($regla, 422, 'Ese dato no se puede editar aquí.');
 
         $valor = $request->input('valor');
@@ -55,47 +72,55 @@ class ArmarContratoController extends Controller
             return response()->json(['ok' => false, 'error' => $v->errors()->first('valor')], 422);
         }
 
-        $registro = DatosContrato::registro($rental, $regla['modelo'], true);
+        $registro = $f->registro($regla['modelo'], true);
         abort_unless($registro, 422, 'Ese dato no aplica a este trato.');
-        if ($regla['modelo'] === 'property' && $regla['campo'] === 'furnished') {
+        if (in_array($regla['campo'], ['furnished', 'vendedor_extranjero'], true)) {
             $valor = $valor === null ? null : (bool) (int) $valor;
         }
         $registro->{$regla['campo']} = $valor;
         $registro->save();
+        $f->refrescar();
 
-        $rental->refresh()->load(['ownerClient', 'tenantClient', 'property', 'avales']);
-
-        return response()->json(['ok' => true] + $this->parcial($rental));
+        return response()->json(['ok' => true] + $this->parcial($f));
     }
 
-    /** Vista y avance (sin guardar nada): para refrescar después de cambiar algo en otra pestaña. */
-    public function vista(RentalProcess $rental)
+    private function generarContrato(FuenteContrato $f, ContractService $svc)
     {
-        return response()->json($this->parcial($rental->load(['ownerClient', 'tenantClient', 'property', 'avales'])));
-    }
+        $contrato = $f->contrato();
+        if ($contrato) {
+            abort_if($contrato->is_signed, 422, 'Ese contrato ya está firmado.');
+            $svc->generateVersion($contrato, 'Generada desde Armar contrato');
 
-    /** Genera el contrato (o una versión nueva del que ya existe) con los datos de hoy. */
-    public function generar(RentalProcess $rental, ContractService $svc)
-    {
-        $contrato = VistaPreviaContrato::contratoDe($rental);
-        if (! $contrato) {
-            return app(ContractController::class)->autoGenerate($rental->id);
+            return back()->with('success', 'Listo: versión ' . $contrato->fresh()->currentVersion->version_number . ' del contrato con los datos de hoy.');
         }
-        abort_if($contrato->is_signed, 422, 'Ese contrato ya está firmado.');
-        $svc->generateVersion($contrato, 'Generada desde Armar contrato');
+        if ($f instanceof FuenteRenta) {
+            return app(ContractController::class)->autoGenerate($f->r->id);
+        }
 
-        return back()->with('success', 'Listo: versión ' . $contrato->fresh()->currentVersion->version_number . ' del contrato con los datos de hoy.');
+        $plantilla = $f->plantilla();
+        abort_unless($plantilla, 422, 'No hay plantilla de promesa de compraventa activa.');
+        $op = $f->sujeto();
+        $contrato = Contract::create([
+            'operation_id' => $op->id, 'contract_template_id' => $plantilla->id, 'type' => 'sale',
+            'title' => 'Contrato de promesa de compraventa — ' . ($op->property->title ?? ('Venta #' . $op->id)),
+            'source' => 'generated', 'notes' => 'Generado desde Armar contrato con la plantilla "' . $plantilla->name . '".',
+        ]);
+        $plantilla->cloneClausesInto($contrato);
+        $svc->ensureCaratulaClause($contrato);
+        $svc->generateVersion($contrato);
+
+        return back()->with('success', 'Promesa de compraventa generada — versión 1. Revísala y baja el Word para la revisión legal.');
     }
 
     /**
-     * Vuelve a tomar las cláusulas de la plantilla (cuando cambió algo que agrega o quita cláusulas, como el cónyuge
-     * del aval o la garantía). Borra las cláusulas editadas a mano en ESTE contrato; las versiones ya generadas quedan.
+     * Vuelve a tomar las cláusulas de la plantilla (cuando cambió algo que agrega o quita cláusulas). Borra las cláusulas
+     * editadas a mano en ESTE contrato; las versiones ya generadas quedan.
      */
-    public function rearmar(RentalProcess $rental, ContractService $svc)
+    private function rearmarContrato(FuenteContrato $f, ContractService $svc)
     {
-        $contrato = VistaPreviaContrato::contratoDe($rental);
+        $contrato = $f->contrato();
         abort_unless($contrato && ! $contrato->is_signed, 422, 'No hay contrato sin firmar que rearmar.');
-        $plantilla = VistaPreviaContrato::plantilla();
+        $plantilla = $f->plantilla();
         abort_unless($plantilla, 422, 'No hay plantilla activa.');
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($contrato, $plantilla, $svc) {
@@ -108,22 +133,24 @@ class ArmarContratoController extends Controller
         return back()->with('success', 'Contrato rearmado desde la plantilla con las cláusulas que aplican hoy. Genera una versión nueva cuando esté listo.');
     }
 
-    private function datos(RentalProcess $r): array
+    private function avance(FuenteContrato $f, ?array $grupos = null): array
     {
-        return ['grupos' => DatosContrato::grupos($r), 'avance' => DatosContrato::avance($r), 'vista' => VistaPreviaContrato::para($r),
-            'revision' => ($c = VistaPreviaContrato::contratoDe($r)) ? RevisionLegalContrato::para($c) : null];
+        $g = $grupos ?? $f->grupos();
+        $total = array_sum(array_column($g, 'total'));
+        $listos = array_sum(array_column($g, 'listos'));
+
+        return ['total' => $total, 'listos' => $listos, 'pct' => $total ? (int) round($listos / $total * 100) : 100];
     }
 
-    private function parcial(RentalProcess $r): array
+    private function parcial(FuenteContrato $f): array
     {
-        $d = $this->datos($r);
+        $grupos = $f->grupos();
 
         return [
-            'avance' => $d['avance'],
-            'grupos' => collect($d['grupos'])->map(fn($g) => ['clave' => $g['clave'], 'listos' => $g['listos'], 'total' => $g['total'],
+            'avance' => $this->avance($f, $grupos),
+            'grupos' => collect($grupos)->map(fn($g) => ['clave' => $g['clave'], 'listos' => $g['listos'], 'total' => $g['total'],
                 'campos' => collect($g['campos'])->pluck('lleno', 'id')])->values(),
-            'html' => view('rentals._contrato_vista', ['vista' => $d['vista']])->render(),
-            'estructura' => collect($d['grupos'])->flatMap(fn($g) => collect($g['campos'])->pluck('id'))->values(),
+            'html' => view('rentals._contrato_vista', ['vista' => VistaPreviaContrato::para($f)])->render(),
         ];
     }
 }

@@ -8,7 +8,7 @@
         El contrato generado todavía no las tiene: usa <em>«Rearmar desde la plantilla»</em> arriba.
     </div>
     @endif
-    <div class="cv-titulo">Contrato de arrendamiento</div>
+    <div class="cv-titulo">{{ $vista['titulo_doc'] ?? 'Contrato de arrendamiento' }}</div>
     <div class="cv-pre">{!! $vista['preambulo'] !!}</div>
 
     @foreach(['declaracion' => 'Declaraciones', 'clausula' => 'Cláusulas'] as $sec => $rotulo)

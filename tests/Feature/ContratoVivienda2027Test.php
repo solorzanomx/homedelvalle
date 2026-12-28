@@ -143,4 +143,29 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertStringContainsString('falta: domicilio del aval', $html);
         $this->assertStringContainsString('data-campos="aval.domicilio"', $html);
     }
+
+    public function test_la_promesa_no_trae_corchetes_y_sus_condiciones_existen(): void
+    {
+        $f = new \ReflectionClass(\App\Support\Contratos\FuenteVenta::class);
+        $conocidas = ['{{vendedores_texto}}', '{{compradores_texto}}', '{{apoderado_texto}}', '{{vendedor_conyuges_texto}}', '{{propiedad_direccion_completa}}',
+            '{{propiedad_acredita}}', '{{precio_promesa}}', '{{pagos_texto}}', '{{cuenta_vendedor}}', '{{cuenta_clabe}}', '{{notaria_texto}}',
+            '{{fecha_limite_escrituracion}}', '{{pena_texto}}', '{{gastos_texto}}', '{{plazo_credito}}', '{{credito_tipo}}', '{{contactos_texto}}', '{{fecha_firma}}'];
+        $fuente = file_get_contents($f->getFileName());
+        foreach (\App\Support\Contratos\PlantillaPromesa2027::clausulas() as [, $titulo, $aplica, $body]) {
+            $this->assertStringNotContainsString('[', strip_tags($body), "«{$titulo}» trae corchetes");
+            $this->assertStringNotContainsString('CONFIRMAR', $body);
+            preg_match_all('/\{\{[a-z_]+\}\}/', $body, $m);
+            foreach ($m[0] as $v) {
+                $this->assertContains($v, $conocidas, "«{$titulo}» usa {$v}, que nadie llena");
+                $this->assertStringContainsString("'{$v}' =>", $fuente, "{$v} no está en FuenteVenta::variables");
+            }
+            foreach (array_filter(explode(',', (string) $aplica)) as $c) {
+                $this->assertArrayHasKey(ltrim($c, '!'), CondicionesClausula::CONDICIONES, "condición desconocida {$c}");
+            }
+        }
+        $todo = implode(' ', array_column(\App\Support\Contratos\PlantillaPromesa2027::clausulas(), 3));
+        $this->assertStringNotContainsString('persona física o moral que ésta designe', $todo);
+        $this->assertStringNotContainsString('Código de Comercio', $todo);
+        $this->assertStringContainsString('no recibe pagos del precio', $todo);
+    }
 }

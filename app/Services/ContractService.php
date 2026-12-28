@@ -257,6 +257,11 @@ class ContractService
         $compradorLabel = $isSale ? 'Promitente Compradora' : 'Arrendataria';
         $vendedorNombre = $tokens['{{vendedor_nombre}}'] ?? '';
         $compradorNombre = $tokens['{{comprador_nombre}}'] ?? '';
+        // Venta con varios dueños o compradores: todos en la carátula (2026-12-27; antes solo el cliente principal)
+        if ($isSale && $contract->operation) {
+            $vendedorNombre = \App\Support\PartesOperacion::textoVendedores($contract->operation, false) ?: $vendedorNombre;
+            $compradorNombre = \App\Support\PartesOperacion::lista(\App\Support\PartesOperacion::compradores($contract->operation, \App\Support\Contratos\FuenteVenta::oferta($contract->operation))) ?: $compradorNombre;
+        }
         $propiedadDireccion = $tokens['{{propiedad_direccion}}'] ?? '';
         $precioTexto = $tokens['{{precio_texto}}'] ?? '';
         $plazoEscrituracion = $tokens['{{fecha_limite_escrituracion}}'] ?? '';
@@ -306,7 +311,7 @@ class ContractService
 
         $body = "<div class=\"parties-row\">{$partyBoxes}</div>"
             . ($termRows !== '' ? "<table class=\"terms-table\">{$termRows}</table>" : '')
-            . "<p>" . ($isSale ? $contract->title : 'Contrato de arrendamiento') . " que celebran, por una parte, {$vendedorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel1}&rdquo;; y por la otra parte, {$compradorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel2}&rdquo;{$terceroParte}; y a " . ($terceroParte ? 'todos' : 'ambos') . " conjuntamente como &ldquo;LAS PARTES&rdquo;, quienes manifiestan su voluntad de obligarse y sujetan el presente contrato al tenor de las declaraciones y cláusulas contenidas en las páginas siguientes.</p>";
+            . "<p>" . ($isSale ? 'Contrato de promesa de compraventa' : 'Contrato de arrendamiento') . " que celebran, por una parte, {$vendedorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel1}&rdquo;; y por la otra parte, {$compradorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel2}&rdquo;{$terceroParte}; y a " . ($terceroParte ? 'todos' : 'ambos') . " conjuntamente como &ldquo;LAS PARTES&rdquo;, quienes manifiestan su voluntad de obligarse y sujetan el presente contrato al tenor de las declaraciones y cláusulas contenidas en las páginas siguientes.</p>";
 
         $contract->clauses()->create([
             'title' => 'Carátula',
@@ -374,6 +379,8 @@ class ContractService
             'terceroLabel' => $terceroLabel,
             'terceroNombre' => $terceroNombre,
             // Con sociedad conyugal, el cónyuge del aval también firma (2026-12-27)
+            // Venta: cada vendedor (o su apoderado), los cónyuges que consienten y cada comprador (2026-12-27)
+            'firmas' => $isSale && $contract->operation ? \App\Support\Contratos\FirmasContrato::venta($contract->operation) : null,
             'conyugeNombre' => ! $isSale && $contract->rentalProcess && \App\Support\Contratos\CondicionesClausula::aplica('aval_conyuge', $contract->rentalProcess)
                 ? ($tokens['{{aval_conyuge}}'] ?? null) : null,
         ])->render();
@@ -397,7 +404,8 @@ class ContractService
             ->margins(18, 11, 16, 11)
             ->showBrowserHeaderAndFooter()
             ->headerHtml($this->headerHtml($folio))
-            ->footerHtml($this->footerHtml($folio, $isSale, $terceroLabel ? ucwords(mb_strtolower($terceroLabel)) : null))
+            ->footerHtml($this->footerHtml($folio, $isSale, $terceroLabel ? ucwords(mb_strtolower($terceroLabel))
+                : ($isSale && $contract->operation && \App\Support\Contratos\CondicionesClausula::aplica('vendedor_conyuge', $contract->operation) ? 'Cónyuge' : null)))
             ->timeout(90)
             ->savePdf($tmpPath);
 

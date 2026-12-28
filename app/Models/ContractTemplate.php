@@ -82,7 +82,8 @@ class ContractTemplate extends Model
     {
         // Solo las cláusulas que aplican a este trato (`aplica_si`, 2026-12-27): sin alternativas «[Si es…]» que
         // haya que borrar a mano. Si la plantilla numera sola, cada sección se numera sin huecos.
-        $rental = $contract->rental_process_id ? $contract->rentalProcess()->with('property')->first() : null;
+        $rental = $contract->rental_process_id ? $contract->rentalProcess()->with('property')->first()
+            : ($contract->operation_id ? $contract->operation()->with('property')->first() : null);
         $numera = (bool) ($this->numera_clausulas ?? false);
         $n = ['declaracion' => 0, 'clausula' => 0];
 

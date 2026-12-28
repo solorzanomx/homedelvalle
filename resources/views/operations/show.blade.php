@@ -1017,6 +1017,22 @@
 
         {{-- TAB: Contracts --}}
         <div class="tab-content" id="tab-contracts">
+            @if($operation->type === 'venta')
+            @php
+                $__fv = new \App\Support\Contratos\FuenteVenta($operation);
+                $__gv = $__fv->grupos();
+                $__tv = array_sum(array_column($__gv, 'total')); $__lv = array_sum(array_column($__gv, 'listos'));
+            @endphp
+            <div class="card" style="margin-bottom:1rem;border-left:4px solid #1D4ED8;"><div class="card-body" style="padding:1rem;">
+                <h4 style="font-size:.85rem;font-weight:700;margin:0 0 .35rem;">Promesa de compraventa</h4>
+                <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 .6rem;">En <strong>Armar promesa</strong> ves el contrato completo mientras llenas lo que le falta (vendedores, compradores, inmueble y operación); el precio y los pagos salen de la oferta aceptada. Lo generas en PDF y en Word para la revisión legal.
+                    <br><strong style="color:{{ $__lv >= $__tv ? '#15803d' : '#92400e' }};">{{ $__lv }} de {{ $__tv }} datos listos</strong></p>
+                <a href="{{ route('operations.contrato', $operation) }}" class="btn btn-sm btn-primary">📝 Armar promesa de compraventa</a>
+                @if($__c = $__fv->contrato())
+                <a href="{{ route('contracts.revision-legal', $__c) }}" class="btn btn-sm btn-outline">📝 Word para revisión legal</a>
+                @endif
+            </div></div>
+            @endif
             <div class="card" style="margin-bottom:1rem;"><div class="card-body" style="padding:0.85rem;">
                 @if($contractTemplates->isEmpty())
                     <p style="font-size:0.82rem; color:var(--text-muted);">Sin plantillas. <a href="{{ route('admin.contract-templates.create') }}" style="color:var(--primary);">Crear</a></p>

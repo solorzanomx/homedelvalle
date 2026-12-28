@@ -27,9 +27,20 @@ class CondicionesClausula
         'estacionamiento' => 'Tiene cajón de estacionamiento',
         'amueblado' => 'Está amueblado',
         'aval_conyuge' => 'El aval está casado por sociedad conyugal (firma su cónyuge)',
+        // Compraventa (2026-12-27)
+        'varios_vendedores' => 'Hay más de un dueño',
+        'apoderado' => 'Un dueño firma por medio de apoderado',
+        'varios_compradores' => 'Hay más de un comprador',
+        'vendedor_conyuge' => 'Un dueño está casado por sociedad conyugal (su cónyuge consiente)',
+        'vendedor_extranjero' => 'El dueño es extranjero',
+        'credito' => 'Parte del precio se paga con crédito (banco, Infonavit, Fovissste)',
+        'infonavit' => 'El crédito es Infonavit, Fovissste o Cofinavit',
+        'apartado' => 'El comprador dejó apartado',
+        'pago_firma' => 'Hay pago a la firma de la promesa',
+        'condominio' => 'Es departamento o casa en condominio',
     ];
 
-    public static function aplica(?string $condicion, ?RentalProcess $r): bool
+    public static function aplica(?string $condicion, RentalProcess|\App\Models\Operation|null $r): bool
     {
         $condicion = trim((string) $condicion);
         if ($condicion === '' || ! $r) {
@@ -46,8 +57,11 @@ class CondicionesClausula
         return true;
     }
 
-    private static function evalua(string $c, RentalProcess $r): bool
+    private static function evalua(string $c, RentalProcess|\App\Models\Operation $r): bool
     {
+        if ($r instanceof \App\Models\Operation) {
+            return self::evaluaVenta($c, $r);
+        }
         $r->loadMissing('property');
         $ruta = TenantRoadmap::route($r);
 
@@ -64,6 +78,30 @@ class CondicionesClausula
             'amueblado' => (bool) $r->property?->furnished,
             'aval_conyuge' => $ruta === TenantRoadmap::ROUTE_AVAL && (bool) $r->avales->first()?->necesitaConyuge(),
             default => true,   // una condición desconocida no esconde la cláusula (mejor que sobre a que falte)
+        };
+    }
+
+    private static function evaluaVenta(string $c, \App\Models\Operation $op): bool
+    {
+        $op->loadMissing('property');
+        $vend = \App\Support\PartesOperacion::vendedores($op);
+        $oferta = \App\Support\Contratos\FuenteVenta::oferta($op);
+        $forma = mb_strtolower((string) $oferta?->forma_pago);
+
+        return match ($c) {
+            'varios_vendedores' => $vend->count() > 1,
+            'apoderado' => (bool) \App\Support\PartesOperacion::apoderadoDe($op),
+            'varios_compradores' => \App\Support\PartesOperacion::compradores($op, $oferta)->count() > 1,
+            'vendedor_conyuge' => $vend->contains(fn($v) => $v->marital_status === 'casado' && $v->marital_regime !== 'separacion_bienes'),
+            'vendedor_extranjero' => (bool) $op->property?->vendedor_extranjero,
+            'credito' => (bool) preg_match('/cr[eé]dito|infonavit|fovissste|cofinavit|hipotec|banc/u', $forma),
+            'infonavit' => (bool) preg_match('/infonavit|fovissste|cofinavit/u', $forma),
+            'apartado' => (float) $oferta?->monto_apartado > 0,
+            'pago_firma' => (float) $oferta?->pago_firma_contrato > 0,
+            'condominio' => in_array($op->property?->property_type, ['Apartment', 'CondoHouse'], true),
+            'vivienda' => in_array($op->property?->property_type, ['House', 'CondoHouse', 'Apartment'], true),
+            'amueblado' => (bool) $op->property?->furnished,
+            default => true,
         };
     }
 

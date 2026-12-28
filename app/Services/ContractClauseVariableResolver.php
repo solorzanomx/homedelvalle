@@ -24,7 +24,7 @@ class ContractClauseVariableResolver
 
         $amount = $acceptedOffer->amount ?? $operation->amount;
 
-        return [
+        $base = [
             '{{vendedor_nombre}}' => $operation->client->name ?? '',
             '{{comprador_nombre}}' => $operation->secondaryClient->name ?? '',
             '{{propiedad_direccion}}' => $operation->property->address ?? $operation->property->title ?? '',
@@ -37,6 +37,8 @@ class ContractClauseVariableResolver
             '{{folio}}' => 'CV-' . str_pad((string) $operation->id, 5, '0', STR_PAD_LEFT),
             '{{empresa_nombre}}' => $settings->site_name ?? 'Home del Valle',
         ];
+        // Promesa «CDMX 2027» (2026-12-27): sus frases mandan; la plantilla vieja usa los mismos nombres sin cambio de sentido
+        return array_merge($base, \App\Support\Contratos\FuenteVenta::variables($operation));
     }
 
     /**

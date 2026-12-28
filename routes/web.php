@@ -622,6 +622,11 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('rentals/{rental}/contrato/vista', [\App\Http\Controllers\ArmarContratoController::class, 'vista'])->name('rentals.contrato.vista');
     Route::post('rentals/{rental}/contrato/generar', [\App\Http\Controllers\ArmarContratoController::class, 'generar'])->name('rentals.contrato.generar');
     Route::post('rentals/{rental}/contrato/rearmar', [\App\Http\Controllers\ArmarContratoController::class, 'rearmar'])->name('rentals.contrato.rearmar');
+    // Armar promesa de compraventa: mismo funcionamiento que la renta (2026-12-27)
+    Route::get('operations/{operation}/contrato', [\App\Http\Controllers\ArmarContratoController::class, 'showVenta'])->name('operations.contrato');
+    Route::post('operations/{operation}/contrato/dato', [\App\Http\Controllers\ArmarContratoController::class, 'guardarVenta'])->name('operations.contrato.dato');
+    Route::post('operations/{operation}/contrato/generar', [\App\Http\Controllers\ArmarContratoController::class, 'generarVenta'])->name('operations.contrato.generar');
+    Route::post('operations/{operation}/contrato/rearmar', [\App\Http\Controllers\ArmarContratoController::class, 'rearmarVenta'])->name('operations.contrato.rearmar');
     Route::patch('rentals/{rental}/aval-contrato', [\App\Http\Controllers\ContratoRevisionLegalController::class, 'guardarAval'])->name('rentals.aval-contrato');
     Route::get('contracts/{contract}/revision-legal.docx', [\App\Http\Controllers\ContratoRevisionLegalController::class, 'word'])->name('contracts.revision-legal');
     Route::post('contracts/{contract}/clauses', [ContractClauseController::class, 'store'])->name('contracts.clauses.store');

@@ -1,5 +1,5 @@
 @extends('layouts.app-sidebar')
-@section('title', 'Armar contrato · Renta #' . $rental->id)
+@section('title', $fuente->titulo())
 
 {{-- Armar contrato (2026-12-27, docs/funcionalidades/contrato-arrendamiento-2027.md): el contrato en vivo al centro y
      en el panel todos los datos que necesita, por persona, que se guardan solos. Clic en un dato del contrato = su
@@ -8,18 +8,18 @@
 @php
     $contrato = $vista['contrato'];
     $version = $contrato?->currentVersion;
-    $direccion = trim(($rental->property?->address ?? '') . ($rental->property?->colony ? ', ' . $rental->property->colony : ''));
+    $rutas = $fuente->rutas();
 @endphp
 
 <div class="ac-top">
     <div>
-        <a href="{{ route('rentals.show', $rental) }}#tab-contracts" class="ac-volver">← Renta #{{ $rental->id }}</a>
-        <h1 class="ac-h1">Armar contrato de arrendamiento</h1>
-        <div class="ac-sub">{{ $direccion }} · {{ $vista['plantilla']?->name ?? 'Sin plantilla activa' }}</div>
+        <a href="{{ $fuente->volverUrl() }}" class="ac-volver">{{ $rutas['volver_txt'] }}</a>
+        <h1 class="ac-h1">{{ $fuente->titulo() }}</h1>
+        <div class="ac-sub">{{ $fuente->subtitulo() }} · {{ $vista['plantilla']?->name ?? 'Sin plantilla activa' }}</div>
     </div>
     <div class="ac-acciones">
         @if($vista['desfasado'])
-        <form method="POST" action="{{ route('rentals.contrato.rearmar', $rental) }}" onsubmit="return confirm('Se vuelven a tomar las cláusulas de la plantilla y se pierden los cambios hechos a mano en este contrato (las versiones ya generadas se quedan). ¿Seguir?')">
+        <form method="POST" action="{{ $rutas['rearmar'] }}" onsubmit="return confirm('Se vuelven a tomar las cláusulas de la plantilla y se pierden los cambios hechos a mano en este contrato (las versiones ya generadas se quedan). ¿Seguir?')">
             @csrf <button class="btn btn-outline btn-sm">↻ Rearmar desde la plantilla</button>
         </form>
         @endif
@@ -28,7 +28,7 @@
         <a href="{{ route('contracts.edit-document', $contrato) }}" class="btn btn-outline btn-sm">✎ Editar texto de cláusulas</a>
         @if($version)<a href="{{ route('contracts.versions.preview', [$contrato->id, $version->id]) }}" target="_blank" class="btn btn-outline btn-sm">PDF v{{ $version->version_number }}</a>@endif
         @endif
-        <form method="POST" action="{{ route('rentals.contrato.generar', $rental) }}">
+        <form method="POST" action="{{ $rutas['generar'] }}">
             @csrf
             <button class="btn btn-primary btn-sm" id="ac-generar">{{ $contrato ? 'Generar versión nueva (PDF)' : 'Generar contrato (PDF)' }}</button>
         </form>
@@ -64,12 +64,14 @@
                     <span class="ac-g-n {{ $g['listos'] >= $g['total'] ? 'ok' : '' }}" data-cuenta="{{ $g['clave'] }}">{{ $g['listos'] }}/{{ $g['total'] }}</span>
                 </summary>
                 @if(empty($g['campos']))
-                    <p class="ac-vacio">Este trato todavía no tiene {{ mb_strtolower($g['titulo']) }} asignado.</p>
+                    <p class="ac-vacio">Todavía no hay {{ mb_strtolower($g['titulo']) }} en este trato.</p>
                 @endif
                 @foreach($g['campos'] as $c)
                 <div class="ac-f {{ $c['lleno'] ? 'lleno' : '' }} {{ $c['requerido'] ? 'req' : '' }}" data-campo="{{ $c['id'] }}">
                     <label for="f-{{ $c['id'] }}">{{ $c['etiqueta'] }}@if($c['requerido'])<b>*</b>@endif <span class="ac-st"></span></label>
-                    @if($c['tipo'] === 'select')
+                    @if($c['tipo'] === 'info')
+                        <div class="ac-info {{ $c['lleno'] ? '' : 'falta' }}">{{ $c['valor'] ?? ($c['ayuda'] ?? 'Falta') }}</div>
+                    @elseif($c['tipo'] === 'select')
                         <select id="f-{{ $c['id'] }}" class="form-select ac-in" data-id="{{ $c['id'] }}">
                             <option value="">—</option>
                             @foreach($c['opciones'] as $k => $v)<option value="{{ $k }}" @selected((string) $c['valor'] === (string) $k)>{{ $v }}</option>@endforeach
@@ -89,7 +91,7 @@
                     <div class="ac-err"></div>
                 </div>
                 @endforeach
-                @if($g['ficha'])<a href="{{ $g['ficha'] }}" class="ac-ficha" target="_blank">Abrir {{ $g['clave'] === 'rental' ? 'el trato' : 'la ficha' }} ↗</a>@endif
+                @if($g['ficha'])<a href="{{ $g['ficha'] }}" class="ac-ficha" target="_blank">Abrir {{ in_array($g['clave'], ['rental', 'operation'], true) ? 'el trato' : 'la ficha' }} ↗</a>@endif
             </details>
             @endforeach
         </div>
@@ -169,6 +171,8 @@
 .ac-st { margin-left:auto; font-size:.72rem; font-weight:600; }
 .ac-st.ok { color:#15803d; } .ac-st.mal { color:#dc2626; } .ac-st.guardando { color:#64748b; }
 .ac-err { color:#dc2626; font-size:.74rem; }
+.ac-info { font-size:.85rem; color:#0f172a; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:.4rem .55rem; }
+.ac-info.falta { background:#fffbeb; border-color:#f59e0b; color:#92400e; }
 .ac-sug { display:block; width:100%; text-align:left; margin-top:.3rem; background:#f5f3ff; border:1px dashed #c4b5fd; color:#5b21b6; border-radius:6px; padding:.3rem .5rem; font-size:.74rem; cursor:pointer; }
 .ac-ficha { display:block; font-size:.76rem; padding:.45rem .75rem .6rem; color:#2563eb; text-decoration:none; }
 .ac-vacio { font-size:.82rem; color:#64748b; padding:.5rem .75rem; }
@@ -181,7 +185,7 @@
 @section('scripts')
 <script>
 (function () {
-    const urlDato = @json(route('rentals.contrato.dato', $rental));
+    const urlDato = @json($rutas['dato']);
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     const doc = document.getElementById('ac-doc');
     const panel = document.querySelector('.ac-panel');
@@ -251,7 +255,7 @@
             setTimeout(() => { if (st.textContent === '✓ Guardado') st.textContent = ''; }, 2500);
             aplicar(d);
             // Datos que cambian qué se pregunta (estado civil, régimen del aval): recarga el panel
-            if (['aval.estado_civil', 'aval.regimen_matrimonial', 'aval.name'].includes(input.dataset.id)) setTimeout(() => location.reload(), 600);
+            if (/\.(estado_civil|regimen_matrimonial|marital_status|marital_regime)$|^aval\.name$/.test(input.dataset.id)) setTimeout(() => location.reload(), 600);
             return true;
         } catch (e) { st.className = 'ac-st mal'; st.textContent = 'Sin conexión'; return false; }
     }

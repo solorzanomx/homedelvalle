@@ -40,16 +40,17 @@ class ContratoRevisionLegalController extends Controller
 
     public function word(Contract $contract)
     {
-        abort_unless($contract->rental_process_id, 404, 'Por ahora solo para contratos de arrendamiento.');
-        $contract->loadMissing(['clauses', 'rentalProcess.property', 'rentalProcess.ownerClient', 'rentalProcess.tenantClient']);
-        $r = $contract->rentalProcess;
-        $tokens = app(ContractClauseVariableResolver::class)->resolveForRental($r);
-        $rev = RevisionLegalContrato::para($contract);
+        $esVenta = (bool) $contract->operation_id;
+        abort_unless($contract->rental_process_id || $esVenta, 404);
+        $contract->loadMissing(['clauses', 'rentalProcess.property', 'rentalProcess.ownerClient', 'rentalProcess.tenantClient', 'operation.property']);
+        $r = $esVenta ? $contract->operation : $contract->rentalProcess;
+        $tokens = $esVenta ? app(ContractClauseVariableResolver::class)->resolveForOperation($r) : app(ContractClauseVariableResolver::class)->resolveForRental($r);
+        $rev = $esVenta ? \App\Support\Contratos\RevisionLegalVenta::para($contract) : RevisionLegalContrato::para($contract);
         $sust = fn(string $t) => str_replace(array_keys($tokens), array_values($tokens), $t);
 
         $d = new DocxSimple();
-        $d->titulo('Contrato de arrendamiento para revisión legal')
-            ->parrafo([['Renta #' . $r->id . ' · ', true], [trim(($r->property?->address ?? '') . ($r->property?->colony ? ', ' . $r->property->colony : ''))]], ['center' => true])
+        $d->titulo(($esVenta ? 'Contrato de promesa de compraventa' : 'Contrato de arrendamiento') . ' para revisión legal')
+            ->parrafo([[($esVenta ? 'Venta #' : 'Renta #') . $r->id . ' · ', true], [trim(($r->property?->address ?? '') . ($r->property?->colony ? ', ' . $r->property->colony : ''))]], ['center' => true])
             ->parrafo('Enviado el ' . now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY') . ' por Home del Valle. Borrador: no se ha firmado.', ['center' => true, 'gris' => true])
             ->parrafo('Por favor haga sus cambios con el control de cambios de Word activado (Revisar → Control de cambios) y sus comentarios en el margen. Cuando lo regrese, lo cargamos al expediente del trato.', ['gris' => true]);
 
@@ -70,7 +71,7 @@ class ContratoRevisionLegalController extends Controller
             }
         }
 
-        $d->saltoDePagina()->titulo('CONTRATO DE ARRENDAMIENTO');
+        $d->saltoDePagina()->titulo($esVenta ? 'CONTRATO DE PROMESA DE COMPRAVENTA' : 'CONTRATO DE ARRENDAMIENTO');
         $car = $contract->clauses->firstWhere('section', 'caratula');
         if ($car) {
             // de la carátula solo va el párrafo introductorio (las cajas y la tabla son de diseño del PDF)
@@ -91,9 +92,17 @@ class ContratoRevisionLegalController extends Controller
         if ($f = $contract->clauses->firstWhere('section', 'firma')) {
             $d->html($sust($f->body));
         }
-        foreach (array_filter(['EL ARRENDADOR' => $tokens['{{propietario_nombre}}'] ?? '', 'EL ARRENDATARIO' => $tokens['{{inquilino_nombre}}'] ?? '',
-            ($tokens['{{obligado_nombre}}'] ?? '') ? 'EL OBLIGADO SOLIDARIO' : 'EL AVAL' => ($tokens['{{obligado_nombre}}'] ?? '') ?: ($tokens['{{aval_nombre}}'] ?? ''),
-            'CÓNYUGE DEL AVAL' => \App\Support\Contratos\CondicionesClausula::aplica('aval_conyuge', $r) ? ($tokens['{{aval_conyuge}}'] ?? '') : '']) as $rol => $nombre) {
+        if ($esVenta) {
+            $firmas = \App\Support\Contratos\FirmasContrato::venta($r);
+        } else {
+            $firmas = [];
+            foreach (array_filter(['EL ARRENDADOR' => $tokens['{{propietario_nombre}}'] ?? '', 'EL ARRENDATARIO' => $tokens['{{inquilino_nombre}}'] ?? '',
+                ($tokens['{{obligado_nombre}}'] ?? '') ? 'EL OBLIGADO SOLIDARIO' : 'EL AVAL' => ($tokens['{{obligado_nombre}}'] ?? '') ?: ($tokens['{{aval_nombre}}'] ?? ''),
+                'CÓNYUGE DEL AVAL' => \App\Support\Contratos\CondicionesClausula::aplica('aval_conyuge', $r) ? ($tokens['{{aval_conyuge}}'] ?? '') : '']) as $rol => $nombre) {
+                $firmas[] = [$rol, $nombre];
+            }
+        }
+        foreach ($firmas as [$rol, $nombre]) {
             $d->parrafo(' ')->parrafo('_______________________________', ['center' => true])
                 ->parrafo([[$rol, true]], ['center' => true])->parrafo($nombre, ['center' => true]);
         }
@@ -102,7 +111,7 @@ class ContratoRevisionLegalController extends Controller
         \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($ruta));
         $d->guardar($ruta);
 
-        return response()->download($ruta, 'Contrato renta ' . $r->id . ' - para revision legal.docx', [
+        return response()->download($ruta, ($esVenta ? 'Promesa venta ' : 'Contrato renta ') . $r->id . ' - para revision legal.docx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         ])->deleteFileAfterSend();
     }

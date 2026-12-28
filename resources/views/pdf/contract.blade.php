@@ -65,6 +65,16 @@
 @if($firma)
 <div class="clause-block"><span class="ctitle">{{ $firma['title'] }}</span>{!! $firma['body'] !!}</div>
 @endif
+@if(!empty($firmas))
+<div class="sign-row" style="flex-wrap:wrap;">
+    @foreach($firmas as [$rolF, $nombreF])
+    <div class="sign-col" style="min-width:45%;margin-bottom:18px;">
+        <div class="sign-heading">{{ $rolF }}</div>
+        <div class="sign-line"><div class="sign-name">{{ $nombreF ?: '____________________' }}</div></div>
+    </div>
+    @endforeach
+</div>
+@else
 <div class="sign-row">
     <div class="sign-col">
         <div class="sign-heading">{{ $vendedorLabel }}</div>
@@ -87,6 +97,7 @@
     </div>
     @endif
 </div>
+@endif
 </div>
 
 </body>

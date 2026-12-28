@@ -260,6 +260,12 @@ class DatosContrato
         return $s;
     }
 
+    /** Para otras fuentes (FuenteVenta): mismo formato de campo. */
+    public static function campoPublico(string $m, string $c, string $etiqueta, $valor, bool $requerido, string $tipo = 'text', array $opciones = [], ?string $ayuda = null): array
+    {
+        return self::campo($m, $c, $etiqueta, $valor, $requerido, $tipo, $opciones, $ayuda);
+    }
+
     private static function campo(string $m, string $c, string $etiqueta, $valor, bool $requerido, string $tipo = 'text', array $opciones = [], ?string $ayuda = null): array
     {
         $valor = $valor === null ? null : (string) $valor;
