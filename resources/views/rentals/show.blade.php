@@ -1527,6 +1527,13 @@
                                 @if($contract->notes)
                                 <div style="font-size:0.82rem; color:var(--text-muted); margin-top:0.35rem;">{{ $contract->notes }}</div>
                                 @endif
+                                @if(! $contract->is_signed && $contract->clauses()->exists())
+                                @php $revC = \App\Support\Contratos\RevisionLegalContrato::para($contract); @endphp
+                                @if($revC['faltan'])
+                                <div style="font-size:0.8rem; margin-top:0.4rem; color:#92400e;">Le faltan datos al contrato: {{ implode(' · ', $revC['faltan']) }}</div>
+                                @endif
+                                <div style="font-size:0.78rem; margin-top:0.25rem; color:var(--text-muted);">Para la revisión legal: {{ count($revC['preguntas']) }} preguntas en la hoja «Qué revisar» del Word.</div>
+                                @endif
                                 @if($contract->is_signed)
                                 <div style="font-size:0.78rem; margin-top:0.35rem; padding:0.3rem 0.5rem; background:rgba(16,185,129,0.08); border-radius:4px; display:inline-block;">
                                     Firmado por: {{ $contract->signature_data['signer_name'] ?? '' }}
@@ -1550,6 +1557,10 @@
                             @if($contract->currentVersion)
                             <a href="{{ route('contracts.versions.preview', [$contract->id, $contract->currentVersion->id]) }}" class="btn btn-sm btn-outline" target="_blank">Vista Previa (v{{ $contract->currentVersion->version_number }})</a>
                             <a href="{{ route('contracts.versions.download', [$contract->id, $contract->currentVersion->id]) }}" class="btn btn-sm btn-outline">&#8615; Descargar PDF</a>
+                            @if($contract->clauses()->exists())
+                            <a href="{{ route('contracts.edit-document', $contract->id) }}" class="btn btn-sm btn-outline">✎ Revisar y editar cláusulas</a>
+                            <a href="{{ route('contracts.revision-legal', $contract->id) }}" class="btn btn-sm btn-outline">📝 Word para revisión legal</a>
+                            @endif
                             @else
                             @if($contract->generated_html)
                             <a href="{{ route('contracts.preview', $contract->id) }}" class="btn btn-sm btn-outline" target="_blank">Vista Previa</a>

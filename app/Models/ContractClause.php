@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContractClause extends Model
 {
-    protected $fillable = ['clauseable_type', 'clauseable_id', 'key', 'title', 'body', 'section', 'sort_order', 'is_locked'];
+    protected $fillable = ['clauseable_type', 'clauseable_id', 'key', 'title', 'body', 'section', 'sort_order', 'is_locked', 'aplica_si', 'simple', 'nota_revision'];
 
     const SECTIONS = [
         'caratula' => 'Carátula',

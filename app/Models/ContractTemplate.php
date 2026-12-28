@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContractTemplate extends Model
 {
-    protected $fillable = ['name', 'type', 'intent_target', 'body', 'variables', 'is_active', 'uses_clauses'];
+    protected $fillable = ['name', 'type', 'intent_target', 'body', 'variables', 'is_active', 'uses_clauses', 'numera_clausulas'];
 
     const TYPES = [
         'rental'       => 'Contrato de Arrendamiento',
@@ -80,13 +80,31 @@ class ContractTemplate extends Model
      */
     public function cloneClausesInto(Contract $contract): void
     {
-        foreach ($this->clauses as $clause) {
+        // Solo las cláusulas que aplican a este trato (`aplica_si`, 2026-12-27): sin alternativas «[Si es…]» que
+        // haya que borrar a mano. Si la plantilla numera sola, cada sección se numera sin huecos.
+        $rental = $contract->rental_process_id ? $contract->rentalProcess()->with('property')->first() : null;
+        $numera = (bool) ($this->numera_clausulas ?? false);
+        $n = ['declaracion' => 0, 'clausula' => 0];
+
+        foreach ($this->clauses->sortBy('sort_order') as $clause) {
+            if (! \App\Support\Contratos\CondicionesClausula::aplica($clause->aplica_si ?? null, $rental)) {
+                continue;
+            }
+            $title = $clause->title;
+            if ($numera && isset($n[$clause->section])) {
+                $i = ++$n[$clause->section];
+                $title = ($clause->section === 'clausula'
+                    ? \App\Support\Contratos\CondicionesClausula::ordinal($i)
+                    : \App\Support\Contratos\CondicionesClausula::romano($i)) . '.- ' . $title;
+            }
             ContractClause::create([
                 'clauseable_type' => Contract::class,
                 'clauseable_id' => $contract->id,
                 'key' => $clause->key,
-                'title' => $clause->title,
+                'title' => $title,
                 'body' => $clause->body,
+                'simple' => $clause->simple ?? null,
+                'nota_revision' => $clause->nota_revision ?? null,
                 'section' => $clause->section,
                 'sort_order' => $clause->sort_order,
                 'is_locked' => $clause->is_locked,

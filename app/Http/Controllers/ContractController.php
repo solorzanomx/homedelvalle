@@ -179,7 +179,9 @@ class ContractController extends Controller
 
         $templates = ContractTemplate::active()->where('type', 'rental')->orderBy('id')->get();
         // Sin póliza, se prefiere una plantilla que NO sea "con póliza".
-        $template = $templates->first(fn($t) => ! str_contains(mb_strtolower($t->name), 'póliza') && ! str_contains(mb_strtolower($t->name), 'poliza')) ?? $templates->first();
+        // La plantilla «Vivienda CDMX 2027» (cláusulas según el trato, Rentas Justas) va primero (2026-12-27).
+        $template = $templates->firstWhere('name', \App\Support\Contratos\PlantillaVivienda2027::NOMBRE)
+            ?? $templates->first(fn($t) => ! str_contains(mb_strtolower($t->name), 'póliza') && ! str_contains(mb_strtolower($t->name), 'poliza')) ?? $templates->first();
 
         if (! $template) {
             return back()->with('error', 'No hay una plantilla de contrato de arrendamiento activa. Crea o activa una en Plantillas de contrato.');

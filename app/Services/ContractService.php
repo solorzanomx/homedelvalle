@@ -34,7 +34,7 @@ class ContractService
      */
     public function buildVariables(RentalProcess $rental): array
     {
-        $rental->loadMissing(['property', 'ownerClient', 'tenantClient', 'coTenant', 'obligado', 'broker']);
+        $rental->loadMissing(['property', 'ownerClient', 'tenantClient', 'coTenant', 'obligado', 'broker', 'avales']);
         $settings = SiteSetting::first();
 
         // Co-arrendatario (2026-11-02, caso Renta #11 — Alejandro Villalobos + Fernanda
@@ -65,7 +65,7 @@ class ContractService
             '{{obligado_telefono}}' => $rental->obligado->phone ?? '',
             '{{obligado_domicilio}}' => $rental->obligado?->legal_address ?? '',
             // Aval — texto libre, distinto del obligado solidario (ver docs/funcionalidades/pagares.md).
-            '{{aval_nombre}}' => $rental->aval_nombre ?: '',
+            '{{aval_nombre}}' => $rental->avales->first()?->name ?: ($rental->aval_nombre ?: ''),
             '{{propiedad_titulo}}' => $rental->property->title ?? '',
             '{{propiedad_direccion}}' => $rental->property->address ?? '',
             '{{propiedad_uso}}' => match ($rental->property->property_type ?? null) {
@@ -88,6 +88,56 @@ class ContractService
             '{{broker_nombre}}' => $rental->broker->name ?? '',
             '{{fecha_actual}}' => now()->format('d/m/Y'),
             '{{empresa_nombre}}' => $settings->site_name ?? 'Homedelvalle',
+        ] + self::variablesContrato2027($rental);
+    }
+
+    /**
+     * Variables de la plantilla «Vivienda CDMX 2027» (2026-12-27): frases completas que se arman con los datos que
+     * haya, para que el contrato nunca lleve un hueco ni un «[AJUSTAR]» (si falta un dato, la frase se omite y
+     * `RevisionLegalContrato` lo avisa).
+     */
+    public static function variablesContrato2027(RentalProcess $rental): array
+    {
+        $p = $rental->property;
+        $a = $rental->avales->first();
+        $junta = fn(array $x) => implode(', ', array_filter(array_map(fn($v) => trim((string) $v), $x)));
+        $vivienda = in_array($p?->property_type, ['House', 'CondoHouse', 'Apartment'], true);
+
+        $acredita = function (?string $escritura, ?string $folio, ?string $fecha = null, ?string $notario = null) {
+            $partes = [];
+            if ($escritura) {
+                $partes[] = 'mediante la escritura pública número ' . $escritura
+                    . ($fecha ? ' de fecha ' . $fecha : '')
+                    . ($notario ? ', otorgada ante ' . $notario : '');
+            }
+            if ($folio) {
+                $partes[] = 'inscrita en el Registro Público de la Propiedad y de Comercio de la Ciudad de México bajo el folio real ' . $folio;
+            }
+
+            return $partes ? ' Que acredita la propiedad ' . implode(', ', $partes) . '.' : '';
+        };
+
+        $cajones = (int) ($p?->parking ?? 0);
+        $meses = (int) ($rental->lease_duration_months ?: 12);
+
+        return [
+            '{{propiedad_direccion_completa}}' => $junta([$p?->address, $p?->colony ? 'colonia ' . $p->colony : null,
+                // la ficha guarda la ciudad como venga («mexico», «CDMX»…): en el contrato, el nombre oficial
+                $p?->city && preg_match('/m[eé]xico|cdmx|ciudad|benito|\bdf\b/i', $p->city) ? 'Ciudad de México' : $p?->city,
+                $p?->zipcode ? 'C.P. ' . $p->zipcode : null]),
+            '{{propiedad_acredita}}' => $acredita($p?->escritura_numero, $p?->folio_real,
+                $p?->escritura_fecha ? \Illuminate\Support\Carbon::parse($p->escritura_fecha)->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : null,
+                $p?->notario_nombre ? trim('el Notario Público ' . ($p->notario_numero ? 'número ' . $p->notario_numero . ' ' : '') . ($p->notario_plaza ? 'de ' . $p->notario_plaza . ', ' : '') . 'Lic. ' . $p->notario_nombre) : null),
+            '{{renta_letras}}' => $rental->monthly_rent ? \App\Support\NumeroALetras::pesosMonedaNacional((float) $rental->monthly_rent) : '',
+            '{{deposito_letras}}' => $rental->deposit_amount ? \App\Support\NumeroALetras::pesosMonedaNacional((float) $rental->deposit_amount) : '',
+            '{{iva_texto}}' => $vivienda ? '' : ', más el Impuesto al Valor Agregado correspondiente',
+            '{{estacionamiento_texto}}' => $cajones > 0
+                ? 'El inmueble cuenta con ' . $cajones . ' ' . ($cajones === 1 ? 'cajón' : 'cajones') . ' de estacionamiento para uso de "EL ARRENDATARIO", conforme al reglamento del condominio, en su caso.'
+                : 'El inmueble se arrienda sin cajón de estacionamiento.',
+            '{{objeto_complemento}}' => $p?->furnished ? ', amueblado y equipado conforme al inventario de entrega que firman las partes' : '',
+            '{{pagares_numero}}' => (string) $meses,
+            '{{aval_inmueble}}' => $a ? $junta([$a->property_address, $a->property_colony ? 'colonia ' . $a->property_colony : null, $a->property_municipality, $a->property_state, $a->property_zip ? 'C.P. ' . $a->property_zip : null]) : '',
+            '{{aval_acredita}}' => $a ? $acredita($a->escritura_numero, $a->property_folio_real) : '',
         ];
     }
 
@@ -173,8 +223,13 @@ class ContractService
             }
         }
 
-        $partyLabel1 = $isSale ? 'EL PROMITENTE VENDEDOR' : 'ARRENDADOR';
-        $partyLabel2 = $isSale ? 'LA/EL PROMITENTE COMPRADOR(A)' : 'ARRENDATARIA/O';
+        // Mismos nombres que usan las cláusulas («EL ARRENDADOR», «EL ARRENDATARIO», «EL AVAL»…): antes el preámbulo
+        // decía «ARRENDADOR / ARRENDATARIA/O» y no nombraba al aval ni al obligado, aunque las cláusulas sí (2026-12-27).
+        $partyLabel1 = $isSale ? 'EL PROMITENTE VENDEDOR' : 'EL ARRENDADOR';
+        $partyLabel2 = $isSale ? 'LA/EL PROMITENTE COMPRADOR(A)' : 'EL ARRENDATARIO';
+        $terceroParte = $terceroNombre
+            ? "; y {$terceroNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;" . ($terceroLabel === 'Aval' ? 'EL AVAL' : 'EL OBLIGADO SOLIDARIO') . '&rdquo;'
+            : '';
 
         // Cajas de partes (2026-11-03: mismo "look" que Contrato de Compraventa —
         // ContratoCompraventaGeneratorService/pdf/contrato-compraventa.blade.php — en vez de la
@@ -199,7 +254,7 @@ class ContractService
 
         $body = "<div class=\"parties-row\">{$partyBoxes}</div>"
             . ($termRows !== '' ? "<table class=\"terms-table\">{$termRows}</table>" : '')
-            . "<p>{$contract->title} que celebran, por una parte, {$vendedorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel1}&rdquo;; y por la otra parte, {$compradorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel2}&rdquo;; y a ambos conjuntamente como &ldquo;LAS PARTES&rdquo;, quienes manifiestan su voluntad de obligarse y sujetan el presente contrato al tenor de las declaraciones y cláusulas contenidas en las páginas siguientes.</p>";
+            . "<p>" . ($isSale ? $contract->title : 'Contrato de arrendamiento') . " que celebran, por una parte, {$vendedorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel1}&rdquo;; y por la otra parte, {$compradorNombre}, por su propio derecho, a quien en lo sucesivo se le denominará &ldquo;{$partyLabel2}&rdquo;{$terceroParte}; y a " . ($terceroParte ? 'todos' : 'ambos') . " conjuntamente como &ldquo;LAS PARTES&rdquo;, quienes manifiestan su voluntad de obligarse y sujetan el presente contrato al tenor de las declaraciones y cláusulas contenidas en las páginas siguientes.</p>";
 
         $contract->clauses()->create([
             'title' => 'Carátula',
@@ -287,7 +342,7 @@ class ContractService
             ->margins(18, 11, 16, 11)
             ->showBrowserHeaderAndFooter()
             ->headerHtml($this->headerHtml($folio))
-            ->footerHtml($this->footerHtml($folio, $isSale))
+            ->footerHtml($this->footerHtml($folio, $isSale, $terceroLabel ? ucwords(mb_strtolower($terceroLabel)) : null))
             ->timeout(90)
             ->savePdf($tmpPath);
 
@@ -317,15 +372,18 @@ class ContractService
         </div>';
     }
 
-    public function footerHtml(string $folio, bool $isSale = true): string
+    public function footerHtml(string $folio, bool $isSale = true, ?string $tercero = null): string
     {
         $label1 = $isSale ? 'Vendedor' : 'Arrendador';
         $label2 = $isSale ? 'Comprador(a)' : 'Arrendatario(a)';
+        // El aval / obligado solidario también rubrica cada hoja (2026-12-27)
+        $rubricaTercero = $tercero ? '
+                <span style="font-size:6.3px; display:flex; align-items:center; gap:4px;">R&uacute;brica ' . e($tercero) . ' <i style="display:inline-block;width:46px;border-bottom:1px solid #cbd5e1;font-style:normal;">&nbsp;</i></span>' : '';
 
         return '<div style="width:100%; box-sizing:border-box; font-family:Arial,sans-serif; color:#94a3b8;">
             <div style="display:flex; justify-content:flex-end; gap:20px; padding:0 11mm 3px;">
                 <span style="font-size:6.3px; display:flex; align-items:center; gap:4px;">R&uacute;brica ' . e($label1) . ' <i style="display:inline-block;width:46px;border-bottom:1px solid #cbd5e1;font-style:normal;">&nbsp;</i></span>
-                <span style="font-size:6.3px; display:flex; align-items:center; gap:4px;">R&uacute;brica ' . e($label2) . ' <i style="display:inline-block;width:46px;border-bottom:1px solid #cbd5e1;font-style:normal;">&nbsp;</i></span>
+                <span style="font-size:6.3px; display:flex; align-items:center; gap:4px;">R&uacute;brica ' . e($label2) . ' <i style="display:inline-block;width:46px;border-bottom:1px solid #cbd5e1;font-style:normal;">&nbsp;</i></span>' . $rubricaTercero . '
             </div>
             <div style="border-top:1px solid #e2e8f0; padding:4px 11mm 6px; display:flex; justify-content:space-between; align-items:center; font-size:7.5px;">
                 <strong style="color:#1e1b4b; font-weight:600;">Home del Valle</strong>

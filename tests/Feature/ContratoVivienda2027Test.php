@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Property;
+use App\Models\RentalProcess;
+use App\Support\Contratos\CondicionesClausula;
+use App\Support\Contratos\DocxSimple;
+use App\Support\Contratos\PlantillaVivienda2027;
+use Tests\TestCase;
+
+/**
+ * Contrato de arrendamiento «Vivienda CDMX 2027» (2026-12-27): cláusulas según el trato, sin corchetes para editar a
+ * mano, numeración sin huecos y Word para la revisión legal.
+ */
+class ContratoVivienda2027Test extends TestCase
+{
+    private function trato(array $r, array $p = []): RentalProcess
+    {
+        $rental = new RentalProcess($r);
+        $rental->setRelation('property', new Property($p + ['property_type' => 'Apartment']));
+
+        return $rental;
+    }
+
+    public function test_las_clausulas_aplican_segun_la_garantia_del_trato(): void
+    {
+        $aval = $this->trato(['guarantee_type' => 'aval_pagares', 'deposit_amount' => 20000]);
+        $this->assertTrue(CondicionesClausula::aplica('garantia:aval', $aval));
+        $this->assertTrue(CondicionesClausula::aplica('pagares', $aval));
+        $this->assertTrue(CondicionesClausula::aplica('deposito', $aval));
+        $this->assertFalse(CondicionesClausula::aplica('obligado', $aval));
+        $this->assertFalse(CondicionesClausula::aplica('garantia:poliza', $aval));
+        $this->assertTrue(CondicionesClausula::aplica('vivienda', $aval));
+        $this->assertTrue(CondicionesClausula::aplica('', $aval));
+        $this->assertFalse(CondicionesClausula::aplica('vivienda,!deposito', $aval));
+
+        $local = $this->trato(['guarantee_type' => 'poliza_juridica'], ['property_type' => 'Commercial']);
+        $this->assertTrue(CondicionesClausula::aplica('garantia:poliza', $local));
+        $this->assertFalse(CondicionesClausula::aplica('vivienda', $local));
+    }
+
+    public function test_numeracion_sin_huecos(): void
+    {
+        $this->assertSame('PRIMERA', CondicionesClausula::ordinal(1));
+        $this->assertSame('DÉCIMA', CondicionesClausula::ordinal(10));
+        $this->assertSame('DÉCIMA OCTAVA', CondicionesClausula::ordinal(18));
+        $this->assertSame('VIGÉSIMA', CondicionesClausula::ordinal(20));
+        $this->assertSame('VIGÉSIMA OCTAVA', CondicionesClausula::ordinal(28));
+        $this->assertSame('IV', CondicionesClausula::romano(4));
+    }
+
+    public function test_la_plantilla_no_trae_corchetes_ni_variables_inexistentes(): void
+    {
+        $conocidas = array_keys(\App\Models\ContractTemplate::DEFAULT_VARIABLES + array_flip([
+            '{{propiedad_direccion_completa}}', '{{propiedad_acredita}}', '{{renta_letras}}', '{{deposito_letras}}', '{{iva_texto}}',
+            '{{estacionamiento_texto}}', '{{objeto_complemento}}', '{{pagares_numero}}', '{{aval_inmueble}}', '{{aval_acredita}}',
+        ]));
+        $claves = array_keys(\App\Services\ContractService::variablesContrato2027(tap($this->trato([]), fn($r) => $r->setRelation('avales', collect()))));
+
+        foreach (PlantillaVivienda2027::clausulas() as [$sec, $titulo, $aplica, $body]) {
+            $this->assertStringNotContainsString('[', strip_tags($body), "«{$titulo}» trae corchetes para editar a mano");
+            $this->assertStringNotContainsStringIgnoringCase('ajustar', $body);
+            $this->assertStringNotContainsString('Distrito Federal', $body);
+            preg_match_all('/\{\{[a-z_]+\}\}/', $body, $m);
+            foreach ($m[0] as $v) {
+                $this->assertContains($v, array_merge($conocidas, $claves), "«{$titulo}» usa {$v}, que nadie llena");
+            }
+            foreach (array_filter(explode(',', (string) $aplica)) as $c) {
+                $this->assertArrayHasKey(ltrim($c, '!'), CondicionesClausula::CONDICIONES, "condición desconocida {$c}");
+            }
+        }
+        // Rentas Justas: incremento sin «salvo pacto en contrario», prórroga, no discriminación, registro
+        $todo = implode(' ', array_column(PlantillaVivienda2027::clausulas(), 3));
+        $this->assertStringNotContainsString('salvo pacto en contrario', $todo);
+        $this->assertStringContainsString('2448-C', $todo);
+        $this->assertStringContainsString('animales de compañía', $todo);
+        $this->assertStringContainsString('registro digital', $todo);
+    }
+
+    public function test_el_word_es_un_docx_valido(): void
+    {
+        $ruta = sys_get_temp_dir() . '/prueba-' . uniqid() . '.docx';
+        (new DocxSimple())->titulo('Qué revisar')->parrafo([['Garantía: ', true], ['aval & pagarés <ok>']])
+            ->html('<p>Uno <strong>dos</strong></p><p>tres</p>')->saltoDePagina()->guardar($ruta);
+
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($ruta) === true);
+        $xml = $zip->getFromName('word/document.xml');
+        $this->assertNotFalse(simplexml_load_string($xml), 'document.xml debe ser XML válido');
+        $this->assertStringContainsString('aval &amp; pagarés &lt;ok&gt;', $xml);
+        $this->assertStringContainsString('<w:b/>', $xml);
+        $this->assertNotFalse($zip->getFromName('[Content_Types].xml'));
+        $zip->close();
+        @unlink($ruta);
+    }
+}
