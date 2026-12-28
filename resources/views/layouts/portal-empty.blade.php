@@ -24,7 +24,8 @@
 
     <div class="relative min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
 
-        {{-- Logo --}}
+        @unless($siteSettings->logo_path ?? false)
+        {{-- Sin logo cargado: el ícono de siempre --}}
         <div class="sm:mx-auto sm:w-full sm:max-w-md text-center mb-8">
             <a href="https://homedelvalle.mx" class="inline-flex flex-col items-center gap-2 group">
                 <div class="flex items-center justify-center w-12 h-12 rounded-2xl bg-brand-500 shadow-lg group-hover:bg-brand-600 transition-colors">
@@ -36,10 +37,18 @@
                 <span class="text-sm font-semibold text-brand-300 tracking-wide">Home del Valle</span>
             </a>
         </div>
+        @endunless
 
         {{-- Card principal --}}
         <div class="sm:mx-auto sm:w-full sm:max-w-md">
             <div class="bg-white rounded-2xl shadow-2xl px-8 py-10">
+
+                {{-- El mismo logo que el login del CRM (auth/login), 2026-12-28 --}}
+                @if($siteSettings->logo_path ?? false)
+                <a href="https://homedelvalle.mx" style="display:block;text-align:center;margin-bottom:1.5rem;">
+                    <img src="{{ Storage::url($siteSettings->logo_path) }}" alt="{{ $siteSettings->site_name ?? 'Home del Valle' }}" style="height:40px;width:auto;display:inline-block;">
+                </a>
+                @endif
 
                 {{-- Flash status --}}
                 @if(session('status'))
