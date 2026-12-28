@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.3.2 (2026-01-14)
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
 (function () {
@@ -314,7 +314,6 @@
         }
     }
 
-    const nativeSlice = Array.prototype.slice;
     const nativePush = Array.prototype.push;
     const flatten = (xs) => {
         // Note, this is possible because push supports multiple arguments:
@@ -333,7 +332,6 @@
     };
     const get = (xs, i) => i >= 0 && i < xs.length ? Optional.some(xs[i]) : Optional.none();
     const head = (xs) => get(xs, 0);
-    isFunction(Array.from) ? Array.from : (x) => nativeSlice.call(x);
     const findMap = (arr, f) => {
         for (let i = 0; i < arr.length; i++) {
             const r = f(arr[i], i);
@@ -462,6 +460,37 @@
         element.dom.removeAttribute(key);
     };
 
+    const getNaturalSize$1 = (img) => ({
+        width: img.naturalWidth,
+        height: img.naturalHeight
+    });
+    const waitForImageSize = (img, errorMessage) => new Promise((resolve, reject) => {
+        const resolveSize = () => {
+            resolve(getNaturalSize$1(img));
+        };
+        if (img.complete) {
+            resolveSize();
+        }
+        else {
+            const onLoad = () => {
+                img.removeEventListener('error', onError);
+                resolveSize();
+            };
+            const onError = () => {
+                img.removeEventListener('load', onLoad);
+                reject(new Error(errorMessage));
+            };
+            img.addEventListener('load', onLoad, { once: true });
+            img.addEventListener('error', onError, { once: true });
+        }
+    });
+    const getImageSizeFromImg = (img) => waitForImageSize(img, `Failed to get image dimensions for: ${img.src}`);
+    const getImageSizeFromUrl = (url) => {
+        const img = document.createElement('img');
+        img.src = url;
+        return getImageSizeFromImg(img);
+    };
+
     var global$3 = tinymce.util.Tools.resolve('tinymce.dom.DOMUtils');
 
     var global$2 = tinymce.util.Tools.resolve('tinymce.util.URI');
@@ -486,7 +515,8 @@
             default: ''
         });
         registerOption('image_class_list', {
-            processor: 'object[]'
+            processor: 'object[]',
+            tags: ['image', 'content']
         });
         registerOption('image_description', {
             processor: 'boolean',
@@ -498,7 +528,8 @@
         });
         registerOption('image_caption', {
             processor: 'boolean',
-            default: false
+            default: false,
+            tags: ['image', 'content']
         });
         registerOption('image_list', {
             processor: (value) => {
@@ -522,33 +553,6 @@
     const hasUploadUrl = (editor) => isNotEmpty(editor.options.get('images_upload_url'));
     const hasUploadHandler = (editor) => isNonNullable(editor.options.get('images_upload_handler'));
 
-    // TODO: Figure out if these would ever be something other than numbers. This was added in: #TINY-1350
-    const parseIntAndGetMax = (val1, val2) => Math.max(parseInt(val1, 10), parseInt(val2, 10));
-    const getImageSize = (url) => new Promise((callback) => {
-        const img = document.createElement('img');
-        const done = (dimensions) => {
-            if (img.parentNode) {
-                img.parentNode.removeChild(img);
-            }
-            callback(dimensions);
-        };
-        img.addEventListener('load', () => {
-            const width = parseIntAndGetMax(img.width, img.clientWidth);
-            const height = parseIntAndGetMax(img.height, img.clientHeight);
-            const dimensions = { width, height };
-            done(Promise.resolve(dimensions));
-        });
-        img.addEventListener('error', () => {
-            done(Promise.reject(`Failed to get image dimensions for: ${url}`));
-        });
-        const style = img.style;
-        style.visibility = 'hidden';
-        style.position = 'fixed';
-        style.bottom = style.left = '0px';
-        style.width = style.height = 'auto';
-        document.body.appendChild(img);
-        img.src = url;
-    });
     const removePixelSuffix = (value) => {
         if (value) {
             value = value.replace(/px$/, '');
@@ -1116,6 +1120,10 @@
         makeTab: makeTab$2
     };
 
+    const getNaturalSize = (editor) => Optional.from(getSelectedImage(editor))
+        .filter(isImage)
+        .filter((image) => image.naturalWidth > 0 && image.naturalHeight > 0)
+        .map((image) => ({ width: image.naturalWidth, height: image.naturalHeight }));
     const collect = (editor) => {
         const urlListSanitizer = ListUtils.sanitizer((item) => editor.convertURL(item.value || item.url || '', 'src'));
         const futureImageList = new Promise((completer) => {
@@ -1126,12 +1134,16 @@
                 ])));
             });
         });
+        const alertErr = (message, callback) => {
+            editor.windowManager.alert(message, callback);
+        };
         const classList = ListUtils.sanitize(getClassList(editor));
         const hasAdvTab$1 = hasAdvTab(editor);
         const hasUploadTab$1 = hasUploadTab(editor);
         const hasUploadUrl$1 = hasUploadUrl(editor);
         const hasUploadHandler$1 = hasUploadHandler(editor);
         const image = readImageDataFromSelection(editor);
+        const naturalSize = getNaturalSize(editor);
         const hasDescription$1 = hasDescription(editor);
         const hasImageTitle$1 = hasImageTitle(editor);
         const hasDimensions$1 = hasDimensions(editor);
@@ -1140,7 +1152,9 @@
         const automaticUploads = isAutomaticUploadsEnabled(editor);
         const prependURL = Optional.some(getPrependUrl(editor)).filter((preUrl) => isString(preUrl) && preUrl.length > 0);
         return futureImageList.then((imageList) => ({
+            alertErr,
             image,
+            naturalSize,
             imageList,
             classList,
             hasAdvTab: hasAdvTab$1,
@@ -1157,7 +1171,7 @@
         }));
     };
 
-    const makeItems = (info) => {
+    const makeItems = (info, getRatio) => {
         const imageUrl = {
             name: 'src',
             type: 'urlinput',
@@ -1184,7 +1198,9 @@
         };
         const imageDimensions = {
             name: 'dimensions',
-            type: 'sizeinput'
+            type: 'sizeinput',
+            // Lets constrain proportions work when the image is missing a width or height
+            ratio: getRatio
         };
         const isDecorative = {
             type: 'label',
@@ -1230,21 +1246,22 @@
                 }]
         ]);
     };
-    const makeTab$1 = (info) => ({
+    const makeTab$1 = (info, getRatio) => ({
         title: 'General',
         name: 'general',
-        items: makeItems(info)
+        items: makeItems(info, getRatio)
     });
     const MainTab = {
         makeTab: makeTab$1,
         makeItems
     };
 
-    const makeTab = (_info) => {
+    const makeTab = (_info, onInvalidFiles) => {
         const items = [
             {
                 type: 'dropzone',
-                name: 'fileinput'
+                name: 'fileinput',
+                onInvalidFiles
             }
         ];
         return {
@@ -1260,7 +1277,8 @@
     const createState = (info) => ({
         prevImage: ListUtils.findEntry(info.imageList, info.image.src),
         prevAlt: info.image.alt,
-        open: true
+        open: true,
+        ratio: info.naturalSize.map((size) => size.width / size.height)
     });
     const fromImageData = (image) => ({
         src: {
@@ -1372,22 +1390,33 @@
             api.setData(newData);
         }
     };
+    const getRatioFromSize = (size) => {
+        const width = parseFloat(size.width);
+        const height = parseFloat(size.height);
+        return width > 0 && height > 0 ? Optional.some(width / height) : Optional.none();
+    };
     const calculateImageSize = (helpers, info, state, api) => {
         const data = api.getData();
         const url = data.src.value;
         const meta = data.src.meta || {};
-        if (!meta.width && !meta.height && info.hasDimensions) {
+        const hasMetaSize = Boolean(meta.width || meta.height);
+        if (info.hasDimensions) {
             if (isNotEmpty(url)) {
                 helpers.imageSize(url)
                     .then((size) => {
-                    if (state.open) {
-                        api.setData({ dimensions: size });
+                    // Ignore the size if the source has changed again while the image was loading
+                    if (state.open && api.getData().src.value === url) {
+                        // The ratio is still needed when the meta only gives one size
+                        state.ratio = getRatioFromSize(size);
+                        if (!hasMetaSize) {
+                            api.setData({ dimensions: size });
+                        }
                     }
                 })
                     // eslint-disable-next-line no-console
                     .catch((e) => console.error(e));
             }
-            else {
+            else if (!hasMetaSize) {
                 api.setData({ dimensions: { width: '', height: '' } });
             }
         }
@@ -1399,6 +1428,8 @@
         api.setData({ images: image.map((entry) => entry.value).getOr('') });
     };
     const changeSrc = (helpers, info, state, api) => {
+        // The ratio came from the previous image, so drop it until the new image's size is known
+        state.ratio = Optional.none();
         addPrependUrl(info, api);
         formFillFromMeta(info, api);
         calculateImageSize(helpers, info, state, api);
@@ -1442,26 +1473,28 @@
                 changeSrc(helpers, info, state, api);
                 api.focus('src');
             };
-            // eslint-disable-next-line @typescript-eslint/no-floating-promises
-            blobToDataUri(file).then((dataUrl) => {
-                const blobInfo = helpers.createBlobCache(file, blobUri, dataUrl);
+            const handleError = (err) => {
+                finalize();
+                info.alertErr(err, () => {
+                    api.focus('fileinput');
+                });
+            };
+            blobToDataUri(file)
+                .then((dataUrl) => helpers.createBlobCache(file, blobUri, dataUrl))
+                .then((blobInfo) => {
                 if (info.automaticUploads) {
                     helpers.uploadImage(blobInfo).then((result) => {
                         updateSrcAndSwitchTab(result.url);
                         finalize();
-                    }).catch((err) => {
-                        finalize();
-                        helpers.alertErr(err, () => {
-                            api.focus('fileinput');
-                        });
-                    });
+                    }).catch(handleError);
                 }
                 else {
                     helpers.addToBlobCache(blobInfo);
                     updateSrcAndSwitchTab(blobInfo.blobUri());
                     api.unblock();
                 }
-            });
+            })
+                .catch(() => handleError('Failed to upload image'));
         });
     };
     const changeHandler = (helpers, info, state) => (api, evt) => {
@@ -1484,14 +1517,15 @@
     const closeHandler = (state) => () => {
         state.open = false;
     };
-    const makeDialogBody = (info) => {
+    const makeDialogBody = (info, state) => {
+        const getRatio = () => state.ratio.getOrUndefined();
         if (info.hasAdvTab || info.hasUploadUrl || info.hasUploadHandler) {
             const tabPanel = {
                 type: 'tabpanel',
                 tabs: flatten([
-                    [MainTab.makeTab(info)],
-                    info.hasAdvTab ? [AdvTab.makeTab(info)] : [],
-                    info.hasUploadTab && (info.hasUploadUrl || info.hasUploadHandler) ? [UploadTab.makeTab(info)] : []
+                    [MainTab.makeTab(info, getRatio)],
+                    info.hasAdvTab ? [AdvTab.makeTab()] : [],
+                    info.hasUploadTab && (info.hasUploadUrl || info.hasUploadHandler) ? [UploadTab.makeTab(info, () => new Promise((r) => info.alertErr('Selected images do not have allowed extensions', r)))] : []
                 ])
             };
             return tabPanel;
@@ -1499,7 +1533,7 @@
         else {
             const panel = {
                 type: 'panel',
-                items: MainTab.makeItems(info)
+                items: MainTab.makeItems(info, getRatio)
             };
             return panel;
         }
@@ -1510,6 +1544,7 @@
         // Since the style field was removed that process must be simulated on submit.
         const finalData = {
             ...data,
+            isDecorative: info.hasAccessibilityOptions && data.isDecorative,
             style: getStyleValue(helpers.normalizeCss, toImageData(data, false))
         };
         editor.execCommand('mceUpdateImage', false, toImageData(finalData, info.hasAccessibilityOptions));
@@ -1523,7 +1558,7 @@
             return Promise.resolve({ width: '', height: '' });
         }
         else {
-            return getImageSize(editor.documentBaseURI.toAbsolute(url)).then((dimensions) => ({
+            return getImageSizeFromUrl(editor.documentBaseURI.toAbsolute(url)).then((dimensions) => ({
                 width: String(dimensions.width),
                 height: String(dimensions.height)
             }));
@@ -1538,9 +1573,6 @@
     });
     const addToBlobCache = (editor) => (blobInfo) => {
         editor.editorUpload.blobCache.add(blobInfo);
-    };
-    const alertErr = (editor) => (message, callback) => {
-        editor.windowManager.alert(message, callback);
     };
     const normalizeCss = (editor) => (cssText) => normalizeCss$1(editor, cssText);
     const parseStyle = (editor) => (cssText) => editor.dom.parseStyle(cssText);
@@ -1561,7 +1593,6 @@
             imageSize: imageSize(editor),
             addToBlobCache: addToBlobCache(editor),
             createBlobCache: createBlobCache(editor),
-            alertErr: alertErr(editor),
             normalizeCss: normalizeCss(editor),
             parseStyle: parseStyle(editor),
             serializeStyle: serializeStyle(editor),
@@ -1575,7 +1606,7 @@
                 return {
                     title: 'Insert/Edit Image',
                     size: 'normal',
-                    body: makeDialogBody(info),
+                    body: makeDialogBody(info, state),
                     buttons: [
                         {
                             type: 'cancel',
@@ -1672,12 +1703,16 @@
         });
     };
 
+    const PLUGIN_CODE = 'image';
     var Plugin = () => {
-        global$4.add('image', (editor) => {
+        global$4.add(PLUGIN_CODE, (editor) => {
             register$2(editor);
             setup(editor);
             register(editor);
             register$1(editor);
+            return {
+                getMetadata: () => ({ name: 'Image', type: 'opensource', slug: PLUGIN_CODE })
+            };
         });
     };
 

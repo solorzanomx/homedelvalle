@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.3.2 (2026-01-14)
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
 (function () {
@@ -321,7 +321,6 @@
         }
     }
 
-    const nativeSlice = Array.prototype.slice;
     const nativeIndexOf = Array.prototype.indexOf;
     const nativePush = Array.prototype.push;
     const rawIndexOf = (ts, t) => nativeIndexOf.call(ts, t);
@@ -370,7 +369,6 @@
     const bind = (xs, f) => flatten(map(xs, f));
     const get = (xs, i) => i >= 0 && i < xs.length ? Optional.some(xs[i]) : Optional.none();
     const head = (xs) => get(xs, 0);
-    isFunction(Array.from) ? Array.from : (x) => nativeSlice.call(x);
     const findMap = (arr, f) => {
         for (let i = 0; i < arr.length; i++) {
             const r = f(arr[i], i);
@@ -475,7 +473,7 @@
         return str.substring(numChars);
     };
 
-    const checkRange = (str, substr, start) => substr === '' || str.length >= substr.length && str.substr(start, start + substr.length) === substr;
+    const checkRange = (str, substr, start) => str.length >= substr.length && str.substr(start, start + substr.length) === substr;
     const removeLeading = (str, prefix) => {
         return startsWith(str, prefix) ? removeFromStart(str, prefix.length) : str;
     };
@@ -762,8 +760,8 @@
     };
     const unlinkSelection = (editor) => {
         const dom = editor.dom, selection = editor.selection;
-        const bookmark = selection.getBookmark();
         const rng = selection.getRng().cloneRange();
+        const bookmark = selection.getBookmark();
         // Extend the selection out to the entire anchor element
         const startAnchorElm = dom.getParent(rng.startContainer, 'a[href]', editor.getBody());
         const endAnchorElm = dom.getParent(rng.endContainer, 'a[href]', editor.getBody());
@@ -1158,7 +1156,7 @@
         collect
     };
 
-    const makeTab = (fileTypes) => {
+    const makeTab = (fileTypes, onInvalidFiles) => {
         const items = [
             {
                 type: 'dropzone',
@@ -1167,6 +1165,7 @@
                 dropAreaLabel: 'Drop a file here',
                 allowedFileTypes: fileTypes.map((e) => e.mimeType).join(','),
                 allowedFileExtensions: flatten(fileTypes.map((e) => e.extensions)),
+                onInvalidFiles
             }
         ];
         return {
@@ -1251,7 +1250,8 @@
         blobUri,
         name: file.name?.replace(/\.[^\.]+$/, ''),
         filename: file.name,
-        base64: dataUrl.split(',')[1]
+        base64: dataUrl.split(',')[1],
+        allowEmptyFile: true
     });
     const addToBlobCache = (editor) => (blobInfo) => {
         editor.editorUpload.blobCache.add(blobInfo);
@@ -1288,7 +1288,7 @@
             fileinput: []
         };
     };
-    const makeDialogBody = (urlInput, displayText, titleText, catalogs, hasUploadPanel, fileTypes) => {
+    const makeDialogBody = (urlInput, displayText, titleText, catalogs, hasUploadPanel, fileTypes, onInvalidFiles) => {
         const generalPanelItems = flatten([
             urlInput,
             displayText,
@@ -1310,7 +1310,7 @@
                             name: 'general',
                             items: generalPanelItems
                         }],
-                    [UploadTab.makeTab(fileTypes)]
+                    [UploadTab.makeTab(fileTypes, onInvalidFiles)]
                 ])
             };
             return tabPanel;
@@ -1348,7 +1348,6 @@
         const initialData = getInitialData(settings, defaultTarget);
         const catalogs = settings.catalogs;
         const dialogDelta = DialogChanges.init(initialData, catalogs);
-        const body = makeDialogBody(urlInput, displayText, titleText, catalogs, settings.hasUploadPanel, getDocumentsFileTypes(editor));
         const helpers = {
             addToBlobCache: addToBlobCache(editor),
             createBlobCache: createBlobCache(editor),
@@ -1356,6 +1355,7 @@
             uploadFile: uploadFile(editor),
             getExistingBlobInfo: getExistingBlobInfo(editor)
         };
+        const body = makeDialogBody(urlInput, displayText, titleText, catalogs, settings.hasUploadPanel, getDocumentsFileTypes(editor), () => new Promise((r) => helpers.alertErr('Selected files do not have allowed extensions', r)));
         return {
             title: 'Insert/Edit Link',
             size: 'normal',
@@ -1440,12 +1440,21 @@
     const hasOnlyAltModifier = (e) => {
         return e.altKey === true && e.shiftKey === false && e.ctrlKey === false && e.metaKey === false;
     };
+    const openEnclosingDetails = (editor, target) => {
+        each$1(editor.dom.getParents(target.parentNode, 'details', editor.getBody()), (details) => {
+            if (!details.querySelector(':scope > summary')?.contains(target)) {
+                details.setAttribute('open', 'open');
+            }
+        });
+    };
     const gotoLink = (editor, a) => {
         if (a) {
             const href = getHref(a);
             if (/^#/.test(href)) {
-                const targetEl = editor.dom.select(`${href},[name="${removeLeading(href, '#')}"]`);
+                const id = removeLeading(href, '#');
+                const targetEl = editor.dom.select(`[id="${id}"],[name="${id}"]`);
                 if (targetEl.length) {
+                    openEnclosingDetails(editor, targetEl[0]);
                     editor.selection.scrollIntoView(targetEl[0], true);
                 }
             }
@@ -1690,12 +1699,16 @@
         setupContextToolbars(editor, openLink);
     };
 
+    const PLUGIN_CODE = 'link';
     var Plugin = () => {
-        global$5.add('link', (editor) => {
+        global$5.add(PLUGIN_CODE, (editor) => {
             register$1(editor);
             register(editor);
             setup(editor);
             setup$2(editor);
+            return {
+                getMetadata: () => ({ name: 'Link', type: 'opensource', slug: PLUGIN_CODE })
+            };
         });
     };
 
