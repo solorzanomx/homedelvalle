@@ -18,6 +18,8 @@ class RentalDocumentChecklist
 {
     const INQUILINO = [
         'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'identificacion', 'tenant_id',
+        // Constancia de CURP: es del inquilino (su ficha); antes caía en «Otros documentos» (2026-12-27)
+        'curp',
         'comprobante_domicilio', 'luz', 'agua', 'gas',
         'nomina', 'estado_cuenta', 'cfdi_honorarios', 'proof_of_income',
         'references', 'credit_report',

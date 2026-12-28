@@ -114,4 +114,20 @@ class IneAvalYRecompararTest extends TestCase
         ], TenantInvestigation::declarado($c));
         $this->assertSame([], TenantInvestigation::declarado(null));
     }
+
+    public function test_la_constancia_de_curp_tambien_se_recompara(): void
+    {
+        $c = Client::create(['name' => 'Persona Ficticia', 'curp' => 'MAL0000000HDFAAA01']);
+        $d = $this->ine($c->id, 'curp', 'PERSONA FICTICIA', 'BIEN000000HDFAAA01');
+        $d->update(['ai_extracted_data' => $d->ai_extracted_data + ['es_constancia_curp' => true], 'ai_verification_status' => 'mismatch']);
+
+        $c->update(['curp' => 'BIEN000000HDFAAA01']);
+
+        $this->assertSame('match', $d->fresh()->ai_verification_status);
+    }
+
+    public function test_la_constancia_de_curp_va_en_la_seccion_del_inquilino(): void
+    {
+        $this->assertContains('curp', \App\Support\RentalDocumentChecklist::INQUILINO);
+    }
 }

@@ -26,6 +26,7 @@
 - El Portal ya no despacha `id-data-extracted` con la INE del aval (llenaba el CURP/nombre del inquilino con los del aval).
 - **Recomparar sin IA** con `ai_extracted_data`: `recomparar(Client)` en `Client::updated` (cambió `curp` o `name`) y `recompararAval(RentalAval)` en `RentalAval::saved`. Solo toca documentos con estado match/mismatch/expired. Backfill: `php artisan documentos:recomparar-ine --dry-run`.
 - **Investigación prellenada** (`TenantInvestigation::declarado`): ocupación, empresa, antigüedad (número de `job_seniority`), tipo (`INCOME_TYPE_DESDE_PORTAL`) e ingreso del cliente prellenan lo vacío en `rentals/show` con «📝 Lo llenó en su Portal: compruébalo», más un recuadro con teléfono/dirección de la empresa y otros ingresos. Lo guardado en la investigación siempre gana.
+- La **constancia de CURP** (`curp`) también se recompara (mismo `compare`), y en el trato va en la sección del inquilino (`RentalDocumentChecklist::INQUILINO`; antes «Otros documentos»).
 - Test: `IneAvalYRecompararTest`.
 
 ## INVARIANTES

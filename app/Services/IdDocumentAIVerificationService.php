@@ -291,7 +291,8 @@ PROMPT;
     {
         $n = 0;
         Document::where('client_id', $client->id)
-            ->whereIn('category', array_values(array_filter(self::ID_CATEGORIES, fn($c) => ! str_starts_with($c, 'aval_'))))
+            // También la constancia de CURP (CurpDocumentAIExtractionService compara igual): se quedaba con el «no coincide» viejo
+            ->whereIn('category', array_merge(array_values(array_filter(self::ID_CATEGORIES, fn($c) => ! str_starts_with($c, 'aval_'))), ['curp']))
             ->whereNotNull('ai_extracted_data')
             ->get()
             ->each(function (Document $d) use ($client, &$n) {
@@ -301,6 +302,9 @@ PROMPT;
                     return;
                 }
                 [$status, $notes] = $this->compare($data, $client);
+                if ($d->category === 'curp' && empty($data['es_constancia_curp'])) {
+                    $notes .= ' No parece la constancia oficial de CURP.';
+                }
                 if ($status !== $d->ai_verification_status || $notes !== $d->ai_verification_notes) {
                     $d->update(['ai_verification_status' => $status, 'ai_verification_notes' => $notes]);
                     $n++;

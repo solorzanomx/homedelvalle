@@ -23,7 +23,7 @@ class RecompararIdentificaciones extends Command
         $dry = (bool) $this->option('dry-run');
         DB::beginTransaction();
 
-        $clientes = Document::whereIn('category', IdDocumentAIVerificationService::ID_CATEGORIES)
+        $clientes = Document::whereIn('category', array_merge(IdDocumentAIVerificationService::ID_CATEGORIES, ['curp']))
             ->whereNotNull('ai_extracted_data')->whereNotNull('client_id')
             ->where('category', 'not like', 'aval_%')->distinct()->pluck('client_id');
         $n = 0;
