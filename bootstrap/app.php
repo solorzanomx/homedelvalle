@@ -63,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'client'       => \App\Http\Middleware\CheckClientRole::class,
             'permission'   => \App\Http\Middleware\CheckPermission::class,
             'portal.legal' => \App\Http\Middleware\EnsurePortalLegalAcceptance::class,
+            'dos_pasos'    => \App\Http\Middleware\DosPasosObligatorio::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

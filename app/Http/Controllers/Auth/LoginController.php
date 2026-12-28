@@ -4,10 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Seguridad\Accesos;
+use App\Support\Seguridad\DosPasos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 
+/**
+ * Entrada al CRM. Desde 2026-12-28 primero se validan las credenciales SIN iniciar sesión; si la persona tiene
+ * verificación en dos pasos (y este dispositivo no es de confianza) se pide el código antes de abrir la sesión.
+ * Cada intento queda en `accesos` (docs/funcionalidades/seguridad-accesos.md).
+ */
 class LoginController extends Controller
 {
     public function show()
@@ -26,25 +32,90 @@ class LoginController extends Controller
             'password.required' => 'La contrasena es requerida',
         ]);
 
-        if (Auth::attempt($validated, $request->boolean('remember'))) {
-            // Check if user is active
-            if (!Auth::user()->is_active) {
-                Auth::logout();
-                return back()->with('error', 'Tu cuenta esta desactivada. Contacta a tu asesor.');
-            }
+        $user = User::where('email', $validated['email'])->first();
+        if (! $user || ! Auth::validate($validated)) {
+            Accesos::registrar($request, $user, $validated['email'], 'contrasena');
 
-            $request->session()->regenerate();
+            return back()->withInput($request->only('email'))->with('error', 'Credenciales incorrectas');
+        }
+        if (! $user->is_active) {
+            Accesos::registrar($request, $user, $validated['email'], 'inactivo');
 
-            if (Auth::user()->role === 'client') {
-                return redirect()->route('portal.dashboard')->with('success', 'Bienvenido a tu portal!');
-            }
-
-            return redirect()->route('admin.dashboard')->with('success', 'Bienvenido de vuelta!');
+            return back()->with('error', 'Tu cuenta esta desactivada. Contacta a tu asesor.');
         }
 
-        return back()
-            ->withInput($request->only('email'))
-            ->with('error', 'Credenciales incorrectas');
+        if (DosPasos::esEquipo($user) && DosPasos::activa($user) && ! DosPasos::confiable($request, $user)) {
+            $request->session()->put('dos_pasos', ['id' => $user->id, 'remember' => $request->boolean('remember'), 'hasta' => now()->addMinutes(5)->timestamp, 'fallos' => 0]);
+
+            return redirect()->route('login.dos-pasos');
+        }
+
+        return $this->entrar($request, $user, $request->boolean('remember'), 'ok');
+    }
+
+    public function dosPasos(Request $request)
+    {
+        if (! $this->pendiente($request)) {
+            return redirect()->route('login')->with('error', 'Vuelve a escribir tu correo y contraseña.');
+        }
+
+        return view('auth.dos-pasos');
+    }
+
+    public function verificarDosPasos(Request $request)
+    {
+        $p = $this->pendiente($request);
+        $user = $p ? User::find($p['id']) : null;
+        if (! $user) {
+            return redirect()->route('login')->with('error', 'Pasaron más de 5 minutos. Vuelve a entrar.');
+        }
+        $request->validate(['codigo' => 'required|string|max:20']);
+
+        $como = DosPasos::comprobar($user, (string) $request->input('codigo'));
+        if (! $como) {
+            Accesos::registrar($request, $user, $user->email, 'codigo');
+            $p['fallos']++;
+            if ($p['fallos'] >= 5) {
+                $request->session()->forget('dos_pasos');
+
+                return redirect()->route('login')->with('error', 'Demasiados códigos incorrectos. Vuelve a entrar.');
+            }
+            $request->session()->put('dos_pasos', $p);
+
+            return back()->with('error', 'Código incorrecto. Revisa que sea el de «Home del Valle» en tu app y que no haya cambiado.');
+        }
+
+        $request->session()->forget('dos_pasos');
+        if ($request->boolean('confiar')) {
+            DosPasos::recordarDispositivo($user);
+        }
+        $r = $this->entrar($request, $user, (bool) $p['remember'], $como === 'respaldo' ? 'respaldo' : 'ok');
+        if ($como === 'respaldo') {
+            $quedan = DosPasos::respaldosRestantes($user);
+            Accesos::alertar('Se usó un código de respaldo', ($user->full_name ?? $user->name) . ' entró con un código de respaldo. Le quedan ' . $quedan . '.', $user);
+        }
+
+        return $r;
+    }
+
+    private function pendiente(Request $request): ?array
+    {
+        $p = $request->session()->get('dos_pasos');
+
+        return ($p && ($p['hasta'] ?? 0) > time()) ? $p : null;
+    }
+
+    private function entrar(Request $request, User $user, bool $remember, string $resultado)
+    {
+        Auth::login($user, $remember);
+        $request->session()->regenerate();
+        Accesos::registrar($request, $user, $user->email, $resultado);
+
+        if ($user->role === 'client') {
+            return redirect()->route('portal.dashboard')->with('success', 'Bienvenido a tu portal!');
+        }
+
+        return redirect()->route('admin.dashboard')->with('success', 'Bienvenido de vuelta!');
     }
 
     public function logout(Request $request)

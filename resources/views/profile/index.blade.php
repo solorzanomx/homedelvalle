@@ -349,6 +349,15 @@
             </div>
         </div>
 
+        {{-- VERIFICACIÓN EN DOS PASOS (2026-12-28) --}}
+        <div class="card" style="margin-top:0.5rem;">
+            <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+                <div><strong>🛡 Verificación en dos pasos</strong>
+                    <div style="font-size:.82rem;color:var(--text-muted);">{{ \App\Support\Seguridad\DosPasos::activa(auth()->user()) ? 'Activa: al entrar desde un dispositivo nuevo te pide el código del celular.' : 'Sin activar: con ella, tu contraseña sola no basta para entrar.' }}</div></div>
+                <a href="{{ route('seguridad.dos-pasos') }}" class="btn btn-outline btn-sm">{{ \App\Support\Seguridad\DosPasos::activa(auth()->user()) ? 'Administrar' : 'Activar' }}</a>
+            </div>
+        </div>
+
         {{-- PASSWORD CHANGE --}}
         <div class="card" style="margin-top:0.5rem;">
             <div class="card-header"><h3>Cambiar Contrasena</h3></div>

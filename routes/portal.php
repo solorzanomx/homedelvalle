@@ -20,11 +20,11 @@ use App\Http\Controllers\Portal\PortalExpedienteController;
 // ── Auth (sin middleware guest — se maneja en el controller para evitar loops) ─
 Route::name('portal.')->group(function () {
     Route::get('/',                  [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login',            [AuthController::class, 'login'])->name('login.submit');
+    Route::post('/login',            [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
     Route::get('/recuperar',         [AuthController::class, 'showRecover'])->name('recover');
-    Route::post('/recuperar',        [AuthController::class, 'recover'])->name('recover.submit');
+    Route::post('/recuperar',        [AuthController::class, 'recover'])->middleware('throttle:forgot-password')->name('recover.submit');
     Route::get('/restablecer/{token}',[AuthController::class, 'showReset'])->name('reset');
-    Route::post('/restablecer',      [AuthController::class, 'reset'])->name('reset.submit');
+    Route::post('/restablecer',      [AuthController::class, 'reset'])->middleware('throttle:forgot-password')->name('reset.submit');
     Route::get('/activar/{token}',   [AuthController::class, 'showAcceptInvitation'])->name('accept-invitation');
     Route::post('/activar',          [AuthController::class, 'acceptInvitation'])->name('accept-invitation.submit');
 });

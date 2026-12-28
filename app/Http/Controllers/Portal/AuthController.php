@@ -52,7 +52,13 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        // SEGURIDAD (2026-12-28): una cuenta del equipo recibe el MISMO error que una contraseña mala (antes la
+        // respuesta distinta confirmaba que la contraseña era correcta) y nunca inicia sesión aquí (se saltaba
+        // la verificación en dos pasos). Con límite de intentos en la ruta y registro en `accesos`.
+        $user = \App\Models\User::where('email', $credentials['email'])->first();
+        if (! $user || $user->role !== 'client' || ! Auth::attempt($credentials, $request->boolean('remember'))) {
+            \App\Support\Seguridad\Accesos::registrar($request, $user, $credentials['email'], 'contrasena');
+
             return back()
                 ->withInput(['email' => $request->email])
                 ->withErrors(['email' => 'Credenciales incorrectas. Verifica tu correo y contraseña.']);
@@ -60,12 +66,6 @@ class AuthController extends Controller
 
         /** @var \App\Models\User $user */
         $user = Auth::user();
-
-        // Solo usuarios con rol 'client' pueden acceder al portal
-        if ($user->role !== 'client') {
-            Auth::logout();
-            return back()->withErrors(['email' => 'Esta cuenta no tiene acceso al portal de clientes.']);
-        }
 
         $request->session()->regenerate();
 
@@ -132,10 +132,15 @@ class AuthController extends Controller
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {
                 $user->forceFill(['password' => $password])->save();
-                Auth::login($user);
+                if ($user->role === 'client') {   // una cuenta del equipo entra por el CRM, con su verificación (2026-12-28)
+                    Auth::login($user);
+                }
             }
         );
 
+        if ($status === Password::PASSWORD_RESET && ! Auth::check()) {
+            return redirect()->route('login')->with('success', 'Contraseña actualizada. Entra con ella.');
+        }
         if ($status === Password::PASSWORD_RESET) {
             return redirect()->route('portal.dashboard')
                 ->with('status', 'Contraseña actualizada. ¡Bienvenido!');

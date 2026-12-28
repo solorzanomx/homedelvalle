@@ -110,7 +110,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $key = Str::lower($request->input('email', '')) . '|' . $request->ip();
             return Limit::perMinute(5)->by($key)->response(function () {
-                return back()->with('error', 'Demasiados intentos. Espera 1 minuto antes de intentar de nuevo.');
+                return back()->withErrors(['email' => 'Demasiados intentos. Espera 1 minuto antes de intentar de nuevo.']);   // el Portal solo pinta $errors
+            });
+        });
+
+        // Código de la verificación en dos pasos: por IP (la sesión además corta a los 5 errores)
+        RateLimiter::for('login-2p', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip())->response(function () {
+                return back()->with('error', 'Demasiados intentos. Espera 1 minuto.');
             });
         });
 

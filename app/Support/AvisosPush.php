@@ -25,6 +25,7 @@ class AvisosPush
         'redes' => 'Piloto de redes: lo que sale mañana y el reporte semanal',
         'llamadas' => 'Una llamada o videollamada agendada empieza en 10 minutos',
         'correos' => 'Un cliente o lead te contestó por correo',
+        'seguridad' => 'Seguridad: entrada desde un dispositivo nuevo, intentos fallidos, nuevo admin',
     ];
 
     public static function configurado(): bool

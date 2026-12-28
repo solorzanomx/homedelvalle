@@ -33,7 +33,7 @@ class SeparateAdminHost
 {
     /** Rutas de invitado que pertenecen al CRM (viven en el subdominio). */
     private const GUEST_CRM_ROUTES = [
-        'login', 'password.forgot', 'password.reset',
+        'login', 'password.forgot', 'password.reset', 'login.dos-pasos', 'login.dos-pasos.verificar',
     ];
 
     public function handle(Request $request, Closure $next): Response

@@ -784,6 +784,11 @@
                         <a href="{{ route('admin.integrations.index') }}" class="nav-item {{ request()->routeIs('admin.integrations.*') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="puzzle" class="w-4 h-4" /></span> Integraciones
                         </a>
+                        @if(auth()->user()?->role === 'admin')
+                        <a href="{{ route('admin.seguridad.accesos') }}" class="nav-item {{ request()->routeIs('admin.seguridad.*') ? 'active' : '' }}">
+                            <span class="nav-icon"><x-icon name="lock" class="w-4 h-4" /></span> Seguridad
+                        </a>
+                        @endif
                         @permission('users.view')
                         <a href="{{ route('admin.users.index') }}" class="nav-item {{ request()->routeIs('admin.users.*') && !request()->routeIs('admin.users.permissions') ? 'active' : '' }}">
                             <span class="nav-icon"><x-icon name="user-cog" class="w-4 h-4" /></span> Usuarios

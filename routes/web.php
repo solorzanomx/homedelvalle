@@ -251,6 +251,9 @@ Route::get('/legal/{slug}', [LegalPageController::class, 'show'])->name('legal.p
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
+    // Verificación en dos pasos del equipo (2026-12-28, docs/funcionalidades/seguridad-accesos.md)
+    Route::get('/login/verificar', [LoginController::class, 'dosPasos'])->name('login.dos-pasos');
+    Route::post('/login/verificar', [LoginController::class, 'verificarDosPasos'])->middleware('throttle:login-2p')->name('login.dos-pasos.verificar');
     // Registro público DESHABILITADO (incidente 2026-07-17: cualquiera podía
     // crear cuenta con acceso al CRM). Los usuarios del sistema los da de
     // alta un admin en Gestión de usuarios; los clientes usan el Portal.
@@ -276,7 +279,13 @@ Route::middleware('auth')->get('contracts/{contract}/download', [ContractControl
 // Feed .ics privado del calendario (Google Calendar / iPhone se suscriben; el token se renueva en Tareas → Calendario)
 Route::get('/calendario/{token}.ics', [\App\Http\Controllers\CalendarioController::class, 'feed'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('calendario.feed');
 
-Route::middleware(['auth', 'viewer'])->group(function () {
+Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
+    // Mi verificación en dos pasos (cualquier persona del equipo; para admins es obligatoria)
+    Route::get('/seguridad/dos-pasos', [\App\Http\Controllers\SeguridadController::class, 'dosPasos'])->name('seguridad.dos-pasos');
+    Route::post('/seguridad/dos-pasos', [\App\Http\Controllers\SeguridadController::class, 'confirmar'])->middleware('throttle:10,1')->name('seguridad.dos-pasos.confirmar');
+    Route::post('/seguridad/dos-pasos/respaldos', [\App\Http\Controllers\SeguridadController::class, 'nuevosRespaldos'])->middleware('throttle:5,1')->name('seguridad.dos-pasos.respaldos');
+    Route::post('/seguridad/dos-pasos/cambiar', [\App\Http\Controllers\SeguridadController::class, 'cambiarCelular'])->middleware('throttle:5,1')->name('seguridad.dos-pasos.cambiar');
+    Route::post('/seguridad/dos-pasos/quitar', [\App\Http\Controllers\SeguridadController::class, 'quitar'])->middleware('throttle:5,1')->name('seguridad.dos-pasos.quitar');
 
     // "Mis seguimientos" en el celular (2026-12-03, docs/funcionalidades/seguimiento-movil.md)
     Route::prefix('m')->name('movil.')->controller(\App\Http\Controllers\MovilController::class)->group(function () {
@@ -699,7 +708,11 @@ Route::middleware(['auth', 'viewer'])->group(function () {
 });
 
 // Admin Routes (admin, editor, viewer tienen acceso al panel)
-Route::middleware(['auth', 'viewer'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'viewer', 'dos_pasos'])->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('admin')->group(function () {
+        Route::get('/seguridad/accesos', [\App\Http\Controllers\SeguridadController::class, 'accesos'])->name('seguridad.accesos');
+        Route::post('/seguridad/usuarios/{user}/quitar-dos-pasos', [\App\Http\Controllers\SeguridadController::class, 'quitarA'])->name('seguridad.quitar');
+    });
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
     Route::get('/atribucion', [\App\Http\Controllers\Admin\AttributionController::class, 'index'])->name('attribution');

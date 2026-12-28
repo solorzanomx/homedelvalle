@@ -114,4 +114,10 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Verificación en dos pasos obligatoria para admins (App\Http\Middleware\DosPasosObligatorio). Solo las
+    | pruebas la apagan (phpunit.xml) para que los tests de otras pantallas no tengan que configurarla.
+    */
+    'dos_pasos_obligatoria' => env('DOS_PASOS_OBLIGATORIA', true),
+
 ];

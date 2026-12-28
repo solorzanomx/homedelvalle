@@ -14,7 +14,14 @@ use Illuminate\Support\Collection;
 class User extends Authenticatable
 {
     protected $fillable = ['push_avisos', 'name', 'last_name', 'email', 'password', 'phone', 'whatsapp', 'address', 'avatar_path', 'role', 'is_active', 'show_on_website', 'website_order', 'can_read', 'can_edit', 'can_delete', 'bio', 'title', 'branch', 'language', 'timezone', 'email_signature', 'show_phone_on_properties', 'shared_card_type'];
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
+
+    protected static function booted(): void
+    {
+        // altas de admin, rol 'user' o verificación quitada → alerta (docs/funcionalidades/seguridad-accesos.md)
+        static::saved(fn (User $u) => \App\Support\Seguridad\Accesos::vigilarUsuario($u));
+    }
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
@@ -29,6 +36,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'push_avisos' => 'array',   // avisos en el teléfono que quiere recibir (App\Support\AvisosPush::TIPOS)
             'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',          // verificación en dos pasos (App\Support\Seguridad\DosPasos)
+            'two_factor_recovery_codes' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
             'can_read' => 'boolean',
             'can_edit' => 'boolean',
             'can_delete' => 'boolean',
