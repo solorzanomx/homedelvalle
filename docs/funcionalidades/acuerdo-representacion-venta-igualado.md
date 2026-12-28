@@ -59,6 +59,23 @@ protecciones que le faltaban son si acaso más necesarias que en una renta, no m
   copias de texto independientes (`DocumentClause` por `document_type` distinto:
   `contrato_exclusiva` vs `contrato_exclusiva_renta`), no comparten una sola fuente.
 
+## Red de asesores y salida a los 60 días (2026-12-27)
+Caso real: un propietario que venía de meses en exclusiva con otra inmobiliaria, con visitas y sin ofertas, preguntó si
+podían trabajar sin exclusiva y con otros asesores. Respuesta: exclusiva con red abierta y con salida. Dos cláusulas
+NUEVAS (claves nuevas, así que ninguna versión guardada en `document_clauses` las tapa):
+- `red_asesores` — HDV comparte la promoción con otros asesores de su red; lo que se les comparta sale de la comisión
+  pactada, sin costo para el dueño; HDV sigue siendo el único responsable. Es lo mismo que promete la Presentación
+  («master broker»).
+- `revision_terminacion` — revisiones a los 15 y 30 días de publicado; a los `DIAS_DECISION` (60) días sin ninguna oferta
+  por escrito deciden juntos ajustar precio o terminar, y cualquiera puede terminar por escrito (correo incluido) sin
+  penalización; además el dueño puede terminar si HDV incumple y no corrige en 10 días tras avisarle. La cola de 90 días
+  de la cláusula de Comisión sigue aplicando.
+- Con eso `PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO` = true: la Presentación ya dice la salida y la decisión a los 60 días.
+- Espaciado de cláusulas reducido (26/20 px → 18/14 px) para que siga en 2 hojas (`/Count 2`).
+
+**INVARIANTE:** si se quita `revision_terminacion` del Acuerdo, `SALIDA_POR_INCUMPLIMIENTO` vuelve a false
+(`PresentacionDatosRealesTest` lo vigila). Ana Laura revisa la redacción antes de firmar el primero con estas cláusulas.
+
 ## Pendiente / ideas
 1. La captación real de Julio Alejandro (#27) no tiene datos de escritura — su Acuerdo ya generado
    sigue siendo válido (se generó antes de este cambio), pero regenerarlo desde la UI ahora requiere

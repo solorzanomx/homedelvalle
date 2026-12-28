@@ -37,7 +37,12 @@ class PresentacionDatosRealesTest extends TestCase
         $this->assertStringNotContainsString('para su propiedad', $l);                // tú
         $this->assertStringNotContainsString('en 3 días tendrás tu valuación', $l);
         $this->assertStringContainsString("'rcPresentacion' => true", $l);
-        $this->assertFalse(\App\Support\PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO);   // hasta que el Acuerdo tenga la cláusula
+        // La salida se muestra porque el Acuerdo ya tiene la cláusula (2026-12-27): si alguien quita una, que quite la otra
+        $this->assertTrue(\App\Support\PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO);
+        $this->assertContains('revision_terminacion', \App\Services\ContratoExclusivaGeneratorService::NUMBERED_CLAUSES);
+        $this->assertContains('red_asesores', \App\Services\ContratoExclusivaGeneratorService::NUMBERED_CLAUSES);
+        $this->assertStringContainsString('{{dias_decision}}', \App\Services\ContratoExclusivaGeneratorService::DEFAULT_CLAUSES['revision_terminacion']);
+        $this->assertStringContainsString('sin costo adicional para el propietario', \App\Services\ContratoExclusivaGeneratorService::DEFAULT_CLAUSES['red_asesores']);
         foreach (glob(resource_path('views/pdf/presentations/*.blade.php')) as $f) {
             $this->assertStringNotContainsString('valuación técnica', file_get_contents($f), basename($f));
         }

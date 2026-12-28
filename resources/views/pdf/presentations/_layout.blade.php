@@ -1009,7 +1009,7 @@ strong { color: #1e293b; }
       {{-- Compromiso mutuo (2026-12-17): se promete el trabajo, no la venta. La salida por incumplimiento solo se muestra cuando
            el Acuerdo de Representación ya la tenga (PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO, lo valida Ana Laura). --}}
       <div class="svc-note" style="margin-bottom:10px;">
-        <strong>Vigencia de 90 días y compromiso mutuo.</strong> Nosotros nos comprometemos al trabajo descrito en esta propuesta, con revisiones a los 15 y 30 días; tú, a la estrategia de precio que revisamos juntos con datos.@if(\App\Support\PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO || ! empty($mostrarSalida)) Si no cumplimos lo que nos comprometemos a hacer, puedes dar por terminado el acuerdo sin penalización.@endif
+        <strong>Vigencia de 90 días y compromiso mutuo.</strong> Nosotros nos comprometemos al trabajo descrito en esta propuesta, con revisiones a los 15 y 30 días; tú, a la estrategia de precio que revisamos juntos con datos.@if(\App\Support\PresentacionDatos::SALIDA_POR_INCUMPLIMIENTO || ! empty($mostrarSalida)) Si no cumplimos lo que nos comprometemos a hacer, puedes dar por terminado el acuerdo sin penalización. Y si a los {{ \App\Services\ContratoExclusivaGeneratorService::DIAS_DECISION }} días de publicado no hay ofertas, decidimos juntos con datos si ajustar el precio o terminar, también sin penalización.@endif
       </div>
       @endunless
 
