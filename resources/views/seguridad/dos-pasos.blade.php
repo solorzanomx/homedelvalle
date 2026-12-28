@@ -20,21 +20,25 @@
 
     @if($activa)
     <x-ui.tarjeta>
-        <p><x-ui.pildora color="verde">Activa</x-ui.pildora> desde el {{ $u->two_factor_confirmed_at->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}.
-            Te quedan <strong>{{ $restantes }}</strong> códigos de respaldo.</p>
+        <p><x-ui.pildora color="verde">Activa</x-ui.pildora> {{ $porCorreo ? 'con código por correo' : 'con la app del celular' }}, desde el {{ $u->two_factor_confirmed_at->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}.
+            @unless($porCorreo) Te quedan <strong>{{ $restantes }}</strong> códigos de respaldo.@endunless</p>
         <p style="color:var(--text-muted);font-size:.85rem;margin-top:.5rem;">En un dispositivo donde marcaste «No pedirlo» no te lo pide por {{ \App\Support\Seguridad\DosPasos::DIAS_CONFIANZA }} días.</p>
 
+        @unless($porCorreo)
         <details style="margin-top:1.25rem;"><summary style="cursor:pointer;font-weight:600;">Generar códigos de respaldo nuevos</summary>
             <form method="POST" action="{{ route('seguridad.dos-pasos.respaldos') }}" style="display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap;">@csrf
                 <input type="password" name="password" class="form-input" placeholder="Tu contraseña" required style="max-width:240px;">
                 <button class="btn btn-outline">Generar</button>
             </form>
         </details>
-        <details style="margin-top:1rem;"><summary style="cursor:pointer;font-weight:600;">Cambiar de celular</summary>
+        @endunless
+        <details style="margin-top:1rem;"><summary style="cursor:pointer;font-weight:600;">{{ $porCorreo ? 'Cambiar a la app del celular (más segura)' : 'Cambiar de celular o pasar a código por correo' }}</summary>
             <form method="POST" action="{{ route('seguridad.dos-pasos.cambiar') }}" style="display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap;">@csrf
                 <input type="password" name="password" class="form-input" placeholder="Tu contraseña" required style="max-width:200px;">
+                @unless($porCorreo)
                 <input type="text" name="codigo" class="form-input" placeholder="Código actual o de respaldo" required style="max-width:220px;" inputmode="numeric" autocomplete="one-time-code">
-                <button class="btn btn-outline">Reiniciar</button>
+                @endunless
+                <button class="btn btn-outline">Volver a configurar</button>
             </form>
         </details>
         @unless($obligatoria)
@@ -48,10 +52,32 @@
     </x-ui.tarjeta>
     @else
     @if($obligatoria)
-    <x-ui.aviso color="ambar" style="margin-bottom:1rem;">Para administradores es obligatoria: configúrala para seguir usando el CRM. Toma un minuto.</x-ui.aviso>
+    <x-ui.aviso color="ambar" style="margin-bottom:1rem;">Para administradores es obligatoria: elige una forma para seguir usando el CRM. Toma un minuto.</x-ui.aviso>
     @endif
+
+    @if($metodo !== 'app')
+    <x-ui.tarjeta style="margin-bottom:1rem;">
+        <strong>📧 Código por correo</strong> <x-ui.pildora color="verde">lo más sencillo</x-ui.pildora>
+        <p style="font-size:.88rem;color:var(--text-muted);margin:.4rem 0 .9rem;line-height:1.5;">Al entrar desde una computadora o celular nuevo te mandamos 6 números a <strong>{{ $u->email }}</strong>. En tus dispositivos de siempre solo te lo pide una vez cada {{ \App\Support\Seguridad\DosPasos::DIAS_CONFIANZA }} días. No necesitas instalar nada.</p>
+        @if($codigoEnviado && $metodo === 'correo')
+            <form method="POST" action="{{ route('seguridad.dos-pasos.correo.confirmar') }}" style="display:flex;gap:.5rem;flex-wrap:wrap;">@csrf
+                <input type="text" name="codigo" class="form-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required autofocus style="max-width:160px;font-size:1.1rem;letter-spacing:.2em;text-align:center;">
+                <button class="btn btn-primary">Activar</button>
+            </form>
+            <form method="POST" action="{{ route('seguridad.dos-pasos.correo') }}" style="margin-top:.6rem;">@csrf
+                <button class="btn btn-outline btn-sm">¿No llegó? Mandar otro</button> <span style="font-size:.8rem;color:var(--text-muted);">Revisa también spam.</span>
+            </form>
+        @else
+            <form method="POST" action="{{ route('seguridad.dos-pasos.correo') }}">@csrf
+                <button class="btn btn-primary">Mandarme un código para activarla</button>
+            </form>
+        @endif
+    </x-ui.tarjeta>
+    <p style="font-size:.85rem;"><a href="{{ route('seguridad.dos-pasos', ['metodo' => 'app']) }}">📱 Prefiero usar una app en el celular (más segura) →</a></p>
+    @else
     <x-ui.tarjeta>
-        <ol style="padding-left:1.2rem;line-height:1.7;">
+        <strong>📱 App del celular</strong> <x-ui.pildora color="indigo">la más segura</x-ui.pildora>
+        <ol style="padding-left:1.2rem;line-height:1.7;margin-top:.6rem;">
             <li>Instala en tu celular <strong>Google Authenticator</strong> o <strong>Microsoft Authenticator</strong> (gratis). Si usas 1Password, también sirve.</li>
             <li>En la app toca <strong>+</strong> → <strong>Escanear código QR</strong> y escanea este:</li>
         </ol>
@@ -66,6 +92,8 @@
             <button class="btn btn-primary">Activar</button>
         </form>
     </x-ui.tarjeta>
+    <p style="font-size:.85rem;margin-top:.8rem;"><a href="{{ route('seguridad.dos-pasos') }}">← Mejor el código por correo</a></p>
+    @endif
     @endif
 </div>
 @endsection

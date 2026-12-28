@@ -44,9 +44,9 @@
                 <div>{{ $u->full_name ?? $u->name }} <div style="color:var(--text-muted);font-size:.76rem;">{{ $u->role }}{{ $u->is_active ? '' : ' · inactivo' }}</div></div>
                 @if(\App\Support\Seguridad\DosPasos::activa($u))
                     <div style="display:flex;gap:.35rem;align-items:center;">
-                        <x-ui.pildora color="verde">Activa</x-ui.pildora>
+                        <x-ui.pildora color="verde">{{ \App\Support\Seguridad\DosPasos::porCorreo($u) ? 'Por correo' : 'App' }}</x-ui.pildora>
                         @if($u->id !== auth()->id())
-                        <form method="POST" action="{{ route('admin.seguridad.quitar', $u) }}" onsubmit="return confirm('¿Quitarle la verificación a {{ $u->name }}? Úsalo solo si perdió su celular y sus códigos de respaldo.')">@csrf
+                        <form method="POST" action="{{ route('admin.seguridad.quitar', $u) }}" onsubmit="return confirm('¿Quitarle la verificación a {{ $u->name }}? Úsalo solo si perdió su celular o su correo.')">@csrf
                             <button class="ui-btn-mini" title="Perdió su celular">Quitar</button></form>
                         @endif
                     </div>

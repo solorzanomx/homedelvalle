@@ -45,7 +45,8 @@ class LoginController extends Controller
         }
 
         if (DosPasos::esEquipo($user) && DosPasos::activa($user) && ! DosPasos::confiable($request, $user)) {
-            $request->session()->put('dos_pasos', ['id' => $user->id, 'remember' => $request->boolean('remember'), 'hasta' => now()->addMinutes(5)->timestamp, 'fallos' => 0]);
+            $request->session()->put('dos_pasos', ['id' => $user->id, 'remember' => $request->boolean('remember'), 'hasta' => now()->addMinutes(15)->timestamp, 'fallos' => 0,
+                'correo' => DosPasos::porCorreo($user) ? DosPasos::mandarCodigoCorreo($user) : null]);
 
             return redirect()->route('login.dos-pasos');
         }
@@ -59,7 +60,30 @@ class LoginController extends Controller
             return redirect()->route('login')->with('error', 'Vuelve a escribir tu correo y contraseña.');
         }
 
-        return view('auth.dos-pasos');
+        $u = User::find($this->pendiente($request)['id']);
+
+        return view('auth.dos-pasos', ['porCorreo' => $u && DosPasos::porCorreo($u), 'correo' => $u ? self::correoOculto($u->email) : '']);
+    }
+
+    /** Volver a mandar el código por correo (si no llegó o ya venció). */
+    public function reenviarCodigo(Request $request)
+    {
+        $p = $this->pendiente($request);
+        $u = $p ? User::find($p['id']) : null;
+        if (! $u || ! DosPasos::porCorreo($u)) {
+            return redirect()->route('login');
+        }
+        $p['correo'] = DosPasos::mandarCodigoCorreo($u);
+        $request->session()->put('dos_pasos', $p);
+
+        return back()->with('info', 'Te mandamos un código nuevo. Revisa también la carpeta de spam.');
+    }
+
+    public static function correoOculto(string $email): string
+    {
+        [$nombre, $dominio] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($nombre, 0, 2) . str_repeat('•', max(1, mb_strlen($nombre) - 2)) . '@' . $dominio;
     }
 
     public function verificarDosPasos(Request $request)
@@ -67,11 +91,11 @@ class LoginController extends Controller
         $p = $this->pendiente($request);
         $user = $p ? User::find($p['id']) : null;
         if (! $user) {
-            return redirect()->route('login')->with('error', 'Pasaron más de 5 minutos. Vuelve a entrar.');
+            return redirect()->route('login')->with('error', 'Pasó demasiado tiempo. Vuelve a entrar.');
         }
         $request->validate(['codigo' => 'required|string|max:20']);
 
-        $como = DosPasos::comprobar($user, (string) $request->input('codigo'));
+        $como = DosPasos::comprobar($user, (string) $request->input('codigo'), $p['correo'] ?? null);
         if (! $como) {
             Accesos::registrar($request, $user, $user->email, 'codigo');
             $p['fallos']++;
@@ -82,7 +106,9 @@ class LoginController extends Controller
             }
             $request->session()->put('dos_pasos', $p);
 
-            return back()->with('error', 'Código incorrecto. Revisa que sea el de «Home del Valle» en tu app y que no haya cambiado.');
+            return back()->with('error', DosPasos::porCorreo($user)
+                ? 'Código incorrecto o vencido. Copia el del correo más reciente, o pide uno nuevo.'
+                : 'Código incorrecto. Revisa que sea el de «Home del Valle» en tu app y que no haya cambiado.');
         }
 
         $request->session()->forget('dos_pasos');

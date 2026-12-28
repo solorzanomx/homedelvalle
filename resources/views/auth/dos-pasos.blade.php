@@ -26,7 +26,12 @@
 <body>
     <div class="caja">
         <h1>Escribe tu código</h1>
+        @if($porCorreo)
+        <p class="sub">Te mandamos un código de 6 dígitos a <strong>{{ $correo }}</strong>. Ábrelo y escríbelo aquí. Vence en {{ \App\Support\Seguridad\DosPasos::MINUTOS_CODIGO_CORREO }} minutos.</p>
+        @else
         <p class="sub">Abre tu app de autenticación (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 dígitos de «Home del Valle».</p>
+        @endif
+        @if (session('info'))<div class="error" style="background:#ecfdf5;color:#065f46;border-color:#a7f3d0;">{{ session('info') }}</div>@endif
 
         @if (session('error'))<div class="error">{{ session('error') }}</div>@endif
         @if ($errors->any())<div class="error">{{ $errors->first() }}</div>@endif
@@ -39,7 +44,14 @@
             <button type="submit">Entrar</button>
         </form>
 
+        @if($porCorreo)
+        <form method="POST" action="{{ route('login.dos-pasos.reenviar') }}" style="margin-top:1rem;">@csrf
+            <button type="submit" style="background:none;color:#2563eb;padding:0;width:auto;font-weight:500;font-size:.85rem;">¿No te llegó? Mandar otro código</button>
+        </form>
+        <p class="ayuda">Si no lo ves en tu bandeja, búscalo en spam como «Tu código para entrar». <br><a href="{{ route('login') }}">← Volver</a></p>
+        @else
         <p class="ayuda">¿No tienes el celular? Escribe uno de tus <strong>códigos de respaldo</strong> (formato ABCD-EFGH) en la misma casilla. Si tampoco los tienes, pide a otro administrador que te quite la verificación desde Seguridad → Accesos. <br><a href="{{ route('login') }}">← Volver</a></p>
+        @endif
     </div>
 </body>
 </html>

@@ -254,6 +254,7 @@ Route::middleware('guest')->group(function () {
     // Verificación en dos pasos del equipo (2026-12-28, docs/funcionalidades/seguridad-accesos.md)
     Route::get('/login/verificar', [LoginController::class, 'dosPasos'])->name('login.dos-pasos');
     Route::post('/login/verificar', [LoginController::class, 'verificarDosPasos'])->middleware('throttle:login-2p')->name('login.dos-pasos.verificar');
+    Route::post('/login/verificar/reenviar', [LoginController::class, 'reenviarCodigo'])->middleware('throttle:3,5')->name('login.dos-pasos.reenviar');
     // Registro público DESHABILITADO (incidente 2026-07-17: cualquiera podía
     // crear cuenta con acceso al CRM). Los usuarios del sistema los da de
     // alta un admin en Gestión de usuarios; los clientes usan el Portal.
@@ -283,6 +284,8 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     // Mi verificación en dos pasos (cualquier persona del equipo; para admins es obligatoria)
     Route::get('/seguridad/dos-pasos', [\App\Http\Controllers\SeguridadController::class, 'dosPasos'])->name('seguridad.dos-pasos');
     Route::post('/seguridad/dos-pasos', [\App\Http\Controllers\SeguridadController::class, 'confirmar'])->middleware('throttle:10,1')->name('seguridad.dos-pasos.confirmar');
+    Route::post('/seguridad/dos-pasos/correo', [\App\Http\Controllers\SeguridadController::class, 'correoEnviar'])->middleware('throttle:3,5')->name('seguridad.dos-pasos.correo');
+    Route::post('/seguridad/dos-pasos/correo/confirmar', [\App\Http\Controllers\SeguridadController::class, 'correoConfirmar'])->middleware('throttle:10,1')->name('seguridad.dos-pasos.correo.confirmar');
     Route::post('/seguridad/dos-pasos/respaldos', [\App\Http\Controllers\SeguridadController::class, 'nuevosRespaldos'])->middleware('throttle:5,1')->name('seguridad.dos-pasos.respaldos');
     Route::post('/seguridad/dos-pasos/cambiar', [\App\Http\Controllers\SeguridadController::class, 'cambiarCelular'])->middleware('throttle:5,1')->name('seguridad.dos-pasos.cambiar');
     Route::post('/seguridad/dos-pasos/quitar', [\App\Http\Controllers\SeguridadController::class, 'quitar'])->middleware('throttle:5,1')->name('seguridad.dos-pasos.quitar');

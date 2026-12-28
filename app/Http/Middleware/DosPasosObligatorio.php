@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class DosPasosObligatorio
 {
-    public const PERMITIDAS = ['seguridad.dos-pasos', 'seguridad.dos-pasos.confirmar', 'logout'];
+    public const PERMITIDAS = ['seguridad.dos-pasos', 'seguridad.dos-pasos.confirmar', 'seguridad.dos-pasos.correo', 'seguridad.dos-pasos.correo.confirmar', 'logout'];
 
     public function handle(Request $request, Closure $next): Response
     {

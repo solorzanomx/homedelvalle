@@ -9,17 +9,54 @@ use Illuminate\Support\Str;
 
 /**
  * Verificación en dos pasos del equipo (2026-12-28). Obligatoria para admins (sin ella el CRM solo deja configurarla),
- * opcional para el resto del equipo. Los clientes del Portal nunca la tienen. Dispositivo de confianza 30 días.
+ * opcional para el resto del equipo. Los clientes del Portal nunca la tienen. Dispositivo de confianza 90 días.
+ * Dos métodos: 'correo' (lo más sencillo: un código de 6 dígitos al correo, vence en 10 min) o 'app' (TOTP con
+ * Google/Microsoft Authenticator, más seguro, con códigos de respaldo).
  */
 class DosPasos
 {
     public const ROLES_OBLIGATORIA = ['admin', 'super_admin'];
 
-    public const DIAS_CONFIANZA = 30;
+    public const DIAS_CONFIANZA = 90;
+
+    public const MINUTOS_CODIGO_CORREO = 10;
 
     public static function activa(User $u): bool
     {
-        return $u->two_factor_confirmed_at !== null && filled($u->two_factor_secret);
+        return $u->two_factor_confirmed_at !== null && (self::porCorreo($u) || filled($u->two_factor_secret));
+    }
+
+    public static function porCorreo(User $u): bool
+    {
+        return $u->two_factor_metodo === 'correo';
+    }
+
+    /** Manda un código de 6 dígitos al correo de la persona. Devuelve lo que se guarda en la sesión (solo la huella). */
+    public static function mandarCodigoCorreo(User $u): array
+    {
+        $codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $min = self::MINUTOS_CODIGO_CORREO;
+        $html = '<p>Hola, ' . e($u->name) . '.</p><p>Tu código para entrar al CRM de Home del Valle es:</p>'
+            . '<p style="font-size:28px;font-weight:bold;letter-spacing:6px;margin:16px 0;">' . $codigo . '</p>'
+            . '<p>Vence en ' . $min . ' minutos. Si no intentaste entrar tú, no lo compartas con nadie y cambia tu contraseña.</p>';
+        app(\App\Services\EmailService::class)->send($u->email, 'Tu código para entrar: ' . $codigo, $html, $u->name,
+            'Tu código para entrar al CRM de Home del Valle es ' . $codigo . '. Vence en ' . $min . ' minutos.');
+
+        return ['codigo' => self::huella($codigo), 'expira' => now()->addMinutes($min)->timestamp];
+    }
+
+    public static function codigoCorreoValido(?array $guardado, string $codigo): bool
+    {
+        $codigo = preg_replace('/\D/', '', $codigo);
+
+        return $guardado && strlen($codigo) === 6 && ($guardado['expira'] ?? 0) > time()
+            && hash_equals((string) ($guardado['codigo'] ?? ''), self::huella($codigo));
+    }
+
+    public static function activarCorreo(User $u): void
+    {
+        $u->forceFill(['two_factor_metodo' => 'correo', 'two_factor_secret' => null, 'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => now(), 'two_factor_ultimo_paso' => null])->save();
     }
 
     public static function obligatoria(User $u): bool
@@ -32,11 +69,14 @@ class DosPasos
         return $u->role !== 'client';
     }
 
-    /** Valida un código de la app (o de respaldo) y lo consume. Devuelve 'app', 'respaldo' o null. */
-    public static function comprobar(User $u, string $codigo): ?string
+    /** Valida un código (correo, app o respaldo) y lo consume. Devuelve 'correo', 'app', 'respaldo' o null. */
+    public static function comprobar(User $u, string $codigo, ?array $codigoCorreo = null): ?string
     {
         if (! self::activa($u)) {
             return null;
+        }
+        if (self::porCorreo($u)) {
+            return self::codigoCorreoValido($codigoCorreo, $codigo) ? 'correo' : null;
         }
         if ($paso = Totp::verificar($u->two_factor_secret, $codigo, $u->two_factor_ultimo_paso)) {
             $u->forceFill(['two_factor_ultimo_paso' => $paso])->save();
@@ -89,14 +129,14 @@ class DosPasos
 
     public static function activar(User $u, string $secreto, int $paso): array
     {
-        $u->forceFill(['two_factor_secret' => $secreto, 'two_factor_confirmed_at' => now(), 'two_factor_ultimo_paso' => $paso])->save();
+        $u->forceFill(['two_factor_metodo' => 'app', 'two_factor_secret' => $secreto, 'two_factor_confirmed_at' => now(), 'two_factor_ultimo_paso' => $paso])->save();
 
         return self::nuevosRespaldos($u);
     }
 
     public static function quitar(User $u): void
     {
-        $u->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null, 'two_factor_ultimo_paso' => null])->save();
+        $u->forceFill(['two_factor_metodo' => null, 'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null, 'two_factor_ultimo_paso' => null])->save();
     }
 
     // ── Dispositivo de confianza (cookie firmada; cambiar el secreto la invalida) ──
@@ -108,7 +148,10 @@ class DosPasos
 
     private static function firma(User $u, int $hasta): string
     {
-        return hash_hmac('sha256', $u->id . '|' . $hasta . '|' . $u->two_factor_secret, config('app.key'));
+        // cambiar o quitar la verificación invalida los dispositivos de confianza
+        $llave = $u->two_factor_secret ?: ($u->two_factor_metodo . '|' . $u->two_factor_confirmed_at?->timestamp);
+
+        return hash_hmac('sha256', $u->id . '|' . $hasta . '|' . $llave, config('app.key'));
     }
 
     public static function confiable(Request $r, User $u): bool

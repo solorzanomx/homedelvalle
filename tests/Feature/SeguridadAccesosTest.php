@@ -22,7 +22,7 @@ class SeguridadAccesosTest extends TestCase
             $t->timestamp('email_verified_at')->nullable(), $t->string('password')->nullable(), $t->string('role')->nullable(), $t->boolean('is_active')->default(true),
             $t->text('push_avisos')->nullable(), $t->rememberToken(), $t->timestamps()]);
         Schema::table('users', fn (Blueprint $t) => [$t->text('two_factor_secret')->nullable(), $t->text('two_factor_recovery_codes')->nullable(),
-            $t->timestamp('two_factor_confirmed_at')->nullable(), $t->unsignedBigInteger('two_factor_ultimo_paso')->nullable()]);
+            $t->timestamp('two_factor_confirmed_at')->nullable(), $t->unsignedBigInteger('two_factor_ultimo_paso')->nullable(), $t->string('two_factor_metodo', 10)->nullable()]);
         Schema::create('accesos', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('user_id')->nullable(), $t->string('email', 150)->nullable(), $t->string('resultado', 20),
             $t->string('ip', 45)->nullable(), $t->string('pais', 5)->nullable(), $t->string('navegador', 120)->nullable(), $t->string('dispositivo', 64)->nullable(),
             $t->boolean('dispositivo_nuevo')->default(false), $t->timestamp('created_at')->nullable()]);
@@ -117,5 +117,57 @@ class SeguridadAccesosTest extends TestCase
     {
         $editor = User::factory()->create(['role' => 'editor', 'is_active' => true]);
         $this->actingAs($editor)->get(route('admin.seguridad.accesos'))->assertForbidden();
+    }
+
+    /** Correos que «saldrían» en la prueba (nunca se manda nada de verdad). */
+    private function correosFalsos(): \ArrayObject
+    {
+        $enviados = new \ArrayObject();
+        $this->app->instance(\App\Services\EmailService::class, new class($enviados) extends \App\Services\EmailService {
+            public function __construct(private \ArrayObject $e) {}
+
+            public function send(string $to, string $subject, string $htmlBody, ?string $toName = null, ?string $textBody = null, ?\App\Models\User $sender = null, array $attachments = [], ?int $messageRowId = null): bool
+            {
+                $this->e->append(['to' => $to, 'codigo' => preg_replace('/\D/', '', $subject)]);
+
+                return true;
+            }
+        });
+
+        return $enviados;
+    }
+
+    public function test_metodo_por_correo_activa_y_pide_el_codigo_del_correo_al_entrar(): void
+    {
+        config(['auth.dos_pasos_obligatoria' => true]);
+        $correos = $this->correosFalsos();
+        $u = $this->admin(['name' => 'Ana']);
+
+        // activarla: un código al correo y confirmarlo
+        $this->actingAs($u)->post(route('seguridad.dos-pasos.correo'))->assertRedirect(route('seguridad.dos-pasos', ['metodo' => 'correo']));
+        $this->actingAs($u)->post(route('seguridad.dos-pasos.correo.confirmar'), ['codigo' => '111111'])->assertSessionHas('error');
+        $this->actingAs($u)->post(route('seguridad.dos-pasos.correo.confirmar'), ['codigo' => $correos[0]['codigo']])->assertSessionHas('success');
+        $this->assertTrue(DosPasos::activa($u->fresh()));
+        $this->assertTrue(DosPasos::porCorreo($u->fresh()));
+        $this->post('/logout');
+
+        // entrar desde otro dispositivo: contraseña → código al correo → adentro
+        $this->flushSession();
+        $this->post('/login', ['email' => $u->email, 'password' => 'secreta123'])->assertRedirect(route('login.dos-pasos'));
+        $this->assertGuest();
+        $this->assertCount(2, $correos);
+        $this->post(route('login.dos-pasos.reenviar'))->assertSessionHas('info');   // «no me llegó»
+        $this->assertCount(3, $correos);
+        $this->post(route('login.dos-pasos.verificar'), ['codigo' => $correos[1]['codigo']])->assertSessionHas('error');   // uno viejo no sirve
+        $this->post(route('login.dos-pasos.verificar'), ['codigo' => $correos[2]['codigo']])->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($u);
+    }
+
+    public function test_codigo_por_correo_vence(): void
+    {
+        $guardado = ['codigo' => hash_hmac('sha256', '123456', config('app.key')), 'expira' => time() - 1];
+        $this->assertFalse(DosPasos::codigoCorreoValido($guardado, '123456'));
+        $guardado['expira'] = time() + 60;
+        $this->assertTrue(DosPasos::codigoCorreoValido($guardado, '123 456'));
     }
 }
