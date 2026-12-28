@@ -106,7 +106,7 @@ class RentaResumen
         }
         $contrato = $r->contracts->sortByDesc('created_at')->first();
         if (! $contrato) {
-            $f[] = ['Contrato sin generar', '#tab-contracts', 'rojo'];
+            $f[] = ['Contrato sin generar', route('rentals.contrato', $r), 'rojo'];
         } elseif ($contrato->signature_status !== 'signed') {
             $f[] = ['Contrato sin firmar', '#tab-contracts', 'ambar'];
         }

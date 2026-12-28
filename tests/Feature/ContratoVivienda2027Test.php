@@ -111,4 +111,36 @@ class ContratoVivienda2027Test extends TestCase
         $zip->close();
         @unlink($ruta);
     }
+
+    public function test_armar_contrato_solo_deja_editar_campos_de_la_lista(): void
+    {
+        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('owner.bank_clabe'));
+        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('aval.conyuge_nombre'));
+        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('rental.mantenimiento_a_cargo'));
+        $this->assertNull(\App\Support\Contratos\DatosContrato::regla('owner.password'));
+        $this->assertNull(\App\Support\Contratos\DatosContrato::regla('tenant.role'));
+        $this->assertNull(\App\Support\Contratos\DatosContrato::regla('rental.stage'));
+        $this->assertNull(\App\Support\Contratos\DatosContrato::regla('nada'));
+        // Toda variable que usa la plantilla está ligada a sus campos (o se declara sin campos a propósito)
+        foreach (PlantillaVivienda2027::clausulas() as [, $titulo, , $body]) {
+            preg_match_all('/\{\{[a-z_]+\}\}/', $body, $m);
+            foreach ($m[0] as $v) {
+                $this->assertArrayHasKey($v, \App\Support\Contratos\DatosContrato::TOKENS, "«{$titulo}»: {$v} no está ligado al panel");
+            }
+        }
+    }
+
+    public function test_la_vista_previa_marca_lo_que_viene_del_trato_y_lo_que_falta(): void
+    {
+        $html = \App\Support\Contratos\VistaPreviaContrato::marcar('<p>Que es persona física{{propietario_generales}}. CLABE{{pago_cuenta}}. Fecha {{fecha_firma}}. {{aval_domicilio}}</p>', [
+            '{{propietario_generales}}' => ', de nacionalidad mexicana, mayor de edad',
+            '{{pago_cuenta}}' => ' a la cuenta 012',
+            '{{fecha_firma}}' => '____ de ____',
+            '{{aval_domicilio}}' => '',
+        ]);
+        $this->assertStringContainsString('física, <mark class="cv-tok" data-campos="owner.nationality', $html);
+        $this->assertStringContainsString('cv-mano', $html);
+        $this->assertStringContainsString('falta: domicilio del aval', $html);
+        $this->assertStringContainsString('data-campos="aval.domicilio"', $html);
+    }
 }

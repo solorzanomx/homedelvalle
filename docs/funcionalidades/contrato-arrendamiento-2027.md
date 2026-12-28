@@ -38,6 +38,26 @@ mano («[Si es DEPÓSITO…]», «[AJUSTAR…]»), sin aval con inmueble, sin Re
 - «Qué revisar» suma las preguntas de cada punto y los datos que faltan (generales, CLABE, mantenimiento, aval).
 - Resync de la plantilla: `2026_12_27_160100_…` (solo las cláusulas de la plantilla; los contratos ya generados no cambian).
 
+## 📝 Armar contrato (`/rentals/{id}/contrato`, 2026-12-27)
+Pantalla para preparar el contrato sin saltar entre fichas:
+- **Al centro, el contrato en vivo** (`VistaPreviaContrato`): las cláusulas del contrato ya generado o, si no hay,
+  las de la plantilla que aplican hoy; cada `{{variable}}` sale marcada (azul = dato del CRM, ámbar = «falta: …»,
+  gris = «se escribe a mano»), con `data-campos` hacia los campos que la llenan. «Ver en palabras simples» muestra
+  la línea `simple` de cada cláusula.
+- **Panel lateral** (`DatosContrato::grupos`): dueña, inquilino, aval (si aplica), inmueble y trato, con lo
+  obligatorio marcado, contador por persona y avance total. Cada campo **se guarda solo** al salir o con Enter (y
+  salta al siguiente que falta); lista cerrada `DatosContrato::regla` (CURP/RFC/CLABE/C.P. validados). «Solo lo que
+  falta», «Siguiente dato que falta», ✨ sugerencias de lo que la IA ya leyó (CURP de la INE, domicilio del recibo):
+  nunca se guardan sin clic.
+- **Del texto al campo y del campo al texto**: clic en una marca abre su campo; foco en un campo resalta sus
+  apariciones en el contrato.
+- **Pestaña «Qué revisar»** (si ya hay contrato): faltantes y preguntas para la asesoría legal + Word.
+- Botones: Generar contrato / versión nueva (PDF), Word, editar texto de cláusulas, y **↻ Rearmar desde la
+  plantilla** cuando cambió algo que agrega o quita cláusulas (`desfasado`; borra los cambios a mano de ESE contrato,
+  las versiones generadas quedan).
+- Entradas: botón «📝 Armar contrato» en la pestaña Contratos del trato (con «N de M datos listos») y el pendiente
+  «Contrato sin generar» de la franja del trato.
+
 ## Mapa de archivos
 - `app/Support/Contratos/PlantillaVivienda2027.php` — texto de la plantilla (sembrada por `2026_12_27_150100_…`; la
   «Estándar» queda inactiva, `down()` la reactiva).
@@ -56,7 +76,7 @@ mano («[Si es DEPÓSITO…]», «[AJUSTAR…]»), sin aval con inmueble, sin Re
 `php -d memory_limit=2G vendor/bin/phpunit tests/Feature/ContratoVivienda2027Test.php`
 
 ## Pendientes (acordados con Alejandro)
-1. Pantalla de revisión tipo Word (índice con estados, hoja al centro, ficha de la cláusula, control de cambios, comentarios, versiones).
+1. Control de cambios y comentarios sobre el texto (hoy el texto se edita en «Editar texto de cláusulas»; Armar contrato cubre los datos).
 2. Subir el Word que regresa la asesora y mostrar sus cambios para aceptar/rechazar.
 3. IA que propone cambios en palabras del asesor (como cambio, nunca aplicado solo) y hoja de resumen en palabras simples.
 4. Editar `aplica_si` desde la pantalla de plantillas.

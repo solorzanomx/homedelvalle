@@ -1426,9 +1426,11 @@
                         <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 .6rem;">Cuando {{ $rental->polizaPlan?->provider_name ?? 'Previsión Legal' }} te entregue el contrato de arrendamiento, súbelo abajo en <strong>Subir Contrato Externo</strong>: aparece en el Portal del inquilino y del propietario para revisarlo y firmarlo.</p>
                         <button type="button" class="btn btn-sm btn-primary" onclick="var t=document.querySelector('#tab-contracts input[name=title][placeholder=\'Nombre del contrato\']'); if(t){t.value='Contrato de Arrendamiento — {{ $rental->polizaPlan?->provider_name ?? 'Previsión Legal' }}'; t.scrollIntoView({behavior:'smooth',block:'center'}); t.focus();}">Preparar subida del contrato →</button>
                     @else
+                        @php $__av = \App\Support\Contratos\DatosContrato::avance($rental); @endphp
                         <h4 style="font-size:.85rem;font-weight:700;margin:0 0 .35rem;">Contrato de Home del Valle</h4>
-                        <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 .6rem;">Genera el contrato de arrendamiento con un clic usando la plantilla activa (con los datos del trato). Lo revisas y lo envías a firma.</p>
-                        <form method="POST" action="{{ route('rentals.contracts.auto-generate', $rental->id) }}">@csrf<button class="btn btn-sm btn-primary">⚡ Generar contrato automáticamente</button></form>
+                        <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 .6rem;">En <strong>Armar contrato</strong> ves el contrato completo mientras llenas lo que le falta (dueña, inquilino, aval, inmueble y trato), y lo generas en PDF y en Word para la revisión legal.
+                            <br><strong style="color:{{ $__av['pct'] >= 100 ? '#15803d' : '#92400e' }};">{{ $__av['listos'] }} de {{ $__av['total'] }} datos listos</strong></p>
+                        <a href="{{ route('rentals.contrato', $rental) }}" class="btn btn-sm btn-primary">📝 Armar contrato</a>
                     @endif
                 </div>
             </div>
@@ -1559,7 +1561,7 @@
                                 @if(! $contract->is_signed && $contract->clauses()->exists())
                                 @php $revC = \App\Support\Contratos\RevisionLegalContrato::para($contract); @endphp
                                 @if($revC['faltan'])
-                                <div style="font-size:0.8rem; margin-top:0.4rem; color:#92400e;">Le faltan datos al contrato: {{ implode(' · ', $revC['faltan']) }}</div>
+                                <div style="font-size:0.8rem; margin-top:0.4rem; color:#92400e;">Le faltan datos al contrato: {{ implode(' · ', $revC['faltan']) }} <a href="{{ route('rentals.contrato', $rental) }}">Completarlos en Armar contrato →</a></div>
                                 @endif
                                 <div style="font-size:0.78rem; margin-top:0.25rem; color:var(--text-muted);">Para la revisión legal: {{ count($revC['preguntas']) }} preguntas en la hoja «Qué revisar» del Word.</div>
                                 @endif

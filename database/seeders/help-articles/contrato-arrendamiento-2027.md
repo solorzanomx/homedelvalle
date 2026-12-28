@@ -17,6 +17,16 @@ El contrato se arma desde el trato con la plantilla **«Contrato de Arrendamient
 - **Contratos → 🛡️ Datos del aval para el contrato** (si el inquilino no los llenó en su Portal): domicilio, estado civil, cónyuge, identificación e inmueble en garantía.
 - En las fichas de la dueña y del inquilino: identificación, CURP y la CLABE de la dueña.
 
+## 📝 Armar contrato
+En el trato → **Contratos** → **📝 Armar contrato**:
+- **Al centro ves el contrato completo** como va a quedar. Lo que viene del CRM sale en azul y lo que falta en amarillo («falta: domicilio del aval»).
+- **A la derecha, todos los datos por persona** (dueña, inquilino, aval, inmueble y trato), con cuántos faltan. Escribes y **se guarda solo**; con **Enter** pasas al siguiente que falta.
+- **Haz clic en cualquier dato del contrato** y se abre su campo; al escribir en un campo se ilumina dónde aparece en el contrato.
+- **✨ Sugerencias**: si la IA ya leyó el CURP en la INE o el domicilio en un recibo, te lo ofrece con un clic.
+- **Ver en palabras simples** muestra debajo de cada cláusula qué significa: sirve para explicárselo a la dueña.
+- Cuando la barra llega al final, **Generar contrato (PDF)**. La pestaña **Qué revisar** junta las preguntas para la Lic. Grelia y el botón del Word.
+- Si cambias algo que agrega o quita cláusulas (por ejemplo, el aval resulta casado), aparece **↻ Rearmar desde la plantilla**.
+
 ## Cómo se usa
 1. En el trato → **Contratos** → **Generar contrato**.
 2. **✎ Revisar y editar cláusulas** para leerlo y ajustar lo que haga falta en ese contrato.

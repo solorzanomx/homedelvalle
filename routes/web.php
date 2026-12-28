@@ -616,6 +616,12 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     Route::get('contracts/{contract}/versions/{version}/download', [ContractController::class, 'downloadVersion'])->name('contracts.versions.download');
     Route::post('contracts/{contract}/versions/{version}/send', [ContractController::class, 'sendVersion'])->name('contracts.versions.send');
     Route::post('contracts/{contract}/versions/{version}/sign', [ContractController::class, 'signVersion'])->name('contracts.versions.sign');
+    // Armar contrato: contrato en vivo + panel con los datos que faltan (2026-12-27)
+    Route::get('rentals/{rental}/contrato', [\App\Http\Controllers\ArmarContratoController::class, 'show'])->name('rentals.contrato');
+    Route::post('rentals/{rental}/contrato/dato', [\App\Http\Controllers\ArmarContratoController::class, 'guardar'])->name('rentals.contrato.dato');
+    Route::get('rentals/{rental}/contrato/vista', [\App\Http\Controllers\ArmarContratoController::class, 'vista'])->name('rentals.contrato.vista');
+    Route::post('rentals/{rental}/contrato/generar', [\App\Http\Controllers\ArmarContratoController::class, 'generar'])->name('rentals.contrato.generar');
+    Route::post('rentals/{rental}/contrato/rearmar', [\App\Http\Controllers\ArmarContratoController::class, 'rearmar'])->name('rentals.contrato.rearmar');
     Route::patch('rentals/{rental}/aval-contrato', [\App\Http\Controllers\ContratoRevisionLegalController::class, 'guardarAval'])->name('rentals.aval-contrato');
     Route::get('contracts/{contract}/revision-legal.docx', [\App\Http\Controllers\ContratoRevisionLegalController::class, 'word'])->name('contracts.revision-legal');
     Route::post('contracts/{contract}/clauses', [ContractClauseController::class, 'store'])->name('contracts.clauses.store');
