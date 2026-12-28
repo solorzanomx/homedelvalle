@@ -130,6 +130,21 @@ class ContratoVivienda2027Test extends TestCase
         }
     }
 
+    public function test_el_contrato_usa_el_nombre_legal_y_se_completa_en_el_panel(): void
+    {
+        // la ficha tiene un nombre corto; sus datos legales, el nombre completo (datos ficticios)
+        $c = new \App\Models\Client(['name' => 'Ana Pérez', 'first_name' => 'ANA LUCÍA', 'last_name_paterno' => 'PÉREZ', 'last_name_materno' => 'GÓMEZ']);
+        $this->assertSame('Ana Lucía Pérez Gómez', \App\Support\PartesOperacion::nombre($c));
+        $this->assertSame('Ana Pérez', \App\Support\PartesOperacion::nombre(new \App\Models\Client(['name' => 'Ana Pérez'])));   // sin datos legales: el de la ficha
+        $this->assertStringContainsString('PartesOperacion::nombre', file_get_contents(app_path('Services/ContractService.php')));
+        foreach (['owner', 'tenant'] as $m) {
+            $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla($m . '.first_name'));
+            $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla($m . '.last_name_paterno'));
+        }
+        $this->assertContains('owner.first_name', \App\Support\Contratos\DatosContrato::TOKENS['{{propietario_nombre}}']);
+        $this->assertSame([], \App\Support\Contratos\DatosContrato::nombreLegal('owner', new \App\Models\Client(['is_company' => true])));
+    }
+
     public function test_la_vista_previa_marca_lo_que_viene_del_trato_y_lo_que_falta(): void
     {
         $html = \App\Support\Contratos\VistaPreviaContrato::marcar('<p>Que es persona física{{propietario_generales}}. CLABE{{pago_cuenta}}. Fecha {{fecha_firma}}. {{aval_domicilio}}</p>', [

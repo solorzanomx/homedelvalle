@@ -22,10 +22,10 @@ class DatosContrato
 
     /** Variable del contrato → campos que la llenan (para ligar el texto del contrato con el panel). */
     public const TOKENS = [
-        '{{propietario_nombre}}' => ['owner.name'],
+        '{{propietario_nombre}}' => ['owner.first_name', 'owner.last_name_paterno', 'owner.last_name_materno'],
         '{{propietario_generales}}' => ['owner.nationality', 'owner.marital_status', 'owner.occupation', 'owner.id_number', 'owner.curp', 'owner.rfc'],
         '{{propietario_domicilio}}' => ['owner.address_street', 'owner.address_colony', 'owner.address_municipality', 'owner.address_zip'],
-        '{{inquilino_nombre}}' => ['tenant.name'],
+        '{{inquilino_nombre}}' => ['tenant.first_name', 'tenant.last_name_paterno', 'tenant.last_name_materno'],
         '{{inquilino_generales}}' => ['tenant.nationality', 'tenant.marital_status', 'tenant.occupation', 'tenant.id_number', 'tenant.curp', 'tenant.rfc'],
         '{{inquilino_domicilio}}' => ['tenant.address_street', 'tenant.address_colony', 'tenant.address_municipality', 'tenant.address_zip'],
         '{{aval_nombre}}' => ['aval.name'],
@@ -68,6 +68,8 @@ class DatosContrato
 
         $persona = function (string $m, ?Client $c, bool $esDuena) {
             $f = [
+                // Nombre legal tal como en la INE: es el que sale en el contrato (PartesOperacion::nombre), 2026-12-28
+                ...self::nombreLegal($m, $c),
                 self::campo($m, 'nationality', 'Nacionalidad', $c?->nationality, true, 'text', [], 'Mexicana'),
                 self::campo($m, 'gender', 'Sexo (para «casado/casada»)', $c?->gender, false, 'select', self::SEXO),
                 self::campo($m, 'marital_status', 'Estado civil', $c?->marital_status, true, 'select', self::CIVILES),
@@ -96,9 +98,9 @@ class DatosContrato
         };
 
         $g = [];
-        $g[] = ['clave' => 'owner', 'titulo' => 'Dueña / dueño', 'icono' => '🏠', 'nombre' => $r->ownerClient?->name,
+        $g[] = ['clave' => 'owner', 'titulo' => 'Dueña / dueño', 'icono' => '🏠', 'nombre' => $r->ownerClient ? \App\Support\PartesOperacion::nombre($r->ownerClient) : null,
             'ficha' => $r->ownerClient ? route('clients.show', $r->ownerClient) : null, 'campos' => $r->ownerClient ? $persona('owner', $r->ownerClient, true) : []];
-        $g[] = ['clave' => 'tenant', 'titulo' => 'Inquilino', 'icono' => '🧑', 'nombre' => $r->tenantClient?->name,
+        $g[] = ['clave' => 'tenant', 'titulo' => 'Inquilino', 'icono' => '🧑', 'nombre' => $r->tenantClient ? \App\Support\PartesOperacion::nombre($r->tenantClient) : null,
             'ficha' => $r->tenantClient ? route('clients.show', $r->tenantClient) : null, 'campos' => $r->tenantClient ? $persona('tenant', $r->tenantClient, false) : []];
 
         if ($esAval) {
@@ -170,11 +172,26 @@ class DatosContrato
         return ['total' => $total, 'listos' => $listos, 'pct' => $total ? (int) round($listos / $total * 100) : 100];
     }
 
+    /** Nombre(s) y apellidos como en la identificación (los «Datos legales» de la ficha). Persona moral: no aplica. */
+    public static function nombreLegal(string $m, ?Client $c): array
+    {
+        if (! $c || $c->is_company) {
+            return [];
+        }
+
+        return [
+            self::campo($m, 'first_name', 'Nombre(s), como en la INE', $c->first_name, true),
+            self::campo($m, 'last_name_paterno', 'Apellido paterno', $c->last_name_paterno, true),
+            self::campo($m, 'last_name_materno', 'Apellido materno', $c->last_name_materno, false),
+        ];
+    }
+
     /** Reglas para guardar un campo (lista cerrada: nada fuera de aquí se puede escribir). */
     public static function regla(string $id): ?array
     {
         [$m, $c] = array_pad(explode('.', $id, 2), 2, null);
         $persona = [
+            'first_name' => 'nullable|string|max:100', 'last_name_paterno' => 'nullable|string|max:100', 'last_name_materno' => 'nullable|string|max:100',
             'nationality' => 'nullable|string|max:60', 'gender' => 'nullable|in:H,M', 'marital_status' => 'nullable|in:' . implode(',', array_keys(self::CIVILES)),
             'occupation' => 'nullable|string|max:150', 'id_type' => 'nullable|in:INE,pasaporte', 'id_number' => 'nullable|string|max:60',
             'curp' => ['nullable', 'regex:/^[A-Z0-9]{18}$/i'], 'rfc' => ['nullable', 'regex:/^[A-Z&Ñ0-9]{12,13}$/iu'],

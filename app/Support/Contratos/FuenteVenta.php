@@ -64,6 +64,7 @@ class FuenteVenta implements FuenteContrato
         $m = 'c' . $c->id;
         $casado = $c->marital_status === 'casado';
         $f = [
+            ...DatosContrato::nombreLegal($m, $c),
             DatosContrato::campoPublico($m, 'nationality', 'Nacionalidad', $c->nationality, true, 'text', [], 'Mexicana'),
             DatosContrato::campoPublico($m, 'gender', 'Sexo (para «casado/casada»)', $c->gender, false, 'select', DatosContrato::SEXO),
             DatosContrato::campoPublico($m, 'marital_status', 'Estado civil', $c->marital_status, true, 'select', DatosContrato::CIVILES),
@@ -100,15 +101,15 @@ class FuenteVenta implements FuenteContrato
         $g = [];
         $vend = $this->vendedores();
         foreach ($vend as $i => $v) {
-            $g[] = ['clave' => 'c' . $v->id, 'titulo' => $vend->count() > 1 ? 'Vendedor ' . ($i + 1) : 'Vendedor', 'icono' => '🏠', 'nombre' => $v->name,
+            $g[] = ['clave' => 'c' . $v->id, 'titulo' => $vend->count() > 1 ? 'Vendedor ' . ($i + 1) : 'Vendedor', 'icono' => '🏠', 'nombre' => \App\Support\PartesOperacion::nombre($v),
                 'ficha' => route('clients.show', $v), 'campos' => $this->persona($v, $i === 0)];
         }
         if ($ap = $this->apoderado()) {
-            $g[] = ['clave' => 'c' . $ap->id, 'titulo' => 'Apoderado de los vendedores', 'icono' => '📜', 'nombre' => $ap->name, 'ficha' => route('clients.show', $ap),
+            $g[] = ['clave' => 'c' . $ap->id, 'titulo' => 'Apoderado de los vendedores', 'icono' => '📜', 'nombre' => \App\Support\PartesOperacion::nombre($ap), 'ficha' => route('clients.show', $ap),
                 'campos' => array_merge([DatosContrato::campoPublico('operation', 'poder_texto', 'Poder notarial (escritura, fecha, notario)', $this->op->poder_texto, true, 'text', [], 'Ej. escritura 12,345 del 3 de mayo de 2024, Notario 45 de la CDMX')], $this->persona($ap, false))];
         }
         foreach ($this->compradores() as $i => $c) {
-            $g[] = ['clave' => 'c' . $c->id, 'titulo' => $this->compradores()->count() > 1 ? 'Comprador ' . ($i + 1) : 'Comprador', 'icono' => '🔑', 'nombre' => $c->name,
+            $g[] = ['clave' => 'c' . $c->id, 'titulo' => $this->compradores()->count() > 1 ? 'Comprador ' . ($i + 1) : 'Comprador', 'icono' => '🔑', 'nombre' => \App\Support\PartesOperacion::nombre($c),
                 'ficha' => route('clients.show', $c), 'campos' => $this->persona($c, false)];
         }
 
@@ -221,7 +222,7 @@ class FuenteVenta implements FuenteContrato
     public function camposDe(): array
     {
         $ids = fn($col, array $campos) => $col->flatMap(fn($c) => array_map(fn($k) => 'c' . $c->id . '.' . $k, $campos))->values()->all();
-        $gen = ['nationality', 'marital_status', 'marital_regime', 'occupation', 'id_number', 'curp', 'rfc', 'address_street', 'address_colony', 'address_municipality', 'address_zip'];
+        $gen = ['first_name', 'last_name_paterno', 'last_name_materno', 'nationality', 'marital_status', 'marital_regime', 'occupation', 'id_number', 'curp', 'rfc', 'address_street', 'address_colony', 'address_municipality', 'address_zip'];
         $vend = $this->vendedores();
         $comp = $this->compradores();
         $ap = collect(array_filter([$this->apoderado()]));

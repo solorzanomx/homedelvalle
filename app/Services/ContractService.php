@@ -43,13 +43,16 @@ class ContractService
         // así cualquier plantilla que ya use esa variable sale correcta sin tocarla.
         // email/teléfono quedan solo del titular (el co-arrendatario no siempre tiene
         // correo propio — ver CoTenantService).
-        $inquilinoNombre = $rental->tenantClient->name ?? '';
-        if ($rental->coTenant?->name) {
-            $inquilinoNombre = trim($inquilinoNombre . ' y ' . $rental->coTenant->name);
+        // Nombre LEGAL (2026-12-28): nombre(s) + apellidos de «Datos legales» cuando están completos; si no, el nombre de la
+        // ficha. Misma regla que la promesa de compraventa (PartesOperacion::nombre). Antes salía el nombre corto de la ficha.
+        $legal = fn (?\App\Models\Client $c) => $c ? \App\Support\PartesOperacion::nombre($c) : '';
+        $inquilinoNombre = $legal($rental->tenantClient);
+        if ($rental->coTenant) {
+            $inquilinoNombre = trim($inquilinoNombre . ' y ' . $legal($rental->coTenant));
         }
 
         return [
-            '{{propietario_nombre}}' => $rental->ownerClient->name ?? '',
+            '{{propietario_nombre}}' => $legal($rental->ownerClient),
             '{{propietario_email}}' => $rental->ownerClient->email ?? '',
             '{{propietario_telefono}}' => $rental->ownerClient->phone ?? '',
             '{{propietario_domicilio}}' => $rental->ownerClient?->legal_address ?? '',
@@ -57,11 +60,11 @@ class ContractService
             '{{inquilino_email}}' => $rental->tenantClient->email ?? '',
             '{{inquilino_telefono}}' => $rental->tenantClient->phone ?? '',
             '{{inquilino_domicilio}}' => $rental->tenantClient?->legal_address ?? '',
-            '{{coarrendatario_nombre}}' => $rental->coTenant->name ?? '',
+            '{{coarrendatario_nombre}}' => $legal($rental->coTenant),
             '{{coarrendatario_telefono}}' => $rental->coTenant->phone ?? '',
             // Obligado solidario (fiador) — opcional, distinto del co-arrendatario (ver
             // docs/funcionalidades/obligado-solidario.md). Vacío si el trato no tiene uno.
-            '{{obligado_nombre}}' => $rental->obligado->name ?? '',
+            '{{obligado_nombre}}' => $legal($rental->obligado),
             '{{obligado_telefono}}' => $rental->obligado->phone ?? '',
             '{{obligado_domicilio}}' => $rental->obligado?->legal_address ?? '',
             // Aval — texto libre, distinto del obligado solidario (ver docs/funcionalidades/pagares.md).

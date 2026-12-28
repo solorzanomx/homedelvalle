@@ -80,3 +80,12 @@ Pantalla para preparar el contrato sin saltar entre fichas:
 2. Subir el Word que regresa la asesora y mostrar sus cambios para aceptar/rechazar.
 3. IA que propone cambios en palabras del asesor (como cambio, nunca aplicado solo) y hoja de resumen en palabras simples.
 4. Editar `aplica_si` desde la pantalla de plantillas.
+
+## Nombre legal de las partes (2026-12-28)
+El contrato decía el nombre corto de la ficha y no el de «Datos legales». Ahora `{{propietario_nombre}}`,
+`{{inquilino_nombre}}`, `{{coarrendatario_nombre}}` y `{{obligado_nombre}}` salen de `PartesOperacion::nombre` (nombre(s) +
+apellidos cuando están completos; si no, el de la ficha), la misma regla de la promesa de compraventa y de la Carta Oferta.
+En 📝 Armar contrato cada persona tiene arriba «Nombre(s), como en la INE», «Apellido paterno» y «Apellido materno»
+(`DatosContrato::nombreLegal`, también en la promesa) y el nombre del contrato lleva a esos campos.
+**INVARIANTE:** ningún documento legal usa `Client::name` directo para nombrar a una parte. Un contrato ya generado no
+cambia solo: hay que generar una versión nueva.
