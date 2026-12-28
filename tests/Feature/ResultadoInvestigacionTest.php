@@ -39,6 +39,7 @@ class ResultadoInvestigacionTest extends TestCase
                 $t->string($c)->nullable();
             }
             $t->boolean('tenant_has_aval')->nullable();
+            $t->timestamp('tenant_approved_at')->nullable();
             $t->decimal('monthly_rent', 12, 2)->nullable();
             $t->decimal('deposit_amount', 12, 2)->nullable();
             $t->integer('deposit_months')->nullable();
@@ -54,6 +55,9 @@ class ResultadoInvestigacionTest extends TestCase
             $t->integer('employment_years')->nullable();
             $t->integer('references_count')->nullable();
             $t->decimal('monthly_income', 12, 2)->nullable();
+            $t->text('owner_decision_notes')->nullable();
+            $t->timestamp('owner_decision_at')->nullable();
+            $t->timestamp('presented_at')->nullable();
             foreach (['income_verified', 'bureau_checked', 'references_ok', 'visible_to_owner'] as $c) {
                 $t->boolean($c)->default(false);
             }
@@ -100,7 +104,7 @@ class ResultadoInvestigacionTest extends TestCase
 
         $this->assertFalse(collect($res['puntos'])->firstWhere('titulo', 'Identidad')['ok']);
         $this->assertFalse($res['listo']);
-        $this->assertSame('Aval verificado', $res['garantia']['titulo']);
+        $this->assertSame('Aval y garantía', $res['garantia']['titulo']);
         $this->assertFalse($res['garantia']['ok']);
         $this->assertContains('Identidad', $res['pendientes']);
     }
@@ -123,5 +127,21 @@ class ResultadoInvestigacionTest extends TestCase
         $this->assertStringNotContainsString('54000', $todo);
         $this->assertStringNotContainsString('Calle Ficticia', $todo);
         $this->assertStringContainsString('Del Valle, Benito Juárez', $todo);
+    }
+
+    public function test_el_asesor_registra_la_respuesta_de_la_duena_que_no_entra_al_portal(): void
+    {
+        $r = $this->trato();
+        $req = \Illuminate\Http\Request::create('/', 'POST', ['owner_decision' => 'approved', 'como' => 'en persona', 'owner_decision_notes' => 'Firmó el impreso']);
+        $req->setLaravelSession(app('session.store'));
+        app()->instance('request', $req);
+
+        app(\App\Http\Controllers\ResultadoInvestigacionController::class)->respuesta($req, $r);
+
+        $inv = $r->investigation->fresh();
+        $this->assertSame('approved', $inv->owner_decision);
+        $this->assertStringContainsString('respondió en persona', $inv->owner_decision_notes);
+        $this->assertNotNull($inv->presented_at);
+        $this->assertNotNull($r->fresh()->tenant_approved_at);
     }
 }

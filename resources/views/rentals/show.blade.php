@@ -648,8 +648,30 @@
                 <a href="{{ \App\Support\AvisoDeEtapa::wa($telDuena, \App\Support\ResultadoInvestigacion::mensajeDuena($rental)) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="margin-top:.75rem;">💬 Mandarle el resultado por WhatsApp</a>
                 @endif
                 @if(! $rental->ownerClient?->portalUser)
-                <p style="margin:.6rem 0 0;color:#991b1b;">La dueña no tiene acceso a su Portal: créaselo desde su ficha para que pueda ver el resultado y confirmar.</p>
+                <p style="margin:.6rem 0 0;color:#92400e;">La dueña no tiene Portal: imprímele el resultado, entrégaselo en persona y registra aquí su respuesta.</p>
                 @endif
+
+                {{-- Para la dueña que no entra al Portal: se imprime, se entrega en persona y se registra su respuesta --}}
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;">
+                    <a href="{{ route('rentals.investigacion.pdf', $rental->id) }}" target="_blank" class="btn btn-sm btn-outline">🖨 Imprimir resultado (PDF)</a>
+                </div>
+                <details style="margin-top:.75rem;" @if($inv->owner_decision === 'more_info') open @endif>
+                    <summary style="cursor:pointer;font-weight:600;">✍️ Registrar la respuesta de la dueña (en persona, por teléfono o WhatsApp)</summary>
+                    <form method="POST" action="{{ route('rentals.investigacion.respuesta', $rental->id) }}" style="margin-top:.6rem;display:grid;gap:.5rem;max-width:520px;">
+                        @csrf
+                        <select name="owner_decision" class="form-select" required>
+                            <option value="">¿Qué respondió?</option>
+                            <option value="approved">Todo en orden: pasamos al contrato</option>
+                            <option value="more_info">Tiene una duda</option>
+                            <option value="declined">Ya no quiere rentarle</option>
+                        </select>
+                        <select name="como" class="form-select">
+                            <option>en persona</option><option>por teléfono</option><option>por WhatsApp</option>
+                        </select>
+                        <textarea name="owner_decision_notes" class="form-textarea" rows="2" maxlength="700" placeholder="Qué dijo (opcional). Si firmó el resultado impreso, súbelo en Documentos."></textarea>
+                        <button type="submit" class="btn btn-sm btn-primary" style="justify-self:start;">Guardar su respuesta</button>
+                    </form>
+                </details>
             </div>
         </div>
 

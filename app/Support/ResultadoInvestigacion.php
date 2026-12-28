@@ -102,7 +102,7 @@ class ResultadoInvestigacion
                 $lineas[] = ['texto' => 'Pagarés: se firman junto con el contrato', 'ok' => null];
             }
 
-            return ['titulo' => 'Aval verificado', 'ok' => $nombre && ! $faltanAval, 'lineas' => $lineas];
+            return ['titulo' => 'Aval y garantía', 'ok' => $nombre && ! $faltanAval, 'lineas' => $lineas];
         }
 
         if ($ruta === TenantRoadmap::ROUTE_POLIZA) {

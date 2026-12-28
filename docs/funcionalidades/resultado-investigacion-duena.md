@@ -21,6 +21,16 @@ del correo apuntaba al dominio del CRM y la página de la renta del Portal no te
 - `RentalProcessController::toggleInvestigation` — campanita con liga y correo `TenantProposedOwnerMail`
   (`emails/portal/tenant-proposed`, liga con `route('portal.rentals.investigacion')`).
 
+## Dueña que no entra al Portal (impreso + respuesta registrada)
+Muchos dueños (gente mayor o a quien no le interesa) no entran al Portal: se les entrega en persona.
+- `ResultadoInvestigacionController::pdf` → `GET rentals/{rental}/investigacion/resultado.pdf` (`pdf/resultado-investigacion`,
+  Browsershot, carta, UNA hoja, sin emojis): mismos datos de `ResultadoInvestigacion::para`, tres casillas para su respuesta
+  y firma de la dueña y del asesor, nota de confidencialidad. Se genera al momento (no se guarda): el firmado se sube a Documentos.
+- `ResultadoInvestigacionController::respuesta` → `POST …/investigacion/respuesta-duena`: el asesor registra lo que dijo
+  (en persona / por teléfono / por WhatsApp) con los MISMOS valores que el Portal (approved/more_info/declined); la nota
+  dice quién la registró y cómo; `approved` llena `tenant_approved_at`; `presented_at` si estaba vacío.
+- En el trato: «🖨 Imprimir resultado (PDF)» y «✍️ Registrar la respuesta de la dueña».
+
 ## INVARIANTES
 - **Nunca el ingreso exacto** a la dueña: solo % de renta sobre ingreso y «comprobado».
 - **Nunca calle ni número** del inmueble del aval: solo colonia y alcaldía.
@@ -31,5 +41,7 @@ del correo apuntaba al dominio del CRM y la página de la renta del Portal no te
 ## Probar
 `php -d memory_limit=2G vendor/bin/phpunit tests/Feature/ResultadoInvestigacionTest.php`
 
+- El impreso debe caber en UNA hoja carta (verifícalo con `/Count` del PDF real al agregar contenido).
+
 ## Pendiente
-PDF «Resumen del inquilino» solo si una dueña no usa el Portal.
+Guardar el PDF firmado con categoría propia si se vuelve costumbre (hoy se sube como documento del trato).

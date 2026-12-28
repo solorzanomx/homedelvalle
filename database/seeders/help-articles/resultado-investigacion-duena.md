@@ -17,5 +17,12 @@ Pulsa **📤 Presentar el resultado a la dueña**. Le llega aviso en su Portal y
 
 Si la dueña no tiene Portal, el CRM te avisa: créale su acceso desde su ficha.
 
+## Si la dueña no entra a su Portal
+Muchos dueños no entran al Portal; a ellos se les entrega en persona:
+1. Pulsa **🖨 Imprimir resultado (PDF)**: es una hoja con lo mismo que verían en el Portal, tres casillas para su respuesta y espacio para su firma y la tuya.
+2. Entrégasela y explícasela. Que marque su respuesta y firme.
+3. En el trato abre **✍️ Registrar la respuesta de la dueña**, elige qué respondió y cómo (en persona, por teléfono o WhatsApp) y guarda. Si respondió «Todo en orden», ya puedes preparar el contrato.
+4. Sube la hoja firmada en **Documentos** del trato.
+
 ## 4. Ella confirma
 En su Portal elige **Todo en orden** (preparamos el contrato), **Tengo una duda** o **Ya no quiero rentarle**. Te llega el aviso y su respuesta queda en el trato.

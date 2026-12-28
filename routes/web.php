@@ -571,6 +571,9 @@ Route::middleware(['auth', 'viewer'])->group(function () {
     // Investigación de candidato
     Route::post('rentals/{rental}/investigacion',        [RentalProcessController::class, 'storeInvestigation'])->name('rentals.investigacion.store');
     Route::patch('rentals/{rental}/investigacion/toggle',[RentalProcessController::class, 'toggleInvestigation'])->name('rentals.investigacion.toggle');
+    // Resultado impreso para la dueña que no entra al Portal + su respuesta registrada por el asesor (2026-12-27)
+    Route::get('rentals/{rental}/investigacion/resultado.pdf', [\App\Http\Controllers\ResultadoInvestigacionController::class, 'pdf'])->name('rentals.investigacion.pdf');
+    Route::post('rentals/{rental}/investigacion/respuesta-duena', [\App\Http\Controllers\ResultadoInvestigacionController::class, 'respuesta'])->name('rentals.investigacion.respuesta');
     Route::patch('documents/{document}/status', [RentalDocumentController::class, 'updateStatus'])->name('documents.update-status');
     Route::middleware('admin')->group(function () {
         Route::get('poliza-planes', [\App\Http\Controllers\PolizaPlanController::class, 'index'])->name('poliza-plans.index');
