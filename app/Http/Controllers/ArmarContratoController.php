@@ -105,9 +105,12 @@ class ArmarContratoController extends Controller
         $contrato = $f->contrato();
         if ($contrato) {
             abort_if($contrato->is_signed, 422, 'Ese contrato ya está firmado.');
-            $svc->generateVersion($contrato, 'Generada desde Armar contrato');
+            // Dos salidas (2026-12-29): borrador de revisión con la marca BORRADOR, o la versión limpia para firmar
+            $paraFirma = request()->boolean('para_firma');
+            $svc->generateVersion($contrato, $paraFirma ? 'Versión para firma (Armar contrato)' : 'Borrador de revisión (Armar contrato)', ! $paraFirma);
 
-            return back()->with('success', 'Listo: versión ' . $contrato->fresh()->currentVersion->version_number . ' del contrato con los datos de hoy.');
+            return back()->with('success', 'Listo: versión ' . $contrato->fresh()->currentVersion->version_number
+                . ($paraFirma ? ' para firma, sin marca de agua.' : ' de revisión, con la marca «BORRADOR». Cuando esté lista, genera la versión para firma.'));
         }
         if ($f instanceof FuenteRenta) {
             return app(ContractController::class)->autoGenerate($f->r->id);

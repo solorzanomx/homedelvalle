@@ -116,8 +116,8 @@ class PlantillaPromesa2027
             ['clausula', 'AUSENCIA DE VICIOS DE LA VOLUNTAD', '',
                 '<p>"LAS PARTES" manifiestan que en la celebración del presente contrato no ha mediado error, dolo, mala fe, violencia ni ningún otro vicio de la voluntad.</p>', 'Todos firman libremente.', ''],
             ['firma', 'Firma', '',
-                '<p>Leído que fue el presente contrato y enteradas "LAS PARTES" de su contenido y alcance legal, lo firman en la Ciudad de México, el día {{fecha_firma}}, en tantos ejemplares como partes, firmando al margen de cada hoja y al calce de la última.</p>',
-                '', 'Antes la fecha se generaba con el PDF; ahora se escribe a mano al firmar.'],
+                '<p>Leído que fue el presente contrato y enteradas "LAS PARTES" de su contenido y alcance legal, lo firman en la Ciudad de México, el día {{fecha_firma}}, en tantos ejemplares como partes, rubricando cada una de sus hojas y firmando al calce de la última.</p>',
+                '', 'La fecha se escribe a mano al firmar. Rúbrica en cada hoja (al pie, no al margen) y firma al calce (2026-12-29).'],
         ];
     }
 }

@@ -53,6 +53,8 @@ strong { color: #0f172a; }
 .closing-note { font-size: 9.5px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 16px; margin-top: 16px; line-height: 1.6; }
 .closing-note strong { color: #64748b; }
 
+.apertura { margin: 2px 0 10px; }   /* párrafo de apertura (la carátula de la hoja 2 se quitó el 2026-12-29) */
+
 /* ---- Cuerpo continuo ---- */
 .section-title { font-size: 13px; font-weight: 800; color: var(--hdv-navy); text-align: center; text-transform: uppercase; margin: 16px 0 9px; letter-spacing: .5px; page-break-after: avoid; }
 .section-title.first { margin-top: 2px; }

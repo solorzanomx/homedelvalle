@@ -374,7 +374,7 @@ class ContractService
      * cláusulas estructuradas) usando Browsershot, con header/footer de
      * marca repetido en cada página vía el mecanismo nativo de Chrome.
      */
-    public function generateVersion(Contract $contract, ?string $note = null): ContractVersion
+    public function generateVersion(Contract $contract, ?string $note = null, bool $borrador = false): ContractVersion
     {
         set_time_limit(120);
 
@@ -411,19 +411,23 @@ class ContractService
             }
         }
 
+        $versionNumber = $contract->nextVersionNumber();
         $html = view('pdf.contract', [
             'contract' => $contract,
             'clauses' => $clauses,
             'folio' => $folio,
             'isSale' => $isSale,
-            'vendedorLabel' => $isSale ? 'EL PROMITENTE VENDEDOR' : 'ARRENDADOR',
-            'compradorLabel' => $isSale ? 'LA/EL PROMITENTE COMPRADOR(A)' : 'ARRENDATARIA/O',
+            'vendedorLabel' => $isSale ? 'EL PROMITENTE VENDEDOR' : 'EL ARRENDADOR',
+            'compradorLabel' => $isSale ? 'EL PROMITENTE COMPRADOR' : 'EL ARRENDATARIO',
+            // Diseño de impresión (2026-12-29): marca BORRADOR solo en revisión; subtítulo por el uso del inmueble
+            'borrador' => $borrador,
+            'subtitulo' => $isSale ? null : self::subtituloUso($contract->rentalProcess),
             'vendedorNombre' => $tokens['{{vendedor_nombre}}'] ?? ($contract->operation->client->name ?? ''),
             'compradorNombre' => $tokens['{{comprador_nombre}}'] ?? ($contract->operation->secondaryClient->name ?? ''),
             'propiedadDireccion' => $tokens['{{propiedad_direccion}}'] ?? '',
             'precioTexto' => $tokens['{{precio_texto}}'] ?? '',
             'plazoEscrituracion' => $tokens['{{fecha_limite_escrituracion}}'] ?? '',
-            'terceroLabel' => $terceroLabel,
+            'terceroLabel' => $terceroLabel ? 'EL ' . $terceroLabel : null,
             'terceroNombre' => $terceroNombre,
             // Con sociedad conyugal, el cónyuge del aval también firma (2026-12-27)
             // Venta: cada vendedor (o su apoderado), los cónyuges que consienten y cada comprador (2026-12-27)
@@ -432,7 +436,6 @@ class ContractService
                 ? ($tokens['{{aval_conyuge}}'] ?? null) : null,
         ])->render();
 
-        $versionNumber = $contract->nextVersionNumber();
         $parentDir = $contract->operation_id
             ? 'contracts/operation-' . $contract->operation_id . '-' . $contract->id
             : 'contracts/rental-' . $contract->rental_process_id . '-' . $contract->id;
@@ -448,15 +451,18 @@ class ContractService
             ->showBackground()
             ->emulateMedia('screen')
             ->paperSize(215.9, 279.4)
-            ->margins(18, 11, 16, 11)
+            // Zona segura de impresión (2026-12-29): nada a menos de 12.7 mm del borde (encabezado a ~16 mm, pie a ~19 mm);
+            // 2.5 cm a la izquierda para grapa/engargolado. Medido en el PDF, no a ojo.
+            ->margins(32, 20, 44, 25)
             ->showBrowserHeaderAndFooter()
-            ->headerHtml($this->headerHtml($folio))
+            ->headerHtml($this->headerHtml($folio, $isSale))
             ->footerHtml($this->footerHtml($folio, $isSale, $terceroLabel ? ucwords(mb_strtolower($terceroLabel))
-                : ($isSale && $contract->operation && \App\Support\Contratos\CondicionesClausula::aplica('vendedor_conyuge', $contract->operation) ? 'Cónyuge' : null)))
+                : ($isSale && $contract->operation && \App\Support\Contratos\CondicionesClausula::aplica('vendedor_conyuge', $contract->operation) ? 'Cónyuge' : null), $versionNumber))
             ->timeout(90)
             ->savePdf($tmpPath);
 
-        \App\Support\SecureFiles::put($filename, file_get_contents($tmpPath));
+        $pdf = $this->conPortada($contract, file_get_contents($tmpPath), $folio, $versionNumber);
+        \App\Support\SecureFiles::put($filename, $pdf);
         @unlink($tmpPath);
 
         $version = ContractVersion::create([
@@ -474,33 +480,91 @@ class ContractService
         return $version;
     }
 
-    public function headerHtml(string $folio): string
+    /**
+     * Portada (2026-12-29, PortadaContrato): hoja aparte, sin márgenes, encabezado ni rúbricas, unida antes del cuerpo.
+     * Si no se puede armar, el contrato sale sin ella (nunca truena la versión).
+     */
+    public function conPortada(Contract $contract, string $cuerpo, ?string $folio = null, ?int $version = null): string
     {
-        return '<div style="width:100%; box-sizing:border-box; background:#1e1b4b; border-bottom:4px solid #2563eb; padding:8px 11mm; display:flex; align-items:center; justify-content:space-between; -webkit-print-color-adjust:exact;">
-            <span style="font-size:11px; font-weight:800; color:#fff; font-family:Arial,sans-serif;">Home del Valle</span>
-            <span style="font-size:6.5px; letter-spacing:1px; text-transform:uppercase; color:rgba(199,210,254,.7); font-family:Arial,sans-serif;">Documento Legal &middot; Confidencial</span>
-        </div>';
+        try {
+            $html = view('pdf.contract-portada', ['d' => \App\Support\Contratos\PortadaContrato::datos($contract, $folio, $version)])->render();
+            $tmp = storage_path('app/tmp-' . uniqid('portada_') . '.pdf');
+            Browsershot::html($html)
+                ->setNodeBinary(config('browsershot.node_path', '/usr/bin/node'))
+                ->setChromePath(config('browsershot.chrome_path', '/usr/bin/google-chrome'))
+                ->noSandbox()
+                ->addChromiumArguments(['--disable-gpu', '--disable-dev-shm-usage', '--disable-extensions'])
+                ->showBackground()->emulateMedia('screen')
+                ->paperSize(215.9, 279.4)->margins(0, 0, 0, 0)
+                ->timeout(60)->savePdf($tmp);
+            $portada = file_get_contents($tmp);
+            @unlink($tmp);
+
+            $out = new \setasign\Fpdi\Fpdi();
+            foreach ([$portada, $cuerpo] as $bin) {
+                $n = $out->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($bin));
+                for ($i = 1; $i <= $n; $i++) {
+                    $tpl = $out->importPage($i);
+                    $size = $out->getTemplateSize($tpl);
+                    $out->AddPage($size['orientation'], [$size['width'], $size['height']]);
+                    $out->useTemplate($tpl);
+                }
+            }
+            $out->SetTitle($contract->title ?: 'Contrato', true);
+
+            return $out->Output('S');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Portada del contrato no se pudo armar', ['contract_id' => $contract->id, 'error' => $e->getMessage()]);
+
+            return $cuerpo;
+        }
     }
 
-    public function footerHtml(string $folio, bool $isSale = true, ?string $tercero = null): string
+    /** «PARA CASA HABITACIÓN» / «PARA USO DE OFICINA» / «PARA USO COMERCIAL», según el inmueble. */
+    public static function subtituloUso(?\App\Models\RentalProcess $r): ?string
     {
-        $label1 = $isSale ? 'Vendedor' : 'Arrendador';
-        $label2 = $isSale ? 'Comprador(a)' : 'Arrendatario(a)';
-        // El aval / obligado solidario también rubrica cada hoja (2026-12-27)
-        $rubricaTercero = $tercero ? '
-                <span style="font-size:6.3px; display:flex; align-items:center; gap:4px;">R&uacute;brica ' . e($tercero) . ' <i style="display:inline-block;width:46px;border-bottom:1px solid #cbd5e1;font-style:normal;">&nbsp;</i></span>' : '';
+        $tipo = $r?->property?->property_type;
+        if (! $tipo) {
+            return null;
+        }
 
-        return '<div style="width:100%; box-sizing:border-box; font-family:Arial,sans-serif; color:#94a3b8;">
-            <div style="display:flex; justify-content:flex-end; gap:20px; padding:0 11mm 3px;">
-                <span style="font-size:6.3px; display:flex; align-items:center; gap:4px;">R&uacute;brica ' . e($label1) . ' <i style="display:inline-block;width:46px;border-bottom:1px solid #cbd5e1;font-style:normal;">&nbsp;</i></span>
-                <span style="font-size:6.3px; display:flex; align-items:center; gap:4px;">R&uacute;brica ' . e($label2) . ' <i style="display:inline-block;width:46px;border-bottom:1px solid #cbd5e1;font-style:normal;">&nbsp;</i></span>' . $rubricaTercero . '
-            </div>
-            <div style="border-top:1px solid #e2e8f0; padding:4px 11mm 6px; display:flex; justify-content:space-between; align-items:center; font-size:7.5px;">
-                <strong style="color:#1e1b4b; font-weight:600;">Home del Valle</strong>
-                <span>Contrato &middot; ' . e($folio) . '</span>
-                <span>P&aacute;gina <span class="pageNumber"></span> de <span class="totalPages"></span></span>
-            </div>
-        </div>';
+        return match (true) {
+            in_array($tipo, ['House', 'CondoHouse', 'Apartment'], true) => 'Para casa habitación',
+            in_array($tipo, ['Office'], true) => 'Para uso de oficina',
+            default => 'Para uso comercial',
+        };
+    }
+
+    /**
+     * Encabezado de cada hoja (2026-12-29): dentro del margen, logo pequeño + tipo y folio con una línea fina. Sin barras
+     * de color a la orilla: se cortaban al imprimir y salían como mancha en fotocopia.
+     */
+    public function headerHtml(string $folio, bool $isSale = false): string
+    {
+        $logo = public_path('img/logo-portada-contrato.jpg');
+        $img = is_file($logo) ? '<img src="data:image/jpeg;base64,' . base64_encode(file_get_contents($logo)) . '" style="height:6mm;">' : '<b style="font-size:10px;color:#09294D;">Home del Valle</b>';
+
+        return '<div style="width:100%;padding:14mm 20mm 0 25mm;margin-top:-3mm;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact;">'
+            . '<div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:2mm;border-bottom:0.75pt solid #2588C6;">' . $img
+            . '<span style="font-size:7.5px;letter-spacing:1.5px;color:#09294D;">' . ($isSale ? 'CONTRATO DE PROMESA DE COMPRAVENTA' : 'CONTRATO DE ARRENDAMIENTO') . ' &nbsp;&middot;&nbsp; FOLIO ' . e($folio) . '</span></div></div>';
+    }
+
+    /**
+     * Pie de cada hoja (2026-12-29): rúbrica de cada parte con espacio real (~4 cm) y «Folio · versión · Página N de M»
+     * (que cada hoja diga a qué contrato pertenece y cuántas son). Termina a ~19 mm del borde: no lo corta la impresora.
+     */
+    public function footerHtml(string $folio, bool $isSale = true, ?string $tercero = null, ?int $version = null): string
+    {
+        $rub = fn(string $t) => '<div style="text-align:center;width:38mm;"><div style="height:8mm;border-bottom:0.5pt solid #6b7280;"></div>'
+            . '<div style="font-size:6.5px;letter-spacing:1px;color:#4E5E6C;margin-top:1mm;">RÚBRICA ' . e(mb_strtoupper($t)) . '</div></div>';
+        $rubricas = $rub($isSale ? 'Vendedor' : 'Arrendador') . $rub($isSale ? 'Comprador' : 'Arrendatario') . ($tercero ? $rub($tercero) : '');
+
+        return '<div style="width:100%;padding:0 20mm 14mm 25mm;font-family:Arial,sans-serif;">'
+            . '<div style="display:flex;justify-content:' . ($tercero ? 'space-between' : 'space-around') . ';">' . $rubricas . '</div>'
+            . '<div style="display:flex;justify-content:space-between;margin-top:3mm;padding-top:1.5mm;border-top:0.4pt solid #d1d5db;font-size:7px;color:#4E5E6C;">'
+            . '<span>Home del Valle &nbsp;&middot;&nbsp; Documento confidencial</span>'
+            . '<span>Folio ' . e($folio) . ($version ? ' &nbsp;&middot;&nbsp; v' . $version : '') . '</span>'
+            . '<span>P&aacute;gina <span class="pageNumber"></span> de <span class="totalPages"></span></span></div></div>';
     }
 
     /**

@@ -34,10 +34,22 @@
         <a href="{{ route('contracts.edit-document', $contrato) }}" class="btn btn-outline btn-sm">✎ Editar texto de cláusulas</a>
         @if($version)<a href="{{ route('contracts.versions.preview', [$contrato->id, $version->id]) }}" target="_blank" class="btn btn-outline btn-sm">PDF v{{ $version->version_number }}</a>@endif
         @endif
+        @if($contrato)
+        {{-- Borrador con marca de agua para revisar; la versión para firma sale limpia (2026-12-29) --}}
         <form method="POST" action="{{ $rutas['generar'] }}">
             @csrf
-            <button class="btn btn-primary btn-sm" id="ac-generar">{{ $contrato ? 'Generar versión nueva (PDF)' : 'Generar contrato (PDF)' }}</button>
+            <button class="btn btn-outline btn-sm" id="ac-generar" title="Con la marca «BORRADOR» en cada hoja, para revisar y mandar a revisión">Generar borrador de revisión</button>
         </form>
+        <form method="POST" action="{{ $rutas['generar'] }}" onsubmit="return confirm('Se genera la versión limpia, sin marca de agua, para imprimir y firmar. ¿Ya está revisada?')">
+            @csrf <input type="hidden" name="para_firma" value="1">
+            <button class="btn btn-primary btn-sm">🖊 Generar versión para firma</button>
+        </form>
+        @else
+        <form method="POST" action="{{ $rutas['generar'] }}">
+            @csrf
+            <button class="btn btn-primary btn-sm" id="ac-generar">Generar contrato (PDF)</button>
+        </form>
+        @endif
     </div>
 </div>
 

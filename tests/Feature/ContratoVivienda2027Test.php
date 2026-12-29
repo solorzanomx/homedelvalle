@@ -169,6 +169,48 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_portada_del_contrato(): void
+    {
+        $P = \App\Support\Contratos\PortadaContrato::class;
+        $this->assertSame('MORA CONTRERAS', $P::apellidos(new \App\Models\Client(['name' => 'Karla', 'last_name_paterno' => 'Mora', 'last_name_materno' => 'Contreras'])));
+        $this->assertSame('INMOBILIARIA EJEMPLO SA DE CV', $P::apellidos(new \App\Models\Client(['name' => 'Rep', 'is_company' => true, 'company_name' => 'Inmobiliaria Ejemplo SA de CV'])));
+        $this->assertSame('KARLA MORA', $P::apellidos(new \App\Models\Client(['name' => 'Karla Mora'])));   // sin datos legales: nombre completo
+        $this->assertSame('2027', $P::vigencia('2027-01-01', '2027-12-31'));
+        $this->assertSame('2026–2027', $P::vigencia('2026-06-01', '2027-05-31'));
+        $this->assertSame('55 1234 5678', $P::telefono('+52 5512345678'));
+        // la vista se dibuja de verdad (un @if pegado a una palabra la tumbaba y salía el contrato sin portada)
+        $html = view('pdf.contract-portada', ['d' => ['tipo' => ['CONTRATO DE', 'ARRENDAMIENTO'], 'partes' => ['MORA CONTRERAS', 'SANTILLAN SANTANA'],
+            'vigencia' => '2027', 'calle' => 'ADOLFO PRIETO 1754', 'colonia' => 'Colonia Del Valle Sur', 'ciudad' => 'Ciudad de México',
+            'control' => 'Folio CT-1  ·  Versión 2', 'asesor' => ['nombre' => 'Asesor', 'telefono' => '55 0000 0000', 'correo' => 'a@homedelvalle.mx'],
+            'hdv' => ['telefono' => '55 1111 2222', 'correo' => 'contacto@homedelvalle.mx', 'web' => 'www.homedelvalle.mx'], 'logo' => '/no/existe.jpg']])->render();
+        $this->assertStringContainsString('SANTILLAN SANTANA', $html);
+        $this->assertStringContainsString('VIGENCIA 2027', $html);
+        $this->assertStringContainsString('Pocos inmuebles · Más control · Mejores resultados', $html);   // el eslogan, no «firma boutique»
+        $this->assertStringNotContainsString('BOUTIQUE', mb_strtoupper($html));
+        // zona segura de impresión: encabezado y pie a 14 mm del borde (medido: 16.5 / 19.2 mm de tinta)
+        $svc = app(\App\Services\ContractService::class);
+        $this->assertStringContainsString('padding:14mm 20mm 0 25mm', $svc->headerHtml('CT-1'));
+        $this->assertStringContainsString('padding:0 20mm 14mm 25mm', $svc->footerHtml('CT-1', false, 'Aval', 2));
+        $this->assertStringContainsString('RÚBRICA AVAL', $svc->footerHtml('CT-1', false, 'Aval', 2));
+        $this->assertStringContainsString('->margins(32, 20, 44, 25)', file_get_contents(app_path('Services/ContractService.php')));
+        $this->assertSame('Para casa habitación', $svc::subtituloUso((new \App\Models\RentalProcess)->setRelation('property', new \App\Models\Property(['property_type' => 'Apartment']))));
+        // la hoja 2 ya no trae la carátula vieja, pero sí el párrafo de apertura
+        $vista = file_get_contents(resource_path('views/pdf/contract.blade.php'));
+        $this->assertStringNotContainsString('class="caratula-block"', $vista);
+        $this->assertStringContainsString("@if(!empty(\$borrador))<div class=\"borrador\">BORRADOR</div>@endif", $vista);   // solo en revisión
+        $this->assertStringNotContainsString('border-left: 2.5px', $vista);
+        // líneas divisorias en el azul del logo (los títulos siguen en marino)
+        $this->assertStringContainsString('border-bottom: .75pt solid #2588C6', $vista);
+        $this->assertStringContainsString('0.75pt solid #2588C6', $svc->headerHtml('CT-1'));
+        // firma al calce y rúbrica en cada hoja (las rúbricas van al pie, nunca «al margen» en las plantillas 2027)
+        $firmaRenta = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[0] === 'firma')[3];
+        $this->assertStringContainsString('lo firman al calce y lo rubrican en cada una de sus hojas', $firmaRenta);
+        $firmaVenta = collect(\App\Support\Contratos\PlantillaPromesa2027::clausulas())->first(fn($c) => $c[0] === 'firma')[3];
+        $this->assertStringNotContainsString('al margen', $firmaVenta);
+        $this->assertStringContainsString('que celebran, por una parte', $vista);
+        $this->assertStringContainsString('$this->conPortada($contract,', file_get_contents(app_path('Services/ContractService.php')));
+    }
+
     public function test_plantilla_por_caso_de_garantia(): void
     {
         $P = \App\Support\Contratos\PlantillaPorCaso::class;

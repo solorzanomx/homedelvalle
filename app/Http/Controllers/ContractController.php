@@ -445,7 +445,7 @@ class ContractController extends Controller
         // existente (str_replace, no concatenación) para no anidar <html> dentro de <html>.
         $header = $this->contractService->headerHtml($folio);
         $footer = $this->contractService->footerHtml($folio, $isSale);
-        $style = '<style>html{background:#e2e8f0;}body{max-width:215.9mm;margin:12px auto 32px;box-shadow:0 0 16px rgba(0,0,0,.15);}.preview-body{padding:18mm 11mm 16mm;}</style>';
+        $style = '<style>html{background:#e2e8f0;}body{max-width:215.9mm;margin:12px auto 32px;box-shadow:0 0 16px rgba(0,0,0,.15);}.preview-body{padding:8mm 20mm 8mm 25mm;}</style>';
 
         $html = str_replace('<body>', '<body>' . $style . $header . '<div class="preview-body">', $html);
         $html = str_replace('</body>', '</div>' . $footer . '</body>', $html);

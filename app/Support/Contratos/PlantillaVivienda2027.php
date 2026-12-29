@@ -175,8 +175,8 @@ class PlantillaVivienda2027
                 'Se rige por las leyes de la CDMX; si algo contradice la ley, manda la ley.',
                 'Nueva la parte de la ley de Rentas Justas y la prevalencia de la ley.'],
             ['firma', 'Firma', '',
-                '<p>Leído que fue el presente instrumento y enteradas las partes de su contenido, valor y alcance legal, lo firman de conformidad en la Ciudad de México, el día {{fecha_firma}}.</p>',
-                '', 'Antes la fecha de firma era la fecha en que se generaba el PDF; ahora se escribe a mano al firmar.'],
+                '<p>Leído que fue el presente instrumento y enteradas las partes de su contenido, valor y alcance legal, lo firman al calce y lo rubrican en cada una de sus hojas, de conformidad, en la Ciudad de México, el día {{fecha_firma}}.</p>',
+                '', 'La fecha de firma se escribe a mano al firmar. Dice que se firma al calce y se rubrica cada hoja (2026-12-29).'],
         ];
     }
 }
