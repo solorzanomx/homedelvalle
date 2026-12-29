@@ -160,7 +160,7 @@ class ContractService
         };
 
         return [
-            '{{propiedad_direccion_completa}}' => $junta([$p?->address, $p?->colony ? 'colonia ' . $p->colony : null,
+            '{{propiedad_direccion_completa}}' => $junta([\App\Support\Contratos\Frases::calleConInterior($p), $p?->colony ? 'colonia ' . $p->colony : null,
                 // la ficha guarda la ciudad como venga («mexico», «CDMX»…): en el contrato, el nombre oficial
                 $p?->city && preg_match('/m[eé]xico|cdmx|ciudad|benito|\bdf\b/i', $p->city) ? 'Ciudad de México' : $p?->city,
                 $p?->zipcode ? 'C.P. ' . $p->zipcode : null]),

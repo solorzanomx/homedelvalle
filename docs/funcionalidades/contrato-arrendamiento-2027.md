@@ -93,3 +93,9 @@ cambia solo: hay que generar una versión nueva.
 ## Sin escritura: declaración bajo protesta (2026-12-28)
 Si el inmueble no tiene `escritura_numero` ni `folio_real`, `{{propiedad_acredita}}` ya no queda vacío: sale `ContractService::declaraSinEscritura()` → «Que es propietario del inmueble ubicado en … Que lo manifiesta bajo protesta de decir verdad.» Decisión de Alejandro: solo la declaración, sin cuenta catastral ni otra frase. Con escritura o folio sale la frase de siempre.
 INVARIANTES: la frase nunca dice que falta la escritura. La hoja «Qué revisar» del Word lo señala. (`properties.cuenta_catastral` existe pero el contrato no la usa.)
+
+## Número interior en la dirección del inmueble (2026-12-28)
+El contrato (y la promesa de compraventa) armaba la dirección con calle y número, colonia, ciudad y C.P., **sin el número interior** (`properties.interior_number`), así que en un departamento no decía cuál se renta. Ahora `Frases::calleConInterior()` lo agrega («Pilares 1104, interior 302, colonia…»), lo usan `{{propiedad_direccion_completa}}` de renta (`ContractService`) y de venta (`Frases::direccionInmueble`).
+- **INVARIANTE:** si la calle ya lo trae escrito («Int. 302», «Depto 4») no se repite; si el interior ya dice «Depto. 4» no se antepone «interior».
+- En 📝 Armar contrato (renta y promesa) el bloque Inmueble tiene el campo **Número interior**, ligado al token de la dirección.
+- Test: `test_la_direccion_del_inmueble_lleva_el_numero_interior`.

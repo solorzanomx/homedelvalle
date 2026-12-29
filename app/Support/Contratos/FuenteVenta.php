@@ -116,6 +116,7 @@ class FuenteVenta implements FuenteContrato
         $p = $this->op->property;
         $g[] = ['clave' => 'property', 'titulo' => 'Inmueble', 'icono' => '🏢', 'nombre' => $p?->address, 'ficha' => $p ? route('properties.show', $p) : null,
             'campos' => $p ? [
+                DatosContrato::campoPublico('property', 'interior_number', 'Número interior', $p->interior_number, false),
                 DatosContrato::campoPublico('property', 'colony', 'Colonia', $p->colony, true),
                 DatosContrato::campoPublico('property', 'zipcode', 'C.P.', $p->zipcode, true, 'cp'),
                 DatosContrato::campoPublico('property', 'escritura_numero', 'Núm. de escritura', $p->escritura_numero, true),
@@ -171,7 +172,7 @@ class FuenteVenta implements FuenteContrato
         }
         $reglas = [
             'property' => ['vendedor_extranjero' => 'nullable|in:0,1'] + array_filter([
-                'colony' => 1, 'zipcode' => 1, 'escritura_numero' => 1, 'escritura_fecha' => 1, 'notario_nombre' => 1, 'notario_numero' => 1, 'folio_real' => 1, 'furnished' => 1,
+                'interior_number' => 1, 'colony' => 1, 'zipcode' => 1, 'escritura_numero' => 1, 'escritura_fecha' => 1, 'notario_nombre' => 1, 'notario_numero' => 1, 'folio_real' => 1, 'furnished' => 1,
             ]),
             'operation' => [
                 'expected_close_date' => 'nullable|date', 'notaria' => 'nullable|string|max:200',
@@ -232,7 +233,7 @@ class FuenteVenta implements FuenteContrato
             '{{compradores_texto}}' => $ids($comp, $gen),
             '{{apoderado_texto}}' => array_merge(['operation.poder_texto'], $ids($ap, $gen)),
             '{{vendedor_conyuges_texto}}' => $ids($vend, ['spouse_name']),
-            '{{propiedad_direccion_completa}}' => ['property.colony', 'property.zipcode'],
+            '{{propiedad_direccion_completa}}' => ['property.interior_number', 'property.colony', 'property.zipcode'],
             '{{propiedad_acredita}}' => ['property.escritura_numero', 'property.folio_real', 'property.escritura_fecha', 'property.notario_nombre'],
             '{{precio_promesa}}' => ['info.oferta'], '{{pagos_texto}}' => ['info.oferta'],
             '{{cuenta_vendedor}}' => $vend->first() ? ['c' . $vend->first()->id . '.bank_clabe', 'c' . $vend->first()->id . '.bank_name'] : [],

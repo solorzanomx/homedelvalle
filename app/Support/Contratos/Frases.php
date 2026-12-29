@@ -44,10 +44,29 @@ class Frases
         return self::nombre($c) . ', persona física' . self::generales($c) . ($dom ? ', con domicilio para oír y recibir notificaciones en ' . $dom : '');
     }
 
+    /**
+     * Calle y número con el número interior (2026-12-28: el contrato de renta salía sin el departamento).
+     * Si la calle ya trae ese interior escrito («Int. 4», «Depto 4»), no lo repite.
+     */
+    public static function calleConInterior(?Property $p): string
+    {
+        $calle = trim((string) $p?->address);
+        $int = trim((string) $p?->interior_number);
+        if ($int === '') {
+            return $calle;
+        }
+        if (preg_match('/\b(int|interior|depto|dpto|departamento|depa|casa|local|oficina|piso)\b\.?\s*(n[uú]m\.?\s*)?' . preg_quote($int, '/') . '\b/iu', $calle)) {
+            return $calle;
+        }
+        $etiqueta = preg_match('/^(int|interior|depto|dpto|departamento|depa|casa|local|oficina|piso)\b/iu', $int) ? '' : 'interior ';
+
+        return trim($calle . ($calle !== '' ? ', ' : '') . $etiqueta . $int);
+    }
+
     public static function direccionInmueble(?Property $p): string
     {
         return implode(', ', array_filter([
-            $p?->address, $p?->colony ? 'colonia ' . $p->colony : null,
+            self::calleConInterior($p), $p?->colony ? 'colonia ' . $p->colony : null,
             $p?->city && preg_match('/m[eé]xico|cdmx|ciudad|benito|\bdf\b/i', $p->city) ? 'Ciudad de México' : $p?->city,
             $p?->zipcode ? 'C.P. ' . $p->zipcode : null,
         ], fn($v) => trim((string) $v) !== ''));

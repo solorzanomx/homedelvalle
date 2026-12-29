@@ -35,7 +35,7 @@ class DatosContrato
         '{{aval_inmueble}}' => ['aval.property_address', 'aval.property_colony', 'aval.property_municipality', 'aval.property_zip'],
         '{{aval_acredita}}' => ['aval.escritura_numero', 'aval.property_folio_real'],
         '{{obligado_domicilio}}' => [],
-        '{{propiedad_direccion_completa}}' => ['property.colony', 'property.zipcode'],
+        '{{propiedad_direccion_completa}}' => ['property.interior_number', 'property.colony', 'property.zipcode'],
         '{{propiedad_acredita}}' => ['property.escritura_numero', 'property.folio_real', 'property.escritura_fecha', 'property.notario_nombre'],
         '{{propiedad_uso}}' => [],
         '{{renta_mensual}}' => ['rental.monthly_rent'],
@@ -132,6 +132,7 @@ class DatosContrato
         $p = $r->property;
         $g[] = ['clave' => 'property', 'titulo' => 'Inmueble', 'icono' => '🏢', 'nombre' => $p?->address,
             'ficha' => $p ? route('properties.show', $p) : null, 'campos' => $p ? [
+                self::campo('property', 'interior_number', 'Número interior (depto. que se renta)', $p->interior_number, false),
                 self::campo('property', 'colony', 'Colonia', $p->colony, true),
                 self::campo('property', 'zipcode', 'C.P.', $p->zipcode, true, 'cp'),
                 self::campo('property', 'escritura_numero', 'Núm. de escritura', $p->escritura_numero, true),
@@ -212,7 +213,7 @@ class DatosContrato
                 'escritura_numero' => 'nullable|string|max:80', 'property_folio_real' => 'nullable|string|max:80',
             ],
             'property' => [
-                'colony' => 'nullable|string|max:120', 'zipcode' => ['nullable', 'regex:/^\d{5}$/'], 'escritura_numero' => 'nullable|string|max:80',
+                'interior_number' => 'nullable|string|max:20', 'colony' => 'nullable|string|max:120', 'zipcode' => ['nullable', 'regex:/^\d{5}$/'], 'escritura_numero' => 'nullable|string|max:80',
                 'escritura_fecha' => 'nullable|date', 'notario_nombre' => 'nullable|string|max:150', 'notario_numero' => 'nullable|string|max:20',
                 'folio_real' => 'nullable|string|max:80', 'parking' => 'nullable|integer|min:0|max:20', 'furnished' => 'nullable|in:0,1',
                 'maintenance_fee' => 'nullable|numeric|min:0|max:1000000',

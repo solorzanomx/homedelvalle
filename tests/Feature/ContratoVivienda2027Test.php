@@ -153,6 +153,20 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertStringContainsString('?: self::declaraSinEscritura()', file_get_contents(app_path('Services/ContractService.php')));
     }
 
+    public function test_la_direccion_del_inmueble_lleva_el_numero_interior(): void
+    {
+        $F = \App\Support\Contratos\Frases::class;
+        $p = new \App\Models\Property(['address' => 'Pilares 1104', 'interior_number' => '302', 'colony' => 'Del Valle Sur', 'city' => 'CDMX', 'zipcode' => '03104']);
+        $this->assertSame('Pilares 1104, interior 302, colonia Del Valle Sur, Ciudad de México, C.P. 03104', $F::direccionInmueble($p));
+        $this->assertSame('Pilares 1104, Depto. 4', $F::calleConInterior(new \App\Models\Property(['address' => 'Pilares 1104', 'interior_number' => 'Depto. 4'])));
+        // ya escrito en la calle: no se repite
+        $this->assertSame('Pilares 1104 Int. 302', $F::calleConInterior(new \App\Models\Property(['address' => 'Pilares 1104 Int. 302', 'interior_number' => '302'])));
+        $this->assertSame('Pilares 1104', $F::calleConInterior(new \App\Models\Property(['address' => 'Pilares 1104'])));
+        $this->assertContains('property.interior_number', \App\Support\Contratos\DatosContrato::TOKENS['{{propiedad_direccion_completa}}']);
+        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('property.interior_number'));
+        $this->assertStringContainsString('Frases::calleConInterior($p)', file_get_contents(app_path('Services/ContractService.php')));
+    }
+
     public function test_la_vista_previa_marca_lo_que_viene_del_trato_y_lo_que_falta(): void
     {
         $html = \App\Support\Contratos\VistaPreviaContrato::marcar('<p>Que es persona física{{propietario_generales}}. CLABE{{pago_cuenta}}. Fecha {{fecha_firma}}. {{aval_domicilio}}</p>', [
