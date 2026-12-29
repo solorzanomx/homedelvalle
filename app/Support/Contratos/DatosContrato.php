@@ -50,6 +50,7 @@ class DatosContrato
         '{{contactos_texto}}' => ['owner.email', 'owner.whatsapp', 'tenant.email', 'tenant.whatsapp', 'aval.email', 'aval.phone'],
         '{{ocupantes_texto}}' => ['tenant.occupants_count'],
         '{{mantenimiento_texto}}' => ['rental.mantenimiento_a_cargo', 'property.maintenance_fee'],
+        '{{renta_mantenimiento}}' => ['rental.mantenimiento_a_cargo', 'property.maintenance_fee'],
         '{{estacionamiento_texto}}' => ['property.parking'],
         '{{objeto_complemento}}' => ['property.furnished'],
         '{{iva_texto}}' => [],

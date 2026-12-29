@@ -98,6 +98,21 @@ class ContractService
      * Sin escritura ni folio real (2026-12-28): quien renta solo declara bajo protesta que es la dueña
      * (decisión de Alejandro: sin cuenta catastral ni más). Nunca dice «no hay escritura».
      */
+    /** Frase que sigue al monto de la renta: incluye la cuota de mantenimiento o es más mantenimiento (sin cuota → nada). */
+    public static function rentaMantenimiento(?string $aCargo, $cuota): string
+    {
+        if (! in_array($aCargo, ['arrendador', 'arrendatario'], true)) {
+            return '';
+        }
+        $monto = (float) $cuota > 0
+            ? '$' . number_format((float) $cuota, 2) . ' (' . \App\Support\NumeroALetras::pesosMonedaNacional((float) $cuota) . ')'
+            : '$______________';
+
+        return $aCargo === 'arrendador'
+            ? ', cantidad que incluye la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de ' . $monto . ' mensuales'
+            : ', más la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de ' . $monto . ' mensuales';
+    }
+
     public static function declaraSinEscritura(): string
     {
         return ' Que lo manifiesta bajo protesta de decir verdad.';
@@ -194,6 +209,8 @@ class ContractService
             '{{ocupantes_texto}}' => $t?->occupants_count
                 ? ' El inmueble será habitado por "EL ARRENDATARIO" y por las personas que con él vivan, hasta un total de ' . (int) $t->occupants_count . ' ' . ((int) $t->occupants_count === 1 ? 'persona' : 'personas') . '.'
                 : '',
+            // En la cláusula de RENTA (2026-12-28): si la renta incluye el mantenimiento o es «más mantenimiento», con el monto
+            '{{renta_mantenimiento}}' => self::rentaMantenimiento($rental->mantenimiento_a_cargo, $p?->maintenance_fee),
             '{{mantenimiento_texto}}' => match ($rental->mantenimiento_a_cargo) {
                 'arrendatario' => 'La cuota de mantenimiento del condominio' . ((float) $p?->maintenance_fee > 0 ? ', que a la fecha es de $' . number_format((float) $p->maintenance_fee, 2) . ' mensuales,' : '') . ' será a cargo de "EL ARRENDATARIO", quien la pagará puntualmente a la administración y entregará los comprobantes a "EL ARRENDADOR" cuando éste los solicite. Las cuotas extraordinarias para obras o mejoras del condominio serán a cargo de "EL ARRENDADOR".',
                 'arrendador' => 'La cuota de mantenimiento del condominio está incluida en la renta y será pagada por "EL ARRENDADOR", al igual que las cuotas extraordinarias.',

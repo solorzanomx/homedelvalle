@@ -99,3 +99,12 @@ El contrato (y la promesa de compraventa) armaba la dirección con calle y núme
 - **INVARIANTE:** si la calle ya lo trae escrito («Int. 302», «Depto 4») no se repite; si el interior ya dice «Depto. 4» no se antepone «interior».
 - En 📝 Armar contrato (renta y promesa) el bloque Inmueble tiene el campo **Número interior**, ligado al token de la dirección.
 - Test: `test_la_direccion_del_inmueble_lleva_el_numero_interior`.
+
+## Renta con o sin mantenimiento incluido (2026-12-28)
+La cláusula de RENTA (segunda) agrega `{{renta_mantenimiento}}` después del monto (`ContractService::rentaMantenimiento`):
+- `mantenimiento_a_cargo = arrendador` → «, cantidad que incluye la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de $X (letras) mensuales».
+- `arrendatario` → «, más la cuota de mantenimiento del condominio, que a la fecha de firma…».
+- `no_aplica` o sin definir → nada (la cláusula MANTENIMIENTO Y PREDIAL ya avisa si falta definirlo).
+- Monto = `properties.maintenance_fee`; sin monto → `$______________` para llenarlo a mano.
+- Migración `2026_12_28_150000_…` (quirúrgica): actualiza la cláusula de la plantilla y la de los contratos **sin firmar** cuyo texto de renta no se editó a mano.
+- Test: `test_la_renta_dice_si_incluye_el_mantenimiento_o_es_mas_mantenimiento`.

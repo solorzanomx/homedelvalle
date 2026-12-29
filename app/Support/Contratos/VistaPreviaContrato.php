@@ -84,7 +84,7 @@ class VistaPreviaContrato
             $valor = (string) ($tokens[$tok] ?? '');
             $attr = $campos ? ' data-campos="' . e(implode(' ', $campos)) . '"' : '';
             if (trim($valor) === '' || str_starts_with($valor, '____')) {
-                if ((! $campos && $tok !== '{{fecha_firma}}') || $tok === '{{ocupantes_texto}}') {
+                if ((! $campos && $tok !== '{{fecha_firma}}') || in_array($tok, ['{{ocupantes_texto}}', '{{renta_mantenimiento}}'], true)) {   // sin cuota o sin definir: lo avisa la cláusula de mantenimiento
                     return '';   // frase opcional sin dato (p. ej. IVA en vivienda): no se muestra nada
                 }
                 $txt = $tok === '{{fecha_firma}}' ? 'se escribe a mano al firmar' : 'falta: ' . $nombre($tok);
@@ -106,7 +106,7 @@ class VistaPreviaContrato
             '{{inquilino_domicilio}}' => 'domicilio del inquilino', '{{aval_domicilio}}' => 'domicilio del aval',
             '{{aval_inmueble}}' => 'inmueble del aval', '{{aval_acredita}}' => 'escritura y folio del inmueble del aval',
             '{{propiedad_acredita}}' => 'cómo acredita la propiedad', '{{aval_conyuge}}' => 'nombre del cónyuge del aval',
-            '{{mantenimiento_texto}}' => 'quién paga el mantenimiento', '{{contactos_texto}}' => 'correos y WhatsApp',
+            '{{mantenimiento_texto}}' => 'quién paga el mantenimiento', '{{renta_mantenimiento}}' => 'mantenimiento en la renta', '{{contactos_texto}}' => 'correos y WhatsApp',
             '{{ocupantes_texto}}' => 'personas que vivirán ahí', '{{renta_mensual}}' => 'renta', '{{renta_letras}}' => 'renta',
             '{{deposito}}' => 'depósito', '{{deposito_letras}}' => 'depósito', '{{fecha_inicio}}' => 'fecha de inicio',
             '{{fecha_fin}}' => 'fecha de fin', '{{duracion_meses}}' => 'duración', '{{aval_nombre}}' => 'nombre del aval',

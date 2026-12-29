@@ -153,6 +153,19 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertStringContainsString('?: self::declaraSinEscritura()', file_get_contents(app_path('Services/ContractService.php')));
     }
 
+    public function test_la_renta_dice_si_incluye_el_mantenimiento_o_es_mas_mantenimiento(): void
+    {
+        $C = \App\Services\ContractService::class;
+        $this->assertStringContainsString('incluye la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de $1,500.00 (', $C::rentaMantenimiento('arrendador', 1500));
+        $this->assertStringStartsWith(', más la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de $1,500.00', $C::rentaMantenimiento('arrendatario', 1500));
+        $this->assertStringContainsString('$______________', $C::rentaMantenimiento('arrendatario', null));   // sin monto: se llena a mano
+        $this->assertSame('', $C::rentaMantenimiento('no_aplica', 1500));
+        $this->assertSame('', $C::rentaMantenimiento(null, 1500));
+        $renta = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'RENTA');
+        $this->assertStringContainsString('{{iva_texto}}{{renta_mantenimiento}}.', $renta[3]);
+        $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
+    }
+
     public function test_la_direccion_del_inmueble_lleva_el_numero_interior(): void
     {
         $F = \App\Support\Contratos\Frases::class;
