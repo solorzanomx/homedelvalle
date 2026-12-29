@@ -249,18 +249,18 @@ class ContratoVivienda2027Test extends TestCase
     public function test_portada_del_contrato(): void
     {
         $P = \App\Support\Contratos\PortadaContrato::class;
-        $this->assertSame('MORA CONTRERAS', $P::apellidos(new \App\Models\Client(['name' => 'Karla', 'last_name_paterno' => 'Mora', 'last_name_materno' => 'Contreras'])));
+        $this->assertSame('PÉREZ LÓPEZ', $P::apellidos(new \App\Models\Client(['name' => 'Ana', 'last_name_paterno' => 'Pérez', 'last_name_materno' => 'López'])));
         $this->assertSame('INMOBILIARIA EJEMPLO SA DE CV', $P::apellidos(new \App\Models\Client(['name' => 'Rep', 'is_company' => true, 'company_name' => 'Inmobiliaria Ejemplo SA de CV'])));
-        $this->assertSame('KARLA MORA', $P::apellidos(new \App\Models\Client(['name' => 'Karla Mora'])));   // sin datos legales: nombre completo
+        $this->assertSame('ANA PÉREZ', $P::apellidos(new \App\Models\Client(['name' => 'Ana Pérez'])));   // sin datos legales: nombre completo
         $this->assertSame('2027', $P::vigencia('2027-01-01', '2027-12-31'));
         $this->assertSame('2026–2027', $P::vigencia('2026-06-01', '2027-05-31'));
         $this->assertSame('55 1234 5678', $P::telefono('+52 5512345678'));
         // la vista se dibuja de verdad (un @if pegado a una palabra la tumbaba y salía el contrato sin portada)
-        $html = view('pdf.contract-portada', ['d' => ['tipo' => ['CONTRATO DE', 'ARRENDAMIENTO'], 'partes' => ['MORA CONTRERAS', 'SANTILLAN SANTANA'],
+        $html = view('pdf.contract-portada', ['d' => ['tipo' => ['CONTRATO DE', 'ARRENDAMIENTO'], 'partes' => ['PÉREZ LÓPEZ', 'RUIZ GARCÍA'],
             'vigencia' => '2027', 'calle' => 'ADOLFO PRIETO 1754', 'colonia' => 'Colonia Del Valle Sur', 'ciudad' => 'Ciudad de México',
             'control' => 'Folio CT-1  ·  Versión 2', 'asesor' => ['nombre' => 'Asesor', 'telefono' => '55 0000 0000', 'correo' => 'a@homedelvalle.mx'],
             'hdv' => ['telefono' => '55 1111 2222', 'correo' => 'contacto@homedelvalle.mx', 'web' => 'www.homedelvalle.mx'], 'logo' => '/no/existe.jpg']])->render();
-        $this->assertStringContainsString('SANTILLAN SANTANA', $html);
+        $this->assertStringContainsString('RUIZ GARCÍA', $html);
         $this->assertStringContainsString('VIGENCIA 2027', $html);
         $this->assertStringContainsString('Pocos inmuebles · Más control · Mejores resultados', $html);   // el eslogan, no «firma boutique»
         $this->assertStringNotContainsString('BOUTIQUE', mb_strtoupper($html));

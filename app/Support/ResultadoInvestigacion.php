@@ -41,7 +41,9 @@ class ResultadoInvestigacion
                 'detalle' => match (true) {
                     ! $idOk => 'Falta revisar su identificación oficial.',
                     $conPasaporte => 'Revisamos su pasaporte.',
-                    $ver?->resultado === 'vigente' => 'Revisamos su identificación oficial y la verificamos en la Lista Nominal del INE: vigente (' . $ver->verificado_at->format('d/m/Y') . ').',
+                    $ver?->resultado === 'vigente' => 'Revisamos su identificación oficial y la verificamos en la Lista Nominal del INE: vigente (' . $ver->verificado_at->format('d/m/Y') . ')'
+                        . (CotejoIne::corroborada($ver->cotejo) ? ', y sus datos (clave de elector, fecha de nacimiento y CURP) coinciden' : '')
+                        . ($ver->foto_cotejada ? '; comparamos la foto con la persona.' : '.'),
                     (bool) $ver => 'Verificamos su INE en la Lista Nominal del INE: ' . mb_strtolower($ver->resultado_label) . '.',
                     default => 'Revisamos su identificación oficial; falta verificarla en la Lista Nominal del INE.',
                 },

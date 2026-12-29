@@ -190,6 +190,26 @@ class IdDocumentAIVerificationService
         return $nueva;
     }
 
+    /**
+     * «🔎 Leer los números de su INE» (2026-12-29): vuelve a leer una INE YA subida solo para sacar CIC, identificador y
+     * clave de elector y guardarlos si faltan. No cambia el estado de revisión del documento.
+     *
+     * @return array|null lo leído
+     */
+    public function leerNumeros(Document $document, ?Client $client = null): ?array
+    {
+        if (! in_array($document->mime_type, self::MIMES, true)) {
+            return null;
+        }
+        $bytes = $this->readFile($document->file_path);
+        $data = $bytes ? $this->extract($bytes, $document->mime_type) : null;
+        if ($data) {
+            $this->guardarNumerosIne($document, $client, $data);
+        }
+
+        return $data;
+    }
+
     private function readFile(string $path): ?string
     {
         return \App\Support\SecureFiles::get($path);

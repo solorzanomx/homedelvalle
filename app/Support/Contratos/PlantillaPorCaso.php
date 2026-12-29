@@ -35,7 +35,7 @@ class PlantillaPorCaso
         return preg_replace('/^(?:[IVXLC]+|[A-ZÁÉÍÓÚÑ]+(?:\s[A-ZÁÉÍÓÚÑ]+){0,2})\.-\s*/u', '', trim($titulo));
     }
 
-    /** Datos de este trato escritos a mano en las cláusulas: [«título» => [«Karla Mora», …]]. */
+    /** Datos de este trato escritos a mano en las cláusulas: [«título» => [«Ana Pérez», …]]. */
     public static function datosEscritos(Contract $c, RentalProcess $r): array
     {
         $r->loadMissing(['ownerClient', 'tenantClient', 'coTenant', 'obligado', 'property']);

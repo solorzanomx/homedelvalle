@@ -25,3 +25,10 @@ Al recibir la INE de un inquilino, aval, co-arrendatario u obligado, se verifica
 ## Pendientes
 - Servicio de verificación del INE por convenio (sin captcha, con costo): solo si el volumen lo justifica.
 - La INE del aval sin `RentalAval` registrado (solo `aval_nombre`) no tiene tarjeta: hay que registrar al aval.
+
+## Leer los números de INE ya subidas y cotejar la captura (2026-12-29)
+- **🔎 Leer los números de su INE** (`verificacion-ine.leer`, `IdDocumentAIVerificationService::leerNumeros`): vuelve a leer el frente y la vuelta ya subidos y llena CIC, identificador y clave de elector **solo si faltan**; no cambia la revisión del documento.
+- **La captura se lee y se coteja** (`App\Support\CotejoIne`): la IA (Haiku) lee «SÍ VIGENTE», CIC, clave de elector, emisión, OCR y «válida hasta»; el resultado se llena solo si no se eligió. El cotejo compara **contra lo que la ficha ya tenía** (si no había dato sale ⚠ «guardado en la ficha, revísalo», nunca un ✓ falso): CIC, clave de elector y, de la clave **desarmada** (iniciales = 1.ª letra + 1.ª consonante interna de paterno, materno y primer nombre; nacimiento AAMMDD; entidad; sexo), contra apellidos, CURP y fecha de nacimiento. Después completa la ficha (identificador = últimos 9 del OCR).
+- **«Comparé la foto con la persona»** (`foto_cotejada`): la consulta prueba que la credencial existe y es de esa persona, no que quien la entregó sea el titular.
+- Resultado de la investigación: «…vigente (fecha), y sus datos (clave de elector, fecha de nacimiento y CURP) coinciden; comparamos la foto con la persona» solo con `CotejoIne::corroborada` y `foto_cotejada`.
+- Columnas `verificaciones_ine.lectura`, `cotejo`, `foto_cotejada`. Test: `test_cotejo_de_la_captura_contra_la_persona` — **solo con el ejemplo público del INE (GMVLMR…) o datos ficticios: nunca datos de un cliente en el repo (es público).**

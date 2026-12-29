@@ -21,10 +21,26 @@
         @if($ver?->documento)
         <p style="font-size:.8rem;margin:0 0 .5rem;">📎 <a href="{{ route('documents.preview', $ver->documento->id) }}" target="_blank" style="color:var(--primary);">Ver la captura de la consulta</a> — la dueña la ve en el Resultado de la investigación.</p>
         @endif
+        @if($ver && ($ver->cotejo || $ver->foto_cotejada))
+        {{-- Cotejo de la captura contra sus datos (CotejoIne): la clave de elector trae iniciales, nacimiento y sexo --}}
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem;margin:0 0 .6rem;font-size:.78rem;line-height:1.6;">
+            @foreach((array) $ver->cotejo as [$txt, $edo])
+            <div style="color:{{ ['ok' => '#065f46', 'mal' => '#991b1b', 'aviso' => '#92400e'][$edo] ?? 'var(--text-muted)' }};">{{ ['ok' => '✓', 'mal' => '✗', 'aviso' => '⚠'][$edo] ?? '·' }} {{ $txt }}</div>
+            @endforeach
+            <div style="color:{{ $ver->foto_cotejada ? '#065f46' : '#92400e' }};">{{ $ver->foto_cotejada ? '✓ Se comparó la foto de la INE con la persona' : '⚠ Falta comparar la foto de la INE con la persona (visita o videollamada)' }}</div>
+        </div>
+        @endif
+        @if(! $cicIne || ! $idIne)
+        <form method="POST" action="{{ route('verificacion-ine.leer') }}" style="margin:0 0 .5rem;">
+            @csrf <input type="hidden" name="tipo" value="{{ $tipo }}"><input type="hidden" name="persona_id" value="{{ $persona->id }}">
+            @if($rental)<input type="hidden" name="rental_process_id" value="{{ $rental->id }}">@endif
+            <button class="btn btn-outline btn-sm" title="Lee el frente y la vuelta ya subidos y llena CIC, identificador y clave de elector">🔎 Leer los números de su INE</button>
+        </form>
+        @endif
         <ol style="font-size:.8rem;color:var(--text-muted);margin:0 0 .6rem 1.1rem;line-height:1.6;">
             <li>Copia los dos números (salen de la franja del reverso de su INE; revísalos contra la credencial).</li>
             <li>Abre la página del INE, pégalos, marca «No soy un robot» y pulsa <em>Consultar</em>.</li>
-            <li>Toma captura del resultado y regístralo aquí con ella.</li>
+            <li>Toma captura del resultado y súbela aquí: el CRM la lee y la compara con sus datos (no hace falta elegir el resultado).</li>
         </ol>
         <form method="POST" action="{{ route('verificacion-ine.store') }}" enctype="multipart/form-data" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.5rem;align-items:end;">
             @csrf
@@ -43,7 +59,8 @@
             <div><a href="{{ \App\Support\VerificarIne::URL }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="width:100%;">Abrir la página del INE ↗</a></div>
             <div>
                 <label class="form-label" style="font-size:.72rem;">Resultado</label>
-                <select name="resultado" class="form-select" required>
+                <select name="resultado" class="form-select">
+                    <option value="">Que lo lea de la captura</option>
                     @foreach(\App\Models\VerificacionIne::RESULTADOS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
                 </select>
             </div>
@@ -51,6 +68,7 @@
                 <label class="form-label" style="font-size:.72rem;">Captura del resultado</label>
                 <input type="file" name="captura" accept=".pdf,.jpg,.jpeg,.png" class="form-input" style="font-size:.75rem;">
             </div>
+            <div style="grid-column:1 / -1;"><label style="font-size:.8rem;display:flex;gap:.4rem;align-items:center;"><input type="checkbox" name="foto_cotejada" value="1"> Comparé la foto de la INE con la persona (en la visita o por videollamada)</label></div>
             <div><button class="btn btn-primary btn-sm" style="width:100%;">Registrar verificación</button></div>
         </form>
     </div>

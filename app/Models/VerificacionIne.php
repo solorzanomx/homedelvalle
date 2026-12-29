@@ -9,9 +9,9 @@ class VerificacionIne extends Model
 {
     protected $table = 'verificaciones_ine';
 
-    protected $fillable = ['client_id', 'rental_aval_id', 'rental_process_id', 'cic', 'identificador', 'resultado', 'document_id', 'verificado_por', 'verificado_at'];
+    protected $fillable = ['client_id', 'rental_aval_id', 'rental_process_id', 'cic', 'identificador', 'resultado', 'lectura', 'cotejo', 'foto_cotejada', 'document_id', 'verificado_por', 'verificado_at'];
 
-    protected $casts = ['verificado_at' => 'datetime'];
+    protected $casts = ['verificado_at' => 'datetime', 'lectura' => 'array', 'cotejo' => 'array', 'foto_cotejada' => 'boolean'];
 
     public const RESULTADOS = ['vigente' => 'Vigente', 'no_vigente' => 'No vigente', 'no_aparece' => 'No aparece en la Lista Nominal'];
 

@@ -31,4 +31,22 @@ class VerificarIneTest extends TestCase
         $this->assertStringContainsString('target="_blank"', $tarjeta);
         $this->assertStringNotContainsString('Http::', file_get_contents(app_path('Support/VerificarIne.php')));
     }
+
+    public function test_cotejo_de_la_captura_contra_la_persona(): void
+    {
+        // Datos del EJEMPLO público de la página del INE (Gómez Velázquez Margarita), nunca de un cliente: el repo es público
+        $C = \App\Support\CotejoIne::class;
+        $this->assertSame(['iniciales' => 'GMVLMR', 'nacimiento' => '1980-07-05', 'entidad' => '01', 'sexo' => 'M'], $C::desarmarClave('GMVLMR80070501M100'));
+        $this->assertSame('GMVLMR', $C::iniciales('Gómez', 'Velázquez', 'Margarita'));
+        $this->assertSame('PRLPJN', $C::iniciales('Pérez', 'López', 'Juan Carlos'));   // ficticio: primer nombre de un nombre compuesto
+        $p = new \App\Models\Client(['first_name' => 'Margarita', 'last_name_paterno' => 'Gómez', 'last_name_materno' => 'Velázquez',
+            'curp' => 'GOVM800705MCLMLR01', 'id_number' => '183657717', 'clave_elector' => 'GMVLMR80070501M100']);
+        $ok = $C::cotejar(['vigente' => true, 'cic' => '183657717', 'clave_elector' => 'GMVLMR80070501M100'], $p);
+        $this->assertTrue($C::corroborada($ok));
+        $mal = $C::cotejar(['vigente' => true, 'cic' => '111111111', 'clave_elector' => 'GMVLMR80070501M100'], $p);
+        $this->assertFalse($C::corroborada($mal));
+        $this->assertContains('mal', array_column($mal, 1));
+        $no = $C::cotejar(['vigente' => false], $p);
+        $this->assertSame('mal', $no[0][1]);
+    }
 }
