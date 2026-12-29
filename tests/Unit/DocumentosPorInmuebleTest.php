@@ -56,6 +56,9 @@ class DocumentosPorInmuebleTest extends TestCase
         $this->assertSame('📁 De su ficha · Trato #7', DocumentoOrigen::enTrato($this->doc(['operation_id' => 7, 'client_id' => 3]), $r));
         $this->assertContains('ine_frente', DocumentoOrigen::PERMANENTES);
         $this->assertContains('curp', DocumentoOrigen::PERMANENTES);
+        // el CURP de cada parte va en su sección, no en «Otros documentos»
+        $this->assertContains('curp', \App\Support\RentalDocumentChecklist::PROPIETARIO);
+        $this->assertContains('curp', \App\Support\RentalDocumentChecklist::INQUILINO);
         foreach (['nomina', 'estado_cuenta', 'comprobante_domicilio', 'luz'] as $caduca) {
             $this->assertNotContains($caduca, DocumentoOrigen::PERMANENTES);
         }

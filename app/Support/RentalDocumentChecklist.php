@@ -27,6 +27,8 @@ class RentalDocumentChecklist
 
     const PROPIETARIO = [
         'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'identificacion', 'owner_id',
+        // CURP de la dueña (sus generales en el contrato): caía en «Otros documentos» (2026-12-29, renta #13)
+        'curp',
         'comprobante_domicilio', 'escritura', 'predial', 'libertad_gravamen',
         'acta_matrimonio', 'constancia_situacion_fiscal', 'reglamento_condominio',
     ];

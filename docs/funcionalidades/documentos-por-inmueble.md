@@ -54,3 +54,4 @@ Caso renta #13: la INE y demás se subieron en el trato (CRM o Portal) y solo el
 - **INVARIANTE:** nómina, estados de cuenta, CFDI y comprobantes de domicilio NO entran: caducan y se piden por trato.
 - La ficha del cliente ya mostraba todo lo que tiene su `client_id`, sin importar el trato.
 - Test: `test_lo_permanente_de_otro_trato_sirve_en_el_siguiente`.
+- El CURP también va en la sección del **propietario** (`RentalDocumentChecklist::PROPIETARIO`): el de la dueña caía en «Otros documentos» (renta #13).
