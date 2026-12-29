@@ -24,7 +24,7 @@ páginas como meses dure la renta. Cada pagaré:
   igual que el inquilino. Sale el aval registrado en «Datos del aval» del trato; si no aparece, revisa que esté registrado ahí.
   El contrato lo dice también en la cláusula de pagarés.
 - Si un pagaré no se paga a tiempo, genera **2% mensual** de interés moratorio (antes 5%, que los jueces suelen reducir por excesivo).
-- Se imprimen en media carta y nada queda pegado a la orilla: la impresora no corta firmas ni folio.
+- Se imprimen en **hoja carta, dos pagarés por hoja** (arriba y abajo) con una línea punteada para cortar a la mitad; nada queda pegado a la orilla: la impresora no corta firmas ni folio.
 
 ## ¿Y si cambia algo después?
 

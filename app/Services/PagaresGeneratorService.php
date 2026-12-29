@@ -182,6 +182,39 @@ class PagaresGeneratorService
             ->timeout(150)
             ->savePdf($path);
 
+        // Dos pagarés por hoja carta para imprimir (2026-12-29): cada uno conserva su media carta y sus márgenes
+        file_put_contents($path, self::dosPorHojaCarta(file_get_contents($path)));
+
         return $path;
+    }
+
+    /**
+     * Acomoda las medias cartas de dos en dos en hojas carta (arriba y abajo) con una línea punteada para cortar.
+     * Las orillas de la hoja carta quedan con el mismo margen de cada pagaré (14 mm): la impresora no corta nada.
+     */
+    public static function dosPorHojaCarta(string $pdf): string
+    {
+        $out = new \setasign\Fpdi\Fpdi('P', 'mm', [215.9, 279.4]);
+        $out->SetAutoPageBreak(false);
+        $n = $out->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($pdf));
+        for ($i = 1; $i <= $n; $i += 2) {
+            $out->AddPage('P', [215.9, 279.4]);
+            $out->useTemplate($out->importPage($i), 0, 0, 215.9, 139.7);
+            if ($i + 1 <= $n) {
+                $out->useTemplate($out->importPage($i + 1), 0, 139.7, 215.9, 139.7);
+            }
+            // Línea de corte punteada a la mitad
+            $out->SetDrawColor(170, 178, 189);
+            $out->SetLineWidth(0.2);
+            for ($x = 13.0; $x < 202.9; $x += 4.0) {
+                $out->Line($x, 139.7, min($x + 2.0, 202.9), 139.7);
+            }
+            $out->SetFont('Helvetica', '', 5.5);
+            $out->SetTextColor(150, 158, 170);
+            $out->SetXY(13, 140.3);
+            $out->Cell(40, 2.5, iconv('UTF-8', 'windows-1252//TRANSLIT', 'Cortar aquí'), 0, 0, 'L');
+        }
+
+        return $out->Output('S');
     }
 }

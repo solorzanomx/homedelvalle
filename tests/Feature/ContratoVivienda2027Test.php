@@ -205,6 +205,16 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertStringNotContainsString('MANCOMUNADAMENTE', $vista);
         $this->assertStringContainsString('Por aval de {{ $deudorNombre }}', $vista);
         $this->assertStringContainsString('padding: 14mm 18mm 14mm 20mm', $vista);   // zona segura (medida: 14.2 mm)
+        // dos pagarés (media carta) por hoja carta para imprimir: 3 pagarés → 2 hojas carta
+        $mc = new \setasign\Fpdi\Fpdi('P', 'mm', [215.9, 139.7]);
+        for ($i = 0; $i < 3; $i++) {
+            $mc->AddPage('P', [215.9, 139.7]);
+        }
+        $carta = \App\Services\PagaresGeneratorService::dosPorHojaCarta($mc->Output('S'));
+        $lee = new \setasign\Fpdi\Fpdi();
+        $this->assertSame(2, $lee->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($carta)));
+        $tam = $lee->getTemplateSize($lee->importPage(1));
+        $this->assertEqualsWithDelta(279.4, $tam['height'], 0.5);
         $svc = file_get_contents(app_path('Services/PagaresGeneratorService.php'));
         $this->assertStringContainsString('$avalReg = $rental->avales->first();', $svc);
         $this->assertStringContainsString('Frases::direccionInmueble($rental->property)', $svc);

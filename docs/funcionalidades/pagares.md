@@ -97,3 +97,6 @@ Rodríguez León, Calle Indiana 53-301-A).
 
 ## Interés moratorio: 2% mensual (2026-12-29)
 Antes 5% mensual (60% anual): en la zona que los jueces reducen de oficio por usura (SCJN 1a./J. 46/2014, LGTOC art. 174) y doble castigo con la pena de 10% de la mensualidad del contrato. Ahora **2% (DOS POR CIENTO) MENSUAL**. Migración `2026_12_29_210000_…` corrige también la cláusula guardada en `document_clauses` (ignora el default) si seguía en 5%.
+
+## Dos por hoja carta (2026-12-29)
+Cada pagaré sigue siendo media carta (215.9 × 139.7 mm, márgenes de 14 mm), pero el PDF guardado los acomoda **de dos en dos en hoja carta** (`PagaresGeneratorService::dosPorHojaCarta`, FPDI), arriba y abajo, con línea punteada «Cortar aquí» a la mitad (dentro de 13 mm de los lados). 11 pagarés = 6 hojas; la última, uno solo. Medido: tinta a 14 mm arriba/abajo y 13 mm a los lados.
