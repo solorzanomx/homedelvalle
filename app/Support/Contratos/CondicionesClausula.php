@@ -15,6 +15,9 @@ use App\Support\TenantRoadmap;
  */
 class CondicionesClausula
 {
+    /** Entrada en vigor de la Ley de Relaciones Inquilinarias y Rentas Justas (registro digital de contratos). */
+    public const RENTAS_JUSTAS = '2027-06-19';
+
     public const CONDICIONES = [
         'garantia:aval' => 'La garantía es aval (fiador con inmueble)',
         'garantia:poliza' => 'La garantía es póliza jurídica',
@@ -27,6 +30,7 @@ class CondicionesClausula
         'estacionamiento' => 'Tiene cajón de estacionamiento',
         'amueblado' => 'Está amueblado',
         'aval_conyuge' => 'El aval está casado por sociedad conyugal (firma su cónyuge)',
+        'rentas_justas' => 'Ya está en vigor la Ley de Rentas Justas (desde el ' . self::RENTAS_JUSTAS . ')',
         // Compraventa (2026-12-27)
         'varios_vendedores' => 'Hay más de un dueño',
         'apoderado' => 'Un dueño firma por medio de apoderado',
@@ -77,6 +81,8 @@ class CondicionesClausula
             'estacionamiento' => (int) $r->property?->parking > 0,
             'amueblado' => (bool) $r->property?->furnished,
             'aval_conyuge' => $ruta === TenantRoadmap::ROUTE_AVAL && (bool) $r->avales->first()?->necesitaConyuge(),
+            // El registro de contratos solo aplica desde que la ley entra en vigor (2026-12-29, Alejandro)
+            'rentas_justas' => now()->toDateString() >= self::RENTAS_JUSTAS,
             default => true,   // una condición desconocida no esconde la cláusula (mejor que sobre a que falte)
         };
     }

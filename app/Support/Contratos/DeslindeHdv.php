@@ -18,7 +18,7 @@ class DeslindeHdv
     public const VALIDACION = 'contrato-deslinde-hdv';
 
     /** Frase que identifica la redacción nueva dentro de una cláusula (para el candado). */
-    public const MARCA = 'no les prestó asesoría jurídica';
+    public const MARCA = 'nombre comercial de Ana Laura Monsivais Flores';   // está en el texto de renta y de promesa
 
     public static function validada(): bool
     {

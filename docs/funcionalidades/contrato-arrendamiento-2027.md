@@ -151,3 +151,8 @@ Antes el contrato decía «credencial para votar número {CIC u OCR}»: el núme
 - Armar contrato (renta y promesa): «Clave de elector (la cita el contrato)» obligatoria con INE; «CIC de la INE (para verificarla)» opcional; con pasaporte solo su número. Ficha del cliente (Datos legales): los dos campos.
 - La lectura de la INE (`IdDocumentAIVerificationService::guardarNumerosIne`) llena la clave de elector (frente) y el CIC (reverso) **solo si faltan**; nunca reemplaza lo capturado.
 - Test: `test_la_ine_se_cita_por_clave_de_elector`.
+
+## Registro hasta Rentas Justas y deslinde corto (2026-12-29, renta #13)
+- **REGISTRO DEL CONTRATO** lleva `vivienda,rentas_justas`: la condición `rentas_justas` (`CondicionesClausula::RENTAS_JUSTAS` = 2027-06-19) la deja fuera de todo contrato generado antes de la entrada en vigor y la incluye sola después (no hay que acordarse de volver a ponerla).
+- **INTERMEDIACIÓN Y DESLINDE** (renta) queda **solo con sus dos primeros párrafos** (no es parte; investigación e información del inmueble). Fuera, por decisión de Alejandro: pagos a terceros, lo que HDV recibió, asesoría jurídica, honorarios y privacidad (`DeslindeHdv::pagos/recibido` quedan sin uso en la plantilla). La promesa conserva su texto. El candado usa `DeslindeHdv::MARCA` = «nombre comercial de Ana Laura Monsivais Flores» (está en los dos).
+- Migración `2026_12_29_180000_…`: plantillas de renta y contratos sin firmar (quita el registro mientras no esté en vigor, acorta el deslinde si seguía con 4 párrafos) y **renumera** las cláusulas para que no quede hueco.

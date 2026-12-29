@@ -198,6 +198,19 @@ class ContratoVivienda2027Test extends TestCase
         }
         $renta = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'INTERMEDIACIÓN Y DESLINDE DE HOME DEL VALLE')[3];
         $this->assertStringContainsString('no constituye garantía de solvencia', $renta);
+        $this->assertSame(2, substr_count($renta, '<p>'));   // renta: solo los dos primeros párrafos (2026-12-29)
+        $this->assertStringNotContainsString('{{deslinde_pagos}}', $renta);
+        // el registro de contratos sale solo desde la entrada en vigor de la Ley de Rentas Justas
+        $registro = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'REGISTRO DEL CONTRATO');
+        $this->assertSame('vivienda,rentas_justas', $registro[2]);
+        $rj = new \App\Models\RentalProcess();
+        $rj->setRelation('property', new \App\Models\Property(['property_type' => 'Apartment']));
+        $rj->setRelation('avales', collect());
+        $this->travelTo('2027-06-18');
+        $this->assertFalse(\App\Support\Contratos\CondicionesClausula::aplica('rentas_justas', $rj));
+        $this->travelTo('2027-06-19');
+        $this->assertTrue(\App\Support\Contratos\CondicionesClausula::aplica('rentas_justas', $rj));
+        $this->travelBack();
         $r = new \App\Models\RentalProcess(['apartado_amount' => 10000, 'management_contracted' => false]);
         $this->assertSame('', $D::recibido($r));   // sin pagar, no dice nada
         $r->apartado_paid_at = now();
