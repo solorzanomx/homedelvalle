@@ -1099,7 +1099,7 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Archivo</label>
-                                <input type="file" name="file" class="form-input" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                                <input type="file" name="files[]" multiple class="form-input" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" title="Puedes elegir varios a la vez">
                             </div>
                             <div class="form-group" style="display:flex; align-items:flex-end;">
                                 <button type="submit" class="btn btn-primary" style="width:100%;">Subir</button>

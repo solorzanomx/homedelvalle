@@ -20,7 +20,9 @@
         </div>
         <div>
             <label style="display:block;font-size:.72rem;font-weight:700;color:var(--text-muted,#64748b);margin-bottom:.25rem;">Archivo (PDF o foto)</label>
-            <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="width:100%;font-size:.85rem;">
+            <input type="file" name="files[]" multiple required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="width:100%;font-size:.85rem;"
+                onchange="var b=document.querySelector('#hdvSubirForm [type=submit]'); b.textContent = this.files.length > 1 ? 'Subir ' + this.files.length + ' archivos' : 'Subir';">
+            <div style="font-size:.72rem;color:var(--text-muted,#64748b);margin-top:.25rem;">Puedes elegir varios a la vez (hasta {{ \App\Support\SubirVarios::MAX }}), p. ej. todos los recibos de nómina.</div>
         </div>
         <button type="submit" class="btn btn-primary">Subir</button>
     </form>

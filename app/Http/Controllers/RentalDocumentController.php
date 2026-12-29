@@ -27,34 +27,35 @@ class RentalDocumentController extends Controller
         $validated = $request->validate([
             'category' => 'required|in:' . implode(',', array_keys(Document::CATEGORIES)),
             'label' => 'required|string|max:255',
-            'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
             'client_id' => ['nullable', Rule::in($validClientIds)],
-        ]);
+        ] + \App\Support\SubirVarios::reglas());
 
-        $file = $request->file('file');
-        $path = \App\Support\SecureFiles::store($file, 'documents/rental-' . $rental->id);
-
-        $doc = Document::create([
-            'rental_process_id' => $rental->id,
-            'client_id' => $validated['client_id'] ?? null,
-            'uploaded_by' => Auth::id(),
-            'category' => $validated['category'],
-            'label' => $validated['label'],
-            'file_path' => $path,
-            'file_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
-            'status' => 'received',
-        ]);
-
-        // INE: lectura con IA + detección de caras (frente/vuelta/ambas) — 2026-11-29
+        $archivos = \App\Support\SubirVarios::archivos($request);
         $cliente = ! empty($validated['client_id']) ? \App\Models\Client::find($validated['client_id']) : null;
-        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente);
-        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
-            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
-        }
+        $aviso = null;
+        foreach ($archivos as $i => $file) {
+            $doc = Document::create([
+                'rental_process_id' => $rental->id,
+                'client_id' => $validated['client_id'] ?? null,
+                'uploaded_by' => Auth::id(),
+                'category' => $validated['category'],
+                'label' => \App\Support\SubirVarios::etiqueta($validated['label'], $i, count($archivos)),
+                'file_path' => \App\Support\SecureFiles::store($file, 'documents/rental-' . $rental->id),
+                'file_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(),
+                'file_size' => $file->getSize(),
+                'status' => 'received',
+            ]);
 
-        return back()->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
+            // INE: lectura con IA + detección de caras (frente/vuelta/ambas) — 2026-11-29
+            $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente) ?: $aviso;
+            if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
+                $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
+            }
+        }
+        $n = count($archivos);
+
+        return back()->with('success', ($n > 1 ? "{$n} documentos subidos correctamente." : 'Documento subido correctamente.') . ($aviso ? ' ' . $aviso : ''));
     }
 
     public function storeForOperation(Request $request, string $operationId)
@@ -64,46 +65,47 @@ class RentalDocumentController extends Controller
         $validated = $request->validate([
             'category' => 'required|in:' . implode(',', array_keys(Document::CATEGORIES)),
             'label' => 'required|string|max:255',
-            'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
             // De quién es (vendedor/comprador del trato) — 2026-11-30: antes nunca se guardaba y no se veía en su ficha
             // Personas del trato: cliente, comprador y, en ventas, dueños, apoderada y compradores adicionales (PartesOperacion, 2026-12-14)
             'client_id' => ['nullable', Rule::in(array_values(array_filter(array_merge([$operation->client_id, $operation->secondary_client_id],
                 in_array($operation->type, ['venta', 'captacion'], true) ? array_merge(\App\Support\PartesOperacion::vendedores($operation)->pluck('id')->all(),
                     [\App\Support\PartesOperacion::apoderadoDe($operation)?->id], \App\Support\PartesOperacion::compradores($operation)->pluck('id')->all()) : []))))],
-        ]);
+        ] + \App\Support\SubirVarios::reglas());
 
-        $file = $request->file('file');
-        $path = \App\Support\SecureFiles::store($file, 'documents/operation-' . $operation->id);
+        $archivos = \App\Support\SubirVarios::archivos($request);
 
         // Dónde vive (2026-12-20, Alejandro: «los documentos de los propietarios queden en su perfil»): lo personal de una
         // persona va a SU ficha y lo del inmueble al inmueble, sin trato, para que sirvan en cualquier trato futuro;
         // el trato los muestra igual («De su ficha» / «Del inmueble», DocumentoOrigen::compartidos).
         $personal = ! empty($validated['client_id']) && in_array($validated['category'], \App\Support\DocumentoOrigen::PERSONALES_COMPARTIDOS, true);
         $delInmueble = empty($validated['client_id']) && $operation->property_id && in_array($validated['category'], \App\Support\DocumentoOrigen::DEL_INMUEBLE, true);
-        $doc = Document::create([
-            'operation_id' => $personal || $delInmueble ? null : $operation->id,
-            'property_id' => $delInmueble ? $operation->property_id : null,
-            'client_id' => $validated['client_id'] ?? null,
-            'uploaded_by' => Auth::id(),
-            'category' => $validated['category'],
-            'label' => $validated['label'],
-            'file_path' => $path,
-            'file_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
-            'status' => 'received',
-        ]);
-
-        // INE: detección de caras (frente/vuelta/ambas); compara con la ficha solo si se dijo de quién es
         $cliente = ! empty($validated['client_id']) ? \App\Models\Client::find($validated['client_id']) : null;
-        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente);
-        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
-            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
+        $aviso = null;
+        foreach ($archivos as $i => $file) {
+            $doc = Document::create([
+                'operation_id' => $personal || $delInmueble ? null : $operation->id,
+                'property_id' => $delInmueble ? $operation->property_id : null,
+                'client_id' => $validated['client_id'] ?? null,
+                'uploaded_by' => Auth::id(),
+                'category' => $validated['category'],
+                'label' => \App\Support\SubirVarios::etiqueta($validated['label'], $i, count($archivos)),
+                'file_path' => \App\Support\SecureFiles::store($file, 'documents/operation-' . $operation->id),
+                'file_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(),
+                'file_size' => $file->getSize(),
+                'status' => 'received',
+            ]);
+
+            // INE: detección de caras (frente/vuelta/ambas); compara con la ficha solo si se dijo de quién es
+            $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente) ?: $aviso;
+            if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
+                $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
+            }
         }
 
         $donde = $personal ? ' Quedó en su ficha (sirve para cualquier trato).' : ($delInmueble ? ' Quedó en el inmueble (sirve para cualquier trato).' : '');
 
-        return back()->with('success', 'Documento subido correctamente.' . $donde . ($aviso ? ' ' . $aviso : ''));
+        return back()->with('success', (count($archivos) > 1 ? count($archivos) . ' documentos subidos correctamente.' : 'Documento subido correctamente.') . $donde . ($aviso ? ' ' . $aviso : ''));
     }
 
     public function updateStatus(Request $request, string $documentId)

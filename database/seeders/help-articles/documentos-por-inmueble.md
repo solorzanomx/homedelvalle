@@ -21,6 +21,7 @@ En la pestaña **Documentos** de cada trato (renta o venta), cada sección es de
 
 - **Ver ficha →** junto al nombre abre su ficha directo en Documentos.
 - En **Sin subir**, cada documento que falta es un botón: das clic, eliges el archivo y queda guardado **a nombre de esa persona** y en la categoría correcta, sin llenar nada más.
+- **Varios archivos a la vez:** al elegir el archivo puedes seleccionar varios (hasta 6), por ejemplo los 4 recibos de nómina; cada uno queda como «Recibo de Nómina (1 de 4)», «(2 de 4)»… En nómina y estados de cuenta, aunque ya haya uno, el renglón muestra «1 de 3» y **+ Agregar otro**.
 - El formulario de abajo ahora también deja elegir al co-arrendatario, al obligado solidario y, en ventas, al vendedor o al comprador.
 
 ## No se pide dos veces

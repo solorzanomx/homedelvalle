@@ -668,7 +668,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
             </div>
             <div style="flex:1;min-width:200px;">
                 <label style="display:block;font-size:.72rem;font-weight:700;color:var(--text-muted);margin-bottom:.25rem;">Archivo</label>
-                <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="width:100%;font-size:.8rem;">
+                <input type="file" name="files[]" multiple required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="width:100%;font-size:.8rem;">
             </div>
             <button type="submit" class="btn btn-sm btn-primary">Subir</button>
         </form>

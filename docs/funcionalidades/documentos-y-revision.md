@@ -99,3 +99,11 @@
 
 ## Consejos de subida una vez por página (2026-12-20)
 Alejandro: «se vuelve súper confuso porque aparecen muchas leyendas». Cada casilla del Portal traía su tarjeta de consejos (y las de estados de cuenta/recibos abiertas con ilustraciones) y el aviso de «Usar cámara». Ahora `layouts/portal` deja **la primera de cada tipo** (`data-up-kind`, de `DocumentUploadGuide::kind`), **cerrada** cuando hay más de una casilla, y oculta las repetidas; el aviso de cámara (`.up-cam-tip`) solo una vez. Una casilla sola sigue igual (abierta si aplica). Los consejos siguen en el HTML (`data-hdv-tip` y el asistente de calidad no cambian).
+
+## Varios archivos de una vez (2026-12-29)
+Incidente: en la renta #13 el inquilino entregó 4 recibos de nómina y el CRM solo aceptaba uno por envío; con el primero, el renglón de nómina se daba por cumplido y ya no ofrecía subir otro.
+- `App\Support\SubirVarios`: los formularios mandan `files[]` (hasta 6; `file` sigue sirviendo), reglas comunes, etiqueta «(2 de 4)».
+- Aceptan varios: `RentalDocumentController::store` / `storeForOperation`, `ClientController::storeDocument`, el modal `documents/_quick_upload` (botones «Sin subir»), «Subir documento» de rentas y ventas y el de la ficha del cliente.
+- `rentals/_doc_category`: en categorías de varios archivos (`SubirVarios::VARIOS`: nómina, estados de cuenta, CFDI…) muestra «N de 3» y **+ Agregar otro**, a nombre de la misma persona.
+- **INVARIANTE:** cada archivo pasa por la misma IA de INE/CURP y `SecureFiles` que antes (el bucle no salta nada).
+- Test: `tests/Unit/SubirVariosTest.php`.

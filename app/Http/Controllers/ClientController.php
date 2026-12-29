@@ -1312,34 +1312,34 @@ class ClientController extends Controller
         $validated = $request->validate([
             'category' => 'required|in:' . implode(',', $conInmueble ? \App\Support\ClienteInmuebles::CATEGORIAS_INMUEBLE : \App\Models\Document::PERSONAL_CATEGORIES),
             'label' => 'nullable|string|max:255',
-            'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
             'property_id' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\ClienteInmuebles::inmueblesPermitidos($client)->all())],
-        ]);
+        ] + \App\Support\SubirVarios::reglas());
 
-        $file = $request->file('file');
-        $path = \App\Support\SecureFiles::store($file, 'documents/client-' . $client->id);
+        $archivos = \App\Support\SubirVarios::archivos($request);
+        $aviso = null;
+        foreach ($archivos as $i => $file) {
+            $doc = \App\Models\Document::create([
+                'client_id' => $client->id,
+                'property_id' => $validated['property_id'] ?? null,
+                'uploaded_by' => Auth::id(),
+                'category' => $validated['category'],
+                'label' => \App\Support\SubirVarios::etiqueta($validated['label'] ?: (\App\Models\Document::CATEGORIES[$validated['category']] ?? 'Documento'), $i, count($archivos)),
+                'file_path' => \App\Support\SecureFiles::store($file, 'documents/client-' . $client->id),
+                'file_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(),
+                'file_size' => $file->getSize(),
+                'status' => 'received',
+            ]);
 
-        $doc = \App\Models\Document::create([
-            'client_id' => $client->id,
-            'property_id' => $validated['property_id'] ?? null,
-            'uploaded_by' => Auth::id(),
-            'category' => $validated['category'],
-            'label' => $validated['label'] ?: (\App\Models\Document::CATEGORIES[$validated['category']] ?? 'Documento'),
-            'file_path' => $path,
-            'file_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
-            'status' => 'received',
-        ]);
-
-        // INE: la IA lee los datos y detecta si trae frente, vuelta o ambas (y la acomoda) — 2026-11-29
-        $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $client);
-        // Constancia de CURP: la IA lee el CURP, lo compara y lo guarda si la ficha no lo tenía
-        if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
-            $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $client);
+            // INE: la IA lee los datos y detecta si trae frente, vuelta o ambas (y la acomoda) — 2026-11-29
+            $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $client) ?: $aviso;
+            // Constancia de CURP: la IA lee el CURP, lo compara y lo guarda si la ficha no lo tenía
+            if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
+                $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $client);
+            }
         }
 
-        return redirect()->to(route('clients.show', $client) . '#documentos')->with('success', 'Documento subido correctamente.' . ($aviso ? ' ' . $aviso : ''));
+        return redirect()->to(route('clients.show', $client) . '#documentos')->with('success', (count($archivos) > 1 ? count($archivos) . ' documentos subidos correctamente.' : 'Documento subido correctamente.') . ($aviso ? ' ' . $aviso : ''));
     }
 
     /** Liga un documento suyo que quedó sin inmueble a uno de SUS inmuebles (o lo regresa a "sin inmueble"). */
