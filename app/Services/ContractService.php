@@ -108,9 +108,11 @@ class ContractService
             ? '$' . number_format((float) $cuota, 2) . ' (' . \App\Support\NumeroALetras::pesosMonedaNacional((float) $cuota) . ')'
             : '$______________';
 
+        $alza = ' en caso de existir un incremento en la cuota de mantenimiento del condominio durante el período de vigencia del presente contrato, "EL ARRENDATARIO" estará obligado a cubrirlo';
+
         return $aCargo === 'arrendador'
-            ? ', cantidad que incluye la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de ' . $monto . ' mensuales'
-            : ', más la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de ' . $monto . ' mensuales';
+            ? ', cantidad que incluye la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de ' . $monto . ' mensuales; por lo que,' . $alza
+            : ', más la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de ' . $monto . ' mensuales. Asimismo,' . $alza;
     }
 
     public static function declaraSinEscritura(): string
@@ -213,7 +215,7 @@ class ContractService
             '{{renta_mantenimiento}}' => self::rentaMantenimiento($rental->mantenimiento_a_cargo, $p?->maintenance_fee),
             '{{mantenimiento_texto}}' => match ($rental->mantenimiento_a_cargo) {
                 'arrendatario' => 'La cuota de mantenimiento del condominio' . ((float) $p?->maintenance_fee > 0 ? ', que a la fecha es de $' . number_format((float) $p->maintenance_fee, 2) . ' mensuales,' : '') . ' será a cargo de "EL ARRENDATARIO", quien la pagará puntualmente a la administración y entregará los comprobantes a "EL ARRENDADOR" cuando éste los solicite. Las cuotas extraordinarias para obras o mejoras del condominio serán a cargo de "EL ARRENDADOR".',
-                'arrendador' => 'La cuota de mantenimiento del condominio está incluida en la renta y será pagada por "EL ARRENDADOR", al igual que las cuotas extraordinarias.',
+                'arrendador' => 'La cuota de mantenimiento del condominio está incluida en la renta y será pagada por "EL ARRENDADOR", al igual que las cuotas extraordinarias; los incrementos de la cuota ordinaria durante la vigencia del contrato serán a cargo de "EL ARRENDATARIO", conforme a la cláusula de renta.',
                 'no_aplica' => 'El inmueble no causa cuota de mantenimiento de condominio.',
                 default => '',
             },

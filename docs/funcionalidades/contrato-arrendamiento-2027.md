@@ -104,6 +104,7 @@ El contrato (y la promesa de compraventa) armaba la dirección con calle y núme
 La cláusula de RENTA (segunda) agrega `{{renta_mantenimiento}}` después del monto (`ContractService::rentaMantenimiento`):
 - `mantenimiento_a_cargo = arrendador` → «, cantidad que incluye la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de $X (letras) mensuales».
 - `arrendatario` → «, más la cuota de mantenimiento del condominio, que a la fecha de firma…».
+- En los dos casos sigue: «…en caso de existir un incremento en la cuota de mantenimiento del condominio durante el período de vigencia del presente contrato, "EL ARRENDATARIO" estará obligado a cubrirlo» (con «incluida», la cláusula de MANTENIMIENTO Y PREDIAL lo repite: incrementos de la cuota ordinaria al inquilino, extraordinarias al dueño).
 - `no_aplica` o sin definir → nada (la cláusula MANTENIMIENTO Y PREDIAL ya avisa si falta definirlo).
 - Monto = `properties.maintenance_fee`; sin monto → `$______________` para llenarlo a mano.
 - Migración `2026_12_28_150000_…` (quirúrgica): actualiza la cláusula de la plantilla y la de los contratos **sin firmar** cuyo texto de renta no se editó a mano.

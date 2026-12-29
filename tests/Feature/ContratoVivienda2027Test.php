@@ -159,6 +159,9 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertStringContainsString('incluye la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de $1,500.00 (', $C::rentaMantenimiento('arrendador', 1500));
         $this->assertStringStartsWith(', más la cuota de mantenimiento del condominio, que a la fecha de firma del presente contrato es de $1,500.00', $C::rentaMantenimiento('arrendatario', 1500));
         $this->assertStringContainsString('$______________', $C::rentaMantenimiento('arrendatario', null));   // sin monto: se llena a mano
+        foreach (['arrendador', 'arrendatario'] as $quien) {
+            $this->assertStringContainsString('incremento en la cuota de mantenimiento del condominio durante el período de vigencia del presente contrato, "EL ARRENDATARIO" estará obligado a cubrirlo', $C::rentaMantenimiento($quien, 1500));
+        }
         $this->assertSame('', $C::rentaMantenimiento('no_aplica', 1500));
         $this->assertSame('', $C::rentaMantenimiento(null, 1500));
         $renta = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'RENTA');
