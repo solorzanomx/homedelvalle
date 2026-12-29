@@ -51,7 +51,7 @@ class DatosContrato
         '{{ocupantes_texto}}' => ['tenant.occupants_count'],
         '{{mantenimiento_texto}}' => ['rental.mantenimiento_a_cargo', 'property.maintenance_fee'],
         '{{renta_mantenimiento}}' => ['rental.mantenimiento_a_cargo', 'property.maintenance_fee'],
-        '{{estacionamiento_texto}}' => ['property.parking'],
+        '{{estacionamiento_texto}}' => ['property.parking', 'property.parking_ubicacion'],
         '{{objeto_complemento}}' => ['property.furnished'],
         '{{iva_texto}}' => [],
         '{{fecha_firma}}' => [],
@@ -132,7 +132,7 @@ class DatosContrato
 
         $p = $r->property;
         $g[] = ['clave' => 'property', 'titulo' => 'Inmueble', 'icono' => '🏢', 'nombre' => $p?->address,
-            'ficha' => $p ? route('properties.show', $p) : null, 'campos' => $p ? [
+            'ficha' => $p ? route('properties.show', $p) : null, 'campos' => $p ? array_values(array_filter([
                 self::campo('property', 'interior_number', 'Número interior (depto. que se renta)', $p->interior_number, false),
                 self::campo('property', 'colony', 'Colonia', $p->colony, true),
                 self::campo('property', 'zipcode', 'C.P.', $p->zipcode, true, 'cp'),
@@ -142,9 +142,10 @@ class DatosContrato
                 self::campo('property', 'notario_numero', 'Notaría número', $p->notario_numero, false),
                 self::campo('property', 'folio_real', 'Folio real', $p->folio_real, true),
                 self::campo('property', 'parking', 'Cajones de estacionamiento', $p->parking, false, 'entero'),
+                (int) $p->parking > 0 ? self::campo('property', 'parking_ubicacion', 'Dónde están los cajones (ej. sótano 4, marcados con el número A-201)', $p->parking_ubicacion, true) : null,
                 self::campo('property', 'furnished', '¿Amueblado?', $p->furnished === null ? null : ($p->furnished ? '1' : '0'), false, 'select', ['1' => 'Sí, con inventario', '0' => 'No']),
                 self::campo('property', 'maintenance_fee', 'Cuota de mantenimiento al mes', $p->maintenance_fee !== null ? (string) (float) $p->maintenance_fee : null, false, 'dinero'),
-            ] : []];
+            ])) : []];
 
         $g[] = ['clave' => 'rental', 'titulo' => 'Trato', 'icono' => '🤝', 'nombre' => 'Renta #' . $r->id,
             'ficha' => route('rentals.edit', $r), 'campos' => array_values(array_filter([
@@ -216,7 +217,7 @@ class DatosContrato
             'property' => [
                 'interior_number' => 'nullable|string|max:20', 'colony' => 'nullable|string|max:120', 'zipcode' => ['nullable', 'regex:/^\d{5}$/'], 'escritura_numero' => 'nullable|string|max:80',
                 'escritura_fecha' => 'nullable|date', 'notario_nombre' => 'nullable|string|max:150', 'notario_numero' => 'nullable|string|max:20',
-                'folio_real' => 'nullable|string|max:80', 'parking' => 'nullable|integer|min:0|max:20', 'furnished' => 'nullable|in:0,1',
+                'folio_real' => 'nullable|string|max:80', 'parking' => 'nullable|integer|min:0|max:20', 'parking_ubicacion' => 'nullable|string|max:200', 'furnished' => 'nullable|in:0,1',
                 'maintenance_fee' => 'nullable|numeric|min:0|max:1000000',
             ],
             'rental' => [

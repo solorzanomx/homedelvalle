@@ -98,6 +98,18 @@ class ContractService
      * Sin escritura ni folio real (2026-12-28): quien renta solo declara bajo protesta que es la dueña
      * (decisión de Alejandro: sin cuenta catastral ni más). Nunca dice «no hay escritura».
      */
+    /** «, ubicado(s) en sótano 4, marcado(s) con el número A-201,» — acepta que lo escriban con o sin «ubicados en». */
+    public static function ubicacionCajones(?string $ubicacion, int $cajones): string
+    {
+        $u = trim(preg_replace('/\s+/', ' ', (string) $ubicacion), " ,.;");
+        if ($u === '') {
+            return '';
+        }
+        $u = preg_replace('/^(est[aá]n?\s+)?ubicad[oa]s?\s+en\s+/iu', '', $u);
+
+        return ', ' . ($cajones === 1 ? 'ubicado' : 'ubicados') . ' en ' . $u . ',';
+    }
+
     /** Frase que sigue al monto de la renta: incluye la cuota de mantenimiento o es más mantenimiento (sin cuota → nada). */
     public static function rentaMantenimiento(?string $aCargo, $cuota): string
     {
@@ -190,7 +202,9 @@ class ContractService
             '{{deposito_letras}}' => $rental->deposit_amount ? \App\Support\NumeroALetras::pesosMonedaNacional((float) $rental->deposit_amount) : '',
             '{{iva_texto}}' => $vivienda ? '' : ', más el Impuesto al Valor Agregado correspondiente',
             '{{estacionamiento_texto}}' => $cajones > 0
-                ? 'El inmueble cuenta con ' . $cajones . ' ' . ($cajones === 1 ? 'cajón' : 'cajones') . ' de estacionamiento para uso de "EL ARRENDATARIO", conforme al reglamento del condominio, en su caso.'
+                ? 'El inmueble cuenta con ' . $cajones . ' ' . ($cajones === 1 ? 'cajón' : 'cajones') . ' de estacionamiento'
+                    . self::ubicacionCajones($p?->parking_ubicacion, $cajones)
+                    . ' para uso de "EL ARRENDATARIO", conforme al reglamento del condominio, en su caso.'
                 : 'El inmueble se arrienda sin cajón de estacionamiento.',
             '{{objeto_complemento}}' => $p?->furnished ? ', amueblado y equipado conforme al inventario de entrega que firman las partes' : '',
             // El primer mes se paga a la firma: los pagarés son por las mensualidades siguientes (antes salían 12 de 12)

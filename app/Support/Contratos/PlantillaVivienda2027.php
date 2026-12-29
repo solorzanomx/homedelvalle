@@ -65,7 +65,7 @@ class PlantillaVivienda2027
                 'Nueva: el contrato no decía quién paga la cuota de mantenimiento (se define en el trato) ni el predial.'],
             ['clausula', 'ESTACIONAMIENTO', '',
                 '<p>{{estacionamiento_texto}}</p>',
-                'Si tiene o no cajón.', 'Antes decía «[AJUSTAR…]»: ahora sale del número de cajones de la ficha del inmueble.'],
+                'Si tiene o no cajón y dónde está (sótano y número).', 'Antes decía «[AJUSTAR…]»: ahora sale del número de cajones de la ficha del inmueble.'],
             ['clausula', 'ENTREGA E INVENTARIO', '',
                 '<p>La entrega de la posesión del inmueble y de sus llaves se hará al firmarse el inventario de entrega. "EL ARRENDATARIO" recibe el inmueble a su entera satisfacción, en el estado que consta en el inventario de entrega y, en su caso, en el inventario fotográfico que firman las partes, los cuales forman parte integrante de este contrato, obligándose a devolverlo al término del arrendamiento en las mismas condiciones, salvo el deterioro natural por el uso normal.</p>',
                 'Cómo se entrega y cómo se debe devolver.', 'Nueva: el CRM ya genera el inventario de entrega; el contrato lo hace parte integrante.'],

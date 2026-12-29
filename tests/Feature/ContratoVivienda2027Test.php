@@ -169,6 +169,17 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_el_estacionamiento_dice_donde_estan_los_cajones(): void
+    {
+        $C = \App\Services\ContractService::class;
+        $this->assertSame(', ubicados en sótano 4, marcados con el número A-201,', $C::ubicacionCajones('sótano 4, marcados con el número A-201', 2));
+        $this->assertSame(', ubicado en sótano 4 marcado con el número A-201,', $C::ubicacionCajones('Está ubicado en sótano 4 marcado con el número A-201.', 1));
+        $this->assertSame('', $C::ubicacionCajones('  ', 1));
+        $this->assertContains('property.parking_ubicacion', \App\Support\Contratos\DatosContrato::TOKENS['{{estacionamiento_texto}}']);
+        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('property.parking_ubicacion'));
+        $this->assertContains('parking_ubicacion', (new \App\Models\Property)->getFillable());
+    }
+
     public function test_la_direccion_del_inmueble_lleva_el_numero_interior(): void
     {
         $F = \App\Support\Contratos\Frases::class;

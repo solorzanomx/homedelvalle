@@ -109,3 +109,7 @@ La cláusula de RENTA (segunda) agrega `{{renta_mantenimiento}}` después del mo
 - Monto = `properties.maintenance_fee`; sin monto → `$______________` para llenarlo a mano.
 - Migración `2026_12_28_150000_…` (quirúrgica): actualiza la cláusula de la plantilla y la de los contratos **sin firmar** cuyo texto de renta no se editó a mano.
 - Test: `test_la_renta_dice_si_incluye_el_mantenimiento_o_es_mas_mantenimiento`.
+
+## Dónde están los cajones de estacionamiento (2026-12-28)
+`properties.parking_ubicacion` (texto libre, p. ej. «sótano 4, marcados con el número A-201»). En Armar contrato → Inmueble aparece **solo si hay cajones** y se marca como importante. La cláusula ESTACIONAMIENTO queda «…cuenta con 2 cajones de estacionamiento, ubicados en sótano 4, marcados con el número A-201, para uso de "EL ARRENDATARIO"…» (`ContractService::ubicacionCajones`: singular/plural por número de cajones; si lo escriben con «ubicados en», no se repite). Sin ubicación, la frase queda como antes.
+- Test: `test_el_estacionamiento_dice_donde_estan_los_cajones`.
