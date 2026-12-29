@@ -226,6 +226,9 @@ class ContractService
                 ? ' El inmueble será habitado por "EL ARRENDATARIO" y por las personas que con él vivan, hasta un total de ' . (int) $t->occupants_count . ' ' . ((int) $t->occupants_count === 1 ? 'persona' : 'personas') . '.'
                 : '',
             // En la cláusula de RENTA (2026-12-28): si la renta incluye el mantenimiento o es «más mantenimiento», con el monto
+            // Deslinde de Home del Valle (2026-12-29): a quién se paga y lo que HDV recibió
+            '{{deslinde_pagos}}' => \App\Support\Contratos\DeslindeHdv::pagos($rental),
+            '{{deslinde_recibido}}' => \App\Support\Contratos\DeslindeHdv::recibido($rental),
             '{{renta_mantenimiento}}' => self::rentaMantenimiento($rental->mantenimiento_a_cargo, $p?->maintenance_fee),
             '{{mantenimiento_texto}}' => match ($rental->mantenimiento_a_cargo) {
                 'arrendatario' => 'La cuota de mantenimiento del condominio' . ((float) $p?->maintenance_fee > 0 ? ', que a la fecha es de $' . number_format((float) $p->maintenance_fee, 2) . ' mensuales,' : '') . ' será a cargo de "EL ARRENDATARIO", quien la pagará puntualmente a la administración y entregará los comprobantes a "EL ARRENDADOR" cuando éste los solicite. Las cuotas extraordinarias para obras o mejoras del condominio serán a cargo de "EL ARRENDADOR".',

@@ -634,6 +634,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::get('rentals/{rental}/contrato/vista', [\App\Http\Controllers\ArmarContratoController::class, 'vista'])->name('rentals.contrato.vista');
     Route::post('rentals/{rental}/contrato/generar', [\App\Http\Controllers\ArmarContratoController::class, 'generar'])->name('rentals.contrato.generar');
     Route::post('rentals/{rental}/contrato/rearmar', [\App\Http\Controllers\ArmarContratoController::class, 'rearmar'])->name('rentals.contrato.rearmar');
+    Route::post('contratos/deslinde/validar', [\App\Http\Controllers\ArmarContratoController::class, 'validarDeslinde'])->name('contratos.deslinde.validar');
     Route::post('rentals/{rental}/contrato/plantilla', [\App\Http\Controllers\ArmarContratoController::class, 'guardarPlantilla'])->name('rentals.contrato.plantilla');
     // Armar promesa de compraventa: mismo funcionamiento que la renta (2026-12-27)
     Route::get('operations/{operation}/contrato', [\App\Http\Controllers\ArmarContratoController::class, 'showVenta'])->name('operations.contrato');

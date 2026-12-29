@@ -53,6 +53,15 @@
     </div>
 </div>
 
+@if($contrato && ! \App\Support\Contratos\DeslindeHdv::validada() && $contrato->clauses->contains(fn($c) => str_contains((string) $c->body, \App\Support\Contratos\DeslindeHdv::MARCA)))
+<div style="display:flex;align-items:center;gap:.75rem;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:.6rem .9rem;margin:0 0 .75rem;font-size:.85rem;">
+    <span style="flex:1;">⚖️ <strong>«Intermediación y deslinde de Home del Valle»</strong> es borrador para la revisión de la abogada (va en la hoja «Qué revisar» del Word). Hasta validarla, solo se genera el borrador de revisión.</span>
+    @if(auth()->user()?->role === 'admin')
+    <form method="POST" action="{{ route('contratos.deslinde.validar') }}" onsubmit="return confirm('¿La abogada ya revisó y aprobó el texto de la cláusula de deslinde? Vale para todos los contratos.')">@csrf<button class="btn btn-outline btn-sm">✓ La abogada ya la validó</button></form>
+    @endif
+</div>
+@endif
+
 <div class="ac-avance">
     <div class="ac-barra"><div class="ac-barra-in" id="ac-barra" style="width:{{ $avance['pct'] }}%"></div></div>
     <div class="ac-avance-t"><strong id="ac-listos">{{ $avance['listos'] }}</strong> de <strong id="ac-total">{{ $avance['total'] }}</strong> datos obligatorios

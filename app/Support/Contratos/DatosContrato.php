@@ -51,6 +51,8 @@ class DatosContrato
         '{{ocupantes_texto}}' => ['tenant.occupants_count'],
         '{{mantenimiento_texto}}' => ['rental.mantenimiento_a_cargo', 'property.maintenance_fee'],
         '{{renta_mantenimiento}}' => ['rental.mantenimiento_a_cargo', 'property.maintenance_fee'],
+        '{{deslinde_pagos}}' => [],
+        '{{deslinde_recibido}}' => [],
         '{{estacionamiento_texto}}' => ['property.parking', 'property.parking_ubicacion'],
         '{{objeto_complemento}}' => ['property.furnished'],
         '{{iva_texto}}' => [],

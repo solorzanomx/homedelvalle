@@ -27,6 +27,18 @@ class ArmarContratoController extends Controller
     public function generar(RentalProcess $rental, ContractService $svc) { return $this->generarContrato(new FuenteRenta($rental), $svc); }
     public function rearmar(RentalProcess $rental, ContractService $svc) { return $this->rearmarContrato(new FuenteRenta($rental), $svc); }
 
+    /** ⚖️ La abogada validó la cláusula de deslinde de Home del Valle: ya se puede generar la versión para firma. Solo admins. */
+    public function validarDeslinde()
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+        $s = \App\Models\SiteSetting::first();
+        abort_unless($s, 422);
+        $s->guias_validadas = array_values(array_unique(array_merge((array) ($s->guias_validadas ?? []), [\App\Support\Contratos\DeslindeHdv::VALIDACION])));
+        $s->save();
+
+        return back()->with('success', 'Listo: la cláusula de deslinde de Home del Valle quedó validada. Ya puedes generar la versión para firma.');
+    }
+
     /** 💾 Este contrato, ya revisado, queda como la plantilla de su caso de garantía (PlantillaPorCaso). */
     public function guardarPlantilla(RentalProcess $rental)
     {
@@ -107,6 +119,11 @@ class ArmarContratoController extends Controller
             abort_if($contrato->is_signed, 422, 'Ese contrato ya está firmado.');
             // Dos salidas (2026-12-29): borrador de revisión con la marca BORRADOR, o la versión limpia para firmar
             $paraFirma = request()->boolean('para_firma');
+            // La cláusula de deslinde de HDV es borrador hasta que la valide la abogada (2026-12-29)
+            if ($paraFirma && ! \App\Support\Contratos\DeslindeHdv::validada()
+                && $contrato->clauses()->where('body', 'like', '%' . \App\Support\Contratos\DeslindeHdv::MARCA . '%')->exists()) {
+                return back()->with('error', 'La cláusula «Intermediación y deslinde de Home del Valle» todavía es borrador: genera el borrador de revisión y, cuando la abogada la valide, márcala como validada arriba.');
+            }
             $svc->generateVersion($contrato, $paraFirma ? 'Versión para firma (Armar contrato)' : 'Borrador de revisión (Armar contrato)', ! $paraFirma);
 
             return back()->with('success', 'Listo: versión ' . $contrato->fresh()->currentVersion->version_number

@@ -169,6 +169,28 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_deslinde_de_home_del_valle(): void
+    {
+        $D = \App\Support\Contratos\DeslindeHdv::class;
+        foreach ([\App\Support\Contratos\PlantillaVivienda2027::clausulas(), \App\Support\Contratos\PlantillaPromesa2027::clausulas()] as $cl) {
+            $c = collect($cl)->first(fn($c) => $c[1] === 'INTERMEDIACIÓN Y DESLINDE DE HOME DEL VALLE');
+            $this->assertNotNull($c);
+            $this->assertStringContainsString('nombre comercial de Ana Laura Monsivais Flores', $c[3]);
+            $this->assertStringContainsString($D::MARCA, $c[3]);   // el candado la reconoce
+            $this->assertStringContainsString('BORRADOR PARA REVISIÓN DE LA ABOGADA', $c[5]);   // va a «Qué revisar»
+            $this->assertSame('intermediacion', \Illuminate\Support\Str::slug('INTERMEDIACIÓN', '_'));   // la clave que conserva la migración
+        }
+        $renta = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'INTERMEDIACIÓN Y DESLINDE DE HOME DEL VALLE')[3];
+        $this->assertStringContainsString('no constituye garantía de solvencia', $renta);
+        $r = new \App\Models\RentalProcess(['apartado_amount' => 10000, 'management_contracted' => false]);
+        $this->assertSame('', $D::recibido($r));   // sin pagar, no dice nada
+        $r->apartado_paid_at = now();
+        $this->assertStringContainsString('$10,000.00 (DIEZ MIL PESOS', $D::recibido($r));
+        $this->assertStringContainsString('directamente a "EL ARRENDADOR"', $D::pagos($r));
+        $this->assertStringContainsString('contrato de administración', $D::pagos(new \App\Models\RentalProcess(['management_contracted' => true])));
+        $this->assertStringContainsString('DeslindeHdv::validada()', file_get_contents(app_path('Http/Controllers/ArmarContratoController.php')));
+    }
+
     public function test_portada_del_contrato(): void
     {
         $P = \App\Support\Contratos\PortadaContrato::class;
