@@ -170,12 +170,14 @@ TXT;
             ->margins(...\App\Support\PdfMarco::MARGENES)
             ->showBrowserHeaderAndFooter()
             ->headerHtml(\App\Support\PdfMarco::encabezado('Inventario de entrega', 'INV-' . str_pad((string) $rental->id, 5, '0', STR_PAD_LEFT)))
-            ->footerHtml(\App\Support\PdfMarco::pie('INV-' . str_pad((string) $rental->id, 5, '0', STR_PAD_LEFT),
-                ['Arrendador', 'Arrendatario', $rental->coTenant ? 'Co-arrendatario' : null]))
+            // Pie solo con folio y página; las rúbricas se dibujan después en todas las hojas menos la de firmas
+            ->footerHtml(\App\Support\PdfMarco::pie('INV-' . str_pad((string) $rental->id, 5, '0', STR_PAD_LEFT), []))
             ->showBackground()
             ->emulateMedia('screen')
             ->timeout(90)
             ->savePdf($path);
+        file_put_contents($path, \App\Support\PdfMarco::rubricarMenosUltima(file_get_contents($path),
+            ['Arrendador', 'Arrendatario', $rental->coTenant ? 'Co-arrendatario' : null]));
 
         return $path;
     }

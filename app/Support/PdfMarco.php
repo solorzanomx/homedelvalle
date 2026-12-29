@@ -23,6 +23,61 @@ class PdfMarco
             . '<span style="font-size:7.5px;letter-spacing:1.5px;color:#09294D;">' . e(mb_strtoupper($titulo)) . ' &nbsp;&middot;&nbsp; FOLIO ' . e($folio) . '</span></div></div>';
     }
 
+    /**
+     * Rúbricas en todas las hojas MENOS la última (2026-12-29, Alejandro: «en la hoja donde firman ya no»): el pie de Chrome
+     * no sabe cuál es la última, así que el PDF se genera con `pie($folio, [])` y aquí se dibujan las rúbricas encima, en el
+     * mismo lugar y estilo que `pie()` con rúbricas. Una sola hoja = sin rúbricas. Medidas en mm sobre carta.
+     *
+     * @param string[] $rubricas
+     */
+    public static function rubricarMenosUltima(string $pdf, array $rubricas): string
+    {
+        $rubricas = array_values(array_filter($rubricas));
+        $out = new \setasign\Fpdi\Fpdi();
+        $n = $out->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($pdf));
+        if ($n < 2 || ! $rubricas) {
+            return $pdf;
+        }
+        // Mismo acomodo que pie(): ancho útil 25 → 195.9 mm, casillas de 38 mm; 2 → space-around, 3+ → space-between
+        $ancho = 38.0;
+        $izq = 25.0;
+        $util = 215.9 - 20.0 - $izq;
+        $k = count($rubricas);
+        $xs = [];
+        if ($k > 2) {
+            $paso = ($util - $ancho) / ($k - 1);
+            for ($i = 0; $i < $k; $i++) {
+                $xs[] = $izq + $i * $paso;
+            }
+        } else {
+            $hueco = ($util - $k * $ancho) / ($k * 2);
+            for ($i = 0; $i < $k; $i++) {
+                $xs[] = $izq + $hueco + $i * ($ancho + 2 * $hueco);
+            }
+        }
+        for ($p = 1; $p <= $n; $p++) {
+            $tpl = $out->importPage($p);
+            $size = $out->getTemplateSize($tpl);
+            $out->AddPage($size['orientation'], [$size['width'], $size['height']]);
+            $out->useTemplate($tpl);
+            if ($p === $n) {
+                continue;   // la última hoja es la de firmas: sin rúbricas
+            }
+            $y = $size['height'] - 29.2;   // raya de la rúbrica (= 250.2 mm en carta)
+            $out->SetDrawColor(107, 114, 128);
+            $out->SetLineWidth(0.18);
+            $out->SetFont('Helvetica', '', 5);
+            $out->SetTextColor(78, 94, 108);
+            foreach ($rubricas as $i => $t) {
+                $out->Line($xs[$i], $y, $xs[$i] + $ancho, $y);
+                $out->SetXY($xs[$i], $y + 0.9);
+                $out->Cell($ancho, 2.4, iconv('UTF-8', 'windows-1252//TRANSLIT', 'RÚBRICA ' . mb_strtoupper($t)), 0, 0, 'C');
+            }
+        }
+
+        return $out->Output('S');
+    }
+
     /** @param string[] $rubricas papeles que rubrican cada hoja («Arrendador», «Arrendatario», «Aval»…) */
     public static function pie(string $folio, array $rubricas, ?string $nota = null): string
     {

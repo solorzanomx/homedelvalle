@@ -21,12 +21,32 @@ class PdfMarcoTest extends TestCase
         $this->assertStringContainsString('class="pageNumber"', $pie);
     }
 
+    public function test_rubricas_en_todas_menos_la_ultima(): void
+    {
+        $hoja = function (int $n): string {
+            $p = new \setasign\Fpdi\Fpdi();
+            for ($i = 0; $i < $n; $i++) {
+                $p->AddPage('P', [215.9, 279.4]);
+            }
+
+            return $p->Output('S');
+        };
+        $una = $hoja(1);
+        $this->assertSame($una, PdfMarco::rubricarMenosUltima($una, ['Arrendador', 'Arrendatario']));   // una hoja: sin rúbricas
+        $tres = PdfMarco::rubricarMenosUltima($hoja(3), ['Arrendador', 'Arrendatario']);
+        // el texto vive en los streams comprimidos de cada hoja: se descomprimen y se cuenta
+        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $tres, $m);
+        $texto = implode("\n", array_map(fn($x) => @gzuncompress($x) ?: $x, $m[1]));
+        $this->assertSame(2, substr_count($texto, 'BRICA ARRENDADOR'));   // hojas 1 y 2, no la 3 (la de firmas)
+    }
+
     public function test_los_documentos_usan_el_marco(): void
     {
         foreach (['Services/InventarioEntregaGeneratorService.php', 'Services/InventarioFotograficoService.php'] as $f) {
             $src = file_get_contents(app_path($f));
             $this->assertStringContainsString('PdfMarco::MARGENES', $src, $f);
             $this->assertStringContainsString('Frases::direccionInmueble($rental->property)', $src, $f);   // con número interior
+            $this->assertStringContainsString('PdfMarco::rubricarMenosUltima(', $src, $f);   // la hoja de firmas no lleva rúbricas
         }
         $this->assertStringContainsString('PdfMarco::encabezado(', file_get_contents(app_path('Services/ContractService.php')));
         $this->assertStringNotContainsString('<div class="page-header-inner">', file_get_contents(resource_path('views/pdf/inventario-entrega.blade.php')));

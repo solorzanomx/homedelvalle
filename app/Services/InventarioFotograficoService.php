@@ -131,7 +131,8 @@ class InventarioFotograficoService
 
     public function pdf(RentalInventory $inv): string
     {
-        return Browsershot::html($this->html($inv))
+        $inv->loadMissing('rental.coTenant');
+        $pdf = Browsershot::html($this->html($inv))
             ->setNodeBinary(config('browsershot.node_path', '/usr/bin/node'))
             ->setChromePath(config('browsershot.chrome_path', '/usr/bin/google-chrome'))
             ->noSandbox()
@@ -146,12 +147,15 @@ class InventarioFotograficoService
             ->footerHtml(self::pie($inv))
             ->timeout(180)
             ->pdf();
+
+        // Rúbricas en todas las hojas menos la última (la de firmas), 2026-12-29
+        return \App\Support\PdfMarco::rubricarMenosUltima($pdf, ['Arrendador', 'Arrendatario', $inv->rental?->coTenant ? 'Co-arrendatario' : null]);
     }
 
     private static function pie(RentalInventory $inv): string
     {
         // Mismo pie de impresión que el contrato (2026-12-29): rúbricas reales y «Folio · Página N de M» con zona segura
-        return \App\Support\PdfMarco::pie($inv->folio(), ['Arrendador', 'Arrendatario', $inv->rental?->coTenant ? 'Co-arrendatario' : null], 'Anexo fotográfico');
+        return \App\Support\PdfMarco::pie($inv->folio(), [], 'Anexo fotográfico');   // rúbricas: rubricarMenosUltima
     }
 
     public function html(RentalInventory $inv): string

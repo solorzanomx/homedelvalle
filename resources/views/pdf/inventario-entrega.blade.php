@@ -31,10 +31,7 @@ body {
 
 .page {
     width: 100%;
-    display: flex;
-    flex-direction: column;
-    break-after: page;
-    page-break-after: always;
+    display: block;   /* bloque, no flex: así Chrome respeta «no partir» en el cierre */
 }
 .page:last-child { break-after: auto; page-break-after: auto; }
 .page-header-inner {
@@ -44,8 +41,8 @@ body {
 .page-header-inner img { height: 18px; max-width: 140px; object-fit: contain; display: block; }
 .page-header-inner span.phi-text { font-size: 12px; font-weight: 700; color: #fff; }
 .page-header-inner .phi-tag { font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; color: rgba(199,210,254,.7); }
-.page-body  { flex: 1; display: flex; flex-direction: column; }
-.inner      { flex: 1; padding: 0; display: flex; flex-direction: column; }   /* márgenes, encabezado y pie: PdfMarco (2026-12-29) */
+.page-body  { display: block; }
+.inner      { padding: 0; display: block; }   /* márgenes, encabezado y pie: PdfMarco (2026-12-29) */
 .page-foot  {
     flex-shrink: 0; border-top: 1px solid #e2e8f0; padding: 8px 50px;
     display: flex; justify-content: space-between; align-items: center;
@@ -80,7 +77,9 @@ body {
 .obs-lines { margin-bottom: 6px; }
 .obs-line { border-bottom: 1px solid #cbd5e1; height: 15px; }
 
-.sign-row { display: flex; justify-content: center; gap: 36px; margin-top: 10px; }
+.sign-row { display: flex; justify-content: center; gap: 36px; margin-top: 10px; break-inside: avoid; page-break-inside: avoid; }
+/* Llaves, observaciones y firmas viajan juntas: nunca una hoja con solo firmas (2026-12-29) */
+.cierre { break-inside: avoid; page-break-inside: avoid; }
 .sign-col { width: 210px; text-align: center; }
 .sign-role { font-size: 7px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--hdv-navy); margin-bottom: 3px; }
 .sign-line { border-top: 1px solid #0f172a; padding-top: 5px; margin-top: 18px; font-size: 8.5px; color: #475569; }
@@ -120,6 +119,7 @@ body {
       @endforeach
     </div>
 
+    <div class="cierre">
     <div class="section-label">Llaves y accesos entregados</div>
     <div class="grid-4">
       <div class="field-box"><div class="label">Llaves de recámaras</div>@if($llavesRecamaras)<div class="value">{{ $llavesRecamaras }}</div>@else<div class="value-blank"></div>@endif</div>
@@ -155,6 +155,7 @@ body {
         </div>
       </div>
     </div>
+    </div>{{-- /cierre --}}
 
     {{-- El folio va en el pie de cada hoja (PdfMarco); la nota «Documento generado…» sobraba y brincaba sola a otra hoja --}}
 
