@@ -144,3 +144,10 @@ La cláusula «INTERMEDIACIÓN» (clave `intermediacion`) pasa a **«INTERMEDIAC
 - Fundamento (para la abogada): relatividad de los contratos (CC CDMX 1796) — la cláusula es prueba, no libera de dolo o negligencia propia (CC 2106). Recomendación: HDV no firma el contrato ni como testigo.
 - Migración `2026_12_29_160000_…`: plantillas (renta general y de caso, promesa) y contratos sin firmar con el texto anterior; la clave se conserva.
 - Test: `test_deslinde_de_home_del_valle`.
+
+## La INE se cita por la clave de elector (2026-12-29)
+Antes el contrato decía «credencial para votar número {CIC u OCR}»: el número de la **credencial**, que cambia si la repone. Ahora cita la **clave de elector** (de la persona, no cambia; práctica notarial): «quien se identifica con credencial para votar expedida por el Instituto Nacional Electoral, con clave de elector …» (`Frases::identificacion`, en renta y promesa). Pasaporte: su número. Sin clave capturada: la frase anterior con el número.
+- Columna `clave_elector` en `clients` y `rental_avales` (mayúsculas sin espacios por mutador); `id_number` queda para el **CIC** (reverso, 9 dígitos tras «IDMEX», para verificar en la Lista Nominal del INE) o el pasaporte.
+- Armar contrato (renta y promesa): «Clave de elector (la cita el contrato)» obligatoria con INE; «CIC de la INE (para verificarla)» opcional; con pasaporte solo su número. Ficha del cliente (Datos legales): los dos campos.
+- La lectura de la INE (`IdDocumentAIVerificationService::guardarNumerosIne`) llena la clave de elector (frente) y el CIC (reverso) **solo si faltan**; nunca reemplaza lo capturado.
+- Test: `test_la_ine_se_cita_por_clave_de_elector`.

@@ -205,6 +205,7 @@ class ClientController extends Controller
             'occupation'        => 'nullable|string|max:120',
             'id_type'           => 'nullable|in:INE,pasaporte,cedula_profesional,otro',
             'id_number'         => 'nullable|string|max:60',
+            'clave_elector'     => ['nullable', 'regex:/^[A-Z]{6}\d{8}[HMX]\d{3}$/i'],   // la cita el contrato (2026-12-29)
             'id_expiry'         => 'nullable|date',
             'address_street'       => 'nullable|string|max:200',
             'address_colony'       => 'nullable|string|max:100',
@@ -796,6 +797,7 @@ class ClientController extends Controller
             'occupation'        => 'nullable|string|max:120',
             'id_type'           => 'nullable|in:INE,pasaporte,cedula_profesional,otro',
             'id_number'         => 'nullable|string|max:60',
+            'clave_elector'     => ['nullable', 'regex:/^[A-Z]{6}\d{8}[HMX]\d{3}$/i'],   // la cita el contrato (2026-12-29)
             'id_expiry'         => 'nullable|date',
             'address_street'       => 'nullable|string|max:200',
             'address_colony'       => 'nullable|string|max:100',

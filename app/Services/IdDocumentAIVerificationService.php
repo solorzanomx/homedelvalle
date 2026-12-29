@@ -84,6 +84,8 @@ class IdDocumentAIVerificationService
             // ¿Qué caras trae? Frente y vuelta en un archivo → cuenta como identificación completa;
             // la vuelta subida en la casilla del frente (o al revés) se reacomoda (2026-11-29).
             $this->acomodarCaras($document, $extracted['caras'] ?? null);
+            // Clave de elector (frente) y CIC (reverso) a la ficha de la persona o del aval, solo si faltan (2026-12-29)
+            $this->guardarNumerosIne($document, $client, (array) $extracted);
 
             // La vuelta de la INE no trae nombre ni CURP: no se compara contra el cliente (antes salía "no coincide")
             if (($extracted['caras'] ?? null) === 'reverso') {
@@ -205,6 +207,8 @@ Esta imagen o PDF es una identificación oficial mexicana (INE/IFE, pasaporte, o
   "caras": "frente" | "reverso" | "ambas" | "no_aplica",
   "nombre_completo": "string o null",
   "curp": "string (18 caracteres) o null",
+  "clave_elector": "string (18 caracteres, frente de la INE, junto a «CLAVE DE ELECTOR») o null",
+  "cic": "string (9 dígitos del reverso de la INE: los que siguen a «IDMEX» en el primer renglón de la franja de letras) o null",
   "fecha_nacimiento": "YYYY-MM-DD o null",
   "vigencia_mes": número 1-12 o null,
   "vigencia_anio": número YYYY o null
@@ -216,6 +220,7 @@ Reglas:
 - "caras" (solo INE/IFE): "frente" si se ve solo el lado con foto y nombre; "reverso" si se ve solo el lado de atrás (código de barras/QR, huella); "ambas" si en la imagen o en el PDF (en una o en varias páginas) aparecen los dos lados. Para pasaporte u otros documentos: "no_aplica". Si es "reverso", nombre_completo y curp pueden ir null.
 - El INE normalmente solo muestra mes y año de vigencia (no día) — usa exactamente eso.
 - Si el documento es una identificación mexicana pero no trae CURP visible (ej. pasaporte), deja curp en null, no lo inventes.
+- "clave_elector" solo en INE/IFE y solo si se lee completa (6 letras, 8 números, H o M, 3 números); "cic" solo si se ve el reverso. Si no se leen con claridad, null: no los inventes.
 - No agregues explicación, comentarios ni texto fuera del JSON.
 PROMPT;
 
@@ -231,6 +236,32 @@ PROMPT;
 
         $data = json_decode($raw, true);
         return is_array($data) ? $data : null;
+    }
+
+    /**
+     * Guarda la clave de elector y el CIC leídos de la INE en quien es dueño del documento (persona o aval), SOLO si no
+     * los tenía: nunca reemplaza lo capturado. El contrato cita la clave de elector; el CIC sirve para verificar en el INE.
+     */
+    public function guardarNumerosIne(Document $document, ?Client $client, array $extracted): void
+    {
+        $clave = strtoupper(preg_replace('/\s+/', '', (string) ($extracted['clave_elector'] ?? '')));
+        $cic = preg_replace('/\D/', '', (string) ($extracted['cic'] ?? ''));
+        $clave = preg_match('/^[A-Z]{6}\d{8}[HMX]\d{3}$/', $clave) ? $clave : null;
+        $cic = strlen($cic) === 9 ? $cic : null;
+        if (! $clave && ! $cic) {
+            return;
+        }
+        $quien = self::esDelAval($document) ? self::avalDe($document, $client) : ($client ?? $document->client);
+        if (! $quien) {
+            return;
+        }
+        $cambios = array_filter([
+            'clave_elector' => $clave && ! $quien->clave_elector ? $clave : null,
+            'id_number' => $cic && ! $quien->id_number && ($quien->id_type ?? 'INE') !== 'pasaporte' ? $cic : null,
+        ]);
+        if ($cambios) {
+            $quien->forceFill($cambios)->save();
+        }
     }
 
     public static function esDelAval(Document $document): bool

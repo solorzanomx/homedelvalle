@@ -86,7 +86,7 @@ class Client extends Model
         // Datos personales
         'birth_date', 'birth_state', 'gender', 'nationality', 'marital_status', 'occupation',
         // Identificación oficial
-        'id_type', 'id_number', 'id_expiry',
+        'id_type', 'id_number', 'clave_elector', 'id_expiry',
         // Domicilio estructurado
         'address_street', 'address_colony', 'address_municipality', 'address_state', 'address_zip',
         // Datos para contratos de renta
@@ -413,5 +413,12 @@ class Client extends Model
     public function getGradeAttribute(): string
     {
         return $this->leadScore?->grade ?? 'D';
+    }
+
+    /** Clave de elector siempre en mayúsculas y sin espacios (2026-12-29). */
+    public function setClaveElectorAttribute($v): void
+    {
+        $v = strtoupper(preg_replace('/\s+/', '', (string) $v));
+        $this->attributes['clave_elector'] = $v === '' ? null : $v;
     }
 }

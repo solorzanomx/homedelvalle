@@ -164,7 +164,7 @@ class ContractService
         $t = $rental->tenantClient;
 
         // Generales de una persona (2026-12-27): nacionalidad, estado civil, ocupación, identificación, CURP y RFC.
-        $generales = function (?string $nac, ?string $civil, ?string $ocup, ?string $idTipo, ?string $idNum, ?string $curp, ?string $rfc, ?string $genero = null) {
+        $generales = function (?string $nac, ?string $civil, ?string $ocup, ?string $idTipo, ?string $idNum, ?string $curp, ?string $rfc, ?string $genero = null, ?string $clave = null) {
             $civiles = ['soltero' => ['soltero', 'soltera'], 'casado' => ['casado', 'casada'], 'divorciado' => ['divorciado', 'divorciada'],
                 'viudo' => ['viudo', 'viuda'], 'union_libre' => ['en unión libre', 'en unión libre']];
             $f = $genero === 'M' ? 1 : 0;   // en la ficha: H = hombre, M = mujer
@@ -173,7 +173,7 @@ class ContractService
                 'mayor de edad',
                 $civil && isset($civiles[$civil]) ? 'de estado civil ' . $civiles[$civil][$f] : null,
                 $ocup ? 'de ocupación ' . mb_strtolower($ocup) : null,
-                $idNum ? 'quien se identifica con ' . ($idTipo === 'pasaporte' ? 'pasaporte' : 'credencial para votar') . ' número ' . $idNum : null,
+                \App\Support\Contratos\Frases::identificacion($idTipo, $idNum, $clave),
                 $curp ? 'con CURP ' . strtoupper($curp) : null,
                 $rfc ? 'RFC ' . strtoupper($rfc) : null,
             ]);
@@ -209,9 +209,9 @@ class ContractService
             '{{objeto_complemento}}' => $p?->furnished ? ', amueblado y equipado conforme al inventario de entrega que firman las partes' : '',
             // El primer mes se paga a la firma: los pagarés son por las mensualidades siguientes (antes salían 12 de 12)
             '{{pagares_numero}}' => (string) max(1, $meses - 1),
-            '{{propietario_generales}}' => $o ? $generales($o->nationality, $o->marital_status, $o->occupation, $o->id_type, $o->id_number, $o->curp, $o->rfc, $o->gender) : '',
-            '{{inquilino_generales}}' => $t ? $generales($t->nationality, $t->marital_status, $t->occupation, $t->id_type, $t->id_number, $t->curp, $t->rfc, $t->gender) : '',
-            '{{aval_generales}}' => $a ? $generales($a->nacionalidad, $a->estado_civil, $a->ocupacion, $a->id_type, $a->id_number, $a->curp, $a->rfc) : '',
+            '{{propietario_generales}}' => $o ? $generales($o->nationality, $o->marital_status, $o->occupation, $o->id_type, $o->id_number, $o->curp, $o->rfc, $o->gender, $o->clave_elector) : '',
+            '{{inquilino_generales}}' => $t ? $generales($t->nationality, $t->marital_status, $t->occupation, $t->id_type, $t->id_number, $t->curp, $t->rfc, $t->gender, $t->clave_elector) : '',
+            '{{aval_generales}}' => $a ? $generales($a->nacionalidad, $a->estado_civil, $a->ocupacion, $a->id_type, $a->id_number, $a->curp, $a->rfc, null, $a->clave_elector) : '',
             '{{aval_domicilio}}' => $a?->domicilio ?: '',
             '{{aval_conyuge}}' => $a?->conyuge_nombre ?: '______________________________',
             '{{pago_cuenta}}' => $o?->bank_clabe

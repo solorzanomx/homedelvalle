@@ -78,7 +78,8 @@ class FuenteVenta implements FuenteContrato
         array_push($f,
             DatosContrato::campoPublico($m, 'occupation', 'Ocupación', $c->occupation, false),
             DatosContrato::campoPublico($m, 'id_type', 'Identificación', $c->id_type, true, 'select', DatosContrato::IDS),
-            DatosContrato::campoPublico($m, 'id_number', 'Número de identificación', $c->id_number, true, 'text', [], 'Al reverso de la INE (CIC u OCR)'),
+            $c->id_type === 'pasaporte' ? null : DatosContrato::campoPublico($m, 'clave_elector', 'Clave de elector (la cita el contrato)', $c->clave_elector, true, 'text', [], 'Frente de la INE, 18 letras y números'),
+            DatosContrato::campoPublico($m, 'id_number', $c->id_type === 'pasaporte' ? 'Número de pasaporte' : 'CIC de la INE (para verificarla)', $c->id_number, $c->id_type === 'pasaporte', 'text', [], $c->id_type === 'pasaporte' ? '' : 'Reverso: 9 dígitos después de «IDMEX»'),
             DatosContrato::campoPublico($m, 'curp', 'CURP', $c->curp, true, 'curp'),
             DatosContrato::campoPublico($m, 'rfc', 'RFC', $c->rfc, false, 'rfc'),
             DatosContrato::campoPublico($m, 'address_street', 'Domicilio: calle y número', $c->address_street ?: $c->address, true, 'text', [], 'Para avisos y notificaciones'),
@@ -93,7 +94,7 @@ class FuenteVenta implements FuenteContrato
             $f[] = DatosContrato::campoPublico($m, 'bank_name', 'Banco', $c->bank_name, false);
         }
 
-        return $f;
+        return array_values(array_filter($f));   // con pasaporte no se pide clave de elector
     }
 
     public function grupos(): array
@@ -223,7 +224,7 @@ class FuenteVenta implements FuenteContrato
     public function camposDe(): array
     {
         $ids = fn($col, array $campos) => $col->flatMap(fn($c) => array_map(fn($k) => 'c' . $c->id . '.' . $k, $campos))->values()->all();
-        $gen = ['first_name', 'last_name_paterno', 'last_name_materno', 'nationality', 'marital_status', 'marital_regime', 'occupation', 'id_number', 'curp', 'rfc', 'address_street', 'address_colony', 'address_municipality', 'address_zip'];
+        $gen = ['first_name', 'last_name_paterno', 'last_name_materno', 'nationality', 'marital_status', 'marital_regime', 'occupation', 'clave_elector', 'id_number', 'curp', 'rfc', 'address_street', 'address_colony', 'address_municipality', 'address_zip'];
         $vend = $this->vendedores();
         $comp = $this->compradores();
         $ap = collect(array_filter([$this->apoderado()]));

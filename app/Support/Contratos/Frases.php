@@ -23,7 +23,7 @@ class Frases
             $c->marital_status && isset($civiles[$c->marital_status]) ? 'de estado civil ' . $civiles[$c->marital_status][$f]
                 . ($c->marital_status === 'casado' && $c->marital_regime ? ' bajo el régimen de ' . ($c->marital_regime === 'separacion_bienes' ? 'separación de bienes' : 'sociedad conyugal') : '') : null,
             $c->occupation ? 'de ocupación ' . mb_strtolower($c->occupation) : null,
-            $c->id_number ? 'quien se identifica con ' . ($c->id_type === 'pasaporte' ? 'pasaporte' : 'credencial para votar') . ' número ' . $c->id_number : null,
+            self::identificacion($c->id_type, $c->id_number, $c->clave_elector),
             $c->curp ? 'con CURP ' . strtoupper($c->curp) : null,
             $c->rfc ? 'RFC ' . strtoupper($c->rfc) : null,
         ]);
@@ -37,6 +37,22 @@ class Frases
     }
 
     /** «NOMBRE, persona física, de nacionalidad…, con domicilio para notificaciones en …» */
+    /**
+     * Cómo se identifica (2026-12-29): con INE, por su CLAVE DE ELECTOR (es de la persona y no cambia con una reposición;
+     * es lo que se estila ante notario). Sin clave capturada, el número de la credencial como antes; pasaporte por su número.
+     */
+    public static function identificacion(?string $tipo, ?string $numero, ?string $clave): ?string
+    {
+        if ($tipo === 'pasaporte') {
+            return $numero ? 'quien se identifica con pasaporte número ' . $numero : null;
+        }
+        if ($clave) {
+            return 'quien se identifica con credencial para votar expedida por el Instituto Nacional Electoral, con clave de elector ' . strtoupper($clave);
+        }
+
+        return $numero ? 'quien se identifica con credencial para votar número ' . $numero : null;
+    }
+
     public static function persona(Client $c): string
     {
         $dom = trim((string) $c->legal_address);

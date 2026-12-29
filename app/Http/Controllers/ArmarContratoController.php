@@ -80,7 +80,7 @@ class ArmarContratoController extends Controller
 
         $valor = $request->input('valor');
         $valor = is_string($valor) ? trim($valor) : $valor;
-        if (in_array($regla['campo'], ['curp', 'rfc'], true) && is_string($valor)) {
+        if (in_array($regla['campo'], ['curp', 'rfc', 'clave_elector'], true) && is_string($valor)) {
             $valor = strtoupper($valor);
         }
         if (in_array($regla['campo'], ['bank_clabe', 'address_zip', 'zipcode', 'property_zip'], true) && is_string($valor)) {

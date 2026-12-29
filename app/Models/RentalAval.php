@@ -30,6 +30,7 @@ class RentalAval extends Model
         'relationship',
         'id_type',
         'id_number',
+        'clave_elector',
         'id_expiry',
         'property_address',
         'property_colony',
@@ -70,5 +71,12 @@ class RentalAval extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /** Clave de elector siempre en mayúsculas y sin espacios (2026-12-29). */
+    public function setClaveElectorAttribute($v): void
+    {
+        $v = strtoupper(preg_replace('/\s+/', '', (string) $v));
+        $this->attributes['clave_elector'] = $v === '' ? null : $v;
     }
 }

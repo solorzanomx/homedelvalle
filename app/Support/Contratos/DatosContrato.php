@@ -23,13 +23,13 @@ class DatosContrato
     /** Variable del contrato → campos que la llenan (para ligar el texto del contrato con el panel). */
     public const TOKENS = [
         '{{propietario_nombre}}' => ['owner.first_name', 'owner.last_name_paterno', 'owner.last_name_materno'],
-        '{{propietario_generales}}' => ['owner.nationality', 'owner.marital_status', 'owner.occupation', 'owner.id_number', 'owner.curp', 'owner.rfc'],
+        '{{propietario_generales}}' => ['owner.nationality', 'owner.marital_status', 'owner.occupation', 'owner.clave_elector', 'owner.id_number', 'owner.curp', 'owner.rfc'],
         '{{propietario_domicilio}}' => ['owner.address_street', 'owner.address_colony', 'owner.address_municipality', 'owner.address_zip'],
         '{{inquilino_nombre}}' => ['tenant.first_name', 'tenant.last_name_paterno', 'tenant.last_name_materno'],
-        '{{inquilino_generales}}' => ['tenant.nationality', 'tenant.marital_status', 'tenant.occupation', 'tenant.id_number', 'tenant.curp', 'tenant.rfc'],
+        '{{inquilino_generales}}' => ['tenant.nationality', 'tenant.marital_status', 'tenant.occupation', 'tenant.clave_elector', 'tenant.id_number', 'tenant.curp', 'tenant.rfc'],
         '{{inquilino_domicilio}}' => ['tenant.address_street', 'tenant.address_colony', 'tenant.address_municipality', 'tenant.address_zip'],
         '{{aval_nombre}}' => ['aval.name'],
-        '{{aval_generales}}' => ['aval.nacionalidad', 'aval.estado_civil', 'aval.ocupacion', 'aval.id_number', 'aval.curp', 'aval.rfc'],
+        '{{aval_generales}}' => ['aval.nacionalidad', 'aval.estado_civil', 'aval.ocupacion', 'aval.clave_elector', 'aval.id_number', 'aval.curp', 'aval.rfc'],
         '{{aval_domicilio}}' => ['aval.domicilio'],
         '{{aval_conyuge}}' => ['aval.conyuge_nombre'],
         '{{aval_inmueble}}' => ['aval.property_address', 'aval.property_colony', 'aval.property_municipality', 'aval.property_zip'],
@@ -78,7 +78,8 @@ class DatosContrato
                 self::campo($m, 'marital_status', 'Estado civil', $c?->marital_status, true, 'select', self::CIVILES),
                 self::campo($m, 'occupation', 'Ocupación', $c?->occupation, false),
                 self::campo($m, 'id_type', 'Identificación', $c?->id_type, true, 'select', self::IDS),
-                self::campo($m, 'id_number', 'Número de identificación', $c?->id_number, true, 'text', [], 'Al reverso de la INE (CIC u OCR)'),
+                $c?->id_type === 'pasaporte' ? null : self::campo($m, 'clave_elector', 'Clave de elector (la cita el contrato)', $c?->clave_elector, true, 'text', [], 'Frente de la INE, 18 letras y números'),
+                self::campo($m, 'id_number', $c?->id_type === 'pasaporte' ? 'Número de pasaporte' : 'CIC de la INE (para verificarla)', $c?->id_number, $c?->id_type === 'pasaporte', 'text', [], $c?->id_type === 'pasaporte' ? '' : 'Reverso: 9 dígitos después de «IDMEX»'),
                 self::campo($m, 'curp', 'CURP', $c?->curp, true, 'curp'),
                 self::campo($m, 'rfc', 'RFC', $c?->rfc, false, 'rfc'),
                 // Si la ficha solo tiene el domicilio general (`address`), es el que hoy sale en el contrato: se muestra para completarlo
@@ -97,7 +98,7 @@ class DatosContrato
                 $f[] = self::campo($m, 'occupants_count', 'Personas que vivirán ahí', $c?->occupants_count, false, 'entero');
             }
 
-            return $f;
+            return array_values(array_filter($f));   // con pasaporte no se pide clave de elector
         };
 
         $g = [];
@@ -116,7 +117,8 @@ class DatosContrato
                 $aval?->necesitaConyuge() ? self::campo('aval', 'conyuge_nombre', 'Nombre del cónyuge (firma)', $aval?->conyuge_nombre, true) : null,
                 self::campo('aval', 'ocupacion', 'Ocupación', $aval?->ocupacion, false),
                 self::campo('aval', 'id_type', 'Identificación', $aval?->id_type, true, 'select', self::IDS),
-                self::campo('aval', 'id_number', 'Número de identificación', $aval?->id_number, true),
+                $aval?->id_type === 'pasaporte' ? null : self::campo('aval', 'clave_elector', 'Clave de elector (la cita el contrato)', $aval?->clave_elector, true, 'text', [], 'Frente de la INE, 18 letras y números'),
+                self::campo('aval', 'id_number', $aval?->id_type === 'pasaporte' ? 'Número de pasaporte' : 'CIC de la INE (para verificarla)', $aval?->id_number, $aval?->id_type === 'pasaporte'),
                 self::campo('aval', 'curp', 'CURP', $aval?->curp, true, 'curp'),
                 self::campo('aval', 'rfc', 'RFC', $aval?->rfc, false, 'rfc'),
                 self::campo('aval', 'domicilio', 'Domicilio donde vive', $aval?->domicilio, true, 'text', [], 'Calle, número, colonia, alcaldía, C.P.'),
@@ -198,7 +200,7 @@ class DatosContrato
         $persona = [
             'first_name' => 'nullable|string|max:100', 'last_name_paterno' => 'nullable|string|max:100', 'last_name_materno' => 'nullable|string|max:100',
             'nationality' => 'nullable|string|max:60', 'gender' => 'nullable|in:H,M', 'marital_status' => 'nullable|in:' . implode(',', array_keys(self::CIVILES)),
-            'occupation' => 'nullable|string|max:150', 'id_type' => 'nullable|in:INE,pasaporte', 'id_number' => 'nullable|string|max:60',
+            'occupation' => 'nullable|string|max:150', 'id_type' => 'nullable|in:INE,pasaporte', 'id_number' => 'nullable|string|max:60', 'clave_elector' => ['nullable', 'regex:/^[A-Z]{6}\d{8}[HMX]\d{3}$/i'],
             'curp' => ['nullable', 'regex:/^[A-Z0-9]{18}$/i'], 'rfc' => ['nullable', 'regex:/^[A-Z&Ñ0-9]{12,13}$/iu'],
             'address_street' => 'nullable|string|max:200', 'address_colony' => 'nullable|string|max:120', 'address_municipality' => 'nullable|string|max:120',
             'address_state' => 'nullable|string|max:80', 'address_zip' => ['nullable', 'regex:/^\d{5}$/'], 'email' => 'nullable|email|max:150', 'whatsapp' => 'nullable|string|max:30',
@@ -210,7 +212,7 @@ class DatosContrato
                 'name' => 'required|string|max:200', 'nacionalidad' => 'nullable|string|max:60', 'ocupacion' => 'nullable|string|max:120',
                 'estado_civil' => 'nullable|in:' . implode(',', array_keys(RentalAval::ESTADOS_CIVILES)),
                 'regimen_matrimonial' => 'nullable|in:' . implode(',', array_keys(RentalAval::REGIMENES)), 'conyuge_nombre' => 'nullable|string|max:200',
-                'id_type' => 'nullable|in:INE,pasaporte', 'id_number' => 'nullable|string|max:60', 'curp' => ['nullable', 'regex:/^[A-Z0-9]{18}$/i'],
+                'id_type' => 'nullable|in:INE,pasaporte', 'id_number' => 'nullable|string|max:60', 'clave_elector' => ['nullable', 'regex:/^[A-Z]{6}\d{8}[HMX]\d{3}$/i'], 'curp' => ['nullable', 'regex:/^[A-Z0-9]{18}$/i'],
                 'rfc' => ['nullable', 'regex:/^[A-Z&Ñ0-9]{12,13}$/iu'], 'domicilio' => 'nullable|string|max:255', 'phone' => 'nullable|string|max:20',
                 'email' => 'nullable|email|max:150', 'property_address' => 'nullable|string|max:200', 'property_colony' => 'nullable|string|max:100',
                 'property_municipality' => 'nullable|string|max:100', 'property_state' => 'nullable|string|max:60', 'property_zip' => ['nullable', 'regex:/^\d{5}$/'],

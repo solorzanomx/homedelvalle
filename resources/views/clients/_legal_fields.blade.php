@@ -184,8 +184,12 @@
         </select>
     </div>
     <div class="form-group">
-        <label class="form-label">Número de Identificación</label>
-        <input type="text" name="id_number" class="form-input legal-field" value="{{ old('id_number', $c?->id_number) }}" placeholder="Folio o número">
+        <label class="form-label">Clave de elector <span style="font-weight:400;color:var(--text-muted);">(INE, la cita el contrato)</span></label>
+        <input type="text" name="clave_elector" class="form-input legal-field" value="{{ old('clave_elector', $c?->clave_elector) }}" maxlength="18" style="text-transform:uppercase;" placeholder="Frente de la INE, 18 letras y números">
+    </div>
+    <div class="form-group">
+        <label class="form-label">CIC de la INE o número de pasaporte</label>
+        <input type="text" name="id_number" class="form-input legal-field" value="{{ old('id_number', $c?->id_number) }}" placeholder="INE: reverso, 9 dígitos después de «IDMEX»">
     </div>
     <div class="form-group">
         <label class="form-label">Vigencia</label>

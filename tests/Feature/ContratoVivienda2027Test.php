@@ -169,6 +169,22 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_la_ine_se_cita_por_clave_de_elector(): void
+    {
+        $F = \App\Support\Contratos\Frases::class;
+        $this->assertSame('quien se identifica con credencial para votar expedida por el Instituto Nacional Electoral, con clave de elector GOMLCR85010109M300',
+            $F::identificacion('INE', '123456789', 'gomlcr85010109m300'));
+        $this->assertSame('quien se identifica con credencial para votar número 123456789', $F::identificacion('INE', '123456789', null));   // sin clave: como antes
+        $this->assertSame('quien se identifica con pasaporte número G1234567', $F::identificacion('pasaporte', 'G1234567', 'X'));
+        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('owner.clave_elector'));
+        $this->assertNotNull(\App\Support\Contratos\DatosContrato::regla('aval.clave_elector'));
+        $this->assertContains('tenant.clave_elector', \App\Support\Contratos\DatosContrato::TOKENS['{{inquilino_generales}}']);
+        $c = new \App\Models\Client(['clave_elector' => ' gomlcr 85010109m300 ']);
+        $this->assertSame('GOMLCR85010109M300', $c->clave_elector);
+        $this->assertStringContainsString('Frases::identificacion($idTipo, $idNum, $clave)', file_get_contents(app_path('Services/ContractService.php')));
+        $this->assertStringContainsString('"clave_elector"', file_get_contents(app_path('Services/IdDocumentAIVerificationService.php')));   // la IA la lee
+    }
+
     public function test_deslinde_de_home_del_valle(): void
     {
         $D = \App\Support\Contratos\DeslindeHdv::class;
