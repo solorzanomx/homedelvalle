@@ -46,3 +46,11 @@ Alejandro: «los documentos de los propietarios queden en su perfil». En un tra
 - Lo subido antes: `php artisan documentos:pasar-a-ficha --dry-run` (y sin `--dry-run`; `--operation=ID` para uno). Nunca borra.
 
 **«Sin subir» e identificación** (`DocumentChecklist::sinAlternativasDeIdentificacion`): con una identificación válida (INE en un archivo, INE frente + vuelta, pasaporte o identificación oficial) ya no pide las demás; con un solo lado de la INE pide solo el otro; sin ninguna pide «INE» o «Pasaporte». Un documento rechazado no cuenta. Aplica a ventas y rentas.
+
+## Lo permanente de otro trato sirve en el siguiente (2026-12-29)
+Caso renta #13: la INE y demás se subieron en el trato (CRM o Portal) y solo el CURP (subido desde la ficha) salía «📁 De su ficha»; en el siguiente trato se habría pedido otra vez la INE. En ventas, desde 2026-12-20 lo personal se guarda en la ficha; **en rentas NO se mueve** porque el Portal busca los documentos del inquilino por `rental_process_id` (`DocumentUploader::loadDocuments`, y `PortalDocumentController` autoriza ver los del obligado/co-arrendatario por el trato).
+- `DocumentoOrigen::PERMANENTES` (identificación, CURP, actas, constancia fiscal, documento migratorio, acta constitutiva/poder): si están **aprobados** en otro trato de la persona, `compartidos()` los agrega (el más reciente por persona y categoría, solo si la ficha no lo tiene ya sin trato) y `enTrato()` los marca «📁 De su ficha · Renta #N» / «· Trato #N».
+- `RentalExpedienteStatus::missing`: la identificación aprobada en cualquier trato de la persona cuenta.
+- **INVARIANTE:** nómina, estados de cuenta, CFDI y comprobantes de domicilio NO entran: caducan y se piden por trato.
+- La ficha del cliente ya mostraba todo lo que tiene su `client_id`, sin importar el trato.
+- Test: `test_lo_permanente_de_otro_trato_sirve_en_el_siguiente`.

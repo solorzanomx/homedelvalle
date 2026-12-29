@@ -38,11 +38,11 @@ class RentalExpedienteStatus
             ->where('status', 'verified')
             ->where(fn($q) => $forObligado ? $q->where('client_id', $tenantId) : $q->whereNull('client_id')->orWhere('client_id', $tenantId))
             ->pluck('category')->unique()->all();
-        // La identificación que la persona ya tiene APROBADA en su ficha (sin trato) también cuenta: no se le pide
-        // dos veces (2026-11-30, DocumentoOrigen). Solo identificación: domicilio e ingresos caducan y van por trato.
+        // La identificación que la persona ya tiene APROBADA en su ficha o en otro trato suyo también cuenta: no se le
+        // pide dos veces (2026-11-30 ficha, 2026-12-29 otros tratos). Solo identificación: domicilio e ingresos caducan.
         if ($tenantId) {
             $verified = array_values(array_unique(array_merge($verified, Document::where('client_id', $tenantId)
-                ->whereNull('rental_process_id')->whereNull('operation_id')->where('status', 'verified')
+                ->whereNull('captacion_id')->where('status', 'verified')
                 ->whereIn('category', DocumentoOrigen::IDENTIFICACION)->pluck('category')->all())));
         }
         // INE del aval con frente y vuelta en un archivo cumple las dos

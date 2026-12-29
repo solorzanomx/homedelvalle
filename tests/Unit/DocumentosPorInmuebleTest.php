@@ -48,6 +48,20 @@ class DocumentosPorInmuebleTest extends TestCase
         $this->assertNull(DocumentoOrigen::enTrato($this->doc(['client_id' => 3])));   // fuera de un trato no se marca
     }
 
+    public function test_lo_permanente_de_otro_trato_sirve_en_el_siguiente(): void
+    {
+        $r = (new RentalProcess())->forceFill(['id' => 20]);
+        // INE aprobada en la renta 13: en la renta 20 sale como de su ficha, con de dónde viene (2026-12-29)
+        $this->assertSame('📁 De su ficha · Renta #13', DocumentoOrigen::enTrato($this->doc(['rental_process_id' => 13, 'client_id' => 3]), $r));
+        $this->assertSame('📁 De su ficha · Trato #7', DocumentoOrigen::enTrato($this->doc(['operation_id' => 7, 'client_id' => 3]), $r));
+        $this->assertContains('ine_frente', DocumentoOrigen::PERMANENTES);
+        $this->assertContains('curp', DocumentoOrigen::PERMANENTES);
+        foreach (['nomina', 'estado_cuenta', 'comprobante_domicilio', 'luz'] as $caduca) {
+            $this->assertNotContains($caduca, DocumentoOrigen::PERMANENTES);
+        }
+        $this->assertStringContainsString("->where('status', 'verified')", file_get_contents(app_path('Support/DocumentoOrigen.php')));
+    }
+
     public function test_agua_del_inmueble_no_se_cuela_como_domicilio_del_inquilino(): void
     {
         $this->assertNotContains('agua', DocumentoOrigen::DEL_INMUEBLE);

@@ -24,6 +24,17 @@ class DocumentoOrigen
         'documento_migratorio', 'acta_constitutiva', 'poder_representante_legal', 'constancia_situacion_fiscal_empresa',
     ];
 
+    /**
+     * Lo permanente que, YA APROBADO en otro trato de la persona, le sirve en los siguientes (2026-12-29, renta #13: la INE
+     * subida en una renta no salía «De su ficha» y en el próximo trato se la volverían a pedir). No se mueve de su trato
+     * (el Portal lo busca ahí); solo se muestra. Sin comprobante de domicilio: caduca.
+     */
+    public const PERMANENTES = [
+        'identificacion', 'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte', 'curp', 'constancia_situacion_fiscal',
+        'acta_matrimonio', 'acta_nacimiento', 'acta_divorcio', 'convenio_divorcio', 'documento_migratorio',
+        'acta_constitutiva', 'poder_representante_legal',
+    ];
+
     /** Identificación: lo único de la ficha que también cuenta para el expediente del inquilino (RentalExpedienteStatus). */
     public const IDENTIFICACION = ['identificacion', 'ine_frente', 'ine_reverso', 'ine_ambas', 'pasaporte'];
 
@@ -36,6 +47,13 @@ class DocumentoOrigen
     {
         if (($rental && $doc->rental_process_id == $rental->id) || ($op && $doc->operation_id == $op->id) || (! $rental && ! $op)) {
             return null;
+        }
+
+        if ($doc->client_id && $doc->rental_process_id) {
+            return '📁 De su ficha · Renta #' . $doc->rental_process_id;
+        }
+        if ($doc->client_id && $doc->operation_id) {
+            return '📁 De su ficha · Trato #' . $doc->operation_id;
         }
 
         return $doc->client_id ? '📁 De su ficha' : ($doc->property_id ? '🏠 Del inmueble' : null);
@@ -53,7 +71,7 @@ class DocumentoOrigen
             return collect();
         }
 
-        return Document::query()
+        $sinTrato = Document::query()
             ->whereNull('rental_process_id')->whereNull('operation_id')->whereNull('captacion_id')   // captación usa otro estado (captacion_status)
             ->where(function ($q) use ($clientIds, $propertyId, $conInmueble) {
                 if ($clientIds) {
@@ -65,5 +83,20 @@ class DocumentoOrigen
             })
             ->with(['uploader', 'events.user'])
             ->get();
+        if (! $clientIds) {
+            return $sinTrato;
+        }
+
+        // Lo permanente y aprobado que quedó en otro trato suyo: el más reciente por persona y categoría, y solo si su
+        // ficha no lo tiene ya sin trato. Quien llama junta los del trato actual y quita repetidos por id.
+        $tiene = $sinTrato->filter(fn ($d) => $d->client_id)->map(fn ($d) => $d->client_id . ':' . $d->category)->all();
+        $deTratos = Document::query()
+            ->whereIn('client_id', $clientIds)->whereIn('category', self::PERMANENTES)->where('status', 'verified')
+            ->whereNull('captacion_id')->where(fn ($q) => $q->whereNotNull('rental_process_id')->orWhereNotNull('operation_id'))
+            ->with(['uploader', 'events.user'])->latest()->get()
+            ->unique(fn ($d) => $d->client_id . ':' . $d->category)
+            ->reject(fn ($d) => in_array($d->client_id . ':' . $d->category, $tiene, true));
+
+        return $sinTrato->concat($deTratos)->values();
     }
 }

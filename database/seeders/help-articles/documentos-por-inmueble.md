@@ -27,4 +27,6 @@ En la pestaña **Documentos** de cada trato (renta o venta), cada sección es de
 ## No se pide dos veces
 Lo que la persona ya tiene en su ficha (INE, CURP, actas, constancia fiscal) y la escritura o predial del inmueble aparecen dentro del trato con la etiqueta **📁 De su ficha** o **🏠 Del inmueble**. Es el mismo documento: si lo apruebas desde el trato, queda aprobado también en la ficha.
 
-Para el expediente del inquilino, una **identificación ya aprobada en su ficha cuenta** para el trato. El comprobante de domicilio y los de ingresos se siguen pidiendo por trato, porque caducan.
+Lo **permanente y ya aprobado en otro trato** de la persona (INE, pasaporte, CURP, actas, constancia fiscal) también sirve: en su siguiente trato aparece como **📁 De su ficha · Renta #13** y no se vuelve a pedir. Se queda guardado en el trato donde se subió (ahí lo ve el cliente en su Portal); no hace falta moverlo.
+
+Para el expediente del inquilino, una **identificación ya aprobada en su ficha o en otro trato suyo cuenta** para el trato. El comprobante de domicilio y los de ingresos se siguen pidiendo por trato, porque caducan.
