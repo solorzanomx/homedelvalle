@@ -184,6 +184,9 @@ class ContratoVivienda2027Test extends TestCase
         // pagaré: solidariamente (nunca «mancomunadamente»), el aval registrado firma «por aval de», dirección con interior
         $vista = file_get_contents(resource_path('views/pdf/pagares.blade.php'));
         $this->assertStringContainsString('INCONDICIONAL Y SOLIDARIAMENTE', $vista);
+        // moratorio del pagaré: 2% mensual (5% = 60% anual, lo reducen los jueces por usura)
+        $this->assertStringContainsString('2% (DOS POR CIENTO) MENSUAL', \App\Services\PagaresGeneratorService::DEFAULT_CLAUSES['aceleracion']);
+        $this->assertStringNotContainsString('CINCO POR CIENTO', \App\Services\PagaresGeneratorService::DEFAULT_CLAUSES['aceleracion']);
         $this->assertStringNotContainsString('MANCOMUNADAMENTE', $vista);
         $this->assertStringContainsString('Por aval de {{ $deudorNombre }}', $vista);
         $this->assertStringContainsString('padding: 14mm 18mm 14mm 20mm', $vista);   // zona segura (medida: 14.2 mm)

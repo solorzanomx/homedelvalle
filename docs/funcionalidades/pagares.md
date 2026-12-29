@@ -94,3 +94,6 @@ Rodríguez León, Calle Indiana 53-301-A).
 - La dirección del inmueble es la del contrato con número interior (`Frases::direccionInmueble`).
 - **Diseño:** igual que el contrato: sin barra de color a la orilla, encabezado con logo y «PAGARÉ N DE M · FOLIO · NO NEGOCIABLE» con línea azul del logo, «BUENO POR», texto negro, firmas en una fila; **zona segura medida: 14 mm** arriba y abajo en media carta.
 - **Contrato (cláusula PAGARÉS):** `{{pagares_aval}}` («…que "EL AVAL" firma por aval, obligándose solidariamente…») y `{{pagares_garantia}}` («…documentan la misma obligación de pago… de la que "EL AVAL" responde también en los términos de la cláusula AVAL…»); sin avalista, la frase anterior. `ContractService::pagaresAval`. Decisión de Alejandro: mantener al aval en los pagarés. Migración `2026_12_29_200000_…` (plantillas y contratos sin firmar con el texto anterior).
+
+## Interés moratorio: 2% mensual (2026-12-29)
+Antes 5% mensual (60% anual): en la zona que los jueces reducen de oficio por usura (SCJN 1a./J. 46/2014, LGTOC art. 174) y doble castigo con la pena de 10% de la mensualidad del contrato. Ahora **2% (DOS POR CIENTO) MENSUAL**. Migración `2026_12_29_210000_…` corrige también la cláusula guardada en `document_clauses` (ignora el default) si seguía en 5%.
