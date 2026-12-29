@@ -1047,8 +1047,15 @@
                         @foreach($pagDocs as $doc)
                         <div style="padding:.5rem .7rem;background:var(--bg,#f8fafc);border-radius:8px;font-size:.78rem;">
                             <div style="display:flex;justify-content:space-between;align-items:center;">
-                                <div><strong>{{ $doc->label }}</strong> <span style="color:var(--text-muted);"> &middot; {{ $doc->created_at->format('d/m/Y') }}</span></div>
-                                <a href="{{ route('rentals.pagares.pdf', [$rental->id, $doc->id]) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                                <div><strong>{{ $doc->label }}</strong> <span style="color:var(--text-muted);"> &middot; {{ $doc->created_at->format('d/m/Y H:i') }}</span>@if($loop->first && $pagDocs->count() > 1) <span class="badge badge-blue" style="font-size:.65rem;">la más reciente</span>@endif</div>
+                                <div style="display:flex;gap:.35rem;">
+                                    <a href="{{ route('rentals.pagares.pdf', [$rental->id, $doc->id]) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                                    {{-- Borrar una serie vieja (2026-12-29): p. ej. la generada antes de un cambio de leyendas --}}
+                                    <form method="POST" action="{{ route('documents.destroy', $doc->id) }}" onsubmit="return confirm('¿Eliminar esta serie de pagarés ({{ $doc->created_at->format('d/m/Y H:i') }})? Se borra el PDF y no se puede deshacer. Si ya se imprimió o firmó, no la borres.')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline" style="color:var(--danger);" title="Eliminar esta serie">🗑</button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                         @endforeach
