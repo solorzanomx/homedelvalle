@@ -72,7 +72,7 @@ class PagaresGeneratorService
      */
     public function buildSeries(RentalProcess $rental): array
     {
-        $rental->loadMissing(['property', 'ownerClient', 'tenantClient', 'coTenant', 'obligado']);
+        $rental->loadMissing(['property', 'ownerClient', 'tenantClient', 'coTenant', 'obligado', 'avales']);
 
         // El primer mes se paga a la firma del contrato: los pagarés son por las mensualidades SIGUIENTES (2026-12-27,
         // igual que la cláusula PAGARÉS del contrato «Vivienda CDMX 2027»; antes salían 12 de 12, uno por un mes ya pagado).
@@ -97,7 +97,9 @@ class PagaresGeneratorService
 
         ['buyerName' => $acreedorNombre] = PurchaseOfferGeneratorService::buyerInfo($rental->ownerClient);
         ['buyerName' => $deudorTitular] = PurchaseOfferGeneratorService::buyerInfo($rental->tenantClient);
-        ['propertyFull' => $inmuebleDireccion] = PurchaseOfferGeneratorService::propertyInfo($rental->property);
+        // La misma dirección del contrato, con el número interior (2026-12-29: antes salía sin el departamento)
+        $inmuebleDireccion = \App\Support\Contratos\Frases::direccionInmueble($rental->property)
+            ?: PurchaseOfferGeneratorService::propertyInfo($rental->property)['propertyFull'];
 
         $firmantes = [['nombre' => $deudorTitular ?: '—']];
         if ($rental->coTenant?->name) {
@@ -105,6 +107,17 @@ class PagaresGeneratorService
         }
         $esPlural = count($firmantes) > 1;
         $deudorNombre = collect($firmantes)->pluck('nombre')->implode(' y ');
+
+        // Quién firma POR AVAL (2026-12-29): el aval registrado en «Datos del aval» (el mismo del contrato; antes solo se
+        // leía el texto libre `aval_nombre` y, si estaba vacío, el aval no salía a firmar); respaldo: el texto libre; con
+        // «Obligado solidario + pagarés», el obligado.
+        $avalReg = $rental->avales->first();
+        $avalNombre = $avalReg?->name ?: ($rental->aval_nombre
+            ?: ($rental->guarantee_type === 'obligado_pagares' && $rental->obligado
+                ? (PurchaseOfferGeneratorService::buyerInfo($rental->obligado)['buyerName'] ?: $rental->obligado->name)
+                : null));
+        $avalDomicilio = $avalReg?->domicilio
+            ?: ($rental->guarantee_type === 'obligado_pagares' ? ($rental->obligado?->legal_address ?: null) : null);
 
         return [
             'total' => $total,
@@ -119,14 +132,9 @@ class PagaresGeneratorService
             'deudorEsPlural' => $esPlural,
             'inmuebleDireccion' => $inmuebleDireccion ?: ($rental->property?->title ?? '—'),
             'firmantes' => $firmantes,
-            // Aval (2026-11-03) — texto libre, rental_processes.aval_nombre, distinto del
-            // obligado solidario (ese es solo para la ruta de póliza). Solo se muestra la línea
-            // de firma si hay nombre capturado.
-            // Con garantía "Obligado solidario + pagarés", el obligado firma como aval si no se capturó otro (2026-11-29)
-            'avalNombre' => $rental->aval_nombre
-                ?: ($rental->guarantee_type === 'obligado_pagares' && $rental->obligado
-                    ? (PurchaseOfferGeneratorService::buyerInfo($rental->obligado)['buyerName'] ?: $rental->obligado->name)
-                    : null),
+            // Firma «POR AVAL de …» con nombre y domicilio (LGTOC arts. 109-116: el aval consta en el mismo pagaré)
+            'avalNombre' => $avalNombre,
+            'avalDomicilio' => $avalDomicilio,
             'pagares' => $pagares,
         ];
     }

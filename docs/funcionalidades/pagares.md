@@ -87,3 +87,10 @@ Rodríguez León, Calle Indiana 53-301-A).
   contrato «Vivienda CDMX 2027» (`docs/funcionalidades/contrato-arrendamiento-2027.md`).
 - Cláusula nueva `no_negociable` («no a la orden»: no se endosa a un tercero; se devuelve cancelado contra el pago).
 - Pendiente de la asesoría legal: los moratorios del 5% mensual + cobro anticipado de la serie, sumados a la pena del contrato.
+
+## Aval en los pagarés, «solidariamente» y diseño de impresión (2026-12-29)
+- **El aval firma cada pagaré «POR AVAL DE [suscriptores]»**, con su nombre y domicilio (LGTOC arts. 109-116: el aval consta en el mismo título; queda obligado solidariamente, art. 114). Se toma del aval registrado en «Datos del aval» (`rental_avales`, el mismo del contrato); antes solo se leía el texto libre `aval_nombre` y, vacío, el aval no salía. Respaldo: `aval_nombre`; con «Obligado solidario + pagarés», el obligado.
+- **«INCONDICIONAL Y SOLIDARIAMENTE»** con co-arrendatario (antes «mancomunadamente»: en el CC CDMX, arts. 1984-1985, mancomunada = cada quien solo su parte).
+- La dirección del inmueble es la del contrato con número interior (`Frases::direccionInmueble`).
+- **Diseño:** igual que el contrato: sin barra de color a la orilla, encabezado con logo y «PAGARÉ N DE M · FOLIO · NO NEGOCIABLE» con línea azul del logo, «BUENO POR», texto negro, firmas en una fila; **zona segura medida: 14 mm** arriba y abajo en media carta.
+- **Contrato (cláusula PAGARÉS):** `{{pagares_aval}}` («…que "EL AVAL" firma por aval, obligándose solidariamente…») y `{{pagares_garantia}}` («…documentan la misma obligación de pago… de la que "EL AVAL" responde también en los términos de la cláusula AVAL…»); sin avalista, la frase anterior. `ContractService::pagaresAval`. Decisión de Alejandro: mantener al aval en los pagarés. Migración `2026_12_29_200000_…` (plantillas y contratos sin firmar con el texto anterior).

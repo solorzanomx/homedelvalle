@@ -169,6 +169,29 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_pagares_con_aval_y_solidarios(): void
+    {
+        // contrato: con aval, el aval firma los pagarés por aval y la frase de garantía se ajusta
+        $pag = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'PAGARÉS')[3];
+        $this->assertStringContainsString('«no a la orden»{{pagares_aval}}', $pag);
+        $this->assertStringContainsString('{{pagares_garantia}}', $pag);
+        $sinAval = \App\Services\ContractService::pagaresAval(new \App\Models\RentalProcess(['guarantee_type' => 'pagares']));
+        $this->assertSame('', $sinAval[0]);
+        $this->assertStringContainsString('no constituyen una garantía distinta ni adicional', $sinAval[1]);
+        $obl = \App\Services\ContractService::pagaresAval(new \App\Models\RentalProcess(['guarantee_type' => 'obligado_pagares', 'obligado_client_id' => 9]));
+        $this->assertStringContainsString('"EL OBLIGADO SOLIDARIO" firma por aval', $obl[0]);
+        $this->assertStringContainsString('cláusula OBLIGADO SOLIDARIO', $obl[1]);
+        // pagaré: solidariamente (nunca «mancomunadamente»), el aval registrado firma «por aval de», dirección con interior
+        $vista = file_get_contents(resource_path('views/pdf/pagares.blade.php'));
+        $this->assertStringContainsString('INCONDICIONAL Y SOLIDARIAMENTE', $vista);
+        $this->assertStringNotContainsString('MANCOMUNADAMENTE', $vista);
+        $this->assertStringContainsString('Por aval de {{ $deudorNombre }}', $vista);
+        $this->assertStringContainsString('padding: 14mm 18mm 14mm 20mm', $vista);   // zona segura (medida: 14.2 mm)
+        $svc = file_get_contents(app_path('Services/PagaresGeneratorService.php'));
+        $this->assertStringContainsString('$avalReg = $rental->avales->first();', $svc);
+        $this->assertStringContainsString('Frases::direccionInmueble($rental->property)', $svc);
+    }
+
     public function test_la_ine_se_cita_por_clave_de_elector(): void
     {
         $F = \App\Support\Contratos\Frases::class;

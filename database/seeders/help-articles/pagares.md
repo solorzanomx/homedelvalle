@@ -19,7 +19,11 @@ páginas como meses dure la renta. Cada pagaré:
 - Es por el monto de la renta mensual, con el monto en letras.
 - Es a favor del **propietario** (no de Home del Valle).
 - Lo firma el inquilino titular — y si hay co-arrendatario, firman los **dos**, con el texto
-  ajustado ("debemos y pagaremos" en vez de "debo y pagaré").
+  ajustado ("debemos y pagaremos **solidariamente**": a cualquiera de los dos se le puede cobrar el pagaré completo).
+- **Con aval + pagarés, el aval firma cada pagaré** en su propia línea, «**Por aval de** [inquilino]», con su domicilio: queda obligado
+  igual que el inquilino. Sale el aval registrado en «Datos del aval» del trato; si no aparece, revisa que esté registrado ahí.
+  El contrato lo dice también en la cláusula de pagarés.
+- Se imprimen en media carta y nada queda pegado a la orilla: la impresora no corta firmas ni folio.
 
 ## ¿Y si cambia algo después?
 

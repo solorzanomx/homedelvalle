@@ -110,6 +110,29 @@ class ContractService
         return ', ' . ($cajones === 1 ? 'ubicado' : 'ubicados') . ' en ' . $u . ',';
     }
 
+    /**
+     * Quién avala los pagarés: con garantía de aval, «EL AVAL»; con obligado solidario + pagarés, «EL OBLIGADO SOLIDARIO»
+     * (es quien firma como aval en el pagaré, PagaresGeneratorService). Sin avalista: la frase de siempre.
+     *
+     * @return array{0: string, 1: string} [frase tras «no a la orden», frase de garantía]
+     */
+    public static function pagaresAval(RentalProcess $r): array
+    {
+        $quien = match (true) {
+            // solo si hay un aval de verdad (registrado o con nombre): «Pagarés» sola también es ruta de aval en TenantRoadmap
+            \App\Support\Contratos\CondicionesClausula::aplica('garantia:aval', $r) && ($r->aval_nombre || ($r->exists && $r->avales()->exists())) => '"EL AVAL"',
+            $r->guarantee_type === 'obligado_pagares' && $r->obligado_client_id => '"EL OBLIGADO SOLIDARIO"',
+            default => null,
+        };
+        if (! $quien) {
+            return ['', 'Los pagarés no constituyen una garantía distinta ni adicional a la pactada en este contrato ni generan una obligación de pago diferente de la renta aquí convenida.'];
+        }
+        $clausula = $quien === '"EL AVAL"' ? 'AVAL' : 'OBLIGADO SOLIDARIO';
+
+        return [", que {$quien} firma por aval, obligándose solidariamente con \"EL ARRENDATARIO\" al pago de cada uno",
+            "Los pagarés documentan la misma obligación de pago de la renta aquí convenida, de la que {$quien} responde también en los términos de la cláusula {$clausula}; no generan una obligación de pago diferente ni adicional a ella."];
+    }
+
     /** Frase que sigue al monto de la renta: incluye la cuota de mantenimiento o es más mantenimiento (sin cuota → nada). */
     public static function rentaMantenimiento(?string $aCargo, $cuota): string
     {
@@ -209,6 +232,9 @@ class ContractService
             '{{objeto_complemento}}' => $p?->furnished ? ', amueblado y equipado conforme al inventario de entrega que firman las partes' : '',
             // El primer mes se paga a la firma: los pagarés son por las mensualidades siguientes (antes salían 12 de 12)
             '{{pagares_numero}}' => (string) max(1, $meses - 1),
+            // El aval firma los pagarés «por aval» (2026-12-29, Alejandro): el contrato lo dice y la frase de garantía se ajusta
+            '{{pagares_aval}}' => self::pagaresAval($rental)[0],
+            '{{pagares_garantia}}' => self::pagaresAval($rental)[1],
             '{{propietario_generales}}' => $o ? $generales($o->nationality, $o->marital_status, $o->occupation, $o->id_type, $o->id_number, $o->curp, $o->rfc, $o->gender, $o->clave_elector) : '',
             '{{inquilino_generales}}' => $t ? $generales($t->nationality, $t->marital_status, $t->occupation, $t->id_type, $t->id_number, $t->curp, $t->rfc, $t->gender, $t->clave_elector) : '',
             '{{aval_generales}}' => $a ? $generales($a->nacionalidad, $a->estado_civil, $a->ocupacion, $a->id_type, $a->id_number, $a->curp, $a->rfc, null, $a->clave_elector) : '',
