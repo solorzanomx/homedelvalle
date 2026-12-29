@@ -58,8 +58,10 @@ class InventarioEntregaController extends Controller
 
     public function pdf(RentalProcess $rental)
     {
+        // ?documento= abre ESE inventario (2026-12-29: cada renglón abría siempre el más reciente)
         $document = Document::where('rental_process_id', $rental->id)
             ->where('category', 'inventario_entrega')
+            ->when(request('documento'), fn($q, $id) => $q->whereKey($id))
             ->latest()
             ->first();
 

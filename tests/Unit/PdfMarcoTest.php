@@ -40,6 +40,17 @@ class PdfMarcoTest extends TestCase
         $this->assertSame(2, substr_count($texto, 'BRICA ARRENDADOR'));   // hojas 1 y 2, no la 3 (la de firmas)
     }
 
+    public function test_borrar_y_regenerar_y_pestanas_recordadas(): void
+    {
+        $show = file_get_contents(resource_path('views/rentals/show.blade.php'));
+        $this->assertStringContainsString("route('rentals.inventario-entrega.pdf', [\$rental->id, 'documento' => \$doc->id])", $show);   // cada renglón abre SU inventario
+        $this->assertGreaterThanOrEqual(2, substr_count($show, "route('documents.destroy', \$doc->id)"));   // borrar pagarés e inventarios
+        foreach (['rentals/show', 'operations/show'] as $v) {
+            $this->assertStringContainsString("var HDV_TAB_KEY = 'hdv-tab:' + location.pathname;", file_get_contents(resource_path("views/{$v}.blade.php")), $v);
+        }
+        $this->assertStringContainsString("storage_path('app') . '/'", file_get_contents(app_path('Http/Controllers/RentalDocumentController.php')));   // borra el PDF de ruta absoluta
+    }
+
     public function test_los_documentos_usan_el_marco(): void
     {
         foreach (['Services/InventarioEntregaGeneratorService.php', 'Services/InventarioFotograficoService.php'] as $f) {

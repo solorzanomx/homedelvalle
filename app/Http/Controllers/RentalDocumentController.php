@@ -221,6 +221,11 @@ class RentalDocumentController extends Controller
         $document = Document::findOrFail($documentId);
 
         \App\Support\SecureFiles::delete($document->file_path);
+        // Inventarios y pagarés se guardan con ruta absoluta dentro de storage/app: SecureFiles no los borra (2026-12-29)
+        $abs = (string) $document->file_path;
+        if (str_starts_with($abs, '/') && str_starts_with(realpath($abs) ?: '', storage_path('app') . '/')) {
+            @unlink($abs);
+        }
 
         $document->delete();
 

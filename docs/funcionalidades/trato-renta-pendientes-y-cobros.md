@@ -56,3 +56,6 @@ Una renta que se registra en el CRM cuando ya lleva tiempo (p. ej. contrato desd
 **Cómo registrar una renta que ya existía:** crear el trato con las fechas del contrato VIGENTE (no del original), renta actual, garantía y co-arrendatario (con su correo se liga su ficha existente), luego Cambiar etapa → **Activo** (nunca Entrega: sin administración se cierra solo a los 3 días). Historia (renta inicial, mantenimiento incluido, cobro por renovación) en Notas; el cobro por renovación va en Comisión.
 
 INVARIANTE: la franja de entrega (días a la entrega, dinero de la entrega, "Para entregar te falta") solo en `ANTES_DE_ENTREGAR`.
+
+## La pestaña activa se recuerda (2026-12-29)
+En `rentals/show` y `operations/show`, `switchTab` guarda la pestaña en `sessionStorage` (`hdv-tab:{ruta}`) y al cargar la página se vuelve a abrir: generar un documento, subir, guardar la investigación, etc. ya no regresa a Timeline/Historial. Una liga con `#tab-xxx` (p. ej. «← Renta #13» de Armar contrato) manda sobre lo guardado.

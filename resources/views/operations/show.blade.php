@@ -1820,12 +1820,24 @@
 
 @section('scripts')
 <script>
+// La pestaña activa se recuerda por trato (2026-12-29): al guardar o generar algo se regresa a la misma, no a Historial
+var HDV_TAB_KEY = 'hdv-tab:' + location.pathname;
 function switchTab(name, btn) {
+    if (!document.getElementById('tab-' + name)) return;
+    try { sessionStorage.setItem(HDV_TAB_KEY, name); } catch (e) {}
     document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
     document.getElementById('tab-' + name).classList.add('active');
-    btn.classList.add('active');
+    btn = btn || document.querySelector('.tab-btn[onclick*="switchTab(\'' + name + '\'"]');
+    if (btn) btn.classList.add('active');
 }
+(function () {
+    var h = (location.hash || '').replace(/^#(tab-)?/, '');
+    var guardada = null;
+    try { guardada = sessionStorage.getItem(HDV_TAB_KEY); } catch (e) {}
+    var t = (h && document.getElementById('tab-' + h)) ? h : guardada;
+    if (t && t !== 'timeline' && document.getElementById('tab-' + t)) switchTab(t);
+})();
 
 // ===== @MENTION AUTOCOMPLETE =====
 (function() {

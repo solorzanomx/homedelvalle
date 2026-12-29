@@ -913,8 +913,15 @@
                         @foreach($invDocs as $doc)
                         <div style="padding:.5rem .7rem;background:var(--bg,#f8fafc);border-radius:8px;font-size:.78rem;">
                             <div style="display:flex;justify-content:space-between;align-items:center;">
-                                <div><strong>{{ $doc->label }}</strong> <span style="color:var(--text-muted);"> &middot; {{ $doc->created_at->format('d/m/Y') }}</span></div>
-                                <a href="{{ route('rentals.inventario-entrega.pdf', $rental->id) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                                <div><strong>{{ $doc->label }}</strong> <span style="color:var(--text-muted);"> &middot; {{ $doc->created_at->format('d/m/Y H:i') }}</span>@if($loop->first && $invDocs->count() > 1) <span class="badge badge-blue" style="font-size:.65rem;">el más reciente</span>@endif</div>
+                                <div style="display:flex;gap:.35rem;">
+                                    <a href="{{ route('rentals.inventario-entrega.pdf', [$rental->id, 'documento' => $doc->id]) }}" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+                                    {{-- Borrar un inventario viejo (2026-12-29), igual que los pagarés --}}
+                                    <form method="POST" action="{{ route('documents.destroy', $doc->id) }}" onsubmit="return confirm('¿Eliminar este inventario ({{ $doc->created_at->format('d/m/Y H:i') }})? Se borra el PDF y no se puede deshacer. Si ya se firmó, no lo borres.')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline" style="color:var(--danger);" title="Eliminar este inventario">🗑</button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                         @endforeach
@@ -1706,7 +1713,12 @@
 
 @section('scripts')
 <script>
+// La pestaña activa se recuerda (2026-12-29): al generar, subir o guardar algo la página regresa a la misma pestaña,
+// no a Timeline. Se guarda por trato en sessionStorage; una liga con #tab-xxx (o #xxx) manda sobre lo guardado.
+var HDV_TAB_KEY = 'hdv-tab:' + location.pathname;
 function switchTab(tabName) {
+    if (!document.getElementById('tab-' + tabName)) return;
+    try { sessionStorage.setItem(HDV_TAB_KEY, tabName); } catch (e) {}
     document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
     var panel = document.getElementById('tab-' + tabName);
@@ -1715,5 +1727,12 @@ function switchTab(tabName) {
     var btn = document.querySelector('.tab-btn[onclick*="switchTab(\'' + tabName + '\')"]');
     if (btn) btn.classList.add('active');
 }
+(function () {
+    var h = (location.hash || '').replace(/^#(tab-)?/, '');
+    var guardada = null;
+    try { guardada = sessionStorage.getItem(HDV_TAB_KEY); } catch (e) {}
+    var t = (h && document.getElementById('tab-' + h)) ? h : guardada;
+    if (t && t !== 'timeline' && document.getElementById('tab-' + t)) switchTab(t);
+})();
 </script>
 @endsection
