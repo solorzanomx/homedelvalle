@@ -32,7 +32,7 @@
         @if($contrato)
         <a href="{{ route('contracts.revision-legal', $contrato) }}" class="btn btn-outline btn-sm">📝 Word para revisión legal</a>
         <a href="{{ route('contracts.edit-document', $contrato) }}" class="btn btn-outline btn-sm">✎ Editar texto de cláusulas</a>
-        @if($version)<a href="{{ route('contracts.versions.preview', [$contrato->id, $version->id]) }}" target="_blank" class="btn btn-outline btn-sm">PDF v{{ $version->version_number }}</a>@endif
+        @if($version)<a href="{{ route('contracts.versions.pdf', [$contrato->id, $version->id]) }}" target="_blank" title="El PDF tal como se imprime: portada, hojas numeradas y rúbricas" class="btn btn-outline btn-sm">📄 PDF v{{ $version->version_number }} {{ $version->es_borrador ? '· borrador' : (str_contains((string) $version->generation_note, 'para firma') ? '· para firma' : '') }}</a>@endif
         @endif
         @if($contrato)
         {{-- Borrador con marca de agua para revisar; la versión para firma sale limpia (2026-12-29) --}}

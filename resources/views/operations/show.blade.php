@@ -1125,7 +1125,7 @@
                                 <span style="font-weight:600; font-size:0.82rem; width:64px;">v{{ $version->version_number }}</span>
                                 <span style="font-size:0.72rem; color:var(--text-muted); flex:1;">{{ $version->created_at->format('d/m/Y H:i') }} @if($version->generation_note) &middot; {{ $version->generation_note }} @endif</span>
                                 <span class="badge badge-{{ match($version->signature_status) { 'signed' => 'green', 'pending_signature' => 'yellow', default => 'blue' } }}" style="font-size:0.68rem;">{{ $version->signature_status_label }}</span>
-                                <a href="{{ route('contracts.versions.preview', [$contract->id, $version->id]) }}" class="btn btn-sm btn-outline" target="_blank">Vista Previa</a>
+                                <a href="{{ route('contracts.versions.pdf', [$contract->id, $version->id]) }}" class="btn btn-sm btn-outline" target="_blank">📄 Ver PDF{{ $version->es_borrador ? ' (borrador)' : '' }}</a>
                                 <a href="{{ route('contracts.versions.download', [$contract->id, $version->id]) }}" class="btn btn-sm btn-outline">&#8615; PDF</a>
                                 <button type="button" class="btn btn-sm btn-outline" onclick="var w=this.nextElementSibling; w.style.display = w.style.display==='none' ? 'inline-flex' : 'none';">Enviar</button>
                                 <form method="POST" action="{{ route('contracts.versions.send', [$contract->id, $version->id]) }}" style="display:none; gap:0.3rem; align-items:center;">

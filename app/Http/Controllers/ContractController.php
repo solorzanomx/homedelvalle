@@ -563,9 +563,25 @@ class ContractController extends Controller
     {
         $version = ContractVersion::with('contract')->where('contract_id', $contractId)->findOrFail($versionId);
 
-        $filename = str_replace(' ', '_', $version->contract->title) . '-v' . $version->version_number . '.pdf';
+        return \App\Support\SecureFiles::response($version->pdf_path, self::nombrePdf($version), 'application/pdf') ?? back()->with('error', 'Archivo no encontrado.');
+    }
 
-        return \App\Support\SecureFiles::response($version->pdf_path, $filename, 'application/pdf') ?? back()->with('error', 'Archivo no encontrado.');
+    /**
+     * Ver el PDF REAL de una versión en el navegador (2026-12-29): portada, hojas numeradas, rúbricas y, si es borrador,
+     * la marca BORRADOR. Antes el botón «PDF vN» abría la vista previa HTML (sin portada ni paginado).
+     */
+    public function verPdfVersion(string $contractId, string $versionId)
+    {
+        $version = ContractVersion::with('contract')->where('contract_id', $contractId)->findOrFail($versionId);
+
+        return \App\Support\SecureFiles::response($version->pdf_path, self::nombrePdf($version), 'application/pdf', true) ?? back()->with('error', 'Esta versión no tiene PDF generado.');
+    }
+
+    /** «Contrato_…-v3-BORRADOR.pdf» / «…-v4-PARA-FIRMA.pdf»: que no se confundan al mandarlos a las partes. */
+    public static function nombrePdf(ContractVersion $version): string
+    {
+        return str_replace(' ', '_', \Illuminate\Support\Str::ascii($version->contract->title)) . '-v' . $version->version_number
+            . ($version->es_borrador ? '-BORRADOR' : (str_contains((string) $version->generation_note, 'para firma') ? '-PARA-FIRMA' : '')) . '.pdf';
     }
 
     /**

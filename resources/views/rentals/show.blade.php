@@ -1607,7 +1607,7 @@
                             {{-- Contrato con cláusulas estructuradas (carátula): el PDF vive en la versión
                                  actual, no en generated_html/pdf_path del Contract (2026-11-03). --}}
                             @if($contract->currentVersion)
-                            <a href="{{ route('contracts.versions.preview', [$contract->id, $contract->currentVersion->id]) }}" class="btn btn-sm btn-outline" target="_blank">Vista Previa (v{{ $contract->currentVersion->version_number }})</a>
+                            <a href="{{ route('contracts.versions.pdf', [$contract->id, $contract->currentVersion->id]) }}" class="btn btn-sm btn-outline" target="_blank" title="Portada, hojas numeradas y rúbricas, como se imprime">📄 Ver PDF (v{{ $contract->currentVersion->version_number }}{{ $contract->currentVersion->es_borrador ? ' · borrador' : '' }})</a>
                             <a href="{{ route('contracts.versions.download', [$contract->id, $contract->currentVersion->id]) }}" class="btn btn-sm btn-outline">&#8615; Descargar PDF</a>
                             @if($contract->clauses()->exists())
                             <a href="{{ route('contracts.edit-document', $contract->id) }}" class="btn btn-sm btn-outline">✎ Revisar y editar cláusulas</a>

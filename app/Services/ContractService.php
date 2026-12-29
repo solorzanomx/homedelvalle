@@ -502,6 +502,7 @@ class ContractService
             'clauses_snapshot' => $clauses->toArray(),
             'generated_by' => Auth::id(),
             'generation_note' => $note,
+            'es_borrador' => $borrador,
         ]);
 
         $contract->update(['current_version_id' => $version->id, 'folio' => $folio]);

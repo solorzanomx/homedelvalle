@@ -626,6 +626,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::post('rentals/{rental}/contracts/{contract}/generate-version', [ContractController::class, 'generateVersionForRental'])->name('rentals.contracts.generate-version');
     Route::get('contracts/{contract}/versions/{version}/preview', [ContractController::class, 'previewVersion'])->name('contracts.versions.preview');
     Route::get('contracts/{contract}/versions/{version}/download', [ContractController::class, 'downloadVersion'])->name('contracts.versions.download');
+    Route::get('contracts/{contract}/versions/{version}/pdf', [ContractController::class, 'verPdfVersion'])->name('contracts.versions.pdf');
     Route::post('contracts/{contract}/versions/{version}/send', [ContractController::class, 'sendVersion'])->name('contracts.versions.send');
     Route::post('contracts/{contract}/versions/{version}/sign', [ContractController::class, 'signVersion'])->name('contracts.versions.sign');
     // Armar contrato: contrato en vivo + panel con los datos que faltan (2026-12-27)

@@ -169,6 +169,21 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_ver_pdf_abre_el_pdf_real_y_dice_si_es_borrador(): void
+    {
+        $v = new \App\Models\ContractVersion(['version_number' => 3, 'es_borrador' => true]);
+        $v->setRelation('contract', new \App\Models\Contract(['title' => 'Contrato de arrendamiento']));
+        $this->assertSame('Contrato_de_arrendamiento-v3-BORRADOR.pdf', \App\Http\Controllers\ContractController::nombrePdf($v));
+        $v->es_borrador = false;
+        $v->generation_note = 'Versión para firma (Armar contrato)';
+        $this->assertSame('Contrato_de_arrendamiento-v3-PARA-FIRMA.pdf', \App\Http\Controllers\ContractController::nombrePdf($v));
+        // Armar contrato abre el PDF real (portada, paginado, rúbricas), no la vista previa HTML
+        $vista = file_get_contents(resource_path('views/rentals/contrato.blade.php'));
+        $this->assertStringContainsString("route('contracts.versions.pdf'", $vista);
+        $this->assertStringNotContainsString("route('contracts.versions.preview'", $vista);
+        $this->assertStringContainsString("'es_borrador' => \$borrador", file_get_contents(app_path('Services/ContractService.php')));
+    }
+
     public function test_pagares_con_aval_y_solidarios(): void
     {
         // contrato: con aval, el aval firma los pagarés por aval y la frase de garantía se ajusta

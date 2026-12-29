@@ -8,7 +8,7 @@ class ContractVersion extends Model
 {
     protected $fillable = [
         'contract_id', 'version_number', 'generated_html', 'pdf_path', 'clauses_snapshot',
-        'generated_by', 'generation_note', 'signature_status', 'signature_data',
+        'generated_by', 'generation_note', 'es_borrador', 'signature_status', 'signature_data',
         'signed_at', 'signed_by', 'sent_at',
     ];
 
