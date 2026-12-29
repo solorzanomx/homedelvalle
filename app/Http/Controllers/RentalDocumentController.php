@@ -48,10 +48,7 @@ class RentalDocumentController extends Controller
             ]);
 
             // INE: lectura con IA + detección de caras (frente/vuelta/ambas) — 2026-11-29
-            $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente) ?: $aviso;
-            if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
-                $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
-            }
+            $aviso = \App\Support\LecturaIA::alSubir($doc, $cliente) ?: $aviso;   // INE, CURP, domicilio, nómina y estados de cuenta
         }
         $n = count($archivos);
 
@@ -97,10 +94,7 @@ class RentalDocumentController extends Controller
             ]);
 
             // INE: detección de caras (frente/vuelta/ambas); compara con la ficha solo si se dijo de quién es
-            $aviso = app(\App\Services\IdDocumentAIVerificationService::class)->leerAlSubir($doc, $cliente) ?: $aviso;
-            if (app(\App\Services\CurpDocumentAIExtractionService::class)->shouldExtract($doc)) {
-                $aviso = app(\App\Services\CurpDocumentAIExtractionService::class)->extract($doc, $cliente);
-            }
+            $aviso = \App\Support\LecturaIA::alSubir($doc, $cliente) ?: $aviso;   // INE, CURP, domicilio, nómina y estados de cuenta
         }
 
         $donde = $personal ? ' Quedó en su ficha (sirve para cualquier trato).' : ($delInmueble ? ' Quedó en el inmueble (sirve para cualquier trato).' : '');

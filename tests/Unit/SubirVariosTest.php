@@ -20,6 +20,24 @@ class SubirVariosTest extends TestCase
         $this->assertCount(1, SubirVarios::archivos($uno));
     }
 
+    public function test_desde_el_crm_tambien_se_lee_la_nomina_con_ia(): void
+    {
+        foreach (['Http/Controllers/RentalDocumentController.php', 'Http/Controllers/ClientController.php'] as $f) {
+            $this->assertStringContainsString('LecturaIA::alSubir(', file_get_contents(app_path($f)), $f);
+        }
+        $l = file_get_contents(app_path('Support/LecturaIA.php'));
+        $this->assertStringContainsString('StatementDocumentAIExtractionService', $l);
+        $this->assertStringContainsString('AddressDocumentAIExtractionService', $l);
+        $svc = new \App\Services\StatementDocumentAIExtractionService();
+        $this->assertTrue($svc->shouldExtract(new \App\Models\Document(['category' => 'nomina'])));
+        [$st, $notas] = $svc->evaluate(['legible' => true, 'tipo_correcto' => true, 'titular' => 'Juan Pérez López', 'periodo_fin' => now()->toDateString()],
+            'nomina', new \App\Models\Client(['name' => 'Juan Pérez López']));
+        $this->assertSame('match', $st);
+        $this->assertStringContainsString('Titular coincide', $notas);
+        [$st] = $svc->evaluate(['legible' => true, 'tipo_correcto' => true, 'titular' => 'María Gómez Ruiz'], 'nomina', new \App\Models\Client(['name' => 'Juan Pérez López']));
+        $this->assertSame('mismatch', $st);
+    }
+
     public function test_etiqueta_numerada_solo_si_son_varios(): void
     {
         $this->assertSame('Recibo de Nómina (2 de 4)', SubirVarios::etiqueta('Recibo de Nómina', 1, 4));

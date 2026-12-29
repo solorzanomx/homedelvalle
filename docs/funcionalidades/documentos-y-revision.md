@@ -107,3 +107,9 @@ Incidente: en la renta #13 el inquilino entregó 4 recibos de nómina y el CRM s
 - `rentals/_doc_category`: en categorías de varios archivos (`SubirVarios::VARIOS`: nómina, estados de cuenta, CFDI…) muestra «N de 3» y **+ Agregar otro**, a nombre de la misma persona.
 - **INVARIANTE:** cada archivo pasa por la misma IA de INE/CURP y `SecureFiles` que antes (el bucle no salta nada).
 - Test: `tests/Unit/SubirVariosTest.php`.
+
+## Lectura con IA también al subir desde el CRM (2026-12-29)
+Antes solo el Portal (`DocumentUploader`) leía nóminas/estados de cuenta (`StatementDocumentAIExtractionService`: tipo correcto, titular = la persona, periodo de los últimos 3 meses) y recibos de luz/agua/gas (`AddressDocumentAIExtractionService`); el CRM solo leía INE y CURP. Ahora `App\Support\LecturaIA::alSubir` hace lo mismo en `RentalDocumentController::store/storeForOperation` y `ClientController::storeDocument`.
+- El titular se compara con la persona elegida en «¿De quién es?» (los botones «Sin subir»/«+ Agregar otro» ya la llevan); sin persona solo revisa tipo y periodo.
+- Lo subido antes sin lectura: `php artisan documentos:leer-con-ia --rental=13 --dry-run` (lista), sin `--dry-run` lee (una llamada a Haiku por archivo).
+- Test: `test_desde_el_crm_tambien_se_lee_la_nomina_con_ia`.
