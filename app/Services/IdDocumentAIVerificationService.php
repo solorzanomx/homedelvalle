@@ -209,6 +209,8 @@ Esta imagen o PDF es una identificación oficial mexicana (INE/IFE, pasaporte, o
   "curp": "string (18 caracteres) o null",
   "clave_elector": "string (18 caracteres, frente de la INE, junto a «CLAVE DE ELECTOR») o null",
   "cic": "string (9 dígitos del reverso de la INE: los que siguen a «IDMEX» en el primer renglón de la franja de letras) o null",
+  "franja_linea1": "string: el primer renglón COMPLETO de la franja de letras del reverso de la INE, tal cual (empieza con IDMEX, con sus < ), o null",
+  "modelo": "D" | "E_o_posterior" | null,
   "fecha_nacimiento": "YYYY-MM-DD o null",
   "vigencia_mes": número 1-12 o null,
   "vigencia_anio": número YYYY o null
@@ -220,6 +222,7 @@ Reglas:
 - "caras" (solo INE/IFE): "frente" si se ve solo el lado con foto y nombre; "reverso" si se ve solo el lado de atrás (código de barras/QR, huella); "ambas" si en la imagen o en el PDF (en una o en varias páginas) aparecen los dos lados. Para pasaporte u otros documentos: "no_aplica". Si es "reverso", nombre_completo y curp pueden ir null.
 - El INE normalmente solo muestra mes y año de vigencia (no día) — usa exactamente eso.
 - Si el documento es una identificación mexicana pero no trae CURP visible (ej. pasaporte), deja curp en null, no lo inventes.
+- "modelo": "D" si el reverso NO tiene códigos QR (credencial anterior a 2014, dice IFE); "E_o_posterior" si tiene códigos QR. null si no se ve el reverso.
 - "clave_elector" solo en INE/IFE y solo si se lee completa (6 letras, 8 números, H o M, 3 números); "cic" solo si se ve el reverso. Si no se leen con claridad, null: no los inventes.
 - No agregues explicación, comentarios ni texto fuera del JSON.
 PROMPT;
@@ -246,9 +249,13 @@ PROMPT;
     {
         $clave = strtoupper(preg_replace('/\s+/', '', (string) ($extracted['clave_elector'] ?? '')));
         $cic = preg_replace('/\D/', '', (string) ($extracted['cic'] ?? ''));
+        // Identificador del ciudadano (para la Lista Nominal) desde la franja del reverso
+        $franja = \App\Support\VerificarIne::deFranja($extracted['franja_linea1'] ?? null, ($extracted['modelo'] ?? null) === 'D' ? 'D' : null);
+        $cic = strlen($cic) === 9 ? $cic : (string) $franja['cic'];
+        $identificador = $franja['identificador'];
         $clave = preg_match('/^[A-Z]{6}\d{8}[HMX]\d{3}$/', $clave) ? $clave : null;
         $cic = strlen($cic) === 9 ? $cic : null;
-        if (! $clave && ! $cic) {
+        if (! $clave && ! $cic && ! $identificador) {
             return;
         }
         $quien = self::esDelAval($document) ? self::avalDe($document, $client) : ($client ?? $document->client);
@@ -258,6 +265,7 @@ PROMPT;
         $cambios = array_filter([
             'clave_elector' => $clave && ! $quien->clave_elector ? $clave : null,
             'id_number' => $cic && ! $quien->id_number && ($quien->id_type ?? 'INE') !== 'pasaporte' ? $cic : null,
+            'ine_identificador' => $identificador && ! $quien->ine_identificador ? $identificador : null,
         ]);
         if ($cambios) {
             $quien->forceFill($cambios)->save();

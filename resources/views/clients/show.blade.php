@@ -607,6 +607,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
         </div>
         @endif
 
+        @include('partials._verificar_ine', ['persona' => $client, 'tipo' => 'client', 'quien' => $client->name, 'rental' => null])
         {{-- Constancia de CURP (2026-11-29, docs/funcionalidades/constancia-curp.md): gob.mx tiene captcha, así que
              la descarga la hace una persona; el botón abre la página y copia el CURP, y al subir la constancia la IA
              lee el CURP, lo compara y lo guarda si la ficha no lo tenía. --}}

@@ -1,0 +1,58 @@
+{{-- 🪪 Verificar la INE en la Lista Nominal (2026-12-29, docs/funcionalidades/verificacion-ine.md).
+     Espera: $persona (Client o RentalAval), $tipo ('client'|'aval'), $quien (texto), $rental (o null).
+     La consulta la hace una PERSONA (la página del INE tiene reCAPTCHA: nunca se automatiza); aquí se deja todo listo y se
+     registra el resultado con la captura, que la dueña ve en el Resultado de la investigación. --}}
+@php
+    $ver = \App\Support\VerificarIne::ultima($persona);
+    $cicIne = $persona?->id_type === 'pasaporte' ? null : $persona?->id_number;
+    $idIne = $persona?->ine_identificador;
+    $uid = 'vine' . $tipo . ($persona?->id ?? 0);
+    $col = ['vigente' => ['#065f46', '#ecfdf5', '#a7f3d0'], 'no_vigente' => ['#991b1b', '#fef2f2', '#fecaca'], 'no_aparece' => ['#991b1b', '#fef2f2', '#fecaca']][$ver?->resultado] ?? ['#92400e', '#fffbeb', '#fde68a'];
+@endphp
+@if($persona && $persona->id_type !== 'pasaporte')
+<div class="card" style="margin-bottom:1rem;border-color:{{ $col[2] }};">
+    <div class="card-body" style="padding:1rem;">
+        <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem;">
+            <strong style="font-size:.9rem;">🪪 Verificar INE en la Lista Nominal — {{ $quien }}</strong>
+            <span style="margin-left:auto;font-size:.75rem;font-weight:700;padding:.2rem .6rem;border-radius:20px;color:{{ $col[0] }};background:{{ $col[1] }};">
+                {{ $ver ? $ver->resultado_label . ' · ' . $ver->verificado_at->format('d/m/Y') . ($ver->verificador ? ' · ' . $ver->verificador->name : '') : 'Sin verificar' }}
+            </span>
+        </div>
+        @if($ver?->documento)
+        <p style="font-size:.8rem;margin:0 0 .5rem;">📎 <a href="{{ route('documents.preview', $ver->documento->id) }}" target="_blank" style="color:var(--primary);">Ver la captura de la consulta</a> — la dueña la ve en el Resultado de la investigación.</p>
+        @endif
+        <ol style="font-size:.8rem;color:var(--text-muted);margin:0 0 .6rem 1.1rem;line-height:1.6;">
+            <li>Copia los dos números (salen de la franja del reverso de su INE; revísalos contra la credencial).</li>
+            <li>Abre la página del INE, pégalos, marca «No soy un robot» y pulsa <em>Consultar</em>.</li>
+            <li>Toma captura del resultado y regístralo aquí con ella.</li>
+        </ol>
+        <form method="POST" action="{{ route('verificacion-ine.store') }}" enctype="multipart/form-data" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.5rem;align-items:end;">
+            @csrf
+            <input type="hidden" name="tipo" value="{{ $tipo }}"><input type="hidden" name="persona_id" value="{{ $persona->id }}">
+            @if($rental)<input type="hidden" name="rental_process_id" value="{{ $rental->id }}">@endif
+            <div>
+                <label class="form-label" style="font-size:.72rem;">1. CIC</label>
+                <div style="display:flex;gap:.3rem;"><input type="text" name="cic" id="{{ $uid }}-cic" class="form-input" value="{{ $cicIne }}" maxlength="9" inputmode="numeric" placeholder="9 dígitos">
+                <button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('{{ $uid }}-cic').value);this.textContent='✓'">Copiar</button></div>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:.72rem;">2. Identificador del ciudadano</label>
+                <div style="display:flex;gap:.3rem;"><input type="text" name="identificador" id="{{ $uid }}-id" class="form-input" value="{{ $idIne }}" maxlength="13" inputmode="numeric" placeholder="9 dígitos">
+                <button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('{{ $uid }}-id').value);this.textContent='✓'">Copiar</button></div>
+            </div>
+            <div><a href="{{ \App\Support\VerificarIne::URL }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="width:100%;">Abrir la página del INE ↗</a></div>
+            <div>
+                <label class="form-label" style="font-size:.72rem;">Resultado</label>
+                <select name="resultado" class="form-select" required>
+                    @foreach(\App\Models\VerificacionIne::RESULTADOS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:.72rem;">Captura del resultado</label>
+                <input type="file" name="captura" accept=".pdf,.jpg,.jpeg,.png" class="form-input" style="font-size:.75rem;">
+            </div>
+            <div><button class="btn btn-primary btn-sm" style="width:100%;">Registrar verificación</button></div>
+        </form>
+    </div>
+</div>
+@endif

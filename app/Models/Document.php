@@ -78,6 +78,8 @@ class Document extends Model
         'carta_preautorizacion' => 'Carta de Preautorización (Crédito)',
         'cfdi_honorarios'       => 'CFDI de Honorarios',
         'nomina'                => 'Recibo de Nómina',
+        'verificacion_ine'      => 'Verificación de INE (Lista Nominal)',
+        'aval_verificacion_ine' => 'Verificación de INE del Aval (Lista Nominal)',
         // Aval
         'aval_ine_frente'       => 'INE Aval — Frente',
         'aval_ine_reverso'      => 'INE Aval — Reverso',

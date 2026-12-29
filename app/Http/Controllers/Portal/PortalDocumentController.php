@@ -101,6 +101,9 @@ class PortalDocumentController extends Controller
                 && ((app(\App\Services\ObligadoSolidarioService::class)->tenantMayActFor($client, $document->client_id)?->id === (int) $document->rental_process_id)
                     || (app(\App\Services\CoTenantService::class)->tenantMayActFor($client, $document->client_id)?->id === (int) $document->rental_process_id))) {
                 $hasAccess = true;   // el inquilino titular ve los documentos de su obligado solidario o co-arrendatario (los captura él)
+            } elseif ($document->rental_process_id && in_array($document->category, ['verificacion_ine', 'aval_verificacion_ine'], true)
+                && (int) RentalProcess::whereKey($document->rental_process_id)->value('owner_client_id') === (int) $client->id) {
+                $hasAccess = true;   // la dueña ve el comprobante de que la INE se verificó ante el INE (2026-12-29), no la INE
             } elseif (! $document->client_id && $document->captacion_id) {
                 $cap = Captacion::find($document->captacion_id);
                 $hasAccess = $cap && $cap->client_id === $client->id;

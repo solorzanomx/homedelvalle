@@ -32,9 +32,20 @@ class ResultadoInvestigacion
         $falta = fn(string $prefijo) => (bool) collect($faltan)->first(fn($f) => str_starts_with($f, $prefijo));
 
         $ingresosDocs = ! $falta('Comprobante de ingresos');
+        // Identidad = identificación aprobada + INE verificada vigente en la Lista Nominal (con pasaporte no aplica), 2026-12-29
+        $idOk = ! $falta('Identificación');
+        $ver = VerificarIne::ultima($r->tenantClient);
+        $conPasaporte = $r->tenantClient?->id_type === 'pasaporte';
         $puntos = [
-            ['titulo' => 'Identidad', 'ok' => ! $falta('Identificación'),
-                'detalle' => ! $falta('Identificación') ? 'Revisamos su identificación oficial.' : 'Falta revisar su identificación oficial.'],
+            ['titulo' => 'Identidad', 'ok' => $idOk && ($conPasaporte || $ver?->resultado === 'vigente'),
+                'detalle' => match (true) {
+                    ! $idOk => 'Falta revisar su identificación oficial.',
+                    $conPasaporte => 'Revisamos su pasaporte.',
+                    $ver?->resultado === 'vigente' => 'Revisamos su identificación oficial y la verificamos en la Lista Nominal del INE: vigente (' . $ver->verificado_at->format('d/m/Y') . ').',
+                    (bool) $ver => 'Verificamos su INE en la Lista Nominal del INE: ' . mb_strtolower($ver->resultado_label) . '.',
+                    default => 'Revisamos su identificación oficial; falta verificarla en la Lista Nominal del INE.',
+                },
+                'comprobante' => $ver?->document_id],
             ['titulo' => 'Domicilio actual', 'ok' => ! $falta('Comprobante de domicilio'),
                 'detalle' => ! $falta('Comprobante de domicilio') ? 'Revisamos su comprobante de domicilio.' : 'Falta revisar su comprobante de domicilio.'],
             ['titulo' => 'Ingresos', 'ok' => $ingresosDocs && (bool) $inv?->income_verified,
@@ -93,6 +104,12 @@ class ResultadoInvestigacion
             $lineas = [
                 ['texto' => 'Aval: ' . ($nombre ?: 'por registrar'), 'ok' => $nombre ? true : false],
                 ['texto' => 'Identificación del aval revisada', 'ok' => $doc('aval_ine_frente') && $doc('aval_ine_reverso')],
+                (function () use ($a) {
+                    $v = VerificarIne::ultima($a);
+
+                    return ['texto' => $v ? 'INE del aval verificada en la Lista Nominal del INE: ' . mb_strtolower($v->resultado_label) . ' (' . $v->verificado_at->format('d/m/Y') . ')'
+                        : 'INE del aval: falta verificarla en la Lista Nominal del INE', 'ok' => $v?->resultado === 'vigente', 'comprobante' => $v?->document_id];
+                })(),
                 ['texto' => 'Inmueble en garantía' . ($zona ? " en {$zona}" : '') . ': escritura con sello del Registro Público', 'ok' => $doc('aval_escritura')],
                 ['texto' => 'Certificado de libertad de gravamen', 'ok' => $doc('aval_libertad_gravamen')],
                 ['texto' => 'Boleta predial del inmueble en garantía', 'ok' => $doc('aval_predial')],
@@ -102,7 +119,7 @@ class ResultadoInvestigacion
                 $lineas[] = ['texto' => 'Pagarés: se firman junto con el contrato', 'ok' => null];
             }
 
-            return ['titulo' => 'Aval y garantía', 'ok' => $nombre && ! $faltanAval, 'lineas' => $lineas];
+            return ['titulo' => 'Aval y garantía', 'ok' => $nombre && ! $faltanAval && VerificarIne::vigente($a), 'lineas' => $lineas];
         }
 
         if ($ruta === TenantRoadmap::ROUTE_POLIZA) {

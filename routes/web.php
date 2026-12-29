@@ -634,6 +634,8 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::get('rentals/{rental}/contrato/vista', [\App\Http\Controllers\ArmarContratoController::class, 'vista'])->name('rentals.contrato.vista');
     Route::post('rentals/{rental}/contrato/generar', [\App\Http\Controllers\ArmarContratoController::class, 'generar'])->name('rentals.contrato.generar');
     Route::post('rentals/{rental}/contrato/rearmar', [\App\Http\Controllers\ArmarContratoController::class, 'rearmar'])->name('rentals.contrato.rearmar');
+    // Verificación de la INE en la Lista Nominal: la consulta la hace una persona (reCAPTCHA), aquí se registra (2026-12-29)
+    Route::post('verificacion-ine', [\App\Http\Controllers\VerificacionIneController::class, 'store'])->name('verificacion-ine.store');
     Route::post('contratos/deslinde/validar', [\App\Http\Controllers\ArmarContratoController::class, 'validarDeslinde'])->name('contratos.deslinde.validar');
     Route::post('rentals/{rental}/contrato/plantilla', [\App\Http\Controllers\ArmarContratoController::class, 'guardarPlantilla'])->name('rentals.contrato.plantilla');
     // Armar promesa de compraventa: mismo funcionamiento que la renta (2026-12-27)

@@ -420,6 +420,13 @@
         <div class="tab-content" id="tab-investigacion">
             @include('rentals._guarantee_route', ['rental' => $rental])
             @include('rentals._co_tenant', ['rental' => $rental])
+            {{-- 🪪 INE en la Lista Nominal: inquilino, co-arrendatario, obligado y aval (2026-12-29) --}}
+            @foreach(array_filter([['Inquilino', $rental->tenantClient], ['Co-arrendatario', $rental->coTenant], ['Obligado solidario', $rental->obligado]], fn($x) => $x[1]) as [$papel, $pers])
+                @include('partials._verificar_ine', ['persona' => $pers, 'tipo' => 'client', 'quien' => $papel . ': ' . $pers->name, 'rental' => $rental])
+            @endforeach
+            @if($rental->avales->first())
+                @include('partials._verificar_ine', ['persona' => $rental->avales->first(), 'tipo' => 'aval', 'quien' => 'Aval: ' . $rental->avales->first()->name, 'rental' => $rental])
+            @endif
 
         @php
             $inv = $rental->investigation;

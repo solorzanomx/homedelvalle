@@ -86,6 +86,12 @@ class ResultadoInvestigacionTest extends TestCase
         Schema::create('poliza_juridicas', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('rental_process_id')->nullable(); $t->string('status')->nullable(); $t->timestamps();
         });
+        Schema::dropIfExists('verificaciones_ine');
+        Schema::create('verificaciones_ine', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('rental_aval_id')->nullable(); $t->unsignedBigInteger('rental_process_id')->nullable();
+            $t->string('cic')->nullable(); $t->string('identificador')->nullable(); $t->string('resultado'); $t->unsignedBigInteger('document_id')->nullable();
+            $t->unsignedBigInteger('verificado_por')->nullable(); $t->timestamp('verificado_at'); $t->timestamps();
+        });
     }
 
     private function trato(): RentalProcess
@@ -109,6 +115,18 @@ class ResultadoInvestigacionTest extends TestCase
         $this->assertContains('Identidad', $res['pendientes']);
     }
 
+    public function test_la_identidad_pide_la_ine_vigente_en_la_lista_nominal(): void
+    {
+        $r = $this->trato();
+        Document::forceCreate(['client_id' => 5, 'rental_process_id' => $r->id, 'category' => 'ine_ambas', 'status' => 'verified', 'label' => 'INE', 'file_path' => 'x']);
+        $id = fn() => collect(ResultadoInvestigacion::para($r->fresh())['puntos'])->firstWhere('titulo', 'Identidad');
+        $this->assertFalse($id()['ok']);
+        $this->assertStringContainsString('falta verificarla en la Lista Nominal', $id()['detalle']);
+        \App\Models\VerificacionIne::forceCreate(['client_id' => 5, 'rental_process_id' => $r->id, 'resultado' => 'vigente', 'document_id' => 77, 'verificado_at' => now()]);
+        $this->assertTrue($id()['ok']);
+        $this->assertSame(77, $id()['comprobante']);
+    }
+
     public function test_con_todo_aprobado_queda_listo_y_sin_monto_ni_calle(): void
     {
         $r = $this->trato();
@@ -116,6 +134,9 @@ class ResultadoInvestigacionTest extends TestCase
         foreach ($cats as $c) {
             Document::forceCreate(['client_id' => 5, 'rental_process_id' => $r->id, 'category' => $c, 'status' => 'verified', 'label' => $c, 'file_path' => 'x']);
         }
+        // INE del inquilino y del aval verificadas vigentes en la Lista Nominal (2026-12-29)
+        \App\Models\VerificacionIne::forceCreate(['client_id' => 5, 'rental_process_id' => $r->id, 'resultado' => 'vigente', 'verificado_at' => now()]);
+        \App\Models\VerificacionIne::forceCreate(['rental_aval_id' => $r->avales->first()->id, 'rental_process_id' => $r->id, 'resultado' => 'vigente', 'verificado_at' => now()]);
         $r->investigation->forceFill(['income_verified' => true, 'bureau_checked' => true, 'credit_status' => 'good', 'references_ok' => true, 'references_count' => 3, 'asesor_recommendation' => 'approve'])->save();
 
         $res = ResultadoInvestigacion::para($r->fresh());

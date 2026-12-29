@@ -86,7 +86,7 @@ class Client extends Model
         // Datos personales
         'birth_date', 'birth_state', 'gender', 'nationality', 'marital_status', 'occupation',
         // Identificación oficial
-        'id_type', 'id_number', 'clave_elector', 'id_expiry',
+        'id_type', 'id_number', 'clave_elector', 'ine_identificador', 'id_expiry',
         // Domicilio estructurado
         'address_street', 'address_colony', 'address_municipality', 'address_state', 'address_zip',
         // Datos para contratos de renta

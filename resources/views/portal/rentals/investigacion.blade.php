@@ -108,6 +108,7 @@
                 <div>
                     <div style="font-size:.85rem;font-weight:700;color:var(--text);">{{ $p['titulo'] }}</div>
                     <div style="font-size:.8rem;color:var(--text-muted);">{{ $p['detalle'] }}</div>
+                    @if(! empty($p['comprobante']))<a href="{{ route('portal.documents.preview', $p['comprobante']) }}" target="_blank" style="font-size:.78rem;color:var(--primary);font-weight:600;">Ver comprobante del INE →</a>@endif
                 </div>
             </div>
             @endforeach
@@ -131,7 +132,7 @@
             @php [$ic, $col, $bg] = $marca($l['ok']); @endphp
             <div style="display:flex;gap:.6rem;align-items:center;">
                 <span style="flex-shrink:0;width:1.4rem;height:1.4rem;border-radius:50%;background:{{ $bg }};color:{{ $col }};font-weight:800;font-size:.75rem;display:flex;align-items:center;justify-content:center;">{{ $ic }}</span>
-                <span style="font-size:.85rem;color:var(--text);">{{ $l['texto'] }}</span>
+                <span style="font-size:.85rem;color:var(--text);">{{ $l['texto'] }}@if(! empty($l['comprobante'])) · <a href="{{ route('portal.documents.preview', $l['comprobante']) }}" target="_blank" style="color:var(--primary);font-weight:600;">Ver comprobante</a>@endif</span>
             </div>
             @endforeach
         </div>

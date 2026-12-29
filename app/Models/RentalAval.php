@@ -30,7 +30,7 @@ class RentalAval extends Model
         'relationship',
         'id_type',
         'id_number',
-        'clave_elector',
+        'clave_elector', 'ine_identificador',
         'id_expiry',
         'property_address',
         'property_colony',
