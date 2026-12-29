@@ -113,3 +113,7 @@ La cláusula de RENTA (segunda) agrega `{{renta_mantenimiento}}` después del mo
 ## Dónde están los cajones de estacionamiento (2026-12-28)
 `properties.parking_ubicacion` (texto libre, p. ej. «sótano 4, marcados con el número A-201»). En Armar contrato → Inmueble aparece **solo si hay cajones** y se marca como importante. La cláusula ESTACIONAMIENTO queda «…cuenta con 2 cajones de estacionamiento, ubicados en sótano 4, marcados con el número A-201, para uso de "EL ARRENDATARIO"…» (`ContractService::ubicacionCajones`: singular/plural por número de cajones; si lo escriben con «ubicados en», no se repite). Sin ubicación, la frase queda como antes.
 - Test: `test_el_estacionamiento_dice_donde_estan_los_cajones`.
+
+## Cláusula MEJORAS con redacción de Alejandro (2026-12-28)
+Reemplaza el texto anterior: mejoras con autorización por escrito y a costa del inquilino, reparaciones menores y daños a cargo del inquilino, reparaciones necesarias/estructurales/vicios ocultos/desgaste natural a cargo del dueño, aviso de desperfectos, qué mejoras se quedan sin reembolso y devolución conforme al inventario escrito y fotográfico. Comillas rectas ("EL ARRENDATARIO") como el resto del contrato. Migración `2026_12_28_180000_…`: plantilla + contratos sin firmar con el texto anterior exacto.
+- **Pendiente de revisar con Ana Laura:** se empalma con CONSERVACIÓN Y REPARACIONES (aviso «a la brevedad» vs «dentro de los tres días»).

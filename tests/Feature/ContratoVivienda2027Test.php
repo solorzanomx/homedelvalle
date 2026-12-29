@@ -169,6 +169,16 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_la_clausula_de_mejoras_tiene_la_redaccion_nueva(): void
+    {
+        $c = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'MEJORAS');
+        $this->assertStringStartsWith('<p>Todas las mejoras, modificaciones y adaptaciones', $c[3]);
+        $this->assertStringContainsString('conforme al inventario escrito y fotográfico', $c[3]);
+        $this->assertStringNotContainsString('«', $c[3]);   // comillas iguales al resto del contrato
+        $m = file_get_contents(database_path('migrations/2026_12_28_180000_clausula_mejoras_nueva_redaccion.php'));
+        $this->assertStringContainsString("->where('body', self::ANTES)", $m);   // solo lo no editado a mano
+    }
+
     public function test_el_estacionamiento_dice_donde_estan_los_cajones(): void
     {
         $C = \App\Services\ContractService::class;
