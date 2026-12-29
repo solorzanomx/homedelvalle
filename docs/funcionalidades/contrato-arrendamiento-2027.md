@@ -117,3 +117,11 @@ La cláusula de RENTA (segunda) agrega `{{renta_mantenimiento}}` después del mo
 ## Cláusula MEJORAS con redacción de Alejandro (2026-12-28)
 Reemplaza el texto anterior: mejoras con autorización por escrito y a costa del inquilino, reparaciones menores y daños a cargo del inquilino, reparaciones necesarias/estructurales/vicios ocultos/desgaste natural a cargo del dueño, aviso de desperfectos, qué mejoras se quedan sin reembolso y devolución conforme al inventario escrito y fotográfico. Comillas rectas ("EL ARRENDATARIO") como el resto del contrato. Migración `2026_12_28_180000_…`: plantilla + contratos sin firmar con el texto anterior exacto.
 - **Pendiente de revisar con Ana Laura:** se empalma con CONSERVACIÓN Y REPARACIONES (aviso «a la brevedad» vs «dentro de los tres días»).
+
+## Plantillas por caso de garantía (2026-12-29)
+Alejandro: «este contrato será la plantilla de aval + pagarés, así iremos construyendo plantillas listas en cada caso».
+- **💾 Guardar como / Actualizar plantilla de «{garantía}»** en Armar contrato (`ArmarContratoController::guardarPlantilla`, `Contratos\PlantillaPorCaso`): copia las cláusulas del contrato revisado a la plantilla `contract_templates.caso = guarantee_type` («Vivienda CDMX 2027 · Aval + Pagarés»), títulos sin numerar (`sinNumero`), y liga el contrato a ella.
+- `FuenteRenta::plantilla()` prefiere la de su caso; sin ella, la general `PlantillaVivienda2027::NOMBRE`.
+- **INVARIANTES:** nunca copia la carátula (nombres); **no guarda** si una cláusula trae escrito un dato de este trato (nombres de las partes/aval, calle, renta, CLABE → `datosEscritos`), para que no salga en otros contratos; conserva `aplica_si` de la general por `key` y agrega las condicionales que a este trato no le tocaron (obligado, depósito, póliza…).
+- ⚠ Las migraciones que corrigen la plantilla general (`WHERE name = NOMBRE`) **no tocan** las de caso: una corrección general nueva debe aplicarse también a `contract_templates` con `caso` (o actualizar la de caso con el botón desde un contrato corregido).
+- Test: `test_plantilla_por_caso_de_garantia`.

@@ -23,6 +23,12 @@
             @csrf <button class="btn btn-outline btn-sm">↻ Rearmar desde la plantilla</button>
         </form>
         @endif
+        @if($contrato && isset($rutas['plantilla']) && $fuente->sujeto()->guarantee_type && $fuente->sujeto()->guarantee_type !== 'deposito')
+        @php $casoNombre = $fuente->sujeto()->guarantee_type_label; $yaHay = \App\Support\Contratos\PlantillaPorCaso::de($fuente->sujeto()->guarantee_type); @endphp
+        <form method="POST" action="{{ $rutas['plantilla'] }}" onsubmit="return confirm('{{ $yaHay ? 'Se reemplaza la plantilla de «' . $casoNombre . '» con las cláusulas de este contrato.' : 'Las cláusulas de este contrato quedan como la plantilla de «' . $casoNombre . '».' }} Los próximos tratos con esa garantía arrancan de ella. ¿Seguir?')">
+            @csrf <button class="btn btn-outline btn-sm" title="Los próximos tratos con «{{ $casoNombre }}» arrancan de este contrato">💾 {{ $yaHay ? 'Actualizar' : 'Guardar como' }} plantilla de «{{ $casoNombre }}»</button>
+        </form>
+        @endif
         @if($contrato)
         <a href="{{ route('contracts.revision-legal', $contrato) }}" class="btn btn-outline btn-sm">📝 Word para revisión legal</a>
         <a href="{{ route('contracts.edit-document', $contrato) }}" class="btn btn-outline btn-sm">✎ Editar texto de cláusulas</a>

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContractTemplate extends Model
 {
-    protected $fillable = ['name', 'type', 'intent_target', 'body', 'variables', 'is_active', 'uses_clauses', 'numera_clausulas'];
+    protected $fillable = ['name', 'type', 'caso', 'desde_contrato_id', 'intent_target', 'body', 'variables', 'is_active', 'uses_clauses', 'numera_clausulas'];
 
     const TYPES = [
         'rental'       => 'Contrato de Arrendamiento',

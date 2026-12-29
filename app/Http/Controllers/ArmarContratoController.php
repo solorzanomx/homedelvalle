@@ -27,6 +27,22 @@ class ArmarContratoController extends Controller
     public function generar(RentalProcess $rental, ContractService $svc) { return $this->generarContrato(new FuenteRenta($rental), $svc); }
     public function rearmar(RentalProcess $rental, ContractService $svc) { return $this->rearmarContrato(new FuenteRenta($rental), $svc); }
 
+    /** 💾 Este contrato, ya revisado, queda como la plantilla de su caso de garantía (PlantillaPorCaso). */
+    public function guardarPlantilla(RentalProcess $rental)
+    {
+        $contrato = (new FuenteRenta($rental))->contrato();
+        abort_unless($contrato && $rental->guarantee_type && $rental->guarantee_type !== 'deposito', 422, 'Primero define la garantía del trato y genera el contrato.');
+        $escritos = \App\Support\Contratos\PlantillaPorCaso::datosEscritos($contrato, $rental);
+        if ($escritos) {
+            $lista = collect($escritos)->map(fn($d, $t) => "«{$t}» trae escrito " . implode(', ', array_unique($d)))->implode('; ');
+
+            return back()->with('error', 'No se guardó la plantilla: ' . $lista . '. Cámbialo por su dato (en «Editar texto de cláusulas») para que no salga en otros contratos.');
+        }
+        $t = \App\Support\Contratos\PlantillaPorCaso::guardar($contrato, $rental);
+
+        return back()->with('success', "Listo: «{$t->name}» con {$t->clauses->count()} cláusulas. Los próximos tratos con «{$rental->guarantee_type_label}» arrancan de ella.");
+    }
+
     // ── Venta (promesa de compraventa) ──
     public function showVenta(Operation $operation) { return $this->pantalla(new FuenteVenta($operation)); }
     public function guardarVenta(Request $request, Operation $operation) { return $this->guardarDato($request, new FuenteVenta($operation)); }

@@ -30,7 +30,7 @@ class FuenteRenta implements FuenteContrato
     public function rutas(): array
     {
         return ['dato' => route('rentals.contrato.dato', $this->r), 'generar' => route('rentals.contrato.generar', $this->r),
-            'rearmar' => route('rentals.contrato.rearmar', $this->r), 'volver_txt' => '← Renta #' . $this->r->id];
+            'rearmar' => route('rentals.contrato.rearmar', $this->r), 'plantilla' => route('rentals.contrato.plantilla', $this->r), 'volver_txt' => '← Renta #' . $this->r->id];
     }
 
     public function grupos(): array { return DatosContrato::grupos($this->r); }
@@ -43,7 +43,9 @@ class FuenteRenta implements FuenteContrato
 
     public function plantilla(): ?ContractTemplate
     {
-        return ContractTemplate::active()->where('type', 'rental')->where('name', PlantillaVivienda2027::NOMBRE)->first()
+        // La de su caso de garantía si ya se guardó una (PlantillaPorCaso, 2026-12-29); si no, la general
+        return PlantillaPorCaso::de($this->r->guarantee_type)
+            ?? ContractTemplate::active()->where('type', 'rental')->where('name', PlantillaVivienda2027::NOMBRE)->first()
             ?? ContractTemplate::active()->where('type', 'rental')->where('uses_clauses', true)->orderBy('id')->first();
     }
 

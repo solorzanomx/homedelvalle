@@ -169,6 +169,20 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertArrayHasKey('{{renta_mantenimiento}}', \App\Support\Contratos\DatosContrato::TOKENS);
     }
 
+    public function test_plantilla_por_caso_de_garantia(): void
+    {
+        $P = \App\Support\Contratos\PlantillaPorCaso::class;
+        $this->assertSame('RENTA', $P::sinNumero('SEGUNDA.- RENTA'));
+        $this->assertSame('MANTENIMIENTO Y PREDIAL', $P::sinNumero('DÉCIMA PRIMERA.- MANTENIMIENTO Y PREDIAL'));
+        $this->assertSame('DE "EL ARRENDADOR"', $P::sinNumero('IV.- DE "EL ARRENDADOR"'));
+        $this->assertSame('MANTENIMIENTO Y PREDIAL', $P::sinNumero('MANTENIMIENTO Y PREDIAL'));
+        $this->assertStringEndsWith('· Aval + Pagarés', $P::nombre('aval_pagares'));
+        $src = file_get_contents(app_path('Support/Contratos/PlantillaPorCaso.php'));
+        $this->assertStringContainsString("where('section', '!=', 'caratula')", $src);   // la carátula lleva nombres: nunca a la plantilla
+        $this->assertStringContainsString('PlantillaPorCaso::de($this->r->guarantee_type)', file_get_contents(app_path('Support/Contratos/FuenteRenta.php')));
+        $this->assertStringContainsString('datosEscritos($contrato, $rental)', file_get_contents(app_path('Http/Controllers/ArmarContratoController.php')));
+    }
+
     public function test_la_clausula_de_mejoras_tiene_la_redaccion_nueva(): void
     {
         $c = collect(\App\Support\Contratos\PlantillaVivienda2027::clausulas())->first(fn($c) => $c[1] === 'MEJORAS');
