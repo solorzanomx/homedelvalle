@@ -39,3 +39,6 @@ Migración `2026_11_29_270000_create_rental_inventories` (3 tablas); modelos `Re
 - Inventario de **salida** (tipo `salida`) con comparación entrada y salida lado a lado.
 - Rol de "arrendador" distinto del propietario, si algún trato lo requiere.
 - Firma digital (hoy: firma en papel y conformidad en el Portal).
+
+## Encabezado y pie de impresión (2026-12-29)
+Mismo marco que el contrato (`App\Support\PdfMarco`): sin la barra azul marino a la orilla; encabezado con logo + título y folio sobre una línea en el azul del logo; pie con la rúbrica de cada parte (arrendador, arrendatario y, si hay, co-arrendatario) y «Folio · Página N de M»; márgenes `PdfMarco::MARGENES` → tinta a 16.5 mm arriba y 19.2 mm abajo (medido), nada se corta al imprimir. El interior del documento no cambió. La dirección del inmueble es la del contrato, con número interior (`Frases::direccionInmueble`). Si cambias encabezado o pie, hazlo en `PdfMarco` y vuelve a medir. Test: `tests/Unit/PdfMarcoTest.php`.

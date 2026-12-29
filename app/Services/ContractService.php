@@ -570,12 +570,7 @@ class ContractService
      */
     public function headerHtml(string $folio, bool $isSale = false): string
     {
-        $logo = public_path('img/logo-portada-contrato.jpg');
-        $img = is_file($logo) ? '<img src="data:image/jpeg;base64,' . base64_encode(file_get_contents($logo)) . '" style="height:6mm;">' : '<b style="font-size:10px;color:#09294D;">Home del Valle</b>';
-
-        return '<div style="width:100%;padding:14mm 20mm 0 25mm;margin-top:-3mm;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact;">'
-            . '<div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:2mm;border-bottom:0.75pt solid #2588C6;">' . $img
-            . '<span style="font-size:7.5px;letter-spacing:1.5px;color:#09294D;">' . ($isSale ? 'CONTRATO DE PROMESA DE COMPRAVENTA' : 'CONTRATO DE ARRENDAMIENTO') . ' &nbsp;&middot;&nbsp; FOLIO ' . e($folio) . '</span></div></div>';
+        return \App\Support\PdfMarco::encabezado($isSale ? 'Contrato de promesa de compraventa' : 'Contrato de arrendamiento', $folio);
     }
 
     /**

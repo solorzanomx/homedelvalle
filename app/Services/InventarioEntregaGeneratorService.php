@@ -116,7 +116,9 @@ TXT;
 
         ['buyerName' => $arrendatario] = PurchaseOfferGeneratorService::buyerInfo($rental->tenantClient);
         ['buyerName' => $arrendador] = PurchaseOfferGeneratorService::buyerInfo($rental->ownerClient);
-        ['propertyFull' => $inmueble] = PurchaseOfferGeneratorService::propertyInfo($rental->property);
+        // La misma dirección del contrato, con el número interior (2026-12-29)
+        $inmueble = \App\Support\Contratos\Frases::direccionInmueble($rental->property)
+            ?: PurchaseOfferGeneratorService::propertyInfo($rental->property)['propertyFull'];
 
         $arrendatario = $arrendatario ?: '—';
         $arrendador = $arrendador ?: '—';
@@ -164,7 +166,12 @@ TXT;
             ->windowSize(816, 1056)
             ->paperSize(215.9, 279.4)
             ->landscape(false)
-            ->margins(0, 0, 0, 0)
+            // Encabezado y pie de impresión en cada hoja, con zona segura (2026-12-29, App\Support\PdfMarco)
+            ->margins(...\App\Support\PdfMarco::MARGENES)
+            ->showBrowserHeaderAndFooter()
+            ->headerHtml(\App\Support\PdfMarco::encabezado('Inventario de entrega', 'INV-' . str_pad((string) $rental->id, 5, '0', STR_PAD_LEFT)))
+            ->footerHtml(\App\Support\PdfMarco::pie('INV-' . str_pad((string) $rental->id, 5, '0', STR_PAD_LEFT),
+                ['Arrendador', 'Arrendatario', $rental->coTenant ? 'Co-arrendatario' : null]))
             ->showBackground()
             ->emulateMedia('screen')
             ->timeout(90)

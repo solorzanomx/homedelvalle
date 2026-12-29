@@ -17,7 +17,7 @@
 @endif
 
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-@page { size: 215.9mm 279.4mm; margin: 0; }
+@page { size: 215.9mm 279.4mm; }
 
 body {
     font-family: 'Inter', Arial, sans-serif;
@@ -25,14 +25,12 @@ body {
     color: #1e293b;
     font-size: 10px;
     line-height: 1.5;
-    width: 215.9mm;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
 }
 
 .page {
-    width: 215.9mm;
-    min-height: 279.4mm;
+    width: 100%;
     display: flex;
     flex-direction: column;
     break-after: page;
@@ -47,7 +45,7 @@ body {
 .page-header-inner span.phi-text { font-size: 12px; font-weight: 700; color: #fff; }
 .page-header-inner .phi-tag { font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; color: rgba(199,210,254,.7); }
 .page-body  { flex: 1; display: flex; flex-direction: column; }
-.inner      { flex: 1; padding: 16px 50px 10px; display: flex; flex-direction: column; }
+.inner      { flex: 1; padding: 0; display: flex; flex-direction: column; }   /* márgenes, encabezado y pie: PdfMarco (2026-12-29) */
 .page-foot  {
     flex-shrink: 0; border-top: 1px solid #e2e8f0; padding: 8px 50px;
     display: flex; justify-content: space-between; align-items: center;
@@ -94,12 +92,6 @@ body {
 <body>
 
 <div class="page">
-  <div class="page-header-inner">
-    @if(!empty($brandLogoSrcLight))<img src="{{ $brandLogoSrcLight }}" alt="Home del Valle">
-    @elseif(!empty($brandLogoSrc))<img src="{{ $brandLogoSrc }}" alt="Home del Valle">
-    @else<span class="phi-text">Home del Valle</span>@endif
-    <span class="phi-tag">Documento · Confidencial</span>
-  </div>
   <div class="page-body"><div class="inner">
 
     <div class="doc-title">Inventario y Estado del Inmueble al Momento de la Entrega</div>
@@ -164,10 +156,9 @@ body {
       </div>
     </div>
 
-    <div class="privacy-note">Documento generado por el sistema de Home del Valle el {{ $fecha }}. Folio {{ $folio }}.</div>
+    {{-- El folio va en el pie de cada hoja (PdfMarco); la nota «Documento generado…» sobraba y brincaba sola a otra hoja --}}
 
   </div></div>
-  <div class="page-foot"><strong>Home del Valle</strong><span>Pocos inmuebles. Más control. Mejores resultados.</span><span>Inventario de Entrega · {{ $folio }}</span></div>
 </div>
 
 </body>

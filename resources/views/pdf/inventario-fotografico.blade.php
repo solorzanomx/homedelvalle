@@ -17,8 +17,7 @@
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; src: url('data:font/woff2;base64,{{ $brandFontB64 }}') format('woff2'); }
 @endif
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-@page { size: 215.9mm 279.4mm; margin: 14mm 0 18mm 0; }
-@page :first { margin-top: 0; }
+@page { size: 215.9mm 279.4mm; }   /* márgenes, encabezado y pie: PdfMarco (2026-12-29) */
 html, body { font-family: 'Inter', -apple-system, Arial, sans-serif; font-size: 10.5px; color: #1e293b; line-height: 1.5; }
 * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 
@@ -27,7 +26,7 @@ html, body { font-family: 'Inter', -apple-system, Arial, sans-serif; font-size: 
 .doc-hd-tag { font-size: 8px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(199,210,254,.75); font-weight: 600; text-align: right; }
 .doc-hd-folio { font-size: 8px; color: rgba(255,255,255,.45); margin-top: 2px; text-align: right; }
 
-.wrap { padding: 18px 40px 0; }
+.wrap { padding: 0; }
 .titulo { font-size: 19px; font-weight: 800; color: var(--hdv-navy); letter-spacing: -.3px; }
 .sub { font-size: 10px; color: #64748B; margin-top: 2px; }
 .borrador { display: inline-block; margin-top: 8px; border: 1px solid #f59e0b; color: #b45309; font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 4px; letter-spacing: 1px; text-transform: uppercase; }
@@ -54,7 +53,7 @@ html, body { font-family: 'Inter', -apple-system, Arial, sans-serif; font-size: 
 .foto .pie { padding: 5px 8px; font-size: 8.5px; color: #475569; display: flex; gap: 6px; }
 .foto .num { font-weight: 800; color: var(--hdv-navy); white-space: nowrap; }
 
-.firmas-pag { break-before: page; padding: 10px 40px 0; }
+.firmas-pag { break-before: page; padding: 0; }   /* márgenes: PdfMarco */
 .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 70px; }
 .firma { text-align: center; }
 .firma .linea { border-top: 1px solid #1e293b; padding-top: 6px; font-size: 9.5px; font-weight: 700; color: var(--hdv-navy); }
@@ -66,11 +65,6 @@ html, body { font-family: 'Inter', -apple-system, Arial, sans-serif; font-size: 
 </head>
 <body>
 
-
-<div class="doc-hd">
-    <div>@if($brandLogoSrcLight)<img src="{{ $brandLogoSrcLight }}" alt="Home del Valle">@else<span style="color:#fff;font-weight:800;">Home del Valle</span>@endif</div>
-    <div><div class="doc-hd-tag">Inventario fotográfico de entrega</div><div class="doc-hd-folio">{{ $inv->folio() }} · {{ $fechaTxt }}</div></div>
-</div>
 
 <div class="wrap">
     <div class="titulo">Anexo fotográfico del Inventario de Entrega</div>

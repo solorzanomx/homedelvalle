@@ -137,11 +137,12 @@ class InventarioFotograficoService
             ->noSandbox()
             ->addChromiumArguments(['--disable-gpu', '--disable-dev-shm-usage', '--disable-extensions'])
             ->paperSize(215.9, 279.4)
+            ->margins(...\App\Support\PdfMarco::MARGENES)
             ->showBackground()
             // Pie nativo de Chrome: rúbricas + número de página en TODAS las hojas (un position:fixed no
             // respetaba los márgenes de página). Los márgenes vienen del @page de la plantilla.
             ->showBrowserHeaderAndFooter()
-            ->headerHtml('<span></span>')
+            ->headerHtml(\App\Support\PdfMarco::encabezado('Inventario fotográfico de entrega', $inv->folio()))
             ->footerHtml(self::pie($inv))
             ->timeout(180)
             ->pdf();
@@ -149,18 +150,17 @@ class InventarioFotograficoService
 
     private static function pie(RentalInventory $inv): string
     {
-        $linea = '<span style="display:inline-block;width:70px;border-bottom:1px solid #CBD5E1;margin:0 10px 0 4px;"></span>';
-
-        return '<div style="width:100%;font-family:Arial,sans-serif;font-size:7px;color:#94A3B8;padding:0 40px;display:flex;justify-content:space-between;align-items:flex-end;">'
-            . '<span><b style="color:#1e1b4b;">Home del Valle</b> · ' . e($inv->folio()) . ' · Anexo fotográfico · Hoja <span class="pageNumber"></span> de <span class="totalPages"></span></span>'
-            . '<span>Rúbrica arrendador' . $linea . 'Rúbrica arrendatario' . $linea . '</span></div>';
+        // Mismo pie de impresión que el contrato (2026-12-29): rúbricas reales y «Folio · Página N de M» con zona segura
+        return \App\Support\PdfMarco::pie($inv->folio(), ['Arrendador', 'Arrendatario', $inv->rental?->coTenant ? 'Co-arrendatario' : null], 'Anexo fotográfico');
     }
 
     public function html(RentalInventory $inv): string
     {
         $inv->loadMissing(['rental.property.marketColonia', 'rental.ownerClient', 'rental.tenantClient', 'rental.coTenant', 'spaces.photos', 'closer']);
         $rental = $inv->rental;
-        ['propertyFull' => $inmueble] = PurchaseOfferGeneratorService::propertyInfo($rental->property);
+        // La misma dirección del contrato, con el número interior (2026-12-29)
+        $inmueble = \App\Support\Contratos\Frases::direccionInmueble($rental->property)
+            ?: PurchaseOfferGeneratorService::propertyInfo($rental->property)['propertyFull'];
 
         $n = 0;
         $espacios = $inv->spaces->map(function ($s) use (&$n) {
