@@ -34,3 +34,16 @@ Verás ✓ en lo que coincide, ✗ en rojo en lo que no y ⚠ en lo que conviene
 - **Credencial modelo D** (dice IFE, sin códigos QR en el reverso): ya no es vigente; pide una INE actual.
 - **Pasaporte:** no aplica la Lista Nominal; la tarjeta no aparece.
 - **No vigente o no aparece:** no pases a contrato sin hablarlo con la dueña.
+
+
+## 🪪 Lo que dice su INE
+Arriba de la verificación hay una tarjeta con **todo lo que trae su INE**, comprobado:
+- **La INE contra sí misma:** el nombre del frente es el de la franja del reverso; la fecha de nacimiento y el sexo son los mismos en el frente, la franja, el CURP y la clave de elector; la vigencia cuadra; el CURP es válido. Si algo no cuadra, revisa la credencial: puede estar mal leída o alterada.
+- **La INE contra su ficha:** nombre legal, CURP, clave de elector, CIC, identificador, nacimiento, vigencia y domicilio.
+- **Lo que la ficha no tenía se llenó solo** al subir la INE. Lo que ya tenía nunca se cambia solo: si quieres poner lo de la INE, pulsa **Usar**.
+- **El domicilio de la INE no se usa solo:** el contrato lleva el de su comprobante de domicilio (es normal que sean distintos si se mudó).
+- Si la INE vence antes de que termine el contrato, te avisa.
+- **🔎 Volver a leer su INE** lee otra vez el frente y la vuelta ya subidos.
+- En Armar contrato verás sugerencias ✨ «De su INE» para los campos vacíos.
+- La dueña solo ve que la credencial es coherente, nunca los números.
+- La foto y la firma las compara una persona.

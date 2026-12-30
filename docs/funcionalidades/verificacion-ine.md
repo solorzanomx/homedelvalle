@@ -34,3 +34,35 @@ Al recibir la INE de un inquilino, aval, co-arrendatario u obligado, se verifica
 - **«Comparé la foto con la persona»** (`foto_cotejada`): la consulta prueba que la credencial existe y es de esa persona, no que quien la entregó sea el titular.
 - Resultado de la investigación: «…vigente (fecha), y sus datos (clave de elector, fecha de nacimiento y CURP) coinciden; comparamos la foto con la persona» solo con `CotejoIne::corroborada` y `foto_cotejada`.
 - Columnas `verificaciones_ine.lectura`, `cotejo`, `foto_cotejada`. Test: `test_cotejo_de_la_captura_contra_la_persona` — **solo con el ejemplo público del INE (GMVLMR…) o datos ficticios: nunca datos de un cliente en el repo (es público).**
+
+
+## 🪪 Lo que dice su INE (2026-12-29)
+Qué resuelve: leer **todo** lo que trae la INE, comprobarlo y llenar la ficha sin capturar a mano.
+
+**Qué lee la IA** (`IdDocumentAIVerificationService::extract`): nombre en 3 partes (`apellido_paterno`, `apellido_materno`,
+`nombres`), CURP, clave de elector, nacimiento, sexo, vigencia (**solo año**: la INE no trae mes → vence el 31 de
+diciembre; antes con `vigencia_mes` null ni se revisaba), emisión, domicilio (texto y partes) y los **3 renglones de la
+franja** del reverso. Lo que no usamos (sección, localidad, año de registro, QR, huella) no se guarda (minimización).
+
+**Mapa de archivos**
+- `App\Support\SuIne`: `documentos()`, `leer()` (junta frente + vuelta), `desdeLectura()`, `franja()` (renglón 2:
+  nacimiento AAMMDD + dígito + sexo + vencimiento AAMMDD + dígito + MEX + emisión; renglón 3: APELLIDOS<<NOMBRES),
+  `curpDigitoOk()` (RENAPO), `comprobaciones()`, `resumen()`, `paraLlenar()`, `usar()`.
+- `partials/_su_ine.blade.php` (se incluye desde `_verificar_ine`, así sale en el trato y en la ficha), botón
+  «🔎 Volver a leer su INE» (`verificacion-ine.leer`, ahora guarda la lectura completa en el documento sin cambiar su revisión).
+- `VerificacionIneController::usar` (ruta `verificacion-ine.usar`): [Usar] reemplaza el dato de la ficha con el de la INE.
+- `DatosContrato::sugerencias`: ✨ «De su INE» en Armar contrato (nombre, clave, CIC, sexo, domicilio; el del comprobante manda).
+- `ResultadoInvestigacion`: la dueña lee «la credencial es coherente en frente y reverso», nunca los números.
+
+**Comprobaciones**: (a) la INE contra sí misma — nombre frente = franja, nacimiento y sexo iguales en frente / franja /
+CURP / clave, vigencia frente = franja, iniciales de la clave, dígito del CURP (⚠, no ✗: puede ser mala lectura);
+(b) contra la ficha — nombre, CURP, clave, CIC, identificador, nacimiento, vigencia (vencida ✗; vence antes del fin del
+contrato ⚠) y domicilio (distinto = · informativo: normal si se mudó); (c) Lista Nominal.
+
+**INVARIANTES**
+- Lo leído **solo llena lo vacío** (`paraLlenar`) y **después de comparar** (`verify`): nunca un ✓ contra sí mismo.
+  Lo llenado se anota en `ai_extracted_data._llenado` («Se llenó con su INE»).
+- El domicilio de la INE **nunca** se llena solo: el contrato lleva el de su comprobante.
+- [Usar] lo decide una persona; con dato en la ficha pide confirmar.
+- Los dígitos de control de la franja (ICAO) **no** se usan todavía: falta probarlos con INE reales (fase 4).
+- Pruebas solo con el ejemplo público del INE o datos ficticios (`tests/Feature/SuIneTest.php`).

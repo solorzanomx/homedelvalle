@@ -10,6 +10,7 @@
     $col = ['vigente' => ['#065f46', '#ecfdf5', '#a7f3d0'], 'no_vigente' => ['#991b1b', '#fef2f2', '#fecaca'], 'no_aparece' => ['#991b1b', '#fef2f2', '#fecaca']][$ver?->resultado] ?? ['#92400e', '#fffbeb', '#fde68a'];
 @endphp
 @if($persona && $persona->id_type !== 'pasaporte')
+@include('partials._su_ine', ['persona' => $persona, 'tipo' => $tipo, 'quien' => $quien, 'rental' => $rental])
 <div class="card" style="margin-bottom:1rem;border-color:{{ $col[2] }};">
     <div class="card-body" style="padding:1rem;">
         <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem;">

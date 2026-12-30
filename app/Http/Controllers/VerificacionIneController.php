@@ -138,10 +138,32 @@ class VerificacionIneController extends Controller
             $svc->leerNumeros($d, $persona instanceof Client ? $persona : null);
         }
         $persona->refresh();
-        $leidos = array_filter(['CIC ' . ($persona->id_number ?: '—'), 'identificador ' . ($persona->ine_identificador ?: '—'), 'clave de elector ' . ($persona->clave_elector ?: '—')]);
+        $leidos = array_filter(['CIC ' . (\App\Support\VerificarIne::cic($persona->id_number) ?: '—'), 'identificador ' . ($persona->ine_identificador ?: '—'), 'clave de elector ' . ($persona->clave_elector ?: '—')]);
 
         return back()->with($persona->id_number && $persona->ine_identificador ? 'success' : 'error',
-            'Leí ' . $docs->count() . ' archivo(s) de su INE: ' . implode(' · ', $leidos) . '. Revísalos contra la credencial antes de consultar.'
+            'Leí ' . $docs->count() . ' archivo(s) de su INE: ' . implode(' · ', $leidos) . '. Lo completo está en «🪪 Lo que dice su INE»; revísalo contra la credencial.'
             . (! $persona->ine_identificador ? ' No salió el identificador: escríbelo a mano (últimos 9 dígitos del renglón de arriba del reverso).' : ''));
+    }
+
+    /**
+     * [Usar] en «🪪 Lo que dice su INE»: pone en la ficha el dato tal como lo trae su INE (reemplaza: lo decide una
+     * persona). El aval solo desde su trato.
+     */
+    public function usar(Request $request)
+    {
+        $v = $request->validate(['tipo' => 'required|in:client,aval', 'persona_id' => 'required|integer',
+            'rental_process_id' => 'nullable|integer|exists:rental_processes,id', 'campo' => 'required|in:' . implode(',', \App\Support\SuIne::USABLES)]);
+        $rental = ! empty($v['rental_process_id']) ? RentalProcess::find($v['rental_process_id']) : null;
+        $persona = $v['tipo'] === 'aval' ? RentalAval::findOrFail($v['persona_id']) : Client::findOrFail($v['persona_id']);
+        if ($persona instanceof RentalAval) {
+            abort_unless($rental && (int) $persona->rental_process_id === (int) $rental->id, 403);
+        }
+        $cambios = \App\Support\SuIne::usar($persona, $v['campo']);
+        if (! $cambios) {
+            return back()->with('error', 'Su INE no trae ese dato legible.');
+        }
+        $persona->update($cambios);
+
+        return back()->with('success', 'Listo: se puso en la ficha lo que dice su INE (' . str_replace('_', ' ', $v['campo']) . ').');
     }
 }

@@ -267,6 +267,28 @@ class DatosContrato
             if (! empty($ine['curp'])) {
                 $s["{$m}.curp"] = ['valor' => strtoupper($ine['curp']), 'de' => 'su identificación'];
             }
+            // Lo que dice su INE (2026-12-29, SuIne): nombre en 3 partes, clave, nacimiento… y su domicilio si no hay comprobante
+            $persona = $m === 'owner' ? $r->ownerClient : $r->tenantClient;
+            $suIne = $persona ? \App\Support\SuIne::leer($persona) : null;
+            if ($suIne) {
+                foreach (\App\Support\SuIne::usar($persona, 'nombre', $suIne) as $campo => $valor) {
+                    $s["{$m}.{$campo}"] = ['valor' => $valor, 'de' => 'su INE'];
+                }
+                if ($suIne['clave_elector']) {
+                    $s["{$m}.clave_elector"] = ['valor' => $suIne['clave_elector'], 'de' => 'su INE'];
+                }
+                if ($suIne['franja']['cic']) {
+                    $s["{$m}.id_number"] = ['valor' => $suIne['franja']['cic'], 'de' => 'su INE'];
+                }
+                if ($suIne['sexo'] && isset(self::SEXO[$suIne['sexo']])) {
+                    $s["{$m}.gender"] = ['valor' => $suIne['sexo'], 'de' => 'su INE'];
+                }
+                if ($suIne['domicilio']) {
+                    foreach (\App\Support\SuIne::usar($persona, 'domicilio', $suIne) as $campo => $valor) {
+                        $s["{$m}.{$campo}"] = ['valor' => $valor, 'de' => 'su INE'];
+                    }
+                }
+            }
             $dom = $leido($cid, ['luz', 'agua', 'gas']);
             foreach (['address_street' => 'calle_numero', 'address_colony' => 'colonia', 'address_municipality' => 'alcaldia_municipio', 'address_zip' => 'codigo_postal'] as $campo => $k) {
                 if (! empty($dom[$k])) {
@@ -281,6 +303,16 @@ class DatosContrato
         }
         if (! empty($aval['nombre_completo'])) {
             $s['aval.name'] = ['valor' => $aval['nombre_completo'], 'de' => 'la INE del aval'];
+        }
+        $avalM = $r->avales()->first();
+        $suIneAval = $avalM ? \App\Support\SuIne::leer($avalM) : null;
+        if ($suIneAval) {
+            foreach (['nombre' => 'name', 'clave_elector' => 'clave_elector', 'cic' => 'id_number', 'curp' => 'curp', 'domicilio' => 'domicilio'] as $dato => $campo) {
+                $valor = \App\Support\SuIne::usar($avalM, $dato, $suIneAval)[$campo] ?? null;
+                if ($valor) {
+                    $s["aval.{$campo}"] = ['valor' => $valor, 'de' => 'la INE del aval'];
+                }
+            }
         }
 
         return $s;

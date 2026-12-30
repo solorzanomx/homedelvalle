@@ -84,11 +84,10 @@ class IdDocumentAIVerificationService
             // ¿Qué caras trae? Frente y vuelta en un archivo → cuenta como identificación completa;
             // la vuelta subida en la casilla del frente (o al revés) se reacomoda (2026-11-29).
             $this->acomodarCaras($document, $extracted['caras'] ?? null);
-            // Clave de elector (frente) y CIC (reverso) a la ficha de la persona o del aval, solo si faltan (2026-12-29)
-            $this->guardarNumerosIne($document, $client, (array) $extracted);
-
             // La vuelta de la INE no trae nombre ni CURP: no se compara contra el cliente (antes salía "no coincide")
             if (($extracted['caras'] ?? null) === 'reverso') {
+                // CIC, identificador (franja) a la ficha si faltan; lo llenado queda anotado en `_llenado`
+                $extracted['_llenado'] = $this->guardarNumerosIne($document, $client, (array) $extracted);
                 $document->update([
                     'ai_extracted_data'      => $extracted,
                     'ai_verification_status' => null,
@@ -131,6 +130,8 @@ class IdDocumentAIVerificationService
                 [$status, $notes] = $client ? $this->compare($extracted, $client) : [null, 'Leída por la IA (sin cliente para comparar).'];
             }
 
+            // Lo leído llena la ficha SOLO donde está vacía, y DESPUÉS de comparar: así nunca sale ✓ contra sí mismo (2026-12-29)
+            $extracted['_llenado'] = $this->guardarNumerosIne($document, $client, (array) $extracted);
             $document->update([
                 'ai_extracted_data'      => $extracted,
                 'ai_verification_status' => $status,
@@ -204,7 +205,9 @@ class IdDocumentAIVerificationService
         $bytes = $this->readFile($document->file_path);
         $data = $bytes ? $this->extract($bytes, $document->mime_type) : null;
         if ($data) {
-            $this->guardarNumerosIne($document, $client, $data);
+            $data['_llenado'] = array_values(array_unique(array_merge((array) ($document->ai_extracted_data['_llenado'] ?? []),
+                $this->guardarNumerosIne($document, $client, $data))));
+            $document->update(['ai_extracted_data' => $data]);
         }
 
         return $data;
@@ -226,10 +229,19 @@ Esta imagen o PDF es una identificación oficial mexicana (INE/IFE, pasaporte, o
   "tipo_documento": "INE" | "pasaporte" | "cedula_profesional" | "otro" | null,
   "caras": "frente" | "reverso" | "ambas" | "no_aplica",
   "nombre_completo": "string o null",
+  "apellido_paterno": "string o null (INE: primer renglón de NOMBRE)",
+  "apellido_materno": "string o null (INE: segundo renglón de NOMBRE; null si no tiene)",
+  "nombres": "string o null (INE: tercer renglón de NOMBRE)",
+  "sexo": "H" | "M" | "X" | null,
+  "domicilio_texto": "string: el DOMICILIO del frente de la INE tal cual, en una línea, o null",
+  "domicilio": {"calle_numero": "calle, número e interior", "colonia": "string", "codigo_postal": "5 dígitos", "alcaldia_municipio": "string", "estado": "string"} o null,
+  "emision": "string o null (frente: EMISIÓN, si aparece)",
   "curp": "string (18 caracteres) o null",
   "clave_elector": "string (18 caracteres, frente de la INE, junto a «CLAVE DE ELECTOR») o null",
   "cic": "string (9 dígitos del reverso de la INE: los que siguen a «IDMEX» en el primer renglón de la franja de letras) o null",
   "franja_linea1": "string: el primer renglón COMPLETO de la franja de letras del reverso de la INE, tal cual (empieza con IDMEX, con sus < ), o null",
+  "franja_linea2": "string: el segundo renglón COMPLETO de la franja del reverso, tal cual (con sus < ), o null",
+  "franja_linea3": "string: el tercer renglón COMPLETO de la franja del reverso (apellidos y nombre con < ), o null",
   "modelo": "D" | "E_o_posterior" | null,
   "fecha_nacimiento": "YYYY-MM-DD o null",
   "vigencia_mes": número 1-12 o null,
@@ -240,7 +252,9 @@ Reglas:
 - "legible" es false si la imagen está borrosa, incompleta, o no es una identificación oficial — en ese caso los demás campos van null.
 - "documento_ocupa_mayoria_imagen" es false si la identificación se ve chica dentro de la foto (por ejemplo, una hoja tamaño carta fotografiada completa con la credencial en el centro, dejando mucho fondo/mesa/mano alrededor). Es true solo si la identificación llena la mayor parte del encuadre, con poco margen alrededor.
 - "caras" (solo INE/IFE): "frente" si se ve solo el lado con foto y nombre; "reverso" si se ve solo el lado de atrás (código de barras/QR, huella); "ambas" si en la imagen o en el PDF (en una o en varias páginas) aparecen los dos lados. Para pasaporte u otros documentos: "no_aplica". Si es "reverso", nombre_completo y curp pueden ir null.
-- El INE normalmente solo muestra mes y año de vigencia (no día) — usa exactamente eso.
+- Vigencia: la INE solo trae AÑOS («VIGENCIA 2019 - 2029»): pon vigencia_anio = el último (2029) y vigencia_mes = null. Pasaporte: mes y año de su fecha de caducidad.
+- Nombre de la INE: los tres renglones de NOMBRE van en apellido_paterno, apellido_materno y nombres, tal como están escritos.
+- Domicilio, sexo y emisión: solo lo que se lee en el frente; si no se lee con claridad, null.
 - Si el documento es una identificación mexicana pero no trae CURP visible (ej. pasaporte), deja curp en null, no lo inventes.
 - "modelo": "D" si el reverso NO tiene códigos QR (credencial anterior a 2014, dice IFE); "E_o_posterior" si tiene códigos QR. null si no se ve el reverso.
 - "clave_elector" solo en INE/IFE y solo si se lee completa (6 letras, 8 números, H o M, 3 números); "cic" solo si se ve el reverso. Si no se leen con claridad, null: no los inventes.
@@ -250,7 +264,7 @@ PROMPT;
         $provider = new AnthropicProvider();
         $mediaType = $mimeType === 'image/jpg' ? 'image/jpeg' : $mimeType;
 
-        $raw = $provider->completeVision(base64_encode($bytes), $mediaType, $prompt, null, ['_service' => 'portal.id_verification']);
+        $raw = $provider->completeVision(base64_encode($bytes), $mediaType, $prompt, null, ['_service' => 'portal.id_verification', 'max_tokens' => 2000]);
 
         // El modelo a veces envuelve el JSON en ```json ... ``` pese a la instrucción — recortar.
         if (preg_match('/\{.*\}/s', $raw, $m)) {
@@ -262,34 +276,28 @@ PROMPT;
     }
 
     /**
-     * Guarda la clave de elector y el CIC leídos de la INE en quien es dueño del documento (persona o aval), SOLO si no
-     * los tenía: nunca reemplaza lo capturado. El contrato cita la clave de elector; el CIC sirve para verificar en el INE.
+     * Llena la ficha de la persona (o del aval) con lo que trae su INE, SOLO donde está vacío: nunca reemplaza lo
+     * capturado (para eso está [Usar] en «🪪 Lo que dice su INE», con una persona decidiendo). 2026-12-29:
+     * clave de elector, CIC, identificador, CURP, nombre en 3 partes, nacimiento, sexo y vigencia. El domicilio NO:
+     * el contrato lleva el de su comprobante (el de la INE solo se sugiere).
+     *
+     * @return string[] campos llenados (se anotan en `ai_extracted_data._llenado` del documento)
      */
-    public function guardarNumerosIne(Document $document, ?Client $client, array $extracted): void
+    public function guardarNumerosIne(Document $document, ?Client $client, array $extracted): array
     {
-        $clave = strtoupper(preg_replace('/\s+/', '', (string) ($extracted['clave_elector'] ?? '')));
-        $cic = preg_replace('/\D/', '', (string) ($extracted['cic'] ?? ''));
-        // Identificador del ciudadano (para la Lista Nominal) desde la franja del reverso
-        $franja = \App\Support\VerificarIne::deFranja($extracted['franja_linea1'] ?? null, ($extracted['modelo'] ?? null) === 'D' ? 'D' : null);
-        $cic = strlen($cic) === 9 ? $cic : (string) $franja['cic'];
-        $identificador = $franja['identificador'];
-        $clave = preg_match('/^[A-Z]{6}\d{8}[HMX]\d{3}$/', $clave) ? $clave : null;
-        $cic = strlen($cic) === 9 ? $cic : null;
-        if (! $clave && ! $cic && ! $identificador) {
-            return;
+        if (empty($extracted['legible']) || ! in_array($extracted['tipo_documento'] ?? 'INE', ['INE', null], true)) {
+            return [];
         }
         $quien = self::esDelAval($document) ? self::avalDe($document, $client) : ($client ?? $document->client);
         if (! $quien) {
-            return;
+            return [];
         }
-        $cambios = array_filter([
-            'clave_elector' => $clave && ! $quien->clave_elector ? $clave : null,
-            'id_number' => $cic && ! $quien->id_number && ($quien->id_type ?? 'INE') !== 'pasaporte' ? $cic : null,
-            'ine_identificador' => $identificador && ! $quien->ine_identificador ? $identificador : null,
-        ]);
+        $cambios = array_filter(\App\Support\SuIne::paraLlenar($quien, $extracted), fn ($v) => $v !== null && $v !== '');
         if ($cambios) {
             $quien->forceFill($cambios)->save();
         }
+
+        return array_keys($cambios);
     }
 
     public static function esDelAval(Document $document): bool
@@ -443,7 +451,8 @@ PROMPT;
         $isExpired = false;
         $vm = $extracted['vigencia_mes'] ?? null;
         $vy = $extracted['vigencia_anio'] ?? null;
-        if ($vm && $vy) {
+        if ($vy) {   // INE: solo año → hasta el 31 de diciembre (igual que la Lista Nominal)
+            $vm = $vm ?: 12;
             $expiry = \Carbon\Carbon::create((int) $vy, (int) $vm, 1)->endOfMonth();
             $isExpired = $expiry->isPast();
             $notes[] = $isExpired

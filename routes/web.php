@@ -637,6 +637,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::post('rentals/{rental}/contrato/rearmar', [\App\Http\Controllers\ArmarContratoController::class, 'rearmar'])->name('rentals.contrato.rearmar');
     // Verificación de la INE en la Lista Nominal: la consulta la hace una persona (reCAPTCHA), aquí se registra (2026-12-29)
     Route::post('verificacion-ine', [\App\Http\Controllers\VerificacionIneController::class, 'store'])->name('verificacion-ine.store');
+    Route::post('verificacion-ine/usar', [\App\Http\Controllers\VerificacionIneController::class, 'usar'])->name('verificacion-ine.usar');
     Route::post('verificacion-ine/leer', [\App\Http\Controllers\VerificacionIneController::class, 'leer'])->name('verificacion-ine.leer');
     Route::post('contratos/deslinde/validar', [\App\Http\Controllers\ArmarContratoController::class, 'validarDeslinde'])->name('contratos.deslinde.validar');
     Route::post('rentals/{rental}/contrato/plantilla', [\App\Http\Controllers\ArmarContratoController::class, 'guardarPlantilla'])->name('rentals.contrato.plantilla');
