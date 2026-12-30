@@ -17,6 +17,7 @@ Al recibir la INE de un inquilino, aval, co-arrendatario u obligado, se verifica
 - **La consulta la hace una persona.** La página del INE tiene reCAPTCHA: nunca se automatiza ni se rodea (misma regla que la Constancia de CURP).
 - Identificador: modelos E–J = **últimos 9** dígitos tras «<<»; modelo D = los 13 del OCR (ya no vigente). No se valida el dígito verificador del CIC: no está confirmado que el INE siga el estándar ICAO en ese dígito.
 - La IA y la tarjeta nunca reemplazan un CIC o identificador ya capturado.
+- **El CIC son SOLO los 9 dígitos después de «IDMEX»** (`VerificarIne::cic`; 2026-12-29, incidente: la ficha traía «IDMEX…» con el 10.º dígito verificador y el cotejo marcaba «CIC distinto»). `Client`/`RentalAval::setIdNumberAttribute` lo guardan así (con «IDMEX» o 10 dígitos → 9; pasaporte tal cual), la tarjeta y el cotejo lo normalizan de los dos lados, y registrar la verificación corrige un CIC ya guardado mal.
 - La dueña nunca ve la INE del inquilino ni del aval: solo el resultado y la captura.
 
 ## Cómo probarlo

@@ -104,8 +104,9 @@ PROMPT;
             false => ['El INE dice que NO está vigente', 'mal'],
             default => ['No se alcanzó a leer si está vigente', 'aviso'],
         };
-        $cic = preg_replace('/\D/', '', (string) ($l['cic'] ?? ''));
-        $cicP = $p->id_type === 'pasaporte' ? '' : preg_replace('/\D/', '', (string) $p->id_number);
+        // Siempre los 9 dígitos después de «IDMEX» (el 10.º es verificador), de los dos lados
+        $cic = (string) \App\Support\VerificarIne::cic($l['cic'] ?? null);
+        $cicP = $p->id_type === 'pasaporte' ? '' : (string) (\App\Support\VerificarIne::cic($p->id_number) ?? preg_replace('/\D/', '', (string) $p->id_number));
         if ($cic && $cicP) {
             $out[] = $cic === $cicP ? ['CIC coincide con su INE', 'ok'] : ["CIC distinto: el INE dice {$cic}, la ficha {$cicP}", 'mal'];
         }

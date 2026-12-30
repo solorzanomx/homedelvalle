@@ -35,6 +35,33 @@ class VerificarIne
         return ['cic' => $m[1], 'identificador' => $identificador];
     }
 
+    /**
+     * El CIC son los 9 dígitos que siguen a «IDMEX» (2026-12-29, incidente: la ficha traía «IDMEX1836577170» y el cotejo
+     * comparaba 10 dígitos contra los 9 del INE). El 10.º dígito de la franja es verificador y NO es parte del CIC.
+     * Acepta «IDMEX» + 9 o 10 dígitos, 9 dígitos, o 10 dígitos (quita el verificador); cualquier otra cosa → null.
+     */
+    public static function cic(?string $valor): ?string
+    {
+        $v = strtoupper(preg_replace('/[\s<]+/', '', (string) $valor));
+        if (preg_match('/IDMEX(\d{9})/', $v, $m)) {
+            return $m[1];
+        }
+
+        return preg_match('/^(\d{9})\d?$/', $v, $m) ? $m[1] : null;
+    }
+
+    /** Para guardar en `id_number`: si parece CIC de INE (con «IDMEX» o 10 dígitos) deja solo los 9; lo demás, tal cual. */
+    public static function normalizarIdNumber($v): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') {
+            return null;
+        }
+        $limpio = strtoupper(preg_replace('/[\s<]+/', '', $v));
+
+        return (str_contains($limpio, 'IDMEX') || preg_match('/^\d{10}$/', $limpio)) && self::cic($limpio) ? self::cic($limpio) : $v;
+    }
+
     /** La última verificación de una persona (cliente o aval). */
     public static function ultima(Client|RentalAval|null $p): ?VerificacionIne
     {

@@ -74,6 +74,12 @@ class RentalAval extends Model
     }
 
     /** Clave de elector siempre en mayúsculas y sin espacios (2026-12-29). */
+    /** «IDMEX1836577170» o 10 dígitos → el CIC de 9 (VerificarIne::cic); pasaporte u otro número, tal cual. */
+    public function setIdNumberAttribute($v): void
+    {
+        $this->attributes['id_number'] = \App\Support\VerificarIne::normalizarIdNumber($v);
+    }
+
     public function setClaveElectorAttribute($v): void
     {
         $v = strtoupper(preg_replace('/\s+/', '', (string) $v));

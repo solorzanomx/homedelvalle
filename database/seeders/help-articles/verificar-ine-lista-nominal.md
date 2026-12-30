@@ -7,7 +7,7 @@ Cuando un inquilino (o su aval, co-arrendatario u obligado) nos da su INE, la ve
 - En la ficha del cliente, junto a la Constancia de CURP.
 
 ## Paso a paso
-1. **Los números ya están listos.** Al subir la INE, el CRM lee de la franja del reverso el **CIC** (9 dígitos después de «IDMEX») y el **identificador del ciudadano** (los últimos 9 dígitos de ese renglón). Revísalos contra la credencial; si no salieron, escríbelos.
+1. **Los números ya están listos.** Al subir la INE, el CRM lee de la franja del reverso el **CIC** (9 dígitos después de «IDMEX») y el **identificador del ciudadano** (los últimos 9 dígitos de ese renglón). Revísalos contra la credencial; si no salieron, escríbelos. El CIC son **solo 9 dígitos**: el décimo que sigue en la franja es de control y no se escribe (si alguien lo capturó con «IDMEX» o con 10 dígitos, el CRM lo corrige solo).
 2. Pulsa **Copiar** en cada uno y **Abrir la página del INE**.
 3. En la página, pega los dos números, marca **«No soy un robot»** y pulsa **Consultar**. Esa casilla la marca siempre una persona: el sistema no la resuelve.
 4. Toma **captura** del resultado.

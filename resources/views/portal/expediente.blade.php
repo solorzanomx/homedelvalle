@@ -595,7 +595,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">Número de Identificación</label>
-                        <input type="text" name="id_number" class="form-input" value="{{ old('id_number',$client->id_number) }}" placeholder="Folio o número">
+                        <input type="text" name="id_number" class="form-input" value="{{ old('id_number',$client->id_number) }}" placeholder="INE: los 9 números después de IDMEX (reverso)">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Vigencia</label>

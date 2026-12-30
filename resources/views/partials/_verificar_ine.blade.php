@@ -4,7 +4,7 @@
      registra el resultado con la captura, que la dueña ve en el Resultado de la investigación. --}}
 @php
     $ver = \App\Support\VerificarIne::ultima($persona);
-    $cicIne = $persona?->id_type === 'pasaporte' ? null : $persona?->id_number;
+    $cicIne = $persona?->id_type === 'pasaporte' ? null : (\App\Support\VerificarIne::cic($persona?->id_number) ?? $persona?->id_number);
     $idIne = $persona?->ine_identificador;
     $uid = 'vine' . $tipo . ($persona?->id ?? 0);
     $col = ['vigente' => ['#065f46', '#ecfdf5', '#a7f3d0'], 'no_vigente' => ['#991b1b', '#fef2f2', '#fecaca'], 'no_aparece' => ['#991b1b', '#fef2f2', '#fecaca']][$ver?->resultado] ?? ['#92400e', '#fffbeb', '#fde68a'];

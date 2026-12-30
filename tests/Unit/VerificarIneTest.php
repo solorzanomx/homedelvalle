@@ -49,4 +49,21 @@ class VerificarIneTest extends TestCase
         $no = $C::cotejar(['vigente' => false], $p);
         $this->assertSame('mal', $no[0][1]);
     }
+
+    public function test_el_cic_son_9_digitos_despues_de_idmex(): void
+    {
+        // Ejemplo público del INE: franja «IDMEX1836577170<<…» → CIC 183657717 (el 10.º dígito es verificador)
+        $this->assertSame('183657717', VerificarIne::cic('IDMEX1836577170'));
+        $this->assertSame('183657717', VerificarIne::cic('IDMEX 183657717'));
+        $this->assertSame('183657717', VerificarIne::cic('1836577170'));
+        $this->assertSame('183657717', VerificarIne::cic('183657717'));
+        $this->assertNull(VerificarIne::cic('G12345678'));
+        $this->assertSame('G12345678', VerificarIne::normalizarIdNumber('G12345678'));   // pasaporte: tal cual
+        $c = new \App\Models\Client(['id_type' => 'INE', 'id_number' => 'IDMEX1836577170']);
+        $this->assertSame('183657717', $c->id_number);
+        // La ficha con el dígito verificador ya no sale «CIC distinto»
+        $p = new \App\Models\Client(['first_name' => 'Margarita', 'last_name_paterno' => 'Gómez', 'last_name_materno' => 'Velázquez']);
+        $p->setRawAttributes(['id_number' => 'IDMEX1836577170'] + $p->getAttributes());
+        $this->assertSame(['CIC coincide con su INE', 'ok'], collect(\App\Support\CotejoIne::cotejar(['vigente' => true, 'cic' => '183657717'], $p))->firstWhere(0, 'CIC coincide con su INE'));
+    }
 }

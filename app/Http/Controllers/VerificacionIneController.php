@@ -15,6 +15,9 @@ class VerificacionIneController extends Controller
 {
     public function store(Request $request)
     {
+        if ($request->filled('cic')) {   // pegado con «IDMEX» o con el dígito verificador → los 9 del CIC
+            $request->merge(['cic' => \App\Support\VerificarIne::cic($request->input('cic')) ?? $request->input('cic')]);
+        }
         $v = $request->validate([
             'tipo' => 'required|in:client,aval',
             'persona_id' => 'required|integer',
@@ -67,6 +70,11 @@ class VerificacionIneController extends Controller
         }
         if ($doc) {
             $doc->update(['label' => 'Verificación de INE en la Lista Nominal — ' . VerificacionIne::RESULTADOS[$v['resultado']] . ' · ' . now()->format('d/m/Y')]);
+        }
+        // Un CIC guardado con «IDMEX» o con el dígito verificador (10) se deja en sus 9 dígitos
+        if ($persona->id_type !== 'pasaporte' && $persona->id_number && \App\Support\VerificarIne::cic($persona->id_number)
+            && \App\Support\VerificarIne::cic($persona->id_number) !== $persona->id_number) {
+            $persona->forceFill(['id_number' => \App\Support\VerificarIne::cic($persona->id_number)])->save();
         }
         // Cotejo contra lo que la ficha YA tenía (antes de completarla): si no había dato, no cuenta como coincidencia
         $cotejo = $lectura ? \App\Support\CotejoIne::cotejar($lectura, $persona) : null;
