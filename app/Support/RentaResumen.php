@@ -115,6 +115,12 @@ class RentaResumen
             || RentalInventory::where('rental_process_id', $r->id)->where('status', 'cerrado')->exists();
         if (! $hayInventario) {
             $f[] = ['Inventario de entrega', '#tab-documents', 'ambar'];
+        } else {
+            // ✍️ Firma híbrida (2026-12-30): el inventario impreso cuenta hasta que esté firmado (a mano o en el Portal)
+            $inv = $r->documents->where('category', 'inventario_entrega')->sortByDesc('created_at')->first();
+            if ($inv && ! $inv->firmado_at && ! RentalInventory::where('rental_process_id', $r->id)->where('status', 'cerrado')->exists()) {
+                $f[] = [$inv->firma_metodo === 'portal' ? 'Inventario: falta firma en el Portal' : 'Inventario sin firmar', '#tab-documents', 'ambar'];
+            }
         }
 
         return $f;

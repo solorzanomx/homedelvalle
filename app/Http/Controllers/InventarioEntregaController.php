@@ -74,4 +74,40 @@ class InventarioEntregaController extends Controller
             'Content-Disposition' => 'inline; filename="inventario-entrega.pdf"',
         ]);
     }
+
+    /** ✍️ Firma híbrida (2026-12-30, App\Support\FirmaDocumento): papel = subir escaneo; portal = cada parte firma en su Portal. */
+    public function firma(Request $request, RentalProcess $rental, Document $document)
+    {
+        abort_unless($document->rental_process_id === $rental->id && in_array($document->category, \App\Support\FirmaDocumento::FIRMABLES, true), 404);
+        $accion = $request->validate(['accion' => 'required|in:papel,portal,quitar'])['accion'];
+
+        if ($accion === 'papel') {
+            $data = $request->validate([
+                'archivo' => 'required|file|max:20480|mimes:pdf,jpg,jpeg,png',
+                'fecha_firma' => 'required|date|before_or_equal:today',
+            ], [
+                'archivo.required' => 'Elige el escaneo del inventario firmado.',
+                'archivo.max' => 'El escaneo pesa más de 20 MB: escanéalo en blanco y negro o a menor resolución.',
+                'archivo.mimes' => 'Sube el inventario firmado en PDF o foto (JPG, PNG).',
+            ]);
+            \App\Support\FirmaDocumento::papel($document, $request->file('archivo'), $data['fecha_firma'], Auth::id());
+
+            return back()->with('success', 'Inventario marcado como firmado en papel el ' . $document->firmado_at->format('d/m/Y') . '.');
+        }
+        if ($accion === 'portal') {
+            \App\Support\FirmaDocumento::pedirEnPortal($document);
+
+            return back()->with('success', 'Listo: propietario e inquilino ya pueden firmarlo en su Portal. Te avisamos cuando firme cada uno.');
+        }
+        \App\Support\FirmaDocumento::quitar($document);
+
+        return back()->with('success', 'Se quitó la firma del inventario: puedes elegir otra vez cómo se firma.');
+    }
+
+    public function verFirmado(RentalProcess $rental, Document $document)
+    {
+        abort_unless($document->rental_process_id === $rental->id && $document->firmado_path, 404);
+
+        return \App\Support\SecureFiles::response($document->firmado_path, $document->firmado_nombre ?: 'inventario-firmado.pdf', null, true) ?? abort(404);
+    }
 }

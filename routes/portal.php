@@ -63,6 +63,9 @@ Route::middleware(['auth', 'client', 'portal.legal'])->name('portal.')->group(fu
     Route::get('/mi-renta/{id}/inventario/foto/{photo}',  [PortalRentalController::class, 'inventarioFoto'])->middleware('throttle:600,1')->name('rentals.inventario.foto');
     Route::get('/mi-renta/{id}/inventario/pdf',           [PortalRentalController::class, 'inventarioPdf'])->name('rentals.inventario.pdf');
     Route::post('/mi-renta/{id}/inventario/revision',     [PortalRentalController::class, 'inventarioRevision'])->name('rentals.inventario.revision');
+    // ✍️ Firma electrónica de documentos del trato (Inventario de Entrega) — App\Support\FirmaDocumento
+    Route::get('/mi-renta/{id}/firmar/{documento}',       [PortalRentalController::class, 'documentoParaFirmar'])->name('rentals.firma.ver');
+    Route::post('/mi-renta/{id}/firmar/{documento}',      [PortalRentalController::class, 'firmarDocumento'])->middleware('throttle:10,1')->name('rentals.firma.firmar');
     Route::post('/mi-renta/{id}/garantia',         [PortalRentalController::class, 'declareGuarantee'])->name('rentals.guarantee.declare');
     Route::post('/mi-renta/{id}/poliza',           [PortalRentalController::class, 'decidePolicy'])->name('rentals.poliza.decide');
     Route::post('/mi-renta/{id}/obligado',         [PortalRentalController::class, 'storeObligado'])->name('rentals.obligado.store');

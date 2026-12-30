@@ -147,6 +147,8 @@ class Document extends Model
             'rejection_notified_at' => 'datetime',
             'rejection_reminded_at' => 'datetime',
             'ai_extracted_data' => 'array',
+            'firmas' => 'array',          // ✍️ firma híbrida (FirmaDocumento, 2026-12-30)
+            'firmado_at' => 'datetime',
         ];
     }
 

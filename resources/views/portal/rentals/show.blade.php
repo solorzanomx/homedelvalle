@@ -277,6 +277,28 @@
 </div>
 @endif
 
+{{-- ✍️ Documentos por firmar en el Portal (2026-12-30, App\Support\FirmaDocumento): firma electrónica simple --}}
+@foreach(\App\Support\FirmaDocumento::pendientesDe($rental, $role) as $porFirmar)
+<div style="background:#fff;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem;">
+    <div style="font-weight:700;color:#0C1A2E;">✍️ Te toca firmar: {{ $porFirmar->label }}</div>
+    <p style="font-size:.85rem;color:#475569;margin:.35rem 0 .6rem;">Ábrelo y revísalo con calma. Si estás de acuerdo, escribe tu nombre completo y firma. Si algo no coincide con lo que recibiste o entregaste, no firmes y escríbele a tu asesor.</p>
+    <a href="{{ route('portal.rentals.firma.ver', [$rental->id, $porFirmar->id]) }}" target="_blank" style="display:inline-block;font-weight:600;color:#1D4ED8;margin-bottom:.6rem;">📄 Abrir el documento →</a>
+    <form method="POST" action="{{ route('portal.rentals.firma.firmar', [$rental->id, $porFirmar->id]) }}" style="display:flex;flex-direction:column;gap:.5rem;">
+        @csrf
+        <label style="font-size:.85rem;">Tu nombre completo, como en tu identificación
+            <input type="text" name="nombre" required maxlength="200" value="{{ old('nombre') }}" autocomplete="name" style="display:block;width:100%;margin-top:.25rem;padding:.55rem .7rem;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;">
+        </label>
+        @error('nombre')<div style="font-size:.8rem;color:#b91c1c;">{{ $message }}</div>@enderror
+        <label style="font-size:.85rem;display:flex;gap:.5rem;align-items:flex-start;">
+            <input type="checkbox" name="acepto" value="1" required style="margin-top:.2rem;">
+            <span>Revisé el documento y estoy de acuerdo con su contenido. Firmo electrónicamente; se registran mi nombre, la fecha y hora, y el dispositivo desde el que firmo.</span>
+        </label>
+        @error('acepto')<div style="font-size:.8rem;color:#b91c1c;">{{ $message }}</div>@enderror
+        <button type="submit" style="align-self:flex-start;background:#1D4ED8;color:#fff;border:0;border-radius:8px;padding:.6rem 1.1rem;font-weight:600;cursor:pointer;">Firmar</button>
+    </form>
+</div>
+@endforeach
+
 {{-- Inventario fotográfico de entrega (solo cuando ya está cerrado) — docs/funcionalidades/inventario-fotografico.md --}}
 @php $invFoto = \App\Models\RentalInventory::withCount('photos')->where('rental_process_id', $rental->id)->where('tipo', 'entrada')->where('status', 'cerrado')->first(); @endphp
 @if($invFoto)

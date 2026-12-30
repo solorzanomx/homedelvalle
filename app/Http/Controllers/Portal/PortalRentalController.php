@@ -117,6 +117,57 @@ class PortalRentalController extends Controller
             : 'Gracias: tus observaciones quedaron registradas y le llegaron a tu asesor.');
     }
 
+    /** ✍️ El PDF que se va a firmar (solo propietario o inquilino del trato, solo documentos firmables en Portal). */
+    public function documentoParaFirmar(string $id, int $documento)
+    {
+        [, , $doc] = $this->firmableDe($id, $documento);
+        $path = \App\Support\SecureFiles::locate($doc->file_path);
+        abort_unless($path, 404);
+        \App\Models\DocumentEvent::logAccess($doc, 'view');
+
+        return response()->file($path, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="' . \Illuminate\Support\Str::slug($doc->label) . '.pdf"']);
+    }
+
+    /** ✍️ Firma electrónica simple: con su sesión, su nombre escrito, IP, hora y huella del PDF (FirmaDocumento). */
+    public function firmarDocumento(Request $request, string $id, int $documento)
+    {
+        [$client, $rental, $doc, $rol] = $this->firmableDe($id, $documento);
+        if ($doc->firmado_at || isset(((array) $doc->firmas)[$rol])) {
+            return back()->with('info', 'Ya habías firmado este documento.');
+        }
+        $data = $request->validate([
+            'nombre' => 'required|string|max:200',
+            'acepto' => 'accepted',
+        ], [
+            'acepto.accepted' => 'Marca la casilla para confirmar que lo revisaste y estás de acuerdo.',
+            'nombre.required' => 'Escribe tu nombre completo para firmar.',
+        ]);
+        if (! \App\Support\FirmaDocumento::nombreCoincide($data['nombre'], $client)) {
+            return back()->withErrors(['nombre' => 'Escribe tu nombre tal como aparece en tu identificación: ' . \App\Support\FirmaDocumento::nombreDe($client) . '.'])->withInput();
+        }
+        $completo = \App\Support\FirmaDocumento::firmarEnPortal($doc, $rol, $client, $data['nombre'], $request);
+
+        return back()->with('success', 'Firmaste el ' . mb_strtolower($doc->label ?: 'documento') . '.' . ($completo ? ' Ya firmaron todas las partes.' : ' Falta que firme la otra parte; te avisaremos.'));
+    }
+
+    /** @return array{0:\App\Models\Client,1:RentalProcess,2:\App\Models\Document,3:string} */
+    private function firmableDe(string $id, int $documento): array
+    {
+        $client = $this->portalService->getClientForUser(Auth::user());
+        $rental = RentalProcess::with(['ownerClient', 'tenantClient'])->findOrFail($id);
+        $rol = match (true) {
+            $client && $rental->owner_client_id === $client->id => 'propietario',
+            $client && $rental->tenant_client_id === $client->id => 'inquilino',
+            default => null,
+        };
+        abort_unless($rol, 403, 'No tienes acceso a este proceso.');
+        $doc = \App\Models\Document::where('rental_process_id', $rental->id)->whereKey($documento)
+            ->whereIn('category', \App\Support\FirmaDocumento::FIRMABLES)->where('firma_metodo', 'portal')->firstOrFail();
+        $doc->setRelation('rentalProcess', $rental);
+
+        return [$client, $rental, $doc, $rol];
+    }
+
     /** Resuelve el trato del que el cliente autenticado es el INQUILINO (nunca el propietario). */
     private function tenantRental(string $id): array
     {

@@ -961,6 +961,42 @@
                                     </form>
                                 </div>
                             </div>
+                            {{-- ✍️ Firma híbrida (2026-12-30, App\Support\FirmaDocumento): a mano → se sube; digital → firman en su Portal --}}
+                            @php $fe = \App\Support\FirmaDocumento::estado($doc); @endphp
+                            <div style="margin-top:.45rem;padding-top:.45rem;border-top:1px dashed var(--border);">
+                                @if($fe['metodo'] === 'papel')
+                                    <span style="color:#15803d;font-weight:600;">✍️ Firmado a mano el {{ $doc->firmado_at?->format('d/m/Y') }}</span>
+                                    @if($doc->firmado_path) · <a href="{{ route('rentals.inventario-entrega.firmado', [$rental, $doc]) }}" target="_blank" style="font-weight:600;">📎 Ver firmado</a>@endif
+                                @elseif($fe['metodo'] === 'portal')
+                                    @if($fe['firmado'])<span style="color:#15803d;font-weight:600;">✍️ Firmado electrónicamente por todos ({{ $doc->firmado_at->format('d/m/Y') }})</span>
+                                    @else<span style="color:#b45309;font-weight:600;">✍️ Firma en el Portal</span>@endif
+                                    @foreach(\App\Support\FirmaDocumento::ROLES as $rk => $rl)
+                                        @if(isset($fe['firmaron'][$rk])) · {{ $rl }} ✓ {{ \Illuminate\Support\Carbon::parse($fe['firmaron'][$rk]['at'])->format('d/m H:i') }}
+                                        @elseif(in_array($rk, $fe['faltan'], true)) · {{ $rl }}: pendiente @endif
+                                    @endforeach
+                                @else
+                                    <span style="color:var(--text-muted);">¿Cómo se firma?</span>
+                                    <button type="button" class="btn btn-sm btn-outline" style="font-size:.72rem;" onclick="var f=document.getElementById('invPapel-{{ $doc->id }}'); f.style.display = f.style.display === 'none' ? 'flex' : 'none';">📎 Se firmó a mano: subir</button>
+                                    <form method="POST" action="{{ route('rentals.inventario-entrega.firma', [$rental, $doc]) }}" style="display:inline;margin:0;" onsubmit="return confirm('¿Pedir que propietario e inquilino lo firmen en su Portal?')">
+                                        @csrf <input type="hidden" name="accion" value="portal">
+                                        <button class="btn btn-sm btn-outline" style="font-size:.72rem;">💻 Firma electrónica en el Portal</button>
+                                    </form>
+                                @endif
+                                @if($fe['metodo'])
+                                    <form method="POST" action="{{ route('rentals.inventario-entrega.firma', [$rental, $doc]) }}" style="display:inline;margin:0;" onsubmit="return confirm('¿Quitar la firma y elegir otra vez cómo se firma?{{ $fe['metodo'] === 'portal' && $fe['firmaron'] ? ' Se pierden las firmas que ya se hicieron en el Portal.' : '' }}')">
+                                        @csrf <input type="hidden" name="accion" value="quitar">
+                                        <button class="btn btn-sm btn-outline" style="font-size:.68rem;padding:.1rem .4rem;" title="Cambiar cómo se firma">↺</button>
+                                    </form>
+                                @endif
+                                @if(! $fe['metodo'])
+                                <form id="invPapel-{{ $doc->id }}" method="POST" action="{{ route('rentals.inventario-entrega.firma', [$rental, $doc]) }}" enctype="multipart/form-data" style="display:none;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin-top:.5rem;">
+                                    @csrf <input type="hidden" name="accion" value="papel">
+                                    <label style="font-size:.72rem;flex:2;min-width:200px;">Inventario firmado escaneado (todas las hojas, PDF o foto)<br><input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png" required data-sin-paginas-clave class="form-input" style="font-size:.75rem;"></label>
+                                    <label style="font-size:.72rem;">Fecha de firma<br><input type="date" name="fecha_firma" required class="form-input" value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}" style="font-size:.78rem;"></label>
+                                    <button class="btn btn-sm btn-primary">Subir y marcar firmado</button>
+                                </form>
+                                @endif
+                            </div>
                         </div>
                         @endforeach
                     </div>

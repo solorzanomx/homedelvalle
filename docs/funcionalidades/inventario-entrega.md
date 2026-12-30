@@ -66,3 +66,23 @@ feature, pero no se pidió construirlo ahora). Si se construye, lo natural es un
 Mismo marco que el contrato (`App\Support\PdfMarco`): sin la barra azul marino a la orilla; encabezado con logo + título y folio sobre una línea en el azul del logo; pie con la rúbrica de cada parte (arrendador, arrendatario y, si hay, co-arrendatario) y «Folio · Página N de M»; márgenes `PdfMarco::MARGENES` → tinta a 16.5 mm arriba y 19.2 mm abajo (medido), nada se corta al imprimir. El interior del documento no cambió. La dirección del inmueble es la del contrato, con número interior (`Frases::direccionInmueble`). Si cambias encabezado o pie, hazlo en `PdfMarco` y vuelve a medir. Test: `tests/Unit/PdfMarcoTest.php`.
 - **Rúbricas en todas las hojas menos la última** (la de firmas); con una sola hoja, sin rúbricas (`PdfMarco::rubricarMenosUltima`: el pie de Chrome no sabe cuál es la última, así que se dibujan encima con FPDI). En el de entrega, llaves + observaciones + firmas van juntas (`.cierre`): nunca una hoja con solo firmas.
 - **Borrar y regenerar** (2026-12-29): cada inventario tiene 🗑 (borra también el PDF, que vive con ruta absoluta en storage/app) y «Ver PDF» abre ESE inventario (`?documento=`; antes abría siempre el más reciente).
+
+## ✍️ Firma híbrida: a mano o electrónica en el Portal (2026-12-30)
+Qué resuelve: en la Renta #13 el inventario se imprimió, se llenó y se firmó en físico, y no había dónde subirlo firmado.
+Ahora cada Inventario de Entrega tiene «¿Cómo se firma?»:
+- **📎 Se firmó a mano: subir** → escaneo de todas las hojas (PDF/foto, 20 MB, `data-sin-paginas-clave`) + fecha de firma.
+- **💻 Firma electrónica en el Portal** → propietario e inquilino ven «✍️ Te toca firmar» en `portal/rentals/show`, abren el
+  PDF, escriben su nombre (debe coincidir con su ficha, sin acentos ni mayúsculas) y aceptan. Se guarda por parte: nombre,
+  IP, navegador, hora y **sha256 del PDF** (`documents.firmas`); aviso al asesor por cada firma; completo cuando firman todos.
+- **↺** quita la firma (y el escaneo) para elegir otra vez.
+
+Mapa: `App\Support\FirmaDocumento` (FIRMABLES, papel, pedirEnPortal, firmarEnPortal, pendientesDe, nombreCoincide),
+columnas `documents.firma_metodo|firmado_at|firmado_path|firmado_nombre|firmas`, `InventarioEntregaController::firma/verFirmado`,
+`PortalRentalController::documentoParaFirmar/firmarDocumento` (`firmableDe`), `RentaResumen::pendientes` («Inventario sin firmar»).
+
+**INVARIANTES**
+- En el Portal solo firman el propietario y el inquilino del trato, solo documentos que el asesor mandó a firma en Portal
+  (`firma_metodo = portal`), una vez por parte; nunca se firma en nombre de otro.
+- Es firma electrónica simple (aceptación con sesión + nombre + IP + hora + huella del documento). La huella permite
+  demostrar qué versión del PDF se firmó: no regenerar un inventario ya firmado, generar uno nuevo.
+- Sirve para cualquier documento del trato: agrégalo a `FirmaDocumento::FIRMABLES` y pon los botones en su pantalla.
