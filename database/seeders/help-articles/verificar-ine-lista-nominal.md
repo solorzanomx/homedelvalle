@@ -20,6 +20,7 @@ Si en la tarjeta no salen el CIC o el identificador, pulsa **🔎 Leer los núme
 Al subir la captura no hace falta elegir el resultado: el CRM la lee y la compara con sus datos:
 - **Vigente** y hasta cuándo.
 - **CIC** y **clave de elector** contra los de su INE y su ficha.
+- Si sale ⚠ «guardada en la ficha (no había para comparar)», pulsa **Revisar en Armar contrato →**: te lleva al campo; compáralo con el frente de su INE. El **aval** no tiene ficha de cliente: sus datos están en el trato (Contratos → 🛡️ Datos del aval o Armar contrato → Aval).
 - De la **clave de elector** saca las iniciales, la fecha de nacimiento y el sexo, y los compara con su nombre y su CURP. Ejemplo de la página del INE: GMVLMR800705…M = **G**ó**m**ez **V**e**l**ázquez **M**a**r**garita, 5 de julio de 1980, mujer.
 
 Verás ✓ en lo que coincide, ✗ en rojo en lo que no y ⚠ en lo que conviene revisar. Marca también **«Comparé la foto de la INE con la persona»** cuando la hayas visto en persona o por videollamada: la consulta prueba que la credencial existe y es de esa persona, pero no que quien te la dio sea el titular.

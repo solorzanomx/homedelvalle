@@ -218,6 +218,16 @@
     const panel = document.querySelector('.ac-panel');
     const esc = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : s.replace(/\./g, '\\.');
 
+    // #dato=aval.clave_elector (liga desde la verificación de INE): abre su grupo, lleva al campo y lo enfoca
+    const irA = decodeURIComponent((location.hash.match(/^#dato=(.+)$/) || [])[1] || '');
+    if (irA) {
+        const inp = document.getElementById('f-' + irA);
+        if (inp) {
+            const det = inp.closest('details'); if (det) det.open = true;
+            setTimeout(() => { inp.scrollIntoView({ block: 'center' }); inp.focus(); inp.closest('.ac-f')?.style.setProperty('outline', '2px solid #f59e0b'); }, 150);
+        }
+    }
+
     // ── Pestañas y vistas ──
     document.querySelectorAll('.ac-tab').forEach(t => t.addEventListener('click', () => {
         document.querySelectorAll('.ac-tab').forEach(x => x.classList.toggle('activa', x === t));

@@ -27,6 +27,18 @@
             @foreach((array) $ver->cotejo as [$txt, $edo])
             <div style="color:{{ ['ok' => '#065f46', 'mal' => '#991b1b', 'aviso' => '#92400e'][$edo] ?? 'var(--text-muted)' }};">{{ ['ok' => '✓', 'mal' => '✗', 'aviso' => '⚠'][$edo] ?? '·' }} {{ $txt }}</div>
             @endforeach
+            @php
+                // ⚠ «guardado en la ficha, revísalo»: liga directa al campo donde se revisa (2026-12-29)
+                $porRevisar = collect((array) $ver->cotejo)->contains(fn ($l) => ($l[1] ?? '') === 'aviso' && str_contains($l[0] ?? '', 'en la ficha'));
+                $grupoContrato = $rental ? ($tipo === 'aval' ? 'aval' : match ((int) $persona->id) {
+                    (int) $rental->tenant_client_id => 'tenant', (int) $rental->owner_client_id => 'owner', default => null }) : null;
+                $ligaRevisar = $grupoContrato ? route('rentals.contrato', $rental) . '#dato=' . $grupoContrato . '.clave_elector'
+                    : ($persona instanceof \App\Models\Client ? route('clients.edit', ['client' => $persona, 'seccion' => 'legales']) . '#legales' : null);
+            @endphp
+            @if($porRevisar && $ligaRevisar)
+            <div style="margin:.1rem 0 .2rem 1rem;"><a href="{{ $ligaRevisar }}" style="color:var(--primary);font-weight:600;">Revisar en {{ $grupoContrato ? 'Armar contrato → ' . ['aval' => 'Aval', 'tenant' => 'Inquilino', 'owner' => 'Dueña / dueño'][$grupoContrato] : 'sus datos legales' }} →</a>
+                <span style="color:var(--text-muted);">compárala con el frente de su INE</span></div>
+            @endif
             <div style="color:{{ $ver->foto_cotejada ? '#065f46' : '#92400e' }};">{{ $ver->foto_cotejada ? '✓ Se comparó la foto de la INE con la persona' : '⚠ Falta comparar la foto de la INE con la persona (visita o videollamada)' }}</div>
         </div>
         @endif
