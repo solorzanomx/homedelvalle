@@ -894,6 +894,13 @@
             @if(session('error'))
                 <script>document.addEventListener('DOMContentLoaded', () => window.toast(@json(session('error')), 'error'));</script>
             @endif
+            {{-- Errores de validación (2026-12-30): antes no se veían y una subida rechazada parecía que «no pasó nada» --}}
+            @if($errors->any())
+                @php $errorVisible = \App\Support\SubirVarios::motivo($errors) ?? $errors->first(); @endphp
+                <script>document.addEventListener('DOMContentLoaded', () => window.toast(@json($errorVisible), 'error', 10000));</script>
+            @elseif(request('subida') === 'grande')
+                <script>document.addEventListener('DOMContentLoaded', () => window.toast('No se subió el archivo: pesa más de lo que acepta el sistema (10 MB). Elige el PDF otra vez y marca solo las páginas clave (✂️).', 'error', 12000));</script>
+            @endif
 
             <div class="content-body">
                 {{-- Aviso de modo prueba (App\Support\ModoPrueba): solo personal, no en el Portal --}}

@@ -10,6 +10,8 @@ Las escrituras escaneadas suelen tener 50 o 60 páginas y pesar más de lo que e
 
 Si el PDF pesa menos de 10 MB puedes elegir **Subir completo**. «Blanco y negro» lo hace más ligero; quítalo si necesitas ver sellos de color.
 
+**Espera a que aparezcan las páginas** antes de pulsar Subir: con un PDF pesado tarda unos segundos. Si pulsas antes, el sistema te avisa y no manda nada. Si algo no se sube, ahora verás arriba el motivo (por ejemplo, «pesa más de 10 MB»).
+
 ## Qué páginas de una escritura sirven
 - **Carátula / primera hoja:** número de escritura, fecha, notario y partes.
 - **Descripción del inmueble** y a nombre de quién queda.

@@ -67,5 +67,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Archivo más grande que post_max_size (2026-12-30: la escritura completa del aval, 48 MB, daba una página de error
+        // y «no se subía»). Pasa antes de la sesión, así que el aviso va en la liga (?subida=grande) y lo muestra el layout.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, \Illuminate\Http\Request $request) {
+            $msg = 'El archivo pesa más de lo que acepta el sistema (10 MB). Sube solo las páginas clave.';
+            $volver = $request->headers->get('referer');
+            if ($request->expectsJson() || ! $volver || ! str_starts_with($volver, $request->getSchemeAndHttpHost())) {
+                return response()->json(['message' => $msg], 413);
+            }
+            [$volver, $ancla] = array_pad(explode('#', $volver, 2), 2, null);
+            $volver = rtrim(preg_replace('/([?&])subida=grande(&|$)/', '$1', $volver), '?&');
+
+            return redirect($volver . (str_contains($volver, '?') ? '&' : '?') . 'subida=grande' . ($ancla ? '#' . $ancla : ''));
+        });
     })->create();

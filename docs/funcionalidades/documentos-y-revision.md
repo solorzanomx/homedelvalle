@@ -128,3 +128,8 @@ y se arma un PDF nuevo (130 dpi, JPEG, gris opcional) con pdf.js 3.11.174 + jsPD
   (marca `_hdvPaginasListo` para no ciclar): así funcionan formularios normales y subidas inmediatas.
 - Un campo que no deba usarlo lleva `data-sin-paginas-clave`. Por ahora solo CRM (el Portal tiene su propio asistente).
 - Guía en pantalla para escrituras: carátula, primera hoja, descripción del inmueble, firmas, sello/boleta del Registro Público.
+- **Nada se sube «en silencio»** (2026-12-30, la escritura del aval «no se subía»): mientras se revisa el PDF el envío se
+  detiene (`_hdvRevisando`, listener `submit` en captura) y un archivo de más de 10 MB no sale del navegador; un error de
+  validación de archivo se ve como aviso en español (`SubirVarios::motivo`, `$errors` en `layouts/app-sidebar`, antes
+  ningún error de validación se veía en el CRM) y un POST más grande que `post_max_size` (`PostTooLargeException`,
+  `bootstrap/app.php`) regresa a la misma pantalla con `?subida=grande` (la sesión aún no existe en ese punto).

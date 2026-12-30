@@ -171,7 +171,10 @@
         if (!tienePdf) return;
         // Detener a los demás (subidas inmediatas, asistentes) hasta decidir; luego se vuelve a avisar del cambio
         e.stopImmediatePropagation();
+        input._hdvRevisando = true;
+        setTimeout(function () { if (input._hdvRevisando) avisar('Revisando el PDF… espera un momento antes de subir.', 'info'); }, 900);
         revisar(input).then(function (lista) {
+            input._hdvRevisando = false;
             if (lista) {
                 var dt = new DataTransfer();
                 lista.forEach(function (f) { dt.items.add(f); });
@@ -180,8 +183,38 @@
             input._hdvPaginasListo = true;
             input.dispatchEvent(new Event('change', { bubbles: true }));
         }, function () {
+            input._hdvRevisando = false;
             input._hdvPaginasListo = true;
             input.dispatchEvent(new Event('change', { bubbles: true }));
         });
+    }, true);
+
+    function avisar(msg, tipo) {
+        msg = String(msg).replace(/&/g, '&amp;').replace(/</g, '&lt;');   // window.toast usa innerHTML
+        if (typeof window.toast === 'function') window.toast(msg, tipo || 'error', 9000);
+        else alert(msg);
+    }
+
+    // Candado al enviar (2026-12-30: la escritura del aval «no se subía»): si alguien pulsa Subir mientras el PDF se
+    // revisa, se mandaba el archivo completo y el servidor lo rechazaba sin aviso. Tampoco sale nada de más de 10 MB.
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+        var inputs = form.querySelectorAll('input[type=file]');
+        for (var i = 0; i < inputs.length; i++) {
+            var inp = inputs[i];
+            if (inp._hdvRevisando) {
+                e.preventDefault(); e.stopImmediatePropagation();
+                avisar('Espera: todavía estamos revisando el PDF. En unos segundos te muestra sus páginas.', 'info');
+                return;
+            }
+            var grandes = Array.prototype.filter.call(inp.files || [], function (f) { return f.size > MAX_MB * 1048576; });
+            if (grandes.length) {
+                e.preventDefault(); e.stopImmediatePropagation();
+                avisar('«' + grandes[0].name + '» pesa ' + mb(grandes[0].size) + ' y el sistema acepta hasta ' + MAX_MB + ' MB. ' +
+                    (esPdf(grandes[0]) ? 'Elígelo otra vez y marca solo las páginas clave.' : 'Redúcelo antes de subirlo.'));
+                return;
+            }
+        }
     }, true);
 })();
