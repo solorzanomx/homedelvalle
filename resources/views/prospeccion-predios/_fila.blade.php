@@ -25,6 +25,10 @@
         @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
         @if($p->cuenta_catastral)<a href="{{ route('prospeccion-predios.index', ['cuenta' => substr($p->cuenta_catastral, 0, 7)]) }}" title="Todos los lotes de la misma manzana (cuenta {{ str_replace('_', '-', substr($p->cuenta_catastral, 0, 7)) }})">Manzana</a>@endif
         {{-- Tú decides qué carta le va (2026-12-14): para constructora (valor como terreno) o como residencia (venderla como casa) --}}
+        {{-- La que sugiere la campaña (2026-12-30): constructora solo si alguna de la cartera lo compraría --}}
+        @php $sugerida = \App\Support\CampanaPiloto::tipoSugerido($p); $quienes = $sugerida === 'constructora' ? \App\Support\CampanaPiloto::compradores($p) : collect(); @endphp
+        @if($sugerida)<span style="font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:20px;background:{{ $sugerida === 'constructora' ? '#ecfdf5' : '#eff6ff' }};color:{{ $sugerida === 'constructora' ? '#065f46' : '#1d4ed8' }}"
+            title="{{ $quienes->isNotEmpty() ? 'Le interesaría a: ' . $quienes->map(fn ($d) => $d->name)->implode(', ') : '' }}">Sugerida: {{ $sugerida === 'constructora' ? 'constructora' . ($quienes->isNotEmpty() ? ' (' . $quienes->count() . ')' : '') : 'casa' }}</span>@endif
         @if($p->apareceEnCarta())
             @php $sig = $p->siguienteCarta('constructora'); @endphp
             <a href="{{ route('prospeccion-predios.carta', $sig ? [$p, 'n' => $sig] : $p) }}" target="_blank" title="{{ $sig ? \App\Models\PredioProspecto::CARTAS[$sig] : 'Reimprimir la última' }}">Carta constructora{{ $sig ? ' ' . $sig : '' }}</a>

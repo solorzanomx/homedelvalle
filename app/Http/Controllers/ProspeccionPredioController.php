@@ -70,7 +70,9 @@ class ProspeccionPredioController extends Controller
                 ->groupBy('t')->get()->keyBy('t'),
         ];
 
-        return view('prospeccion-predios.index', compact('prospectos', 'porEstado', 'total', 'actualizado', 'colonias', 'cercanos', 'ubicacionError', 'vecinos', 'embudo'));
+        $piloto = \App\Support\CampanaPiloto::resumen();
+
+        return view('prospeccion-predios.index', compact('prospectos', 'porEstado', 'total', 'actualizado', 'colonias', 'cercanos', 'ubicacionError', 'vecinos', 'embudo', 'piloto'));
     }
 
     public function update(Request $request, PredioProspecto $prospecto)
@@ -128,7 +130,8 @@ class ProspeccionPredioController extends Controller
         $tipo === 'residencia'
             // Casa como residencia: un solo dueño, con construcción registrada, con número (no condominios)
             ? $q->whereNotNull('numero')->where('nivel', '!=', 'condominio')->where('cuentas', 1)->where('existente', '>', 0)
-            : $q->whereIn('nivel', ['alto', 'medio'])->where('viviendas', '>=', 2);
+            : $q->whereIn('nivel', ['alto', 'medio'])->where(fn ($w) => $w->where('viviendas', '>=', 2)
+                ->orWhere(fn ($x) => $x->whereNull('viviendas')->where('construible', '>=', PredioProspecto::CONSTRUIBLE_SIN_DENSIDAD)));
         $prospectos = $q->orderByDesc('puntaje')->orderByDesc('viviendas')
             ->limit(min(max((int) $request->input('cuantas', 50), 1), CartaProspeccionService::MAX_POR_LOTE))
             ->get();
@@ -291,5 +294,39 @@ class ProspeccionPredioController extends Controller
             ->map(fn ($p) => [$p, (int) round(ZonaMapaService::distancia($lat, $lng, (float) $p->latitud, (float) $p->longitud))])
             ->sortBy(fn ($x) => $x[1])
             ->take(15)->values()->all();
+    }
+
+    /**
+     * 🎯 Campaña piloto: el siguiente lote de sus colonias. Carta 1 = los «Nuevo» del tipo sugerido (constructora solo
+     * si alguna constructora de la cartera lo compraría), mejor puntaje primero; carta N = los listos para la N.
+     */
+    public function lotePiloto(Request $request, CartaProspeccionService $svc)
+    {
+        $v = $request->validate(['tipo' => 'required|in:constructora,residencia', 'n' => 'nullable|integer|min:1|max:4',
+            'cuantas' => 'nullable|integer|min:1|max:' . CartaProspeccionService::MAX_POR_LOTE, 'marcar' => 'nullable|boolean']);
+        $tipo = $v['tipo'];
+        $n = min((int) ($v['n'] ?? 1), \App\Support\CartasPropietario::maximo($tipo));
+        $prospectos = \App\Support\CampanaPiloto::lote($tipo, $n, (int) ($v['cuantas'] ?? \App\Support\CampanaPiloto::LOTE));
+        if ($prospectos->isEmpty()) {
+            return back()->with('error', $n === 1 ? 'Ya no quedan predios nuevos de ese tipo en las colonias de la campaña.'
+                : "Nadie está listo para la carta {$n} en la campaña: sale semanas después de la anterior y solo a quien no ha respondido.");
+        }
+        $pdf = $tipo === 'residencia' ? $svc->pdfPropietario($prospectos, 'residencia', Auth::user(), $n) : $svc->pdf($prospectos, Auth::user(), $n);
+        if ($request->boolean('marcar', true)) {
+            $prospectos->each(fn ($p) => $p->marcarCarta($n, $tipo));
+        }
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="Campana-carta' . $n . ($tipo === 'residencia' ? '-casa' : '-constructora') . '-' . now()->format('Y-m-d') . '-' . $prospectos->count() . '.pdf"',
+        ]);
+    }
+
+    public function coloniasPiloto(Request $request)
+    {
+        $v = $request->validate(['colonias' => 'required|array|min:1', 'colonias.*' => 'string|max:120']);
+        \App\Support\CampanaPiloto::guardarColonias($v['colonias']);
+
+        return back()->with('success', 'Colonias de la campaña guardadas.');
     }
 }

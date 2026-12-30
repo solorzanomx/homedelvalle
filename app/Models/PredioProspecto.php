@@ -33,6 +33,9 @@ class PredioProspecto extends Model
 
     public const ESPERA_DIAS = [2 => 21, 3 => 21, 4 => 28];
 
+    /** Predios sin densidad oficial (Nápoles): entran a carta si se pueden construir al menos estos m² en total. */
+    public const CONSTRUIBLE_SIN_DENSIDAD = 400;
+
     /** Estados que ya pasaron por la respuesta: una respuesta nueva nunca los regresa a "Interesado". */
     public const AVANZADOS = ['visita', 'entrega', 'captado'];
 
@@ -166,7 +169,10 @@ class PredioProspecto extends Model
     /** ¿Vale la pena mandarle carta? (la carta dice cuántos departamentos permite) */
     public function apareceEnCarta(): bool
     {
-        return in_array($this->nivel, ['alto', 'medio'], true) && ($this->viviendas ?? 0) >= 2;
+        // Nápoles (y otras colonias con Programa Parcial): la base oficial no trae densidad → sin número de departamentos.
+        // Entra igual si se puede construir bastante; la carta habla de m² de construcción, nunca inventa departamentos (2026-12-30)
+        return in_array($this->nivel, ['alto', 'medio'], true)
+            && (($this->viviendas ?? 0) >= 2 || ($this->viviendas === null && (int) $this->construible >= self::CONSTRUIBLE_SIN_DENSIDAD));
     }
 
     public function getMapaUrlAttribute(): ?string

@@ -463,6 +463,9 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::patch('prospeccion-predios/departamentos/{depto}', [\App\Http\Controllers\DepartamentosCartaController::class, 'update'])->name('prospeccion-predios.departamentos.update');
     Route::get('prospeccion-predios/exportar', [\App\Http\Controllers\ProspeccionPredioController::class, 'export'])->name('prospeccion-predios.export');
     Route::post('prospeccion-predios/cartas', [\App\Http\Controllers\ProspeccionPredioController::class, 'cartas'])->name('prospeccion-predios.cartas');
+    // 🎯 Campaña piloto (2026-12-30): siguiente lote de sus colonias con la carta sugerida, y las colonias de la campaña
+    Route::post('prospeccion-predios/piloto/lote', [\App\Http\Controllers\ProspeccionPredioController::class, 'lotePiloto'])->name('prospeccion-predios.piloto.lote');
+    Route::post('prospeccion-predios/piloto/colonias', [\App\Http\Controllers\ProspeccionPredioController::class, 'coloniasPiloto'])->name('prospeccion-predios.piloto.colonias');
     Route::get('prospeccion-predios/{prospecto}/carta', [\App\Http\Controllers\ProspeccionPredioController::class, 'carta'])->name('prospeccion-predios.carta');
     Route::post('prospeccion-predios/{prospecto}/carta-entregada', [\App\Http\Controllers\ProspeccionPredioController::class, 'marcarCarta'])->name('prospeccion-predios.carta-entregada');
     Route::patch('prospeccion-predios/{prospecto}', [\App\Http\Controllers\ProspeccionPredioController::class, 'update'])->name('prospeccion-predios.update');

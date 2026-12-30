@@ -351,4 +351,68 @@ class ProspeccionPrediosTest extends TestCase
             $this->assertContains('viewer', (array) Route::getRoutes()->getByName($n)->gatherMiddleware(), $n);   // CRM con rol
         }
     }
+
+    /** 2026-12-30: Nápoles (Programa Parcial) no trae densidad oficial: entra a carta con m² de construcción, nunca inventa deptos. */
+    public function test_napoles_sin_densidad_habla_de_m2_y_no_de_departamentos(): void
+    {
+        ZonificacionPredio::create(['alcaldia' => 'BENITO JUAREZ', 'calle' => 'CALLE FICTICIA', 'no_externo' => '20', 'colonia' => 'NAPOLES',
+            'superficie' => 400, 'uso_descri' => 'Habitacional', 'densidad_d' => null, 'niveles' => '6', 'area_libre' => '20']);
+        CatastroPredio::create(['fid' => 9, 'calle_numero' => 'Calle Ficticia 20', 'colonia' => 'NAPOLES', 'sup_terreno' => 400, 'sup_construccion' => 300, 'anio_construccion' => 1960]);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $p = PredioProspecto::where('colonia', 'NAPOLES')->sole();
+        $this->assertNull($p->viviendas);
+        $this->assertSame(1920, (int) $p->construible);
+        $this->assertTrue($p->apareceEnCarta());
+        $this->assertGreaterThan(40, $p->puntaje);   // se ordena con un estimado interno, aunque no se imprima
+        $html = app(\App\Services\CartaProspeccionService::class)->html(collect([$p]));
+        $this->assertStringContainsString('1,920 m²</b><span>de construcción se podrían hacer', $html);
+        $this->assertStringContainsString('por confirmar', $html);
+        $this->assertStringNotContainsString('hasta  departamentos', $html);
+        $this->assertDoesNotMatchRegularExpression('/hasta\s+departamentos/', $html);
+    }
+
+    /** 2026-12-30: campaña piloto — colonias, carta sugerida (con y sin criterios de constructoras) y lote. */
+    public function test_campana_piloto_sugiere_la_carta_y_arma_el_lote(): void
+    {
+        $C = \App\Support\CampanaPiloto::class;
+        $this->zona('CALLE GRANDE', '1', 'DEL VALLE CENTRO', 600);     // 12 deptos: constructora
+        $this->zona('CALLE CHICA', '2', 'DEL VALLE CENTRO', 150);      // 3 deptos: casa
+        $this->zona('CALLE LEJOS', '3', 'PORTALES NORTE', 600);        // fuera de la campaña
+        CatastroPredio::create(['fid' => 1, 'calle_numero' => 'Calle Grande 1', 'colonia' => 'DEL VALLE CENTRO', 'sup_terreno' => 600, 'sup_construccion' => 250, 'anio_construccion' => 1960]);
+        CatastroPredio::create(['fid' => 2, 'calle_numero' => 'Calle Chica 2', 'colonia' => 'DEL VALLE CENTRO', 'sup_terreno' => 150, 'sup_construccion' => 200, 'anio_construccion' => 1970]);
+        CatastroPredio::create(['fid' => 3, 'calle_numero' => 'Calle Lejos 3', 'colonia' => 'PORTALES NORTE', 'sup_terreno' => 600, 'sup_construccion' => 250, 'anio_construccion' => 1960]);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        Schema::table('site_settings', fn (Blueprint $t) => $t->text('prospeccion_colonias')->nullable());
+        $C::olvidar();
+
+        $grande = PredioProspecto::where('calle', 'CALLE GRANDE')->sole();
+        $chica = PredioProspecto::where('calle', 'CALLE CHICA')->sole();
+        $this->assertSame('constructora', $C::tipoSugerido($grande));   // sin criterios capturados: regla general
+        $this->assertSame('residencia', $C::tipoSugerido($chica));
+        $this->assertSame([$grande->id], $C::lote('constructora')->pluck('id')->all());   // Portales queda fuera
+        $this->assertSame([$chica->id], $C::lote('residencia')->pluck('id')->all());
+
+        // Con criterios por escrito: solo si alguna constructora lo compraría
+        Schema::create('developer_contacts', function (Blueprint $t) {
+            $t->id(); $t->string('name'); $t->string('status')->default('active'); $t->text('interest_zones')->nullable();
+            $t->unsignedInteger('terreno_min_m2')->nullable(); $t->unsignedInteger('terreno_max_m2')->nullable();
+            $t->unsignedTinyInteger('niveles_min')->nullable(); $t->unsignedSmallInteger('viviendas_min')->nullable(); $t->timestamps();
+        });
+        \App\Models\DeveloperContact::unguard();
+        \App\Models\DeveloperContact::create(['name' => 'Constructora Ficticia', 'terreno_min_m2' => 700, 'interest_zones' => ['Del Valle']]);
+        $C::olvidar();
+        $this->assertSame('residencia', $C::tipoSugerido($grande->fresh()));   // 600 m² < 700: ninguna lo compraría → casa
+        \App\Models\DeveloperContact::create(['name' => 'Otra Ficticia', 'terreno_min_m2' => 400, 'interest_zones' => ['Del Valle Centro']]);
+        $C::olvidar();
+        $this->assertSame('constructora', $C::tipoSugerido($grande->fresh()));
+        $this->assertSame(['Otra Ficticia'], $C::compradores($grande->fresh())->pluck('name')->all());
+
+        $C::guardarColonias(['PORTALES NORTE']);
+        $this->assertSame(['PORTALES NORTE'], $C::colonias());
+        // En Portales ninguna constructora de prueba compra (buscan en Del Valle): ese predio grande va como casa
+        $lejos = PredioProspecto::where('calle', 'CALLE LEJOS')->sole();
+        $this->assertSame([$lejos->id], $C::lote('residencia')->pluck('id')->all());
+        $this->assertSame([], $C::lote('constructora')->pluck('id')->all());
+        \App\Models\DeveloperContact::reguard();
+    }
 }

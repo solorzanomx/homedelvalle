@@ -103,6 +103,44 @@ td.num { text-align:right; white-space:nowrap; }
     </form>
 </div>
 
+{{-- 🎯 Campaña piloto (2026-12-30): pocas colonias juntas, la carta que le toca a cada predio y el siguiente lote --}}
+<div class="card" style="padding:.9rem 1.1rem;border-color:#bfdbfe">
+    <div style="display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.4rem">
+        <strong style="font-size:.9rem">🎯 Campaña piloto</strong>
+        <span style="font-size:.8rem;color:var(--text-muted)">{{ collect($piloto['colonias'])->map(fn ($c) => mb_convert_case(mb_strtolower($c), MB_CASE_TITLE))->implode(' · ') }}</span>
+        <details style="font-size:.78rem;margin-left:auto"><summary style="cursor:pointer;color:var(--primary)">Cambiar colonias</summary>
+            <form method="POST" action="{{ route('prospeccion-predios.piloto.colonias') }}" style="margin:.4rem 0 0">@csrf
+                <select name="colonias[]" multiple size="8" style="min-width:260px;border:1px solid var(--border);border-radius:8px;font-size:.8rem">
+                    @foreach($colonias as $col)<option value="{{ $col }}" @selected(in_array($col, $piloto['colonias'], true))>{{ $col }}</option>@endforeach
+                </select>
+                <div><button class="btn btn-sm btn-outline" style="margin-top:.3rem">Guardar</button> <span style="color:var(--text-muted)">Cmd/Ctrl + clic para varias</span></div>
+            </form>
+        </details>
+    </div>
+    <div style="font-size:.8rem;color:#374151;margin-bottom:.6rem">
+        {{ number_format($piloto['predios']) }} predios · {{ number_format($piloto['con_carta']) }} con carta · {{ $piloto['respondieron'] }} respondieron ·
+        @if($piloto['constructoras_con_criterios'])
+            carta de constructora solo si alguna de tus <strong>{{ $piloto['constructoras_con_criterios'] }} constructoras</strong> lo compraría según sus criterios
+        @else
+            <span style="color:#92400e">⚠ ninguna constructora tiene criterios capturados: se usa la regla general (6+ departamentos y el doble de lo construido)</span>
+        @endif
+    </div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+        @foreach(['constructora' => '🏗️ Constructora', 'residencia' => '🏠 Casa como residencia'] as $t => $et)
+        <form method="POST" action="{{ route('prospeccion-predios.piloto.lote') }}" style="display:flex;gap:.35rem;align-items:center;margin:0;border:1px solid var(--border);border-radius:10px;padding:.35rem .5rem">
+            @csrf <input type="hidden" name="tipo" value="{{ $t }}">
+            <span style="font-size:.8rem;font-weight:600">{{ $et }}</span>
+            <select name="n" style="border:1px solid var(--border);border-radius:8px;padding:.25rem .4rem;font-size:.78rem">
+                <option value="1">Carta 1 · siguientes {{ \App\Support\CampanaPiloto::LOTE }} nuevos</option>
+                @foreach($piloto['listos'][$t] as $i => $cuantos)<option value="{{ $i }}" @disabled(! $cuantos)>Carta {{ $i }} · {{ $cuantos }} listos</option>@endforeach
+            </select>
+            <button class="btn btn-sm btn-primary">Generar lote</button>
+        </form>
+        @endforeach
+    </div>
+    <span class="ayuda" style="margin:.4rem 0 0;display:block">El lote se marca «En campaña» al generarlo. La carta 1 de constructora lleva su Ficha de su predio (2 hojas por predio). Las siguientes salen 3–4 semanas después y solo a quien no respondió.</span>
+</div>
+
 <div class="card filtros" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
     <form method="POST" action="{{ route('prospeccion-predios.cartas') }}" style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:0">
         @csrf

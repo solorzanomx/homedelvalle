@@ -178,7 +178,9 @@ class CalcularProspectosPredios extends Command
         // Puntaje: departamentos (40) + cuánto más se construye (25) + antigüedad (15) + un solo dueño (20)
         $puntaje = 0;
         if ($nivel !== 'condominio' && $nivel !== 'sin_datos') {
-            $puntaje += min($viviendas ?? 0, 20) * 2;
+            // Sin densidad oficial (Nápoles): para ORDENAR se estima 1 vivienda por cada 160 m² construibles (equivale a la
+            // densidad típica de BJ). Nunca se imprime: la carta habla de m² de construcción (2026-12-30)
+            $puntaje += min($viviendas ?? ($construible ? (int) floor($construible / 160) : 0), 20) * 2;
             $puntaje += $dudoso ? 10 : ($existente ? (int) round(min($pot['multiplo'] ?? 0, 4) / 4 * 25) : ($c ? 25 : 10));
             $anio = $dudoso ? null : ($c['anio'] ?? null);   // en cruce parcial el año tampoco es confiable
             $puntaje += $anio ? ($anio <= 1970 ? 15 : ($anio <= 1985 ? 10 : ($anio <= 2000 ? 5 : 0))) : 0;

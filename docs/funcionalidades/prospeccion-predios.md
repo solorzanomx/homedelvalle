@@ -174,3 +174,19 @@ poder platicar con el cliente».
   departamentos, P.D. de Ley de Rentas Justas (19-jun-2027), «30 años en el mercado inmobiliario».
 - INVARIANTES nuevas: ninguna carta afirma que «les llegan ofertas» o demanda que no se pueda probar; la carta 1 cabe en
   su hoja con una calle de 60 letras (la P.D. no toca el pie); la ficha va solo con la carta 1.
+
+
+## 🎯 Campaña piloto y carta sugerida (2026-12-30)
+Alejandro eligió **Narvarte, Del Valle y Nápoles** (pocas colonias juntas: presencia, volver a pasar, conserjes).
+- `App\Support\CampanaPiloto`: `colonias()` (`site_settings.prospeccion_colonias`, default Narvarte Pte/Ote, Piedad y Vértiz
+  Narvarte, Del Valle Centro/Norte/Sur, Nápoles; «Cambiar colonias» en la tarjeta), `tipoSugerido()`, `compradores()`,
+  `lote($tipo, $n)` (carta 1 = «Nuevo» del tipo sugerido por puntaje; carta N = `listosParaCarta`), `resumen()`.
+- **Carta de constructora solo si alguna constructora de la cartera lo compraría** (`developer_contacts`: terreno
+  mín./máx., niveles, viviendas, `interest_zones`; el frente se confirma en la visita). Si ninguna tiene criterios
+  capturados: regla general (un dueño, el doble de lo construido, 6+ deptos o 1,000+ m² construibles). Si no, casa.
+- Tarjeta «🎯 Campaña piloto» en `/prospeccion-predios` (`lotePiloto`, `coloniasPiloto`) y píldora «Sugerida:
+  constructora (N) / casa» en cada fila (al pasar el mouse, qué constructoras).
+- **Nápoles sin densidad oficial** (Programa Parcial: `densidad_d` vacío en SEDUVI): `apareceEnCarta()` acepta
+  `viviendas` null con `construible >= CONSTRUIBLE_SIN_DENSIDAD` (400); la carta y la ficha dicen «hasta X m² de
+  construcción» y «Departamentos: por confirmar» — **nunca se inventan departamentos**. El puntaje usa 1 vivienda por
+  160 m² construibles SOLO para ordenar. Requiere `php artisan predios:prospectos` tras el deploy.

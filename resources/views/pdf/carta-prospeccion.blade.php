@@ -91,6 +91,8 @@
          POR QUÉ con nosotros, WhatsApp como contacto principal, firma de una persona y posdata. Nada inventado. --}}
     @php
         $multiplo = $p->multiplo && $p->multiplo >= 1.3 ? $p->multiplo : null;
+        // Sin densidad oficial (Nápoles, Programa Parcial): m² de construcción en vez de departamentos; nunca se inventan
+        $loQueCabe = $p->viviendas ? 'hasta ' . $p->viviendas . ' departamentos' : 'hasta ' . $n($p->construible) . ' m² de construcción';
         $tecnico = 'Terreno de ' . $n($p->terreno) . ' m² · zonificación ' . $p->clave . ' (lo que la Ciudad permite construir: hasta ' . $p->niveles . ' niveles)'
             . ($p->existente ? ' · construcción actual ' . $n($p->existente) . ' m²' . ($p->anio ? ', de ' . $p->anio : '') : '') . '.';
     @endphp
@@ -101,7 +103,7 @@
     <h1>¿Ya le hicieron una oferta por su {{ $loQueTiene }} en {{ $calle }} {{ $p->numero }}?</h1>
     <div class="sub">Antes de aceptarla, permítanos revisarla sin costo</div>
     <p>Estimado propietario:</p>
-    <p>Hace unas semanas le escribimos sobre su {{ $loQueTiene }}, donde se podrían construir hasta {{ $p->viviendas }} departamentos. Si alguien ya le hizo una oferta por ella, o se la hace pronto, antes de aceptarla permítanos revisarla.</p>
+    <p>Hace unas semanas le escribimos sobre su {{ $loQueTiene }}, donde se podrían construir {{ $loQueCabe }}. Si alguien ya le hizo una oferta por ella, o se la hace pronto, antes de aceptarla permítanos revisarla.</p>
     <p>Quien le hace una oferta ya calculó cuánto le dejará el edificio que construiría en su terreno. <strong>Nosotros hacemos ese mismo cálculo, del lado de usted</strong>, y le decimos si la oferta es justa.</p>
     <ul class="ventajas">
         <li><strong>Usted pone las condiciones:</strong> solo de contado, o una parte en departamentos nuevos en el mismo edificio (así no tiene que irse de su colonia), o una mezcla de las dos.</li>
@@ -116,7 +118,7 @@
     <p>Estimado propietario:</p>
     <p>Muchas casas como la suya son hoy de varios hermanos o siguen a nombre de un familiar que ya falleció. Antes de decidir nada, a la familia le sirve tener claro tres cosas:</p>
     <ul class="ventajas">
-        <li><strong>Cuánto vale</strong> la propiedad como casa y como terreno (en su terreno se podrían construir hasta {{ $p->viviendas }} departamentos).</li>
+        <li><strong>Cuánto vale</strong> la propiedad como casa y como terreno (en su terreno se podrían construir {{ $loQueCabe }}).</li>
         <li><strong>Qué papeles faltan</strong>: sucesión, escrituras, predial, y qué pediría el notario.</li>
         <li><strong>Qué opciones hay</strong> para que nadie salga perdiendo: vender de contado, a cambio de departamentos o conservarla.</li>
     </ul>
@@ -127,7 +129,7 @@
     <h1>Esta es nuestra última carta sobre su {{ $loQueTiene }} en {{ $calle }} {{ $p->numero }}</h1>
     <div class="sub">Su referencia sigue activa</div>
     <p>Estimado propietario:</p>
-    <p>Le escribimos en las últimas semanas porque en su terreno se podrían construir hasta {{ $p->viviendas }} departamentos, y eso puede cambiar mucho lo que vale. No queremos insistir: después de esta carta no volveremos a escribirle.</p>
+    <p>Le escribimos en las últimas semanas porque en su terreno se podrían construir {{ $loQueCabe }}, y eso puede cambiar mucho lo que vale. No queremos insistir: después de esta carta no volveremos a escribirle.</p>
     <p>Si algún día quiere saber cuánto vale su {{ $loQueTiene }}, para vender, para heredar o solo para conocer su patrimonio, una llamada basta. La revisión sigue siendo sin costo ni compromiso.</p>
     <p class="tecnico">{{ $tecnico }}</p>
     @break
@@ -138,7 +140,8 @@
     <p>Estimado propietario:</p>
     <p>Somos Home del Valle, con 30 años en el mercado inmobiliario y oficina en Heriberto Frías 903-A, aquí en la colonia Del Valle. Revisamos los datos oficiales de su predio:</p>
     <div class="claves">
-        <div class="clave"><b>hasta {{ $p->viviendas }}</b><span>departamentos se podrían construir en su terreno</span></div>
+        @if($p->viviendas)<div class="clave"><b>hasta {{ $p->viviendas }}</b><span>departamentos se podrían construir en su terreno</span></div>
+        @else<div class="clave"><b>{{ $n($p->construible) }} m²</b><span>de construcción se podrían hacer en su terreno</span></div>@endif
         @if($multiplo)<div class="clave"><b>{{ $multiplo }} veces</b><span>lo que hay construido hoy</span></div>
         @else<div class="clave"><b>{{ $n($p->terreno) }} m²</b><span>de terreno</span></div>@endif
     </div>
@@ -192,7 +195,8 @@
         <tr><td>Niveles que se pueden construir</td><td>hasta {{ $p->niveles }}</td></tr>
         @if($p->area_libre)<tr><td>Terreno que debe quedar libre</td><td>{{ $p->area_libre }}%</td></tr>@endif
         <tr><td>Construcción total permitida (estimado)<br><span class="exp">Terreno sin el área libre, por los niveles</span></td><td>{{ $n($p->construible) }} m²</td></tr>
-        <tr class="destacado"><td>Departamentos (estimado)<br><span class="exp">Según la densidad que permite su zonificación</span></td><td>hasta {{ $p->viviendas }}</td></tr>
+        @if($p->viviendas)<tr class="destacado"><td>Departamentos (estimado)<br><span class="exp">Según la densidad que permite su zonificación</span></td><td>hasta {{ $p->viviendas }}</td></tr>
+        @else<tr class="destacado"><td>Departamentos<br><span class="exp">Su colonia tiene normas propias de densidad: el número lo confirmamos en la visita</span></td><td>por confirmar</td></tr>@endif
         @if($p->existente)<tr><td>Construcción actual (catastro)</td><td>{{ $n($p->existente) }} m²@if($p->anio), de {{ $p->anio }}@endif</td></tr>@endif
         @if($multiplo)<tr><td>Se podría construir</td><td>unas {{ $multiplo }} veces lo que hay hoy</td></tr>@endif
     </table>

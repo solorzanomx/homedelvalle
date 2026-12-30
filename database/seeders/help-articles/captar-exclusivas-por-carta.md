@@ -242,3 +242,15 @@ En la ficha de la propiedad está el botón **📑 Paquete de entrega al dueño*
 **Antes de generarlo** necesitas una **Opinión de Valor finalizada** de la casa (con la zonificación de SEDUVI, que da el valor por terreno) y la **consulta de SEDUVI** en el Perfil técnico. Si falta algo, el botón te dice qué.
 
 Nunca incluye el análisis interno de las constructoras (rentabilidad, oferta máxima): eso es solo para nosotros.
+
+## 🎯 Campaña piloto: Narvarte, Del Valle y Nápoles (desde diciembre 2026)
+- En **Prospección de predios** la tarjeta **🎯 Campaña piloto** junta las colonias de la campaña. Puedes cambiarlas en «Cambiar colonias».
+- Cada predio dice **«Sugerida: constructora»** o **«Sugerida: casa»**. La de constructora solo se sugiere si **alguna de nuestras constructoras lo compraría** según lo que nos dio por escrito (terreno, niveles, viviendas, colonias). Si pasas el mouse, ves cuáles. Por eso es importante tener capturados los criterios de cada constructora.
+- **Generar lote:** elige constructora o casa y la carta. La carta 1 toma los siguientes 75 nuevos de mejor puntaje. Las cartas 2 a 4 salen solo a quien recibió la anterior hace 3 o 4 semanas y no ha respondido. El lote queda marcado «En campaña».
+- La **carta 1 de constructora** va con la **Ficha de su predio**: son 2 hojas por casa, imprímelas juntas.
+- **Nápoles** tiene sus propias reglas de densidad y la base oficial no dice cuántos departamentos caben. Su carta habla de **m² de construcción** y el número de departamentos se confirma en la visita.
+
+### Qué decir cuando contestan
+- «Hacemos los números del lado de usted: la constructora calcula cuánto le dejará el edificio; nosotros también, para defender su precio».
+- Pregunta sus **condiciones**: solo contado, departamentos en el mismo edificio o una mezcla. Solo le presentamos ofertas que las respeten.
+- Si ya tiene una oferta, pídele una foto: la revisamos sin costo.
