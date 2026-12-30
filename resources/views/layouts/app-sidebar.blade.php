@@ -1088,6 +1088,8 @@
         setInterval(function() { if (!notifOpen) loadNotifications(); }, 30000);
     </script>
     @livewireScripts
+    {{-- ✂️ PDF largo o pesado → solo las páginas clave, armado en el navegador (docs/funcionalidades/documentos-y-revision.md) --}}
+    <script src="{{ asset('js/paginas-clave.js') }}?v=1" defer></script>
     @stack('ui-scripts')
     @yield('scripts')
     {{-- Atajo de teclado: Ctrl/Cmd + Shift + N → Nueva captación --}}

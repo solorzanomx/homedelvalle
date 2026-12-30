@@ -113,3 +113,18 @@ Antes solo el Portal (`DocumentUploader`) leía nóminas/estados de cuenta (`Sta
 - El titular se compara con la persona elegida en «¿De quién es?» (los botones «Sin subir»/«+ Agregar otro» ya la llevan); sin persona solo revisa tipo y periodo.
 - Lo subido antes sin lectura: `php artisan documentos:leer-con-ia --rental=13 --dry-run` (lista), sin `--dry-run` lee (una llamada a Haiku por archivo).
 - Test: `test_desde_el_crm_tambien_se_lee_la_nomina_con_ia`.
+
+## ✂️ Solo las páginas clave (2026-12-30)
+Qué resuelve: escrituras escaneadas de 60 páginas y ~50 MB (el servidor acepta 10 MB por archivo y casi todo sobra).
+`public/js/paginas-clave.js`, cargado en `layouts/app-sidebar` (todo el CRM): al elegir un PDF de **más de 10 páginas o
+más de 6 MB** en cualquier `<input type=file>`, el **navegador** muestra las miniaturas, la persona marca las páginas
+y se arma un PDF nuevo (130 dpi, JPEG, gris opcional) con pdf.js 3.11.174 + jsPDF 2.5.1 **copiados en
+`public/vendor/pdfjs` y `public/vendor/jspdf`** (el worker de pdf.js no arranca desde otro dominio). Arriba de 10 MB,
+«Subir completo» se desactiva.
+
+**INVARIANTES**
+- El archivo completo **nunca sale de la computadora**: solo se sube el PDF recortado.
+- Escucha `change` en captura y detiene a los demás hasta decidir; luego reenvía `change` con los archivos nuevos
+  (marca `_hdvPaginasListo` para no ciclar): así funcionan formularios normales y subidas inmediatas.
+- Un campo que no deba usarlo lleva `data-sin-paginas-clave`. Por ahora solo CRM (el Portal tiene su propio asistente).
+- Guía en pantalla para escrituras: carátula, primera hoja, descripción del inmueble, firmas, sello/boleta del Registro Público.
