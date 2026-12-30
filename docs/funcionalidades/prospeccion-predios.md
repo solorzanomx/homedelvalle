@@ -190,3 +190,13 @@ Alejandro eligió **Narvarte, Del Valle y Nápoles** (pocas colonias juntas: pre
   `viviendas` null con `construible >= CONSTRUIBLE_SIN_DENSIDAD` (400); la carta y la ficha dicen «hasta X m² de
   construcción» y «Departamentos: por confirmar» — **nunca se inventan departamentos**. El puntaje usa 1 vivienda por
   160 m² construibles SOLO para ordenar. Requiere `php artisan predios:prospectos` tras el deploy.
+
+
+## 🚫 Descartar con motivo (2026-12-30)
+Alejandro: la lista trae plazas, centros comerciales y edificios ya construidos que con Maps se ve que no se prospectan.
+- En cada fila, **🚫 Descartar** con motivo (`PredioProspecto::MOTIVOS_DESCARTE`: comercial, construido, equipamiento,
+  no_vende, otro) → `descartar()` (`estado = descartado`, `descarte_motivo`, `descartado_at`, `descartado_por`). Con fetch:
+  la fila se quita al instante con «Deshacer» 8 s. Filtro de estado «Descartado» → **↩ Recuperar** (`recuperar()`:
+  vuelve a nuevo, en campaña o interesado según su historia).
+- INVARIANTES: descartado no sale en la lista general, ni en lotes, ni en la campaña; **recalcular no lo regresa**
+  (el upsert de `predios:prospectos` solo escribe columnas del cálculo). Test: `test_descartar_con_motivo_y_recuperar`.

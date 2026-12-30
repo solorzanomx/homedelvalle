@@ -254,3 +254,6 @@ Nunca incluye el análisis interno de las constructoras (rentabilidad, oferta m�
 - «Hacemos los números del lado de usted: la constructora calcula cuánto le dejará el edificio; nosotros también, para defender su precio».
 - Pregunta sus **condiciones**: solo contado, departamentos en el mismo edificio o una mezcla. Solo le presentamos ofertas que las respeten.
 - Si ya tiene una oferta, pídele una foto: la revisamos sin costo.
+
+### Descartar los que no son para prospectar
+Si al revisar en Maps ves que es una plaza, un centro comercial, un edificio ya construido, una escuela o algo de gobierno, pulsa **🚫 Descartar** en su fila y elige el motivo. Desaparece de la lista, de los lotes y de la campaña, y no regresa aunque se recalculen los predios. Si te equivocas, pulsa **Deshacer** en ese momento, o filtra por estado «Descartado» y pulsa **↩ Recuperar**.

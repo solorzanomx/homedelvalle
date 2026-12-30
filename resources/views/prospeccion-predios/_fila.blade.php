@@ -1,5 +1,5 @@
 {{-- Una fila de Prospección de predios. $dist (metros) solo en la búsqueda por ubicación. --}}
-<tr>
+<tr data-predio="{{ $p->id }}">
     <td>
         @if($dist !== null)
             <strong>{{ $dist }} m</strong>
@@ -39,6 +39,21 @@
         @endif
     </td>
     <td>
+        {{-- 🚫 Descartar con motivo (2026-12-30): quita la fila al instante; en «Descartado» se puede recuperar --}}
+        @if($p->estado === 'descartado')
+            <div style="font-size:.72rem;color:#b91c1c;margin-bottom:.25rem">🚫 {{ \App\Models\PredioProspecto::MOTIVOS_DESCARTE[$p->descarte_motivo] ?? 'Descartado' }}@if($p->descartado_at) · {{ $p->descartado_at->format('d/m/Y') }}@endif</div>
+            <form method="POST" action="{{ route('prospeccion-predios.recuperar', $p) }}" style="margin:0 0 .3rem">@csrf<button class="btn btn-sm btn-outline" style="font-size:.72rem;padding:.15rem .5rem">↩ Recuperar</button></form>
+        @else
+            <details class="descartar" style="margin-bottom:.3rem">
+                <summary style="cursor:pointer;font-size:.74rem;color:#b91c1c;font-weight:600;list-style:none">🚫 Descartar</summary>
+                <div style="display:flex;flex-direction:column;gap:.2rem;margin-top:.25rem">
+                    @foreach(\App\Models\PredioProspecto::MOTIVOS_DESCARTE as $k => $m)
+                        <button type="button" data-descartar="{{ route('prospeccion-predios.descartar', $p) }}" data-motivo="{{ $k }}"
+                            style="text-align:left;font-size:.72rem;border:1px solid #fecaca;background:#fff;border-radius:6px;padding:.2rem .45rem;cursor:pointer">{{ $m }}</button>
+                    @endforeach
+                </div>
+            </details>
+        @endif
         <form class="estado-form" method="POST" action="{{ route('prospeccion-predios.update', $p) }}" style="display:flex;flex-direction:column;gap:.3rem;min-width:170px">
             @csrf @method('PATCH')
             <select name="estado" onchange="this.form.submit()">

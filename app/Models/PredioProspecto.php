@@ -18,7 +18,30 @@ class PredioProspecto extends Model
         'descartado' => 'Descartado',
     ];
 
-    protected $fillable = ['estado', 'notas', 'estado_at', 'cartas_enviadas', 'tipo_carta', 'ultima_carta_at', 'respondio_at', 'respondio_tras_carta'];
+    protected $fillable = ['estado', 'notas', 'estado_at', 'cartas_enviadas', 'tipo_carta', 'ultima_carta_at', 'respondio_at', 'respondio_tras_carta',
+        'descarte_motivo', 'descartado_at', 'descartado_por'];
+
+    /** Por qué no se prospecta (botón 🚫 de la lista, 2026-12-30): sale de la lista, de los lotes y de la campaña. */
+    public const MOTIVOS_DESCARTE = [
+        'comercial' => 'Plaza, centro comercial u oficinas',
+        'construido' => 'Edificio ya construido o nuevo',
+        'equipamiento' => 'Escuela, hospital, iglesia o gobierno',
+        'no_vende' => 'El dueño no quiere vender',
+        'otro' => 'Otro motivo',
+    ];
+
+    public function descartar(string $motivo, ?int $userId = null): void
+    {
+        $this->forceFill(['estado' => 'descartado', 'estado_at' => now(), 'descarte_motivo' => $motivo,
+            'descartado_at' => now(), 'descartado_por' => $userId])->save();
+    }
+
+    /** Lo regresa a como estaba antes de descartarlo (con cartas = en campaña; sin cartas = nuevo). */
+    public function recuperar(): void
+    {
+        $this->forceFill(['estado' => $this->respondio_at ? 'interesado' : ($this->cartas_enviadas > 0 ? 'en_campana' : 'nuevo'),
+            'estado_at' => now(), 'descarte_motivo' => null, 'descartado_at' => null, 'descartado_por' => null])->save();
+    }
 
     /**
      * Secuencia de cartas (manual «Captar exclusivas por carta», 2026-12-09). Cada una con su ángulo;
@@ -98,7 +121,7 @@ class PredioProspecto extends Model
 
     protected function casts(): array
     {
-        return ['ultima_carta_at' => 'datetime', 'respondio_at' => 'datetime', 'estado_at' => 'datetime', 'terreno' => 'float', 'existente' => 'float', 'multiplo' => 'float', 'cobertura' => 'float', 'cruce_dudoso' => 'boolean'];
+        return ['ultima_carta_at' => 'datetime', 'respondio_at' => 'datetime', 'estado_at' => 'datetime', 'descartado_at' => 'datetime', 'terreno' => 'float', 'existente' => 'float', 'multiplo' => 'float', 'cobertura' => 'float', 'cruce_dudoso' => 'boolean'];
     }
 
     /** Código de la carta (va en el QR): id + firma corta, para que no se puedan recorrer los ids. */

@@ -469,6 +469,8 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::get('prospeccion-predios/{prospecto}/carta', [\App\Http\Controllers\ProspeccionPredioController::class, 'carta'])->name('prospeccion-predios.carta');
     Route::post('prospeccion-predios/{prospecto}/carta-entregada', [\App\Http\Controllers\ProspeccionPredioController::class, 'marcarCarta'])->name('prospeccion-predios.carta-entregada');
     Route::patch('prospeccion-predios/{prospecto}', [\App\Http\Controllers\ProspeccionPredioController::class, 'update'])->name('prospeccion-predios.update');
+    Route::post('prospeccion-predios/{prospecto}/descartar', [\App\Http\Controllers\ProspeccionPredioController::class, 'descartar'])->name('prospeccion-predios.descartar');
+    Route::post('prospeccion-predios/{prospecto}/recuperar', [\App\Http\Controllers\ProspeccionPredioController::class, 'recuperar'])->name('prospeccion-predios.recuperar');
     Route::post('operations/{operation}/provider-charges', [\App\Http\Controllers\ProviderChargeController::class, 'storeForOperation'])->name('operations.provider-charges.store');
     Route::post('rentals/{rental}/provider-charges', [\App\Http\Controllers\ProviderChargeController::class, 'storeForRental'])->name('rentals.provider-charges.store');
     Route::patch('provider-charges/{charge}/status', [\App\Http\Controllers\ProviderChargeController::class, 'updateStatus'])->name('provider-charges.update-status');

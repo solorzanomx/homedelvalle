@@ -329,4 +329,22 @@ class ProspeccionPredioController extends Controller
 
         return back()->with('success', 'Colonias de la campaña guardadas.');
     }
+
+    /** 🚫 Descartar (plaza, edificio ya construido…): sale de la lista, los lotes y la campaña. Con fetch no recarga. */
+    public function descartar(Request $request, PredioProspecto $prospecto)
+    {
+        $v = $request->validate(['motivo' => 'required|in:' . implode(',', array_keys(PredioProspecto::MOTIVOS_DESCARTE))]);
+        $prospecto->descartar($v['motivo'], Auth::id());
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true, 'motivo' => PredioProspecto::MOTIVOS_DESCARTE[$v['motivo']]])
+            : back()->with('success', 'Predio descartado: ' . PredioProspecto::MOTIVOS_DESCARTE[$v['motivo']] . '.');
+    }
+
+    public function recuperar(Request $request, PredioProspecto $prospecto)
+    {
+        $prospecto->recuperar();
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('success', 'Predio recuperado: vuelve a la lista.');
+    }
 }

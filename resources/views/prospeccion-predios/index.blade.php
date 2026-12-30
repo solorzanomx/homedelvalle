@@ -239,4 +239,30 @@ td.num { text-align:right; white-space:nowrap; }
 <div style="margin-top:1rem">{{ $prospectos->links() }}</div>
 @endif
 @endif
+{{-- 🚫 Descartar sin recargar: la fila se va y queda un «Deshacer» unos segundos --}}
+<script>
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-descartar]');
+    if (!b) return;
+    var fila = b.closest('tr'), token = document.querySelector('meta[name="csrf-token"]').content;
+    b.disabled = true;
+    fetch(b.dataset.descartar, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motivo: b.dataset.motivo }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) {
+            var celdas = fila.children.length, url = b.dataset.descartar.replace(/\/descartar$/, '/recuperar');
+            fila.innerHTML = '<td colspan="' + celdas + '" style="font-size:.8rem;color:#6b7280;background:#fef2f2">🚫 Descartado (' + j.motivo + '). '
+                + '<a href="#" data-recuperar="' + url + '" style="color:#2563eb;font-weight:600">Deshacer</a></td>';
+            setTimeout(function () { if (fila.querySelector('[data-recuperar]')) fila.remove(); }, 8000);
+        })
+        .catch(function () { b.disabled = false; alert('No se pudo descartar. Recarga la página e inténtalo otra vez.'); });
+});
+document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-recuperar]');
+    if (!a) return;
+    e.preventDefault();
+    fetch(a.dataset.recuperar, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' } })
+        .then(function () { location.reload(); });
+});
+</script>
 @endsection

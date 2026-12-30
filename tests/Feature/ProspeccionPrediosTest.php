@@ -46,6 +46,7 @@ class ProspeccionPrediosTest extends TestCase
         (require database_path('migrations/2026_11_28_160000_add_cruce_to_predio_prospectos.php'))->up();
         (require database_path('migrations/2026_12_09_110000_add_secuencia_cartas_to_predio_prospectos.php'))->up();
         (require database_path('migrations/2026_12_14_100000_cartas_residencia_y_departamentos.php'))->up();
+        (require database_path('migrations/2026_12_30_130000_descarte_predio_prospectos.php'))->up();
         Schema::create('site_settings', function (Blueprint $t) {
             $t->id(); $t->string('whatsapp_number')->nullable(); $t->string('contact_phone')->nullable();
             $t->string('logo_path')->nullable(); $t->string('logo_path_dark')->nullable(); $t->timestamps();
@@ -414,5 +415,22 @@ class ProspeccionPrediosTest extends TestCase
         $this->assertSame([$lejos->id], $C::lote('residencia')->pluck('id')->all());
         $this->assertSame([], $C::lote('constructora')->pluck('id')->all());
         \App\Models\DeveloperContact::reguard();
+    }
+
+    /** 2026-12-30: 🚫 descartar con motivo (plazas, edificios ya construidos…): no vuelve a la lista, ni a lotes, ni al recalcular. */
+    public function test_descartar_con_motivo_y_recuperar(): void
+    {
+        $this->zona('CALLE PLAZA', '5', 'DEL VALLE CENTRO', 3000);
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        $p = PredioProspecto::where('calle', 'CALLE PLAZA')->sole();
+        $p->descartar('comercial', 7);
+        $this->artisan('predios:prospectos')->assertSuccessful();          // recalcular no lo regresa
+        $p->refresh();
+        $this->assertSame(['descartado', 'comercial', 7], [$p->estado, $p->descarte_motivo, $p->descartado_por]);
+        $this->assertSame([], \App\Support\CampanaPiloto::lote('constructora')->pluck('id')->all());
+        $this->assertSame([], \App\Support\CampanaPiloto::lote('residencia')->pluck('id')->all());
+        $p->recuperar();
+        $this->assertSame(['nuevo', null], [$p->estado, $p->descarte_motivo]);
+        $this->assertContains('viewer', Route::getRoutes()->getByName('prospeccion-predios.descartar')->gatherMiddleware());
     }
 }
