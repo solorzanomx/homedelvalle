@@ -77,3 +77,12 @@ contrato se imprimió y se firmó en persona, y no había dónde subirlo firmado
 - Firmado en papel deja firmado **en los dos niveles**: la versión actual (`final_version_id`, que lee `is_signed`) y el
   contrato (`signature_status = signed`, que leen `RentaResumen` y `TenantRoadmap`). `signature_data.method = 'papel'`.
 - El escaneo se guarda con `SecureFiles` y se sirve solo por ruta del CRM (`contracts.firmado`). Fecha de firma no futura.
+
+## 🧾 Comprobante de cada cobro (2026-12-30)
+Cada cobro de la entrega guarda el comprobante de la transferencia o depósito: «📎 Subir comprobante» en su renglón (o el
+campo opcional al registrarlo), «🧾 Comprobante» lo abre y «↻» lo reemplaza. `rental_cobros.comprobante_document_id` →
+`Document` del trato con categoría `comprobante_pago_renta` (status `verified`, `SecureFiles`); rutas
+`rentals.cobros.comprobante(.ver)`.
+
+**INVARIANTES**: reemplazar borra el archivo anterior (no deja copias); borrar el cobro borra recibo y comprobante;
+el recibo (lo que firma HDV/el dueño) y el comprobante (lo que mandó el inquilino) son documentos distintos.

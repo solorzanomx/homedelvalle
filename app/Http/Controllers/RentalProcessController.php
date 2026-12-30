@@ -169,7 +169,7 @@ class RentalProcessController extends Controller
             'property', 'ownerClient', 'tenantClient', 'broker', 'user',
             'documents.uploader', 'documents.events.user', 'documents.client', 'tenantClient.references', 'stageLogs.user', 'tasks.user',
             'poliza.events.user', 'contracts.template', 'contracts.signer',
-            'investigation.tenantClient', 'cobros',
+            'investigation.tenantClient', 'cobros.comprobante',
         ])->findOrFail($id);
 
         // Build timeline from stage logs + documents + tasks

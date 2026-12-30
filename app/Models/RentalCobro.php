@@ -13,7 +13,7 @@ class RentalCobro extends Model
 {
     protected $table = 'rental_cobros';
 
-    protected $fillable = ['rental_process_id', 'concepto', 'monto', 'fecha', 'metodo', 'recibe', 'nota', 'document_id', 'registered_by'];
+    protected $fillable = ['rental_process_id', 'concepto', 'monto', 'fecha', 'metodo', 'recibe', 'nota', 'document_id', 'comprobante_document_id', 'registered_by'];
 
     protected $casts = ['fecha' => 'date', 'monto' => 'decimal:2'];
 
@@ -23,5 +23,7 @@ class RentalCobro extends Model
 
     public function rental() { return $this->belongsTo(RentalProcess::class, 'rental_process_id'); }
     public function document() { return $this->belongsTo(Document::class); }
+    /** Comprobante de la transferencia o depósito (2026-12-30). */
+    public function comprobante() { return $this->belongsTo(Document::class, 'comprobante_document_id'); }
     public function registeredBy() { return $this->belongsTo(User::class, 'registered_by'); }
 }

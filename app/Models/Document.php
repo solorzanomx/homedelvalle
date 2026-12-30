@@ -65,6 +65,7 @@ class Document extends Model
         // Frente y vuelta en UN archivo (2026-11-29): cuenta como identificación completa. La lectura con IA
         // reacomoda aquí lo que suben como "Frente" con las dos caras (IdDocumentAIVerificationService).
         'recibo_pago_renta'     => 'Recibo de pago (renta)',
+        'comprobante_pago_renta' => 'Comprobante de pago (renta)',   // transferencia/depósito de un cobro de la entrega (2026-12-30)
         'inventario_fotografico' => 'Inventario fotográfico de entrega',
         'ine_ambas'             => 'INE — Frente y vuelta (un archivo)',
         'aval_ine_ambas'        => 'INE Aval — Frente y vuelta (un archivo)',

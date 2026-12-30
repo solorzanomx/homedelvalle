@@ -375,7 +375,18 @@
                     <div style="display:flex;align-items:center;gap:.5rem;font-size:.78rem;padding:.35rem .5rem;border:1px solid var(--border);border-radius:6px;">
                         <span style="flex:1;">{{ $co->fecha->format('d/m/Y') }} · <strong>${{ number_format((float) $co->monto, 0) }}</strong> · {{ \App\Models\RentalCobro::CONCEPTOS[$co->concepto] ?? $co->concepto }} · {{ \App\Models\RentalCobro::METODOS[$co->metodo] ?? $co->metodo }} · recibe {{ mb_strtolower(\App\Models\RentalCobro::RECIBE[$co->recibe] ?? $co->recibe) }}@if($co->nota) · {{ $co->nota }}@endif</span>
                         <a href="{{ route('rentals.cobros.recibo', [$rental, $co]) }}" target="_blank" class="btn btn-sm btn-outline" style="font-size:.7rem;">Recibo</a>
-                        <form method="POST" action="{{ route('rentals.cobros.destroy', [$rental, $co]) }}" onsubmit="return confirm('¿Eliminar este cobro y su recibo?');" style="margin:0;">@csrf @method('DELETE')<button class="btn btn-sm btn-outline" style="font-size:.7rem;color:#dc2626;">✕</button></form>
+                        {{-- 📎 Comprobante de la transferencia o depósito (2026-12-30) --}}
+                        @if($co->comprobante)
+                            <a href="{{ route('rentals.cobros.comprobante.ver', [$rental, $co]) }}" target="_blank" class="btn btn-sm btn-outline" style="font-size:.7rem;color:#15803d;" title="{{ $co->comprobante->file_name }}">🧾 Comprobante</a>
+                        @endif
+                        <form method="POST" action="{{ route('rentals.cobros.comprobante', [$rental, $co]) }}" enctype="multipart/form-data" style="margin:0;">
+                            @csrf
+                            <label class="btn btn-sm btn-outline" style="font-size:.7rem;cursor:pointer;margin:0;" title="{{ $co->comprobante ? 'Reemplazar el comprobante' : 'Subir el comprobante de la transferencia o depósito' }}">
+                                {{ $co->comprobante ? '↻' : '📎 Subir comprobante' }}
+                                <input type="file" name="comprobante" accept=".pdf,.jpg,.jpeg,.png,.heic,.webp" style="display:none;" onchange="if(this.files.length){this.closest('label').firstChild.textContent='Subiendo…';this.form.submit();}">
+                            </label>
+                        </form>
+                        <form method="POST" action="{{ route('rentals.cobros.destroy', [$rental, $co]) }}" onsubmit="return confirm('¿Eliminar este cobro, su recibo y su comprobante?');" style="margin:0;">@csrf @method('DELETE')<button class="btn btn-sm btn-outline" style="font-size:.7rem;color:#dc2626;">✕</button></form>
                     </div>
                     @endforeach
                 </div>
@@ -383,7 +394,7 @@
 
                 <details style="margin-top:.6rem;" {{ $cob['falta'] > 0 && $rental->cobros->isEmpty() ? '' : '' }}>
                     <summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:var(--primary);">+ Registrar cobro</summary>
-                    <form method="POST" action="{{ route('rentals.cobros.store', $rental) }}" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin-top:.5rem;">
+                    <form method="POST" action="{{ route('rentals.cobros.store', $rental) }}" enctype="multipart/form-data" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin-top:.5rem;">
                         @csrf
                         <label style="font-size:.72rem;">Concepto<br><select name="concepto" class="form-input" style="font-size:.8rem;">@foreach(\App\Models\RentalCobro::CONCEPTOS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
                         <label style="font-size:.72rem;">Monto<br><input type="number" name="monto" step="0.01" min="1" required class="form-input" style="width:120px;font-size:.8rem;" value="{{ $cob['falta'] > 0 ? $cob['falta'] : '' }}"></label>
@@ -391,6 +402,7 @@
                         <label style="font-size:.72rem;">Forma de pago<br><select name="metodo" class="form-input" style="font-size:.8rem;">@foreach(\App\Models\RentalCobro::METODOS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
                         <label style="font-size:.72rem;">Lo recibe<br><select name="recibe" class="form-input" style="font-size:.8rem;">@foreach(\App\Models\RentalCobro::RECIBE as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
                         <label style="font-size:.72rem;flex:1;min-width:160px;">Nota (opcional)<br><input type="text" name="nota" maxlength="255" class="form-input" style="font-size:.8rem;" placeholder="Ej. referencia de la transferencia"></label>
+                        <label style="font-size:.72rem;min-width:180px;">Comprobante (opcional)<br><input type="file" name="comprobante" accept=".pdf,.jpg,.jpeg,.png,.heic,.webp" class="form-input" style="font-size:.75rem;"></label>
                         <button class="btn btn-sm btn-primary">Registrar y generar recibo</button>
                     </form>
                 </details>

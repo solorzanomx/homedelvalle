@@ -1,4 +1,4 @@
-# Entrega de llaves con días de gracia y contrato firmado en papel
+# Entrega de llaves, contrato firmado en papel y comprobantes de pago
 
 ## Cuando se entrega antes de que empiece el contrato
 A veces se entregan las llaves unos días antes de que el contrato empiece a correr (por ejemplo, se entrega el 30 de diciembre y el contrato empieza el 1 de enero). Esos días son de gracia: no cambian el contrato.
@@ -19,3 +19,8 @@ Cuando el contrato se imprime y se firma en papel:
 El contrato queda **Firmado** en todo el sistema (el trato deja de pedir «Contrato sin firmar» y el inquilino lo ve firmado en su camino). Con **📎 Ver contrato firmado** abres el escaneo.
 
 Antes de subirlo, revisa que vengan las firmas y rúbricas de todas las partes en cada hoja.
+
+## Comprobantes de los pagos (depósito, primer mes…)
+En **💵 Cobros de la entrega**, cada cobro registrado tiene **📎 Subir comprobante**: elige la captura o el PDF de la transferencia y se guarda solo. **🧾 Comprobante** lo abre y **↻** lo cambia si te equivocaste. También puedes adjuntarlo al registrar el cobro (campo «Comprobante (opcional)»).
+
+El **recibo** es el que generamos nosotros; el **comprobante** es lo que mandó el inquilino. Conviene tener los dos.

@@ -18,7 +18,7 @@ class EntregaYContratoFirmadoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        foreach (['rental_processes', 'contracts', 'contract_versions'] as $t) {
+        foreach (['rental_processes', 'contracts', 'contract_versions', 'rental_cobros', 'documents'] as $t) {
             Schema::dropIfExists($t);
         }
         Schema::create('rental_processes', fn (Blueprint $t) => [$t->id(), $t->string('stage')->nullable(), $t->date('lease_start_date')->nullable(), $t->date('lease_end_date')->nullable(), $t->timestamps()]);
@@ -28,12 +28,21 @@ class EntregaYContratoFirmadoTest extends TestCase
             $t->timestamp('signed_at')->nullable(), $t->unsignedBigInteger('signed_by')->nullable(), $t->timestamps()]);
         Schema::create('contract_versions', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('contract_id'), $t->unsignedInteger('version_number')->default(1),
             $t->string('signature_status')->default('unsigned'), $t->json('signature_data')->nullable(), $t->timestamp('signed_at')->nullable(), $t->unsignedBigInteger('signed_by')->nullable(), $t->timestamps()]);
+        Schema::create('rental_cobros', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('rental_process_id'), $t->string('concepto'), $t->decimal('monto', 12, 2), $t->date('fecha'),
+            $t->string('metodo')->nullable(), $t->string('recibe')->nullable(), $t->string('nota')->nullable(), $t->unsignedBigInteger('document_id')->nullable(), $t->unsignedBigInteger('registered_by')->nullable(), $t->timestamps()]);
+        Schema::create('documents', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('rental_process_id')->nullable(), $t->unsignedBigInteger('client_id')->nullable(), $t->unsignedBigInteger('uploaded_by')->nullable(),
+            $t->string('category')->nullable(), $t->string('label')->nullable(), $t->string('file_path')->nullable(), $t->string('file_name')->nullable(), $t->string('mime_type')->nullable(),
+            $t->unsignedBigInteger('file_size')->nullable(), $t->string('status')->nullable(), $t->timestamps()]);
         (require database_path('migrations/2026_12_30_160000_entrega_y_contrato_firmado_en_papel.php'))->up();
+        (require database_path('migrations/2026_12_30_170000_comprobante_en_rental_cobros.php'))->up();
         $this->admin = new \App\Models\User(['name' => 'Ana', 'role' => 'admin']);
         $this->admin->id = 1;
     }
 
     private \App\Models\User $admin;
+
+    /** Sin los candados de rol/2FA/CSRF, pero con route model binding (withoutMiddleware() a secas lo quita). */
+    private const SIN = [\App\Http\Middleware\CheckViewerRole::class, \App\Http\Middleware\DosPasosObligatorio::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class];
 
     public function test_entrega_antes_del_contrato_cuenta_dias_de_gracia(): void
     {
@@ -78,5 +87,28 @@ class EntregaYContratoFirmadoTest extends TestCase
         $this->actingAs($this->admin)->withoutMiddleware()->post(route('contracts.firmado-papel', $c2->id), [
             'archivo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'), 'fecha_firma' => today()->addDay()->toDateString(),
         ])->assertSessionHasErrors('fecha_firma');
+    }
+
+    public function test_cada_cobro_guarda_su_comprobante_y_se_puede_reemplazar(): void
+    {
+        Storage::fake('local');
+        $r = RentalProcess::create(['stage' => 'entrega', 'lease_start_date' => '2027-01-01']);
+        $co = \App\Models\RentalCobro::create(['rental_process_id' => $r->id, 'concepto' => 'deposito', 'monto' => 15000, 'fecha' => today(), 'metodo' => 'transferencia', 'recibe' => 'propietario']);
+
+        $subir = fn ($nombre) => $this->actingAs($this->admin)->withoutMiddleware(self::SIN)->post(route('rentals.cobros.comprobante', [$r, $co]), [
+            'comprobante' => UploadedFile::fake()->create($nombre, 200, 'application/pdf'),
+        ]);
+        $subir('transferencia.pdf')->assertRedirect()->assertSessionHasNoErrors();
+        $primero = $co->fresh()->comprobante;
+        $this->assertSame('comprobante_pago_renta', $primero->category);
+        Storage::disk('local')->assertExists($primero->file_path);
+        $this->actingAs($this->admin)->withoutMiddleware(self::SIN)->get(route('rentals.cobros.comprobante.ver', [$r, $co]))->assertOk();
+
+        $subir('transferencia-bien.pdf');
+        $this->assertSame('transferencia-bien.pdf', $co->fresh()->comprobante->file_name);
+        Storage::disk('local')->assertMissing($primero->file_path);
+        $this->assertSame(1, \App\Models\Document::where('category', 'comprobante_pago_renta')->count(), 'reemplazar no deja copias');
+
+        $this->actingAs($this->admin)->withoutMiddleware(self::SIN)->post(route('rentals.cobros.comprobante', [$r, $co]), [])->assertSessionHasErrors('comprobante');
     }
 }
