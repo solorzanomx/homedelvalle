@@ -19,7 +19,7 @@ class Broker extends Model
         // Cuestionario (2026-12-22, docs/funcionalidades/brokers-externos.md)
         'operaciones', 'tipos_inmueble', 'precio_min', 'precio_max', 'tipos_cliente', 'otras_zonas', 'ampi', 'ampi_seccion',
         'ampi_numero', 'conocer', 'registro_estado', 'comparte_comision', 'constancia_path', 'privacidad_aceptada_at',
-        'credenciales_revisadas_at', 'credenciales_revisadas_por', 'cuestionario_ciclo_at', 'cuestionario_recordatorios',
+        'credenciales_revisadas_at', 'credenciales_revisadas_por', 'cuestionario_ciclo_at', 'cuestionario_recordatorios', 'cuestionario_tarea_at',
     ];
 
     public const OPERATIONS_PER_YEAR_LABELS = [
@@ -44,6 +44,7 @@ class Broker extends Model
         'privacidad_aceptada_at' => 'datetime',
         'credenciales_revisadas_at' => 'datetime',
         'cuestionario_ciclo_at' => 'datetime',
+        'cuestionario_tarea_at' => 'datetime',
     ];
 
     public function company(): BelongsTo

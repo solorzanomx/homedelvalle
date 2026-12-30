@@ -5,7 +5,7 @@ Saber con quién colaboramos y qué vende cada broker: si hace venta o renta, qu
 
 ## Cómo le llega
 - **Al registrarlo** desde un lead («Guardar en Brokers Externos» o «🤝 Es un broker») le sale el cuestionario por correo.
-- Si no lo llena, le llegan **dos recordatorios**: a los 7 y a los 21 días.
+- Si no lo llena en 7 días, **no le llega otro correo**: te queda una **tarea en Tareas** con el WhatsApp listo (botón 💬) para escribirle en persona. Una sola vez por ciclo.
 - **Cada 12 meses** se le pide que confirme sus datos. Mientras no lo haga, sale «⏳ Por confirmar».
 - En la ficha del broker puedes **mandarlo por correo** o **por WhatsApp** con su liga.
 - Si los envíos están en modo prueba, el automático no sale ni se da por enviado: sale cuando se activen. Mientras, mándaselo por WhatsApp.

@@ -45,3 +45,13 @@ propiedad (misma regla que Enviar a interesados: un envío por broker, baja, fic
 
 ## Cómo probar
 `php artisan brokers:cuestionario --dry-run` · abrir la ficha de un broker → «Cuestionario y credenciales».
+
+
+## Sin recordatorios por correo: tarea de WhatsApp (2026-12-30)
+Alejandro: el mismo correo («nos encantaría trabajar contigo») volvió a salir a los 7 días y «ya está muy latoso».
+Ahora `brokers:cuestionario` manda **un solo correo por ciclo** (al registrarlo y cada 12 meses). A los
+`SEGUIMIENTO_DIAS` (7) sin respuesta crea **UNA tarea** (`BrokerCuestionario::crearTarea`, `source = brokers`, al primer
+admin activo) con el WhatsApp listo (botón 💬 en Tareas) para escribirle en persona; `brokers.cuestionario_tarea_at`
+evita repetirla en el ciclo. `RECORDATORIOS_DIAS` ya no existe; `cuestionario_recordatorios` queda solo como historial.
+
+**INVARIANTE**: ningún correo automático de seguimiento a brokers; el seguimiento es humano por WhatsApp, una vez por ciclo.

@@ -23,9 +23,14 @@ class BrokerCuestionarioTest extends TestCase
 
         $esperando = $this->broker(['verification_sent_at' => now()->subDays(8), 'cuestionario_ciclo_at' => now()->subDays(8)]);
         $this->assertSame('esperando', BrokerCuestionario::estado($esperando));
-        $this->assertSame('recordatorio', BrokerCuestionario::toca($esperando));
+        // 2026-12-30: sin recordatorios por correo; a los 7 días, UNA tarea de WhatsApp por ciclo
+        $this->assertSame('whatsapp', BrokerCuestionario::toca($esperando));
         $this->assertNull(BrokerCuestionario::toca($this->broker(['verification_sent_at' => now()->subDays(3), 'cuestionario_ciclo_at' => now()->subDays(3)])));
-        $this->assertNull(BrokerCuestionario::toca($this->broker(['verification_sent_at' => now()->subDays(30), 'cuestionario_ciclo_at' => now()->subDays(30), 'cuestionario_recordatorios' => 2])));
+        $this->assertNull(BrokerCuestionario::toca($this->broker(['verification_sent_at' => now()->subDays(30), 'cuestionario_ciclo_at' => now()->subDays(30), 'cuestionario_tarea_at' => now()->subDays(20)])),
+            'ya tiene su tarea en este ciclo: nada más');
+        // Quien ya recibió el recordatorio viejo por correo igual recibe su tarea de WhatsApp
+        $this->assertSame('whatsapp', BrokerCuestionario::toca($this->broker(['verification_sent_at' => now(), 'cuestionario_ciclo_at' => now()->subDays(8), 'cuestionario_recordatorios' => 1])));
+        $this->assertStringNotContainsString('RECORDATORIOS_DIAS', file_get_contents(app_path('Support/BrokerCuestionario.php')));
 
         $ok = $this->broker(['verification_sent_at' => now()->subDays(10), 'verification_completed_at' => now()->subDays(9)]);
         $this->assertSame('confirmado', BrokerCuestionario::estado($ok));

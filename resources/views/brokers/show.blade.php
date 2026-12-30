@@ -205,7 +205,7 @@
                 <span style="font-size:.85rem;font-weight:700;padding:4px 10px;border-radius:999px;color:{{ $bcColor }};background:{{ $bcFondo }};">{{ $bcTxt }}</span>
                 <span style="font-size:.8rem;color:var(--text-muted,#64748b);">
                     @if($broker->verification_completed_at) Confirmó sus datos el {{ $broker->verification_completed_at->format('d/m/Y') }}. @endif
-                    @if($broker->verification_sent_at) Último envío: {{ $broker->verification_sent_at->format('d/m/Y') }}@if($broker->cuestionario_recordatorios) · {{ $broker->cuestionario_recordatorios }} recordatorio(s)@endif. @endif
+                    @if($broker->verification_sent_at) Último envío: {{ $broker->verification_sent_at->format('d/m/Y') }}@if($broker->cuestionario_tarea_at) · tarea de WhatsApp el {{ $broker->cuestionario_tarea_at->format('d/m/Y') }}@endif. @endif
                 </span>
             </div>
             @if($broker->verification_completed_at)

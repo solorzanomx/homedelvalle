@@ -14,8 +14,10 @@ use Illuminate\Support\Str;
  * vigentes, si están afiliados a AMPI, qué licencias tienen y qué tipo de inmuebles comercializan, para filtrar propiedades
  * que puedan vender pronto».
  *
- * UN camino: todo broker activo con correo recibe el cuestionario (al registrarlo o con `brokers:cuestionario` diario),
- * con 2 recordatorios (días 7 y 21 del ciclo) y un ciclo nuevo cada 12 meses. Respeta el modo prueba SIN quemar el envío:
+ * UN camino: todo broker activo con correo recibe el cuestionario (al registrarlo o con `brokers:cuestionario` diario)
+ * UNA vez por ciclo, y un ciclo nuevo cada 12 meses. Sin recordatorios por correo (2026-12-30, Alejandro: «ya está muy
+ * latoso», el mismo correo salía otra vez a los 7 días): a los SEGUIMIENTO_DIAS sin respuesta queda UNA tarea con el
+ * WhatsApp listo para escribirle en persona. Respeta el modo prueba SIN quemar el envío:
  * si el candado lo detendría, no se marca como enviado y sale cuando se activen los envíos. El manual (botón) pasa por
  * `ModoPrueba::manual`.
  */
@@ -29,7 +31,8 @@ class BrokerCuestionario
     public const CLIENTES = ['contado' => 'Compradores de contado', 'credito' => 'Compradores con crédito (bancario o Infonavit)',
         'inversionistas' => 'Inversionistas', 'desarrolladoras' => 'Desarrolladoras o constructoras', 'inquilinos' => 'Inquilinos'];
 
-    public const RECORDATORIOS_DIAS = [7, 21];
+    /** Días sin respuesta para la tarea de WhatsApp (una por ciclo). Antes: correos a los 7 y 21 días. */
+    public const SEGUIMIENTO_DIAS = 7;
 
     public const VIGENCIA_MESES = 12;
 
@@ -75,7 +78,7 @@ class BrokerCuestionario
         }
     }
 
-    /** Qué toca hoy: 'primero' | 'recordatorio' | null. */
+    /** Qué toca hoy: 'primero' (correo) | 'whatsapp' (tarea para escribirle) | null. */
     public static function toca(Broker $b): ?string
     {
         if ($b->status !== 'active' || ! filter_var($b->email, FILTER_VALIDATE_EMAIL)) {
@@ -87,10 +90,9 @@ class BrokerCuestionario
             return 'primero';
         }
         if (self::abierto($b) && $b->cuestionario_ciclo_at) {
-            $n = (int) $b->cuestionario_recordatorios;
-            $dia = self::RECORDATORIOS_DIAS[$n] ?? null;
+            $yaHayTarea = $b->cuestionario_tarea_at && $b->cuestionario_tarea_at->gte($b->cuestionario_ciclo_at);
 
-            return $dia !== null && $b->cuestionario_ciclo_at->copy()->addDays($dia)->lte(now()) ? 'recordatorio' : null;
+            return ! $yaHayTarea && $b->cuestionario_ciclo_at->copy()->addDays(self::SEGUIMIENTO_DIAS)->lte(now()) ? 'whatsapp' : null;
         }
         if (self::abierto($b) && ! $b->cuestionario_ciclo_at) {
             // Le llegó con el envío anterior (antes de los recordatorios): su ciclo cuenta desde entonces
@@ -121,7 +123,6 @@ class BrokerCuestionario
             return ['ok' => false, 'msg' => 'Falta la plantilla «verificacion-broker» publicada en Correo → Plantillas.'];
         }
 
-        $recordatorio = self::abierto($b) && $b->cuestionario_ciclo_at !== null && self::estado($b) === 'esperando';
         $cicloNuevo = ! self::abierto($b) || ! $b->cuestionario_ciclo_at;
         $liga = self::liga($b);
         $mandar = fn () => $template->send($b->email, ['nombre' => $b->name, 'link_verificacion' => $liga], $b);
@@ -136,14 +137,39 @@ class BrokerCuestionario
         $b->forceFill(array_filter([
             'verification_sent_at' => now(),
             'cuestionario_ciclo_at' => $cicloNuevo ? now() : null,
-            'cuestionario_recordatorios' => $cicloNuevo ? 0 : ($recordatorio && ! $manual ? $b->cuestionario_recordatorios + 1 : $b->cuestionario_recordatorios),
+            'cuestionario_recordatorios' => $cicloNuevo ? 0 : $b->cuestionario_recordatorios,
         ], fn ($v) => $v !== null))->save();
 
         return ['ok' => true, 'msg' => 'Le mandamos el cuestionario a ' . $b->email . '.'];
     }
 
+    /**
+     * Tarea de seguimiento por WhatsApp (una por ciclo): para quien no contestó el correo. Va al primer admin activo
+     * (los brokers no tienen responsable); se reasigna en Tareas. Devuelve false si no tiene celular.
+     */
+    public static function crearTarea(Broker $b): bool
+    {
+        $responsable = User::where('role', 'admin')->where('is_active', true)->orderBy('id')->first();
+        $wa = self::whatsapp($b, $responsable);
+        \App\Models\Task::create([
+            'user_id' => $responsable?->id,
+            'title' => '💬 Escribirle a ' . $b->name . ' (broker) para confirmar sus datos',
+            'description' => 'No ha contestado el cuestionario que le mandamos por correo el ' . $b->verification_sent_at?->format('d/m/Y') . '. '
+                . 'Escríbele en persona: preséntate, dile para qué es (compartirle inmuebles que encajen con lo que trabaja) y mándale la liga. '
+                . 'Su ficha está en Brokers externos.'   // sin route(): desde el cron saldría con el dominio público
+                . ($wa ? "\nAbrir WhatsApp: " . $wa : "\nNo tiene celular registrado: llámale o búscalo por otro medio."),
+            'priority' => 'medium',
+            'status' => 'pending',
+            'due_date' => today(),
+            'source' => 'brokers',
+        ]);
+        $b->forceFill(['cuestionario_tarea_at' => now()])->save();
+
+        return (bool) $wa;
+    }
+
     /** WhatsApp con la liga (lo manda el asesor). */
-    public static function whatsapp(Broker $b): ?string
+    public static function whatsapp(Broker $b, ?User $quien = null): ?string
     {
         $tel = preg_replace('/\D/', '', (string) $b->phone);
         if (strlen($tel) < 10) {
@@ -151,8 +177,8 @@ class BrokerCuestionario
         }
         $tel = strlen($tel) === 10 ? '52' . $tel : $tel;
         $nombre = trim(explode(' ', trim((string) $b->name))[0] ?? '');
-        $texto = 'Hola' . ($nombre ? ", {$nombre}" : '') . '. Te saluda ' . (auth()->user()?->nombre_corto ?? 'el equipo') . ', de Home del Valle. '
-            . 'Para compartirte inmuebles que encajen con lo que trabajas, ¿nos ayudas con este cuestionario de 5 minutos? ' . self::liga($b);
+        $texto = 'Hola' . ($nombre ? ", {$nombre}" : '') . '. Te saluda ' . (($quien ?? auth()->user())?->nombre_corto ?? 'el equipo') . ', de Home del Valle. '
+            . 'Te escribimos hace unos días por correo: para compartirte inmuebles que encajen con lo que trabajas, ¿nos ayudas a confirmar tus datos en este cuestionario de 5 minutos? ' . self::liga($b);
 
         return 'https://wa.me/' . $tel . '?text=' . rawurlencode($texto);
     }
