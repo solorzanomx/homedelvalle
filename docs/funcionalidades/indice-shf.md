@@ -36,5 +36,6 @@ NUNCA el nacional** (subió más rápido y haría ver a BJ «estancada»).
 En el anexo de homologación la fila lleva `*` y la nota dice el % aplicado; en la ficha CRM, «SHF +x%».
 Los anuncios NO se ajustan (ya son de los últimos 90 días). `MercadoEstadistica` (mediana de zona) sigue con 2 años sin ajuste.
 
-## Pendientes
-- Bloque en la Opinión de Valor: muestra enviada a Alejandro, pendiente de su visto bueno (documento de marca).
+- **Opinión de Valor** (aprobada por Alejandro con PDF de muestra, 2026-12-30): `OpinionValorReporte::datos()['plusvalia']`
+  (solo con `input_colonia_id`, o sea inmueble en BJ) → tarjeta «Plusvalía de la zona · fuente oficial» en «Tu inmueble en
+  su mercado» (la sección sale aunque no haya comparables); ventas propias actualizadas dicen «llevada a hoy: +x% (SHF)».

@@ -282,7 +282,7 @@ body { padding: 0 16mm; }
 @endif
 
 {{-- ══ 04 · TU INMUEBLE EN SU MERCADO ════════════════════════════════════════ --}}
-@if($rep['posicion'] || $rep['comparables'])
+@if($rep['posicion'] || $rep['comparables'] || ! empty($rep['plusvalia']))
 <div class="sec">
     <div class="sec-hd"><span class="sec-n">{{ $sec->next() }}</span><span class="sec-t">Tu inmueble en su mercado</span></div>
 
@@ -309,6 +309,19 @@ body { padding: 0 16mm; }
     </div>
     @endif
 
+    @if(! empty($rep['plusvalia']))
+    @php $pv = $rep['plusvalia']; $pc = fn ($v) => ($v >= 0 ? '+' : '−') . number_format(abs($v), 1) . '%'; @endphp
+    {{-- Plusvalía de la zona, fuente oficial (Índice SHF, avalúos): BJ a 5 años + último año, nunca el nacional --}}
+    <div class="card nb" style="margin-bottom:4mm;display:flex;gap:10px;align-items:center">
+        <div style="flex:1">
+            <div class="lbl">Plusvalía de la zona · fuente oficial</div>
+            <div style="font-size:10px;color:#334155;margin-top:3px;line-height:1.45">El valor de la vivienda en Benito Juárez subió <b>{{ $pc($pv['bj5']) }} en cinco años</b> y {{ $pc($pv['bj1']) }} en el último año. Lo mide la Sociedad Hipotecaria Federal con avalúos (valor de cierre), al {{ $pv['periodo'] }}.</div>
+        </div>
+        <div style="text-align:center;min-width:24mm"><div style="font-size:17px;font-weight:800;color:var(--hdv-navy)">{{ $pc($pv['bj5']) }}</div><div style="font-size:8px;color:#64748b">en 5 años</div></div>
+        <div style="text-align:center;min-width:24mm"><div style="font-size:17px;font-weight:800;color:var(--hdv-navy)">{{ $pc($pv['bj1']) }}</div><div style="font-size:8px;color:#64748b">último año</div></div>
+    </div>
+    @endif
+
     @if($rep['comparables'])
     <div class="lbl" style="margin-bottom:2mm">Con qué lo comparamos</div>
     <p style="font-size:9.5px;color:#64748b;margin-bottom:3mm">Los inmuebles más parecidos al tuyo en venta hoy, verificados uno por uno por el Observatorio de Precios de {{ $siteName }}. Cada uno se ajusta a las características de tu inmueble (homologación); el detalle está en el anexo.</p>
@@ -316,7 +329,7 @@ body { padding: 0 16mm; }
         <tr><th>Colonia</th><th class="r">m²</th><th class="r">Años</th><th>Rec · Baños · Caj</th><th class="r">Precio publicado</th><th class="r">$/m²</th><th class="r">$/m² ajustado a tu inmueble</th></tr>
         @foreach($rep['comparables'] as $c)
         <tr>
-            <td>@if($c['propio'])<strong>Venta cerrada {{ $siteName }}</strong>@else{{ $c['colonia'] ?: 'Benito Juárez' }}@endif</td>
+            <td>@if($c['propio'])<strong>Venta cerrada {{ $siteName }}</strong>@if(! empty($c['actualizado_shf']))<br><span style="font-size:8px;color:#64748b">llevada a hoy: {{ $c['actualizado_shf'] >= 0 ? '+' : '' }}{{ number_format($c['actualizado_shf'], 1) }}% (SHF)</span>@endif @else{{ $c['colonia'] ?: 'Benito Juárez' }}@endif</td>
             <td class="r">{{ number_format($c['m2']) }}</td><td class="r">{{ $c['edad'] ?? '—' }}</td>
             <td>{{ $c['recamaras'] ?? '—' }} · {{ $c['banos'] ?? '—' }} · {{ $c['estac'] ?? '—' }}</td>
             <td class="r">{{ $fmt($c['precio']) }}</td><td class="r">{{ $fmt($c['pm2']) }}</td>

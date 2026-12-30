@@ -56,6 +56,8 @@ class OpinionValorReporte
             'resumenComps' => ($bm['metodo'] ?? null) === 'comparables' ? ['directos' => $bm['directos'] ?? null, 'homologados' => $bm['homologados'] ?? null,
                 'n' => $bm['n'] ?? 0, 'cv' => $bm['cv'] ?? null, 'ambito' => $bm['ambito'] ?? null, 'calibracion' => $bm['calibracion'] ?? []] : null,
             'posicion' => self::posicion($v),
+            // Plusvalía oficial (Índice SHF): solo si el inmueble está en Benito Juárez (colonia del catálogo); nunca el nacional
+            'plusvalia' => $v->input_colonia_id ? \App\Support\IndiceShfDatos::paraClientes() : null,
             'precios' => $precios,
             'renta' => self::renta($v, $mid, $m2),
             'neto' => $mid > 0 ? self::neto($mid) : null,
