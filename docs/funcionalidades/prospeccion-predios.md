@@ -200,3 +200,22 @@ Alejandro: la lista trae plazas, centros comerciales y edificios ya construidos 
   vuelve a nuevo, en campaña o interesado según su historia).
 - INVARIANTES: descartado no sale en la lista general, ni en lotes, ni en la campaña; **recalcular no lo regresa**
   (el upsert de `predios:prospectos` solo escribe columnas del cálculo). Test: `test_descartar_con_motivo_y_recuperar`.
+
+
+## Filtros, orden y experiencia de la lista (2026-12-30)
+- **Filtros por grupos** (Dónde / Qué permite construir / En qué va): «🎯 Solo colonias de la campaña» (`campana=1`),
+  **varias colonias** (`colonia[]`), **niveles exactos** (`niveles[]` 3·4·5·6·7+ = H3…H6, 7 o más), **uso** (`uso[]` por el
+  prefijo de la clave: H, HM, HC, HO, CB, E — `ProspeccionPredioController::USOS`), **carta sugerida**
+  (`CampanaPiloto::scopeSugerida`, la misma regla de `tipoSugerido` en SQL para paginar), **cartas** (sin / con sin
+  respuesta / respondieron), deptos mín.; referencia y cuenta catastral plegadas; buscar por ubicación plegado.
+- **Atajos** de un clic (campaña · constructora sin carta, casas sin carta, H4 a H6+ un dueño, con carta sin respuesta,
+  respondieron) y **filtros activos** como píldoras con × (quitan solo ese filtro).
+- **Ordenar** (`ORDENES`, `ordenar()`: vacíos al final): puntaje, terreno ↑↓, deptos, veces lo construido, menos
+  construido, más antiguo, más niveles; también clic en los encabezados de la tabla.
+- **Fila**: la carta principal (la sugerida o la secuencia en curso) en grande con «(sugerida, N constructoras)», la otra en
+  chico («otra: casa»); «marcar entregada» solo de la principal; aviso «⚠ equipamiento / con comercio…» bajo la zonificación.
+- **Equipamiento (E) y centro de barrio (CB) no tienen carta sugerida** ni entran a los lotes de la campaña
+  (`CampanaPiloto::USOS_SIN_CARTA`): suelen ser escuelas, hospitales o gobierno (había uno de 21,938 m² con 100 puntos).
+- El lote «📄 Cartas con este filtro» respeta TODOS los filtros activos (también los de arreglo).
+- Arreglo: «sin número en SEDUVI@elseif…» se imprimía literal (directiva de Blade pegada a una palabra).
+- Test: `test_filtros_orden_y_equipamiento`.

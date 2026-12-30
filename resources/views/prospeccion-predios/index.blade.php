@@ -26,6 +26,22 @@ td.num { text-align:right; white-space:nowrap; }
 .estado-form select { border:1px solid var(--border); border-radius:6px; padding:.25rem .4rem; font-size:.75rem; }
 .ayuda { font-size:.8rem; color:var(--text-muted); margin:.2rem 0 0; }
 .empty { text-align:center; padding:2.5rem; color:var(--text-muted); }
+/* Filtros 2026-12-30: grupos, píldoras seleccionables, filtros activos, columnas para ordenar */
+.grupo { border:1px solid var(--border); border-radius:10px; padding:.55rem .75rem .7rem; margin:0; display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+.grupo legend { font-size:.72rem; font-weight:800; color:var(--text); padding:0 .3rem; text-transform:uppercase; letter-spacing:.04em; }
+.grupo .ff select[multiple] { min-height:5.5rem; }
+.toggle { display:flex; align-items:center; gap:.4rem; font-size:.8rem; font-weight:600; cursor:pointer; }
+.mini { text-transform:none; font-weight:500; letter-spacing:0; }
+.ff .chips { margin:0; gap:.3rem; }
+.chip-sel { cursor:pointer; }
+.chip-sel input { display:none; }
+.chip-sel span { display:inline-block; border:1px solid var(--border); border-radius:99px; padding:.2rem .6rem; font-size:.75rem; background:#fff; color:var(--text); text-transform:none; letter-spacing:0; font-weight:600; }
+.chip-sel input:checked + span { background:var(--primary); border-color:var(--primary); color:#fff; }
+a.chip { text-decoration:none; color:var(--text); font-weight:600; }
+a.chip:hover { border-color:var(--primary); color:var(--primary); }
+a.chip.on { background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8; padding:.2rem .6rem; border-radius:99px; font-size:.74rem; }
+thead th a { color:inherit; text-decoration:none; }
+thead th a:hover, thead th a.activo { color:var(--primary); }
 .aviso { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:.7rem 1rem; font-size:.83rem; margin-bottom:1rem; }
 </style>
 
@@ -50,9 +66,10 @@ td.num { text-align:right; white-space:nowrap; }
     </div>
 </x-ui.franja>
 
-{{-- Buscar una casa en particular por ubicación --}}
-<div class="card filtros">
-    <form class="filter-form" method="GET">
+{{-- Buscar una casa en particular (por ubicación): otra tarea, plegada para no estorbar la prospección (2026-12-30) --}}
+<details class="card filtros" @if(request()->filled('ubicacion')) open @endif>
+    <summary style="cursor:pointer;font-weight:600;font-size:.85rem">📍 Buscar una casa en particular por ubicación (Google Maps o coordenadas)</summary>
+    <form class="filter-form" method="GET" style="margin-top:.6rem">
         <div class="ff" style="flex:1;min-width:280px"><label>¿No sale por número? Búscala por ubicación</label>
             <input name="ubicacion" value="{{ request('ubicacion') }}" placeholder="Pega la liga de Google Maps del inmueble o las coordenadas (19.3889, -99.1624)"></div>
         <button class="btn btn-primary" type="submit">Ver predios cerca</button>
@@ -73,36 +90,11 @@ td.num { text-align:right; white-space:nowrap; }
         </table>
         @endif
     @endif
-</div>
+</details>
 
 @if($total === 0)
     <div class="card empty">La lista está vacía. En el servidor corre <code>php artisan predios:prospectos</code> (tarda unos segundos).</div>
 @else
-<div class="card filtros">
-    <form class="filter-form" method="GET">
-        <div class="ff"><label>Colonia</label>
-            <select name="colonia"><option value="">Todas</option>
-                @foreach($colonias as $c)<option value="{{ $c }}" @selected(request('colonia') === $c)>{{ $c }}</option>@endforeach
-            </select></div>
-        <div class="ff"><label>Calle</label><input name="calle" value="{{ request('calle') }}" placeholder="Ej. Pilares"></div>
-        <div class="ff"><label>Número</label><input name="numero" value="{{ request('numero') }}" placeholder="Ej. 1008" style="min-width:80px"></div>
-        <div class="ff"><label>Referencia de la carta</label><input name="ref" value="{{ request('ref') }}" placeholder="Ej. MSC-59740A" style="min-width:120px"></div>
-        <div class="ff"><label>Cuenta catastral</label><input name="cuenta" value="{{ request('cuenta') }}" placeholder="012-345-06 o 012-345 (manzana)" style="min-width:170px"></div>
-        <div class="ff"><label>Niveles mín.</label><input type="number" name="niveles_min" value="{{ request('niveles_min') }}" style="min-width:80px"></div>
-        <div class="ff"><label>Terreno mín. m²</label><input type="number" name="terreno_min" value="{{ request('terreno_min') }}" style="min-width:90px"></div>
-        <div class="ff"><label>Terreno máx. m²</label><input type="number" name="terreno_max" value="{{ request('terreno_max') }}" style="min-width:90px"></div>
-        <div class="ff"><label>Veces lo construido mín.</label><input type="number" step="0.1" name="multiplo_min" value="{{ request('multiplo_min') }}" style="min-width:80px"></div>
-        <div class="ff"><label>Construida antes de</label><input type="number" name="anio_max" value="{{ request('anio_max') }}" placeholder="1985" style="min-width:80px"></div>
-        <div class="ff"><label>Estado</label>
-            <select name="estado"><option value="">Activos (sin descartados)</option>
-                @foreach(\App\Models\PredioProspecto::ESTADOS as $k => $v)<option value="{{ $k }}" @selected(request('estado') === $k)>{{ $v }}</option>@endforeach
-            </select></div>
-        <label style="display:flex;align-items:center;gap:.35rem;font-size:.8rem;padding-bottom:.45rem"><input type="checkbox" name="un_dueno" value="1" @checked(request()->boolean('un_dueno'))> Un solo dueño</label>
-        <button class="btn btn-primary" type="submit">Filtrar</button>
-        <a class="btn" href="{{ route('prospeccion-predios.index') }}">Limpiar</a>
-    </form>
-</div>
-
 {{-- 🎯 Campaña piloto (2026-12-30): pocas colonias juntas, la carta que le toca a cada predio y el siguiente lote --}}
 <div class="card" style="padding:.9rem 1.1rem;border-color:#bfdbfe">
     <div style="display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.4rem">
@@ -135,19 +127,117 @@ td.num { text-align:right; white-space:nowrap; }
                 @foreach($piloto['listos'][$t] as $i => $cuantos)<option value="{{ $i }}" @disabled(! $cuantos)>Carta {{ $i }} · {{ $cuantos }} listos</option>@endforeach
             </select>
             <button class="btn btn-sm btn-primary">Generar lote</button>
+            <a href="{{ route('prospeccion-predios.index', ['campana' => 1, 'sugerida' => $t, 'cartas' => 'sin']) }}" style="font-size:.75rem;color:var(--primary);white-space:nowrap" title="Revisa y descarta antes de generar">Ver en la lista →</a>
         </form>
         @endforeach
     </div>
     <span class="ayuda" style="margin:.4rem 0 0;display:block">El lote se marca «En campaña» al generarlo. La carta 1 de constructora lleva su Ficha de su predio (2 hojas por predio). Las siguientes salen 3–4 semanas después y solo a quien no respondió.</span>
 </div>
 
+@php
+    $C = \App\Http\Controllers\ProspeccionPredioController::class;
+    $selCol = (array) request('colonia', []);
+    $selNiv = array_map('strval', (array) request('niveles', []));
+    $selUso = (array) request('uso', []);
+    // Filtros activos como píldoras que se quitan con ×
+    $sin = fn (string $k, $v = null) => route('prospeccion-predios.index', collect(request()->except('page'))
+        ->map(fn ($x, $kk) => $kk === $k ? (is_array($x) && $v !== null ? array_values(array_diff($x, [$v])) : null) : $x)->filter(fn ($x) => $x !== null && $x !== [] && $x !== '')->all());
+    $activos = [];
+    if (request()->boolean('campana')) $activos[] = ['🎯 Campaña', $sin('campana')];
+    foreach ($selCol as $c) $activos[] = [mb_convert_case(mb_strtolower($c), MB_CASE_TITLE), $sin('colonia', $c)];
+    foreach ($selNiv as $n) $activos[] = [$n === '7' ? '7+ niveles' : $n . ' niveles', $sin('niveles', $n)];
+    foreach ($selUso as $u) $activos[] = [$C::USOS[$u] ?? $u, $sin('uso', $u)];
+    foreach (['sugerida' => ['constructora' => 'Sugerida: constructora', 'residencia' => 'Sugerida: casa'], 'cartas' => ['sin' => 'Sin carta', 'con' => 'Con carta, sin respuesta', 'respondio' => 'Respondieron']] as $k => $ops)
+        if (isset($ops[request($k)])) $activos[] = [$ops[request($k)], $sin($k)];
+    foreach (['calle' => 'Calle', 'numero' => 'Núm.', 'terreno_min' => 'Terreno ≥', 'terreno_max' => 'Terreno ≤', 'viviendas_min' => 'Deptos ≥', 'multiplo_min' => '× ≥', 'anio_max' => 'Antes de', 'niveles_min' => 'Niveles ≥'] as $k => $l)
+        if (request()->filled($k)) $activos[] = [$l . ' ' . request($k), $sin($k)];
+    if (request()->boolean('un_dueno')) $activos[] = ['Un solo dueño', $sin('un_dueno')];
+    if (request()->filled('estado')) $activos[] = [\App\Models\PredioProspecto::ESTADOS[request('estado')] ?? request('estado'), $sin('estado')];
+    $atajo = fn (array $q) => route('prospeccion-predios.index', $q);
+@endphp
+<div class="card filtros">
+    {{-- Atajos: lo que más se usa, de un clic --}}
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem">
+        <a class="chip" href="{{ $atajo(['campana' => 1, 'sugerida' => 'constructora', 'cartas' => 'sin']) }}">🎯 Campaña · para constructora, sin carta</a>
+        <a class="chip" href="{{ $atajo(['campana' => 1, 'sugerida' => 'residencia', 'cartas' => 'sin']) }}">🎯 Campaña · casas, sin carta</a>
+        <a class="chip" href="{{ $atajo(['campana' => 1, 'niveles' => ['4', '5', '6', '7'], 'uso' => ['H', 'HM'], 'un_dueno' => 1]) }}">🎯 Campaña · H4 a H6+, un dueño</a>
+        <a class="chip" href="{{ $atajo(['campana' => 1, 'cartas' => 'con']) }}">✉ Con carta, sin respuesta</a>
+        <a class="chip" href="{{ $atajo(['cartas' => 'respondio']) }}">💬 Respondieron</a>
+    </div>
+    <form class="filter-form" method="GET" id="filtros">
+        <input type="hidden" name="orden" value="{{ request('orden') }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.8rem 1.2rem;width:100%">
+            <fieldset class="grupo"><legend>Dónde</legend>
+                <label class="toggle"><input type="checkbox" name="campana" value="1" @checked(request()->boolean('campana'))> 🎯 Solo colonias de la campaña</label>
+                <div class="ff"><label>Colonias <span class="mini">(Cmd/Ctrl + clic para varias)</span></label>
+                    <select name="colonia[]" multiple size="4">
+                        @foreach($colonias as $c)<option value="{{ $c }}" @selected(in_array($c, $selCol, true))>{{ $c }}</option>@endforeach
+                    </select></div>
+                <div style="display:flex;gap:.5rem">
+                    <div class="ff" style="flex:2"><label>Calle</label><input name="calle" value="{{ request('calle') }}" placeholder="Ej. Pilares"></div>
+                    <div class="ff" style="flex:1"><label>Número</label><input name="numero" value="{{ request('numero') }}" placeholder="1008"></div>
+                </div>
+            </fieldset>
+            <fieldset class="grupo"><legend>Qué permite construir</legend>
+                <div class="ff"><label>Niveles (zonificación)</label>
+                    <div class="chips">@foreach(['3' => 'H3', '4' => 'H4', '5' => 'H5', '6' => 'H6', '7' => '7+'] as $v => $l)<label class="chip-sel"><input type="checkbox" name="niveles[]" value="{{ $v }}" @checked(in_array($v, $selNiv, true))><span>{{ $l }}</span></label>@endforeach</div></div>
+                <div class="ff"><label>Uso</label>
+                    <div class="chips">@foreach($C::USOS as $v => $l)<label class="chip-sel" title="{{ $l }}"><input type="checkbox" name="uso[]" value="{{ $v }}" @checked(in_array($v, $selUso, true))><span>{{ $v }} · {{ $l }}</span></label>@endforeach</div></div>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                    <div class="ff"><label>Terreno m²</label><div style="display:flex;gap:.25rem"><input type="number" name="terreno_min" value="{{ request('terreno_min') }}" placeholder="mín." style="width:80px"><input type="number" name="terreno_max" value="{{ request('terreno_max') }}" placeholder="máx." style="width:80px"></div></div>
+                    <div class="ff"><label>Deptos mín.</label><input type="number" name="viviendas_min" value="{{ request('viviendas_min') }}" style="width:70px"></div>
+                    <div class="ff"><label>× construido mín.</label><input type="number" step="0.1" name="multiplo_min" value="{{ request('multiplo_min') }}" style="width:70px"></div>
+                </div>
+            </fieldset>
+            <fieldset class="grupo"><legend>En qué va</legend>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                    <div class="ff"><label>Carta sugerida</label>
+                        <select name="sugerida"><option value="">Cualquiera</option><option value="constructora" @selected(request('sugerida') === 'constructora')>Para constructora</option><option value="residencia" @selected(request('sugerida') === 'residencia')>Casa como residencia</option></select></div>
+                    <div class="ff"><label>Cartas</label>
+                        <select name="cartas"><option value="">Todas</option><option value="sin" @selected(request('cartas') === 'sin')>Sin carta</option><option value="con" @selected(request('cartas') === 'con')>Con carta, sin respuesta</option><option value="respondio" @selected(request('cartas') === 'respondio')>Respondieron</option></select></div>
+                </div>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                    <div class="ff"><label>Estado</label>
+                        <select name="estado"><option value="">Activos (sin descartados)</option>
+                            @foreach(\App\Models\PredioProspecto::ESTADOS as $k => $v)<option value="{{ $k }}" @selected(request('estado') === $k)>{{ $v }}</option>@endforeach
+                        </select></div>
+                    <div class="ff"><label>Construida antes de</label><input type="number" name="anio_max" value="{{ request('anio_max') }}" placeholder="1985" style="width:80px"></div>
+                </div>
+                <label class="toggle"><input type="checkbox" name="un_dueno" value="1" @checked(request()->boolean('un_dueno'))> Un solo dueño (sin condominio)</label>
+            </fieldset>
+        </div>
+        <details style="width:100%;margin-top:.4rem" @if(request()->hasAny(['ref', 'cuenta', 'niveles_min'])) open @endif>
+            <summary style="cursor:pointer;font-size:.78rem;color:var(--text-muted)">Buscar por referencia de carta o cuenta catastral</summary>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
+                <div class="ff"><label>Referencia de la carta</label><input name="ref" value="{{ request('ref') }}" placeholder="Ej. MSC-59740A"></div>
+                <div class="ff"><label>Cuenta catastral</label><input name="cuenta" value="{{ request('cuenta') }}" placeholder="012-345-06 o 012-345 (manzana)"></div>
+                <div class="ff"><label>Niveles mín.</label><input type="number" name="niveles_min" value="{{ request('niveles_min') }}" style="width:70px"></div>
+            </div>
+        </details>
+        <div style="display:flex;gap:.5rem;align-items:center;width:100%;margin-top:.5rem;flex-wrap:wrap">
+            <button class="btn btn-primary" type="submit">Buscar</button>
+            <a class="btn" href="{{ route('prospeccion-predios.index') }}">Limpiar</a>
+            <label style="font-size:.8rem;margin-left:auto">Ordenar por
+                <select onchange="document.querySelector('#filtros [name=orden]').value=this.value;document.getElementById('filtros').submit()" style="border:1px solid var(--border);border-radius:8px;padding:.3rem .4rem;font-size:.8rem">
+                    @foreach($C::ORDENES as $k => [$l])<option value="{{ $k }}" @selected((request('orden') ?: 'puntaje') === $k)>{{ $l }}</option>@endforeach
+                </select></label>
+        </div>
+    </form>
+    @if($activos)
+    <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem;align-items:center">
+        <span style="font-size:.75rem;color:var(--text-muted)">{{ number_format($prospectos->total()) }} predios ·</span>
+        @foreach($activos as [$l, $url])<a class="chip on" href="{{ $url }}" title="Quitar">{{ $l }} ×</a>@endforeach
+    </div>
+    @endif
+</div>
+
 <div class="card filtros" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
     <form method="POST" action="{{ route('prospeccion-predios.cartas') }}" style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:0">
         @csrf
-        @foreach(request()->only(['colonia','calle','niveles_min','terreno_min','terreno_max','multiplo_min','anio_max','un_dueno','nivel','estado']) as $k => $v)
-            <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+        @foreach(request()->except(['page', 'orden', 'ubicacion', 'ref']) as $k => $v)
+            @foreach((array) $v as $vv)<input type="hidden" name="{{ is_array($v) ? $k . '[]' : $k }}" value="{{ $vv }}">@endforeach
         @endforeach
-        <strong style="font-size:.85rem">📄 Cartas "Al propietario"</strong>
+        <strong style="font-size:.85rem">📄 Cartas con este filtro</strong>
         <select name="carta" style="border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.82rem">
             <optgroup label="Para constructora (valor como terreno)">
             @foreach(\App\Models\PredioProspecto::CARTAS as $k => $v)
@@ -224,9 +314,13 @@ td.num { text-align:right; white-space:nowrap; }
         <div class="empty">Ningún predio con estos filtros.</div>
     @else
     <table>
+        @php
+            $ord = request('orden') ?: 'puntaje';
+            $th = fn (string $k, string $l) => '<a href="' . e(route('prospeccion-predios.index', array_merge(request()->except('page'), ['orden' => $k]))) . '" class="' . ($ord === $k ? 'activo' : '') . '" title="Ordenar: ' . e(\App\Http\Controllers\ProspeccionPredioController::ORDENES[$k][0]) . '">' . e($l) . ($ord === $k ? ' ↓' : '') . '</a>';
+        @endphp
         <thead><tr>
-            <th>Pts</th><th>Dirección</th><th>Zonif.</th><th class="num">Terreno</th><th class="num">Deptos</th>
-            <th class="num">Construido hoy</th><th class="num">×</th><th>Ver</th><th>Estado y notas</th>
+            <th>{!! $th('puntaje', 'Pts') !!}</th><th>Dirección</th><th>{!! $th('niveles', 'Zonif.') !!}</th><th class="num">{!! $th('terreno', 'Terreno') !!}</th><th class="num">{!! $th('viviendas', 'Deptos') !!}</th>
+            <th class="num">{!! $th('construido', 'Construido hoy') !!}</th><th class="num">{!! $th('multiplo', '×') !!}</th><th>Ver</th><th>Estado y notas</th>
         </tr></thead>
         <tbody>
         @foreach($prospectos as $p)

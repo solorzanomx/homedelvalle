@@ -433,4 +433,36 @@ class ProspeccionPrediosTest extends TestCase
         $this->assertSame(['nuevo', null], [$p->estado, $p->descarte_motivo]);
         $this->assertContains('viewer', Route::getRoutes()->getByName('prospeccion-predios.descartar')->gatherMiddleware());
     }
+
+    /** 2026-12-30: filtros de la campaña (niveles exactos, uso, sugerida, cartas), orden, y equipamiento sin carta sugerida. */
+    public function test_filtros_orden_y_equipamiento(): void
+    {
+        $this->zona('CALLE H4', '1', 'DEL VALLE CENTRO', 600);
+        ZonificacionPredio::create(['alcaldia' => 'BENITO JUAREZ', 'calle' => 'CALLE H6', 'no_externo' => '2', 'colonia' => 'NAPOLES',
+            'superficie' => 900, 'uso_descri' => 'Habitacional', 'densidad_d' => '1 Viv c/50 m2 de terreno', 'niveles' => '6', 'area_libre' => '20']);
+        ZonificacionPredio::create(['alcaldia' => 'BENITO JUAREZ', 'calle' => 'CALLE ESCUELA', 'no_externo' => '3', 'colonia' => 'DEL VALLE CENTRO',
+            'superficie' => 5000, 'uso_descri' => 'Equipamiento', 'densidad_d' => '1 Viv c/50 m2 de terreno', 'niveles' => '4', 'area_libre' => '20']);
+        foreach ([['Calle H4 1', 'DEL VALLE CENTRO', 600], ['Calle H6 2', 'NAPOLES', 900], ['Calle Escuela 3', 'DEL VALLE CENTRO', 5000]] as $k => [$cn, $col, $t]) {
+            CatastroPredio::create(['fid' => 20 + $k, 'calle_numero' => $cn, 'colonia' => $col, 'sup_terreno' => $t, 'sup_construccion' => 200, 'anio_construccion' => 1960]);
+        }
+        $this->artisan('predios:prospectos')->assertSuccessful();
+        Schema::table('site_settings', fn (Blueprint $t) => $t->text('prospeccion_colonias')->nullable());
+        \App\Support\CampanaPiloto::olvidar();
+
+        $escuela = PredioProspecto::where('calle', 'CALLE ESCUELA')->sole();
+        $this->assertStringStartsWith('E ', $escuela->clave);
+        $this->assertNull(\App\Support\CampanaPiloto::tipoSugerido($escuela));   // equipamiento: se revisa a mano
+        $this->assertNotContains($escuela->id, \App\Support\CampanaPiloto::lote('constructora')->pluck('id')->all());
+
+        $ctl = app(\App\Http\Controllers\ProspeccionPredioController::class);
+        $filtrar = fn (array $q) => (fn () => $this->filtrar(\Illuminate\Http\Request::create('/', 'GET', $q)))->call($ctl)->pluck('calle')->sort()->values()->all();
+        $this->assertSame(['CALLE H6'], $filtrar(['niveles' => ['6']]));
+        $this->assertSame(['CALLE ESCUELA', 'CALLE H4', 'CALLE H6'], $filtrar(['niveles' => ['4', '6']]));
+        $this->assertSame(['CALLE H4', 'CALLE H6'], $filtrar(['uso' => ['H']]));
+        $this->assertSame(['CALLE H6'], $filtrar(['colonia' => ['NAPOLES']]));
+        $this->assertSame(['CALLE H4', 'CALLE H6'], $filtrar(['campana' => 1, 'sugerida' => 'constructora', 'cartas' => 'sin']));
+        $this->assertSame([], $filtrar(['cartas' => 'respondio']));
+        $orden = \App\Http\Controllers\ProspeccionPredioController::ordenar(PredioProspecto::query(), 'terreno')->pluck('calle')->all();
+        $this->assertSame('CALLE ESCUELA', $orden[0]);
+    }
 }

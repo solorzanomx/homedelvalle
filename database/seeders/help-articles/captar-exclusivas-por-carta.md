@@ -257,3 +257,12 @@ Nunca incluye el análisis interno de las constructoras (rentabilidad, oferta m�
 
 ### Descartar los que no son para prospectar
 Si al revisar en Maps ves que es una plaza, un centro comercial, un edificio ya construido, una escuela o algo de gobierno, pulsa **🚫 Descartar** en su fila y elige el motivo. Desaparece de la lista, de los lotes y de la campaña, y no regresa aunque se recalculen los predios. Si te equivocas, pulsa **Deshacer** en ese momento, o filtra por estado «Descartado» y pulsa **↩ Recuperar**.
+
+### Filtrar y ordenar la lista
+- **Atajos** arriba de los filtros: «Campaña · para constructora, sin carta», «Campaña · casas, sin carta», «Campaña · H4 a H6+, un dueño», «Con carta, sin respuesta» y «Respondieron».
+- **Dónde:** solo colonias de la campaña, varias colonias a la vez, calle y número.
+- **Qué permite construir:** niveles exactos (H3, H4, H5, H6, 7 o más), uso (habitacional, mixto, con comercio…), terreno, departamentos y veces lo construido.
+- **En qué va:** carta sugerida, cartas enviadas, estado y año de construcción.
+- **Ordena** con «Ordenar por» o con clic en los encabezados de la tabla (puntaje, terreno, departamentos, construido, ×).
+- Los filtros activos salen como píldoras: la **×** quita solo ese.
+- Los predios con zonificación **E (equipamiento)** o **CB (centro de barrio)** llevan aviso y no se sugieren para carta: casi siempre son escuelas, hospitales o gobierno. Revísalos y descártalos.

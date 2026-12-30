@@ -22,6 +22,29 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ProspeccionPredioController extends Controller
 {
     /** Filtro "Ideal para constructora" (botón de un clic). */
+    /** Uso de la zonificación (prefijo de la clave): sirve para sacar plazas y equipamiento de la lista. */
+    public const USOS = ['H' => 'Habitacional', 'HM' => 'Mixto', 'HC' => 'Con comercio', 'HO' => 'Con oficinas', 'CB' => 'Centro de barrio', 'E' => 'Equipamiento'];
+
+    /** Orden de la lista: clave => [columna, dirección]. */
+    public const ORDENES = [
+        'puntaje' => ['Mejor puntaje', 'puntaje', 'desc'],
+        'terreno' => ['Terreno más grande', 'terreno', 'desc'],
+        'terreno_asc' => ['Terreno más chico', 'terreno', 'asc'],
+        'viviendas' => ['Más departamentos', 'viviendas', 'desc'],
+        'multiplo' => ['Más veces lo construido', 'multiplo', 'desc'],
+        'construido' => ['Menos construido hoy', 'existente', 'asc'],
+        'antiguo' => ['Construcción más antigua', 'anio', 'asc'],
+        'niveles' => ['Más niveles', 'niveles', 'desc'],
+    ];
+
+    /** Aplica el orden elegido (los vacíos al final, en MySQL y SQLite). */
+    public static function ordenar(Builder $q, ?string $orden): Builder
+    {
+        [, $col, $dir] = self::ORDENES[$orden] ?? self::ORDENES['puntaje'];
+
+        return $q->orderByRaw("{$col} IS NULL")->orderBy($col, $dir)->orderByDesc('puntaje')->orderBy('id');
+    }
+
     public const IDEAL = ['un_dueno' => 1, 'terreno_min' => 250, 'multiplo_min' => 2, 'anio_max' => 1985, 'niveles_min' => 4];
 
     public function index(Request $request)
@@ -41,7 +64,7 @@ class ProspeccionPredioController extends Controller
         }
 
         $q = $this->filtrar($request);
-        $prospectos = (clone $q)->orderByDesc('puntaje')->orderByDesc('viviendas')->paginate(50)->withQueryString();
+        $prospectos = self::ordenar(clone $q, $request->input('orden'))->paginate(50)->withQueryString();
 
         // Buscó calle + número y no está: los números registrados más cercanos en esa calle.
         $vecinos = null;
@@ -210,7 +233,20 @@ class ProspeccionPredioController extends Controller
                 ->orWhere('notas', 'like', '%' . $r->numero . '%'));   // "es Calle Ejemplo 1008" anotado a mano
         }
 
-        $q->when($r->filled('colonia'), fn ($q) => $q->where('colonia', $r->colonia))
+        // Filtros de la campaña (2026-12-30): colonias de la campaña, varias colonias, niveles exactos, uso, carta sugerida, cartas
+        $colonias = array_values(array_filter((array) $r->input('colonia', [])));
+        $niveles = array_map('intval', array_filter((array) $r->input('niveles', []), 'is_numeric'));
+        $usos = array_values(array_intersect((array) $r->input('uso', []), array_keys(self::USOS)));
+        $q->when($r->boolean('campana'), fn ($q) => \App\Support\CampanaPiloto::scope($q))
+          ->when($colonias, fn ($q) => $q->whereIn('colonia', $colonias))
+          ->when($niveles, fn ($q) => $q->where(fn ($w) => $w->whereIn('niveles', array_filter($niveles, fn ($n) => $n < 7))
+              ->when(in_array(7, $niveles, true), fn ($w) => $w->orWhere('niveles', '>=', 7))))
+          ->when($usos, fn ($q) => $q->where(fn ($w) => collect($usos)->each(fn ($u) => $w->orWhere('clave', 'like', $u . ' %'))))
+          ->when(in_array($r->input('sugerida'), ['constructora', 'residencia'], true), fn ($q) => \App\Support\CampanaPiloto::scopeSugerida($q, $r->input('sugerida')))
+          ->when($r->filled('viviendas_min'), fn ($q) => $q->where('viviendas', '>=', (int) $r->viviendas_min))
+          ->when($r->input('cartas') === 'sin', fn ($q) => $q->where('cartas_enviadas', 0))
+          ->when($r->input('cartas') === 'con', fn ($q) => $q->where('cartas_enviadas', '>', 0)->whereNull('respondio_at'))
+          ->when($r->input('cartas') === 'respondio', fn ($q) => $q->whereNotNull('respondio_at'))
           ->when($r->filled('niveles_min'), fn ($q) => $q->where('niveles', '>=', (int) $r->niveles_min))
           ->when($r->filled('terreno_min'), fn ($q) => $q->where('terreno', '>=', (float) $r->terreno_min))
           ->when($r->filled('terreno_max'), fn ($q) => $q->where('terreno', '<=', (float) $r->terreno_max))

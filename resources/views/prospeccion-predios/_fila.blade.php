@@ -1,4 +1,13 @@
 {{-- Una fila de Prospección de predios. $dist (metros) solo en la búsqueda por ubicación. --}}
+@php
+    // La que sugiere la campaña (2026-12-30): constructora solo si alguna de la cartera lo compraría
+    $sugerida = \App\Support\CampanaPiloto::tipoSugerido($p);
+    $quienes = $sugerida === 'constructora' ? \App\Support\CampanaPiloto::compradores($p) : collect();
+    // La secuencia en curso manda; sin cartas, la sugerida; si no hay sugerida, la que aplique
+    $principal = $p->cartas_enviadas > 0 ? $p->tipoCarta() : ($sugerida ?? ($p->apareceEnCarta() ? 'constructora' : ($p->apareceEnCartaResidencia() ? 'residencia' : null)));
+    $usoClave = $p->clave ? strtok($p->clave, ' ') : null;
+    $usoAviso = ['HC' => 'con comercio', 'HO' => 'con oficinas', 'CB' => 'centro de barrio', 'E' => 'equipamiento: casi siempre escuela, hospital o gobierno'][$usoClave] ?? null;
+@endphp
 <tr data-predio="{{ $p->id }}">
     <td>
         @if($dist !== null)
@@ -9,11 +18,11 @@
     </td>
     <td>
         <strong>{{ $p->calle }} {{ $p->numero ?? 'S/N' }}</strong>
-        <br><span style="font-size:.75rem;color:var(--text-muted)">@if($p->cuenta_catastral)Cta. {{ str_replace('_', '-', $p->cuenta_catastral) }} · @endif{{ $p->colonia }}@if($p->numero === null) · sin número en SEDUVI@elseif($p->cuentas > 1) · condominio ({{ $p->cuentas }} cuentas)@elseif($p->cuentas === null) · sin dato de catastro @endif</span>
+        <br><span style="font-size:.75rem;color:var(--text-muted)">@if($p->cuenta_catastral)Cta. {{ str_replace('_', '-', $p->cuenta_catastral) }} · @endif{{ $p->colonia }}@if($p->numero === null) · sin número en SEDUVI @elseif($p->cuentas > 1) · condominio ({{ $p->cuentas }} cuentas) @elseif($p->cuentas === null) · sin dato de catastro @endif</span>
         @if($p->cruce_dudoso)<br><span style="font-size:.72rem;color:#b45309" title="El terreno de catastro no coincide con el de SEDUVI (cubre {{ round($p->cobertura * 100) }}%): la construcción y el × pueden ser de otro predio">⚠ cruce parcial con catastro: revisar</span>@endif
         @if($p->notas)<br><span style="font-size:.72rem;color:#1d4ed8">📝 {{ \Illuminate\Support\Str::limit($p->notas, 80) }}</span>@endif
     </td>
-    <td>{{ $p->clave ?? '—' }}</td>
+    <td>{{ $p->clave ?? '—' }}@if($usoAviso)<br><span style="font-size:.68rem;color:#b45309;font-weight:600" title="{{ ucfirst($usoAviso) }}">⚠ {{ strtok($usoAviso, ':') }}</span>@endif</td>
     <td class="num">{{ $p->terreno ? number_format($p->terreno) . ' m²' : '—' }}</td>
     <td class="num">{{ $p->viviendas ?? '—' }}</td>
     <td class="num">{{ $p->existente ? number_format($p->existente) . ' m²' : '—' }}@if($p->anio)<br><span style="font-size:.72rem;color:var(--text-muted)">{{ $p->anio }}</span>@endif</td>
@@ -24,19 +33,19 @@
         @if($p->mapa_url)<a href="{{ $p->mapa_url }}" target="_blank" rel="noopener">Mapa</a>@endif
         @if($p->liga_seduvi)<a href="{{ $p->liga_seduvi }}" target="_blank" rel="noopener">SEDUVI</a>@endif
         @if($p->cuenta_catastral)<a href="{{ route('prospeccion-predios.index', ['cuenta' => substr($p->cuenta_catastral, 0, 7)]) }}" title="Todos los lotes de la misma manzana (cuenta {{ str_replace('_', '-', substr($p->cuenta_catastral, 0, 7)) }})">Manzana</a>@endif
-        {{-- Tú decides qué carta le va (2026-12-14): para constructora (valor como terreno) o como residencia (venderla como casa) --}}
-        {{-- La que sugiere la campaña (2026-12-30): constructora solo si alguna de la cartera lo compraría --}}
-        @php $sugerida = \App\Support\CampanaPiloto::tipoSugerido($p); $quienes = $sugerida === 'constructora' ? \App\Support\CampanaPiloto::compradores($p) : collect(); @endphp
-        @if($sugerida)<span style="font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:20px;background:{{ $sugerida === 'constructora' ? '#ecfdf5' : '#eff6ff' }};color:{{ $sugerida === 'constructora' ? '#065f46' : '#1d4ed8' }}"
-            title="{{ $quienes->isNotEmpty() ? 'Le interesaría a: ' . $quienes->map(fn ($d) => $d->name)->implode(', ') : '' }}">Sugerida: {{ $sugerida === 'constructora' ? 'constructora' . ($quienes->isNotEmpty() ? ' (' . $quienes->count() . ')' : '') : 'casa' }}</span>@endif
-        @if($p->apareceEnCarta())
-            @php $sig = $p->siguienteCarta('constructora'); @endphp
-            <a href="{{ route('prospeccion-predios.carta', $sig ? [$p, 'n' => $sig] : $p) }}" target="_blank" title="{{ $sig ? \App\Models\PredioProspecto::CARTAS[$sig] : 'Reimprimir la última' }}">Carta constructora{{ $sig ? ' ' . $sig : '' }}</a>
-        @endif
-        @if($p->apareceEnCartaResidencia())
-            @php $sigR = $p->siguienteCarta('residencia'); @endphp
-            <a href="{{ route('prospeccion-predios.carta', $sigR ? [$p, 'tipo' => 'residencia', 'n' => $sigR] : [$p, 'tipo' => 'residencia']) }}" target="_blank" title="{{ $sigR ? \App\Support\CartasPropietario::CARTAS['residencia'][$sigR] : 'Reimprimir la última' }}">Carta casa{{ $sigR ? ' ' . $sigR : '' }}</a>
-        @endif
+        {{-- Carta: la principal (sugerida o la secuencia en curso) en grande; la otra, en chico (tú decides, 2026-12-14) --}}
+        <div style="margin-top:.3rem;display:flex;gap:.35rem;align-items:center;flex-wrap:wrap">
+        @foreach(['constructora' => $p->apareceEnCarta(), 'residencia' => $p->apareceEnCartaResidencia()] as $t => $aplica)
+            @continue(! $aplica)
+            @php $sg = $p->siguienteCarta($t); $url = route('prospeccion-predios.carta', array_filter([$p, 'tipo' => $t === 'residencia' ? 'residencia' : null, 'n' => $sg])); @endphp
+            @if($t === $principal)
+                <a href="{{ $url }}" target="_blank" title="{{ $sg ? ($t === 'residencia' ? \App\Support\CartasPropietario::CARTAS['residencia'][$sg] : \App\Models\PredioProspecto::CARTAS[$sg]) : 'Reimprimir la última' }}{{ $quienes->isNotEmpty() ? ' · Le interesaría a: ' . $quienes->map(fn ($d) => $d->name)->implode(', ') : '' }}"
+                   style="margin:0;padding:.15rem .55rem;border-radius:20px;background:{{ $t === 'constructora' ? '#ecfdf5' : '#eff6ff' }};color:{{ $t === 'constructora' ? '#065f46' : '#1d4ed8' }}">✉ {{ $t === 'constructora' ? 'Constructora' : 'Casa' }}{{ $sg ? ' · carta ' . $sg : ' · reimprimir' }}@if($t === $sugerida && $p->cartas_enviadas == 0) <span style="font-weight:500">(sugerida{{ $quienes->isNotEmpty() ? ', ' . $quienes->count() . ' constructora' . ($quienes->count() > 1 ? 's' : '') : '' }})</span>@endif</a>
+            @else
+                <a href="{{ $url }}" target="_blank" style="margin:0;font-weight:500;color:var(--text-muted)">otra: {{ $t === 'constructora' ? 'constructora' : 'casa' }}</a>
+            @endif
+        @endforeach
+        </div>
     </td>
     <td>
         {{-- 🚫 Descartar con motivo (2026-12-30): quita la fila al instante; en «Descartado» se puede recuperar --}}
@@ -69,8 +78,8 @@
             </div>
         @endif
         @foreach(['constructora' => $p->apareceEnCarta(), 'residencia' => $p->apareceEnCartaResidencia()] as $t => $aplica)
-            {{-- Con cartas ya enviadas, solo la secuencia en curso; sin cartas, las dos opciones --}}
-            @if($aplica && ($p->cartas_enviadas == 0 || $p->tipoCarta() === $t) && ($sig = $p->siguienteCarta($t)))
+            {{-- Solo la carta principal (sugerida o secuencia en curso): antes salían las dos y la fila crecía al doble --}}
+            @if($aplica && $t === $principal && ($sig = $p->siguienteCarta($t)))
                 <form method="POST" action="{{ route('prospeccion-predios.carta-entregada', $p) }}" style="margin-top:.2rem">@csrf
                     <input type="hidden" name="n" value="{{ $sig }}"><input type="hidden" name="tipo" value="{{ $t }}">
                     <button type="submit" style="background:none;border:0;padding:0;color:#1d4ed8;font-size:.7rem;cursor:pointer;text-decoration:underline">Marcar carta {{ $sig }} {{ $t === 'residencia' ? 'de casa' : 'de constructora' }} entregada</button>

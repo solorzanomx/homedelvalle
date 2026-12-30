@@ -29,6 +29,9 @@ class CampanaPiloto
 
     public const LOTE = 75;
 
+    /** Usos que casi nunca se venden a un particular (escuelas, hospitales, gobierno, mercados): sin carta sugerida. */
+    public const USOS_SIN_CARTA = ['E', 'CB'];
+
     /** Regla general cuando ninguna constructora tiene criterios capturados. */
     public const MIN_VIVIENDAS = 6;
 
@@ -94,7 +97,7 @@ class CampanaPiloto
         $zonas = array_filter((array) $d->interest_zones);
         if ($zonas) {
             $col = self::norm($p->colonia);
-            $ok = collect($zonas)->contains(fn ($z) => ($zn = self::norm($z)) !== '' && (str_contains($col, $zn) || str_contains($zn, $col)));
+            $ok = collect($zonas)->contains(fn ($z) => ($zn = self::norm($z)) !== '' && str_contains($col, $zn));   // igual que en SQL
             if (! $ok) {
                 return false;
             }
@@ -109,9 +112,62 @@ class CampanaPiloto
         return self::constructoras()->filter(fn ($d) => self::lecompraria($d, $p))->values();
     }
 
+    /**
+     * La misma regla que tipoSugerido(), en SQL, para filtrar y paginar la lista (2026-12-30):
+     * constructora = base + (alguna constructora lo compraría | regla general); residencia = casa de un dueño que no es constructora.
+     */
+    public static function scopeSugerida(Builder $q, string $tipo): Builder
+    {
+        $constructora = function ($w) {
+            $w->whereIn('nivel', ['alto', 'medio'])->where('cuentas', 1)->where('multiplo', '>=', 2)
+                ->where(fn ($x) => $x->where('cruce_dudoso', false)->orWhereNull('cruce_dudoso'))
+                ->where(fn ($x) => $x->where('viviendas', '>=', 2)
+                    ->orWhere(fn ($y) => $y->whereNull('viviendas')->where('construible', '>=', PredioProspecto::CONSTRUIBLE_SIN_DENSIDAD)));
+            $devs = self::constructoras();
+            if ($devs->isEmpty()) {
+                $w->where(fn ($x) => $x->where('viviendas', '>=', self::MIN_VIVIENDAS)
+                    ->orWhere(fn ($y) => $y->whereNull('viviendas')->where('construible', '>=', self::MIN_CONSTRUIBLE_SIN_DENSIDAD)));
+
+                return;
+            }
+            $w->where(function ($x) use ($devs) {
+                foreach ($devs as $d) {
+                    $x->orWhere(function ($y) use ($d) {
+                        $d->terreno_min_m2 && $y->where('terreno', '>=', (float) $d->terreno_min_m2);
+                        $d->terreno_max_m2 && $y->where('terreno', '<=', (float) $d->terreno_max_m2);
+                        $d->niveles_min && $y->where('niveles', '>=', (int) $d->niveles_min);
+                        $d->viviendas_min && $y->where(fn ($v) => $v->whereNull('viviendas')->orWhere('viviendas', '>=', (int) $d->viviendas_min));
+                        $zonas = array_values(array_filter(array_map(fn ($z) => self::norm($z), (array) $d->interest_zones)));
+                        if ($zonas) {
+                            $y->where(fn ($z) => collect($zonas)->each(fn ($zn) => $z->orWhere('colonia', 'like', '%' . $zn . '%')));
+                        }
+                    });
+                }
+            });
+        };
+        // Equipamiento y centro de barrio fuera (escuelas, hospitales, gobierno): ni constructora ni casa
+        $q->where(function ($w) {
+            $w->whereNull('clave')->orWhere(function ($x) {
+                foreach (self::USOS_SIN_CARTA as $u) {
+                    $x->where('clave', 'not like', $u . ' %');
+                }
+            });
+        });
+        if ($tipo === 'constructora') {
+            return $q->where($constructora);
+        }
+
+        // Casa: un dueño, con construcción y número, que NO es para constructora (subconsulta: evita los NULL de un NOT)
+        return $q->where('cuentas', 1)->where('existente', '>', 0)->whereNotNull('numero')->where('nivel', '!=', 'condominio')
+            ->whereNotIn('id', PredioProspecto::query()->select('id')->where($constructora));
+    }
+
     /** 'constructora' | 'residencia' | null (ni una ni otra: condominio, sin datos, sin número). */
     public static function tipoSugerido(PredioProspecto $p): ?string
     {
+        if (in_array(strtok((string) $p->clave, ' '), self::USOS_SIN_CARTA, true)) {
+            return null;   // equipamiento / centro de barrio: se revisa a mano (2026-12-30)
+        }
         $paraConstructora = $p->apareceEnCarta() && (int) $p->cuentas === 1 && ! $p->cruce_dudoso && (float) $p->multiplo >= 2
             && (self::constructoras()->isNotEmpty()
                 ? self::compradores($p)->isNotEmpty()
@@ -133,24 +189,8 @@ class CampanaPiloto
         if ($n > 1) {
             return $q->listosParaCarta($n, $tipo)->orderByDesc('puntaje')->limit($cuantas)->get();
         }
-        $q->where('estado', 'nuevo')->where('cartas_enviadas', 0)->whereNotNull('numero')->where('nivel', '!=', 'condominio');
-        $tipo === 'constructora'
-            ? $q->whereIn('nivel', ['alto', 'medio'])->where('cuentas', 1)->where('multiplo', '>=', 2)
-            : $q->where('cuentas', 1)->where('existente', '>', 0);
-        $out = collect();
-        // Se revisa por tandas: el tipo sugerido depende de los criterios de cada constructora (no es una sola consulta)
-        $q->orderByDesc('puntaje')->orderBy('id')->chunk(300, function ($tanda) use (&$out, $tipo, $cuantas) {
-            foreach ($tanda as $p) {
-                if (self::tipoSugerido($p) === $tipo) {
-                    $out->push($p);
-                    if ($out->count() >= $cuantas) {
-                        return false;
-                    }
-                }
-            }
-        });
-
-        return $out;
+        return self::scopeSugerida($q->where('estado', 'nuevo')->where('cartas_enviadas', 0)->whereNotNull('numero'), $tipo)
+            ->orderByDesc('puntaje')->orderBy('id')->limit($cuantas)->get();
     }
 
     /** Cuántos quedan para la carta 1 de cada tipo y cuántos están listos para las siguientes (en las colonias). */
