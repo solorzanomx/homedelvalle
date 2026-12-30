@@ -152,6 +152,13 @@ Schedule::command('market:observatorio')
 
 // market:refresh (v2, Perplexity) queda solo para correr a mano; ya no se programa.
 
+// Índice SHF de Precios de la Vivienda (2026-12-30): sale cada trimestre (feb/may/ago/nov); revisar dos veces al mes
+// basta y es idempotente. Fuente oficial que sí se puede nombrar. docs/funcionalidades/indice-shf.md
+Schedule::command('market:indice-shf')
+    ->twiceMonthly(5, 20, '07:30')
+    ->withoutOverlapping(30)
+    ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('market:indice-shf scheduled run failed'));
+
 Schedule::command('ai:rollup-usage')->dailyAt('00:10')->withoutOverlapping()
     ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('ai:rollup-usage scheduled run failed'));
 Schedule::command('rentals:close-after-entrega')->dailyAt('08:30')->withoutOverlapping()

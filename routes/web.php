@@ -863,6 +863,9 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->prefix('admin')->name('admin
         // Verificador externo del Observatorio (2026-12-03): lo alimenta el skill revisar-precios-inmuebles24
         Route::get('/market/verificador', [\App\Http\Controllers\Admin\MarketVerificadorController::class, 'index'])->name('market.verificador');
         Route::post('/market/verificador', [\App\Http\Controllers\Admin\MarketVerificadorController::class, 'recibir'])->name('market.verificador.recibir');
+        // Índice SHF de Precios de la Vivienda (oficial, trimestral): docs/funcionalidades/indice-shf.md
+        Route::get('/market/indice-shf', [\App\Http\Controllers\Admin\MarketIndiceShfController::class, 'index'])->name('market.indice-shf');
+        Route::post('/market/indice-shf', [\App\Http\Controllers\Admin\MarketIndiceShfController::class, 'actualizar'])->name('market.indice-shf.actualizar');
         Route::get('/market/reporte',                       [\App\Http\Controllers\Admin\MarketCierreController::class, 'reporte'])->name('market.reporte');
         Route::post('/market/cierre/todos',                 [\App\Http\Controllers\Admin\MarketCierreController::class, 'publicarTodos'])->name('market.cierre.publicar-todos');
         Route::post('/market/cierre/{snapshot}',            [\App\Http\Controllers\Admin\MarketCierreController::class, 'publicar'])->name('market.cierre.publicar');

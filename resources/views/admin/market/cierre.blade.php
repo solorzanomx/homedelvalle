@@ -26,6 +26,7 @@
     </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
         <a href="{{ route('admin.market.verificador') }}" class="btn btn-outline" title="Comparación mensual con un portal grande (lo lee Claude in Chrome)">🔎 Verificador externo</a>
+        <a href="{{ route('admin.market.indice-shf') }}" class="btn btn-outline" title="Índice oficial de la SHF (avalúos, trimestral)">📈 Índice SHF</a>
         <a href="{{ route('admin.market.reporte') }}" class="btn btn-primary" title="PDF con los precios publicados, para prensa, LinkedIn, constructoras y propietarios">📄 Reporte trimestral (PDF)</a>
         <a href="{{ route('precios.metodologia') }}" target="_blank" class="btn btn-outline">Metodología pública</a>
         <a href="{{ route('admin.market.prices') }}" class="btn btn-outline">← Observatorio</a>
