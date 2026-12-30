@@ -23,6 +23,31 @@ class PrecioMercado
 
     public const VIGENCIA_DIAS = 90;
 
+    /**
+     * Ventas cerradas propias (2026-12-30, docs/funcionalidades/indice-shf.md): entran hasta 3 años atrás; las de más de
+     * 6 meses se llevan a hoy con el Índice SHF (Benito Juárez; si no hay dato, CDMX). Los anuncios no se ajustan.
+     */
+    public const PROPIOS_ANIOS = 3;
+
+    public const PROPIOS_ACTUALIZAR_MESES = 6;
+
+    /** ['factor' => 1.0747, 'pct' => 7.5] para una venta propia de más de 6 meses; null si no aplica o no hay índice. */
+    public static function actualizacionShf($c): ?array
+    {
+        if (($c->source ?? null) !== 'own' || ! $c->transaction_date) {
+            return null;
+        }
+        $fecha = \Illuminate\Support\Carbon::parse($c->transaction_date);
+        if ($fecha->gt(now()->subMonths(self::PROPIOS_ACTUALIZAR_MESES))) {
+            return null;
+        }
+        $f = \App\Support\IndiceShfDatos::hayDatos()
+            ? (\App\Support\IndiceShfDatos::factor($fecha) ?? \App\Support\IndiceShfDatos::factor($fecha, null, 'e:Ciudad de México'))
+            : null;
+
+        return $f ? ['factor' => $f, 'pct' => round(($f - 1) * 100, 1)] : null;
+    }
+
     public const K = 15;
 
     public const MIN_COLONIA = 8;
@@ -118,8 +143,8 @@ class PrecioMercado
             ->where(fn ($q) => $q
                 // Anuncios comprobados del Observatorio v3 vistos hace poco (los de Perplexity sin verificar ya no)
                 ->where(fn ($w) => $w->whereNotNull('portal')->where('last_seen_at', '>=', now()->subDays(self::VIGENCIA_DIAS)))
-                // Ventas cerradas propias de los últimos 2 años
-                ->orWhere(fn ($w) => $w->where('source', 'own')->where('transaction_date', '>=', now()->subYears(2)->toDateString())));
+                // Ventas cerradas propias de los últimos 3 años (las de más de 6 meses se actualizan con el Índice SHF)
+                ->orWhere(fn ($w) => $w->where('source', 'own')->where('transaction_date', '>=', now()->subYears(self::PROPIOS_ANIOS)->toDateString())));
 
         $rango = fn (float $f) => (clone $base)->whereBetween('m2_construction', [$m2 * (1 - $f), $m2 * (1 + $f)])->get();
         $pool = $rango(0.25);
@@ -330,6 +355,11 @@ class PrecioMercado
             $propio = $c->source === 'own';
             $m2c = (float) $c->m2_construction;
             $pm2 = $propio && $c->sale_price && $m2c ? (float) $c->sale_price / $m2c : (float) $c->price_m2;
+            // Venta propia de hace más de 6 meses: su precio llevado a hoy con el Índice SHF (se dice en el anexo)
+            $shf = $propio ? self::actualizacionShf($c) : null;
+            if ($shf) {
+                $pm2 *= $shf['factor'];
+            }
             $f = [];
             $f['negociacion'] = $propio ? 1.0 : 1 - self::NEGOCIACION;
             $cs = $cal['colonias'][$s['colonia_id'] ?? 0] ?? null;
@@ -349,6 +379,7 @@ class PrecioMercado
                 'pm2' => round($pm2), 'factores' => array_map(fn ($v) => round($v, 4), $f), 'fre' => round($fre, 4), 'pm2_homologado' => round($pm2 * $fre),
                 'peso' => round(1 / (1 + (float) ($c->distancia ?? 0)), 4), 'propio' => $propio, 'url' => $c->source_url, 'portal' => $c->portal,
                 'dentro' => $fre >= self::FRE_MIN && $fre <= self::FRE_MAX,
+                'actualizado_shf' => $shf['pct'] ?? null,
             ];
         }
         // Comparables con factor resultante fuera de 0.80–1.20 son demasiado distintos: se descartan si quedan ≥ 6

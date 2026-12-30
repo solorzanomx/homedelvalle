@@ -202,7 +202,7 @@
                         <tr style="color:var(--text-muted);text-align:left;"><th>Comparable</th><th>m²</th><th>Años</th><th>Rec/Baños/Caj</th><th style="text-align:right;">$/m² oferta</th><th>Neg.</th><th>Ubic.</th><th>Sup.</th><th>Edad</th><th>Caj.</th><th>Baños</th><th>F. result.</th><th style="text-align:right;">$/m² homologado</th></tr>
                         @foreach($bm['homologacion'] as $c)
                         <tr style="border-top:1px solid var(--border);{{ $c['dentro'] ? '' : 'opacity:.45;text-decoration:line-through;' }}">
-                            <td>@if($c['propio'])<strong>Venta propia</strong>@elseif($c['url'])<a href="{{ $c['url'] }}" target="_blank" rel="noopener">{{ $c['colonia'] ?: ($c['portal'] ?: 'anuncio') }} ↗</a>@else{{ $c['colonia'] ?: 'anuncio' }}@endif</td>
+                            <td>@if($c['propio'])<strong>Venta propia</strong>@if(! empty($c['actualizado_shf'])) <span title="Precio llevado a hoy con el Índice SHF">· SHF {{ $c['actualizado_shf'] >= 0 ? '+' : '' }}{{ number_format($c['actualizado_shf'], 1) }}%</span>@endif @elseif($c['url'])<a href="{{ $c['url'] }}" target="_blank" rel="noopener">{{ $c['colonia'] ?: ($c['portal'] ?: 'anuncio') }} ↗</a>@else{{ $c['colonia'] ?: 'anuncio' }}@endif</td>
                             <td>{{ number_format($c['m2']) }}</td><td>{{ $c['edad'] ?? '—' }}</td>
                             <td>{{ $c['recamaras'] ?? '—' }}/{{ $c['banos'] ?? '—' }}/{{ $c['estac'] ?? '—' }}</td>
                             <td style="text-align:right;">${{ number_format($c['pm2']) }}</td>

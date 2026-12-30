@@ -93,6 +93,7 @@
 
     <h2 style="{{ $h2 }}">7. Cambios en la metodología</h2>
     <ul style="padding-left:1.2rem;margin:0 0 .8rem;">
+        <li style="{{ $li }}"><strong>Diciembre 2026:</strong> sumamos la tendencia oficial del valor en Benito Juárez con el Índice SHF de Precios de la Vivienda (Sociedad Hipotecaria Federal), que se calcula con avalúos. No cambia los precios por m², que siguen saliendo de anuncios.</li>
         <li style="{{ $li }}"><strong>Diciembre 2026:</strong> anuncios reales de varios portales con su ficha, sin repetidos entre portales, mediana por antigüedad y revisión humana antes de publicar. Antes, buena parte de los precios eran estimaciones; las que siguen así están marcadas como <em>estimado</em>.</li>
     </ul>
 

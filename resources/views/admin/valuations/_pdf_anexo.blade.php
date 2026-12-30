@@ -24,7 +24,7 @@
             <tr><th style="{{ $th }}text-align:left;">#</th><th style="{{ $th }}">m²</th><th style="{{ $th }}">Años</th><th style="{{ $th }}">$/m² oferta</th><th style="{{ $th }}">Negoc.</th><th style="{{ $th }}">Ubic.</th><th style="{{ $th }}">Sup.</th><th style="{{ $th }}">Edad</th><th style="{{ $th }}">Cajones</th><th style="{{ $th }}">Baños</th><th style="{{ $th }}">F. result.</th><th style="{{ $th }}">$/m² homologado</th></tr>
             @foreach($filas as $i => $c)
             <tr style="{{ $c['dentro'] ? '' : 'color:#94A3B8;' }}">
-                <td style="{{ $td }}text-align:left;">{{ $i + 1 }}{{ $c['dentro'] ? '' : ' (no usado)' }}</td>
+                <td style="{{ $td }}text-align:left;">{{ $i + 1 }}{{ ! empty($c['actualizado_shf']) ? '*' : '' }}{{ $c['dentro'] ? '' : ' (no usado)' }}</td>
                 <td style="{{ $td }}">{{ number_format($c['m2']) }}</td><td style="{{ $td }}">{{ $c['edad'] ?? '—' }}</td>
                 <td style="{{ $td }}">${{ number_format($c['pm2']) }}</td>
                 @foreach(['negociacion','ubicacion','superficie','edad','cajones','banos'] as $fk)<td style="{{ $td }}">{{ number_format($c['factores'][$fk] ?? 1, 3) }}</td>@endforeach
@@ -37,6 +37,8 @@
             Valores directos: mín ${{ number_format($bmA['directos']['min'] ?? 0) }}, promedio ${{ number_format($bmA['directos']['promedio'] ?? 0) }}, máx ${{ number_format($bmA['directos']['max'] ?? 0) }}/m².
             Homologados: mín ${{ number_format($bmA['homologados']['min'] ?? 0) }}, promedio ${{ number_format($bmA['homologados']['promedio'] ?? 0) }}, máx ${{ number_format($bmA['homologados']['max'] ?? 0) }}/m².
             Dispersión {{ isset($bmA['cv']) ? round($bmA['cv'] * 100) . '%' : '—' }}.
+            @php $actShf = collect($filas)->filter(fn ($r) => ! empty($r['actualizado_shf'])); @endphp
+            @if($actShf->isNotEmpty())* Venta cerrada propia llevada a hoy con el Índice SHF de Precios de la Vivienda ({{ $actShf->map(fn ($r) => ($r['actualizado_shf'] >= 0 ? '+' : '') . number_format($r['actualizado_shf'], 1) . '%')->implode(', ') }}).@endif
             Factores medidos en {{ number_format($cal['n'] ?? 0) }} anuncios de la zona: antigüedad {{ ! empty($cal['curva_medida']) ? 'con la curva de precios por edad de la zona' : 'con el método Ross-Heidecke (vida útil 70 años, sobre la construcción)' }};
             superficie con exponente {{ $cal['b'] ?? '—' }}; ubicación con la diferencia de precio de cada colonia contra su zona; negociación {{ (int) (\App\Services\Market\PrecioMercado::NEGOCIACION * 100) }}%.
         </p>

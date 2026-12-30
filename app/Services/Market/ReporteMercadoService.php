@@ -58,6 +58,8 @@ class ReporteMercadoService
 
         return [
             'sinDatos' => $sinDatos,
+            // Tendencia oficial del valor (Índice SHF, avalúos): BJ a 5 años + último año, nunca el nacional
+            'shf' => \App\Support\IndiceShfDatos::paraClientes(),
             'zonas' => $zonas, 'cifras' => $cifras, 'trimestre' => ObservatorioResumen::trimestre(),
             'edadRef' => $edadRef, 'edadLocal' => $edadLocal,
             'terrenos' => collect($zonas)->filter(fn ($z) => isset($z['venta']['land']['all']))->count() >= self::MIN_ZONAS_TERRENO

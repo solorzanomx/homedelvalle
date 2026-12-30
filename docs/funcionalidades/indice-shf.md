@@ -24,6 +24,17 @@ alcaldías, entre ellas **Benito Juárez** (desde 2005). No es precio por m² de
 ## Cómo probarlo
 `php artisan market:indice-shf` (baja de gob.mx) · `tests/Feature/IndiceShfTest.php`.
 
-## Pendientes (propuestos, sin hacer)
-- Mostrarlo en la Opinión de Valor, el reporte trimestral y el sitio público («plusvalía de Benito Juárez según la SHF»).
-- Usar `factor()` para actualizar comparables viejos (ventas propias de años anteriores) en la valuación.
+## Dónde se muestra (2026-12-30, decisión de Alejandro)
+Siempre con `IndiceShfDatos::paraClientes()`: **Benito Juárez a 5 años junto al último año, la CDMX como referencia y
+NUNCA el nacional** (subió más rápido y haría ver a BJ «estancada»).
+- Reporte trimestral (`ReporteMercadoService::datos()['shf']`, bloque «Tendencia del valor · fuente oficial»).
+- `/precios` (recuadro «¿Cuánto ha subido el valor en Benito Juárez?», liga a gob.mx) y la metodología (punto 7).
+
+## Ventas propias llevadas a hoy (valuación)
+`PrecioMercado::PROPIOS_ANIOS = 3` (antes 2) y `PROPIOS_ACTUALIZAR_MESES = 6`: una venta cerrada propia de más de
+6 meses entra con su $/m² × `IndiceShfDatos::factor()` (BJ; si no, CDMX) — `PrecioMercado::actualizacionShf()`.
+En el anexo de homologación la fila lleva `*` y la nota dice el % aplicado; en la ficha CRM, «SHF +x%».
+Los anuncios NO se ajustan (ya son de los últimos 90 días). `MercadoEstadistica` (mediana de zona) sigue con 2 años sin ajuste.
+
+## Pendientes
+- Bloque en la Opinión de Valor: muestra enviada a Alejandro, pendiente de su visto bueno (documento de marca).

@@ -105,6 +105,32 @@
     </div>
 </section>
 
+{{-- Tendencia oficial del valor: Índice SHF (avalúos). BJ a 5 años junto al último año; nunca el nacional (2026-12-30,
+     docs/funcionalidades/indice-shf.md). Única fuente de precios que se nombra: es oficial y pública. --}}
+@php $shf = \App\Support\IndiceShfDatos::paraClientes(); @endphp
+@if($shf)
+<section style="max-width:960px;margin:0 auto;padding:0 1.5rem 3rem;">
+    <div style="border:1px solid #e5e7eb;border-radius:14px;padding:1.5rem;display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center;">
+        <div style="flex:1 1 280px;">
+            <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:.35rem;">¿Cuánto ha subido el valor en Benito Juárez?</h2>
+            <p style="font-size:.9rem;color:#4b5563;line-height:1.6;margin:0;">Dato oficial de la Sociedad Hipotecaria Federal: se calcula con avalúos, o sea valor de cierre (no precio de anuncio).
+                Al {{ $shf['periodo'] }}.</p>
+        </div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+            <div style="background:#eff6ff;border-radius:12px;padding:.9rem 1.2rem;min-width:150px;">
+                <div style="font-size:1.6rem;font-weight:700;color:#1e3a5f;">{{ $shf['bj5'] >= 0 ? '+' : '' }}{{ number_format($shf['bj5'], 1) }}%</div>
+                <div style="font-size:.8rem;color:#4b5563;">en cinco años</div>
+            </div>
+            <div style="background:#f8fafc;border-radius:12px;padding:.9rem 1.2rem;min-width:150px;">
+                <div style="font-size:1.6rem;font-weight:700;color:#1e3a5f;">{{ $shf['bj1'] >= 0 ? '+' : '' }}{{ number_format($shf['bj1'], 1) }}%</div>
+                <div style="font-size:.8rem;color:#4b5563;">en el último año</div>
+            </div>
+        </div>
+        <div style="flex-basis:100%;font-size:.75rem;color:#9ca3af;">Fuente: <a href="https://www.gob.mx/shf/articulos/indice-de-precios-de-la-vivienda-shf" target="_blank" rel="noopener" style="color:#6b7280;">Índice SHF de Precios de la Vivienda</a>, Sociedad Hipotecaria Federal.@if($shf['cdmx5'] !== null) Ciudad de México: {{ $shf['cdmx5'] >= 0 ? '+' : '' }}{{ number_format($shf['cdmx5'], 1) }}% en cinco años.@endif</div>
+    </div>
+</section>
+@endif
+
 {{-- Disclaimer --}}
 <section style="background:#f8fafc;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;padding:1.5rem;">
     <div style="max-width:800px;margin:0 auto;font-size:.8rem;color:#9ca3af;text-align:center;line-height:1.6;">

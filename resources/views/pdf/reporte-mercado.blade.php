@@ -113,6 +113,16 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
     </table>
     @endif
 
+    @if(! empty($shf))
+    {{-- Índice SHF (oficial, avalúos): Benito Juárez a 5 años junto al último año; nunca el nacional (2026-12-30) --}}
+    <h2>Tendencia del valor · fuente oficial</h2>
+    <p class="sub">Índice SHF de Precios de la Vivienda: se calcula con avalúos de créditos, o sea valor de cierre.</p>
+    <div class="destacados">
+        <div class="dest"><b>{{ $shf['bj5'] >= 0 ? '+' : '' }}{{ number_format($shf['bj5'], 1) }}%</b><span>Benito Juárez en cinco años{{ $shf['cdmx5'] !== null ? ' (Ciudad de México: ' . ($shf['cdmx5'] >= 0 ? '+' : '') . number_format($shf['cdmx5'], 1) . '%)' : '' }}</span></div>
+        <div class="dest"><b>{{ $shf['bj1'] >= 0 ? '+' : '' }}{{ number_format($shf['bj1'], 1) }}%</b><span>Benito Juárez en el último año, al {{ $shf['periodo'] }}{{ $shf['cdmx1'] !== null ? ' (Ciudad de México: ' . ($shf['cdmx1'] >= 0 ? '+' : '') . number_format($shf['cdmx1'], 1) . '%)' : '' }}</span></div>
+    </div>
+    @endif
+
     <h2>Cómo se hizo</h2>
     <p class="nota">
         Monitoreo continuo de {{ $cifras['fuente'] }}, colonia por colonia, con la ficha de cada inmueble para su antigüedad
@@ -120,6 +130,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
         precios en dólares y valores atípicos. Se publica la mediana de los anuncios vigentes de los últimos {{ \App\Services\Market\ObservatorioV3::VENTANA_DIAS }} días;
         solo con {{ \App\Models\MarketZoneSnapshot::MIN_PUBLICAR }} anuncios o más, y cada cambio grande lo revisa un asesor antes de publicarse.
         Son precios de oferta: el precio de cierre suele ser menor. Metodología completa: homedelvalle.mx/precios/metodologia.
+        @if(! empty($shf)) La tendencia del valor es el Índice SHF de Precios de la Vivienda de la Sociedad Hipotecaria Federal (datos abiertos, gob.mx). @endif
     </p>
     <p class="nota"><b>Cítanos:</b> «Fuente: Observatorio de Precios de Home del Valle, {{ $trimestre }}».</p>
     <div style="margin-top:22px;background:#eff6ff;border-radius:10px;padding:14px 16px;">

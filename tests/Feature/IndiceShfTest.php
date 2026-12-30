@@ -82,4 +82,34 @@ class IndiceShfTest extends TestCase
         $this->assertSame('3er trimestre de 2026', IndiceShfDatos::periodoTexto($u));
         $this->assertSame(0.0, IndiceShfDatos::variacion('g:Nacional', 4));
     }
+
+    public function test_ventas_propias_viejas_se_llevan_a_hoy_y_los_anuncios_no(): void
+    {
+        (new IndiceShfImportador())->importar($this->xlsx($this->serieBj()));
+        $vieja = (object) ['source' => 'own', 'transaction_date' => '2024-11-15'];
+        $a = \App\Services\Market\PrecioMercado::actualizacionShf($vieja);
+        $this->assertSame(IndiceShfDatos::factor('2024-11-15'), $a['factor']);
+        $this->assertGreaterThan(0, $a['pct']);
+        $this->assertNull(\App\Services\Market\PrecioMercado::actualizacionShf((object) ['source' => 'own', 'transaction_date' => now()->subMonths(2)->toDateString()]));
+        $this->assertNull(\App\Services\Market\PrecioMercado::actualizacionShf((object) ['source' => 'portal', 'transaction_date' => '2024-11-15']));
+    }
+
+    public function test_para_clientes_nunca_trae_el_nacional(): void
+    {
+        $this->assertNull(IndiceShfDatos::paraClientes());   // sin datos, no se muestra nada
+        $filas = [];
+        $i = 1;
+        foreach (range(2021, 2026) as $a) {
+            foreach ([1, 2, 3, 4] as $t) {
+                $filas[] = [$i++, null, 'Ciudad de México', 'Benito Juárez', $t, $a, 100 + $i];
+                $filas[] = [$i++, 'Nacional', null, null, $t, $a, 100 + 3 * $i];
+            }
+        }
+        (new IndiceShfImportador())->importar($this->xlsx($filas));
+        $c = IndiceShfDatos::paraClientes();
+        $this->assertNotNull($c['bj5']);
+        $this->assertArrayNotHasKey('nacional', $c);
+        $this->assertStringNotContainsString('nacional', mb_strtolower($c['texto']));
+        $this->assertStringContainsString('Benito Juárez', $c['texto']);
+    }
 }

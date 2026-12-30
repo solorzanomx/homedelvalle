@@ -102,6 +102,32 @@ class IndiceShfDatos
         return $out;
     }
 
+    /**
+     * Lo que se muestra a clientes y al público (reporte, /precios, Opinión de Valor), SIEMPRE con la misma regla
+     * (2026-12-30, decisión de Alejandro): Benito Juárez a 5 años junto al último año, la CDMX como referencia y
+     * NUNCA el dato nacional (subió más rápido: haría ver a BJ «estancada»). null si no hay datos.
+     *
+     * @return array{bj5: float, bj1: float, cdmx5: ?float, cdmx1: ?float, periodo: string, texto: string}|null
+     */
+    public static function paraClientes(): ?array
+    {
+        if (! self::hayDatos()) {
+            return null;
+        }
+        $bj5 = self::variacion(self::BJ, 20);
+        $bj1 = self::variacion(self::BJ, 4);
+        if ($bj5 === null || $bj1 === null) {
+            return null;
+        }
+        $p = self::periodoTexto(self::ultimo());
+        $f = fn ($v) => ($v >= 0 ? '' : '−') . number_format(abs($v), 1) . ' %';
+
+        return ['bj5' => $bj5, 'bj1' => $bj1, 'cdmx5' => self::variacion('e:Ciudad de México', 20), 'cdmx1' => self::variacion('e:Ciudad de México', 4),
+            'periodo' => $p,
+            'texto' => "Según la Sociedad Hipotecaria Federal, el valor de la vivienda en Benito Juárez " . ($bj5 >= 0 ? 'subió ' : 'bajó ') . $f($bj5)
+                . " en cinco años y " . ($bj1 >= 0 ? '' : 'bajó ') . $f($bj1) . " en el último año (al {$p})."];
+    }
+
     /** «3er trimestre de 2026». */
     public static function periodoTexto(?IndiceShf $u): string
     {
