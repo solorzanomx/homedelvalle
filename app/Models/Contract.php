@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class Contract extends Model
 {
-    protected $fillable = ['rental_process_id', 'operation_id', 'contract_template_id', 'current_version_id', 'final_version_id', 'type', 'title', 'folio', 'generated_html', 'pdf_path', 'source', 'signature_status', 'signature_data', 'signed_at', 'signed_by', 'notes', 'ai_suggestion_status', 'ai_suggestion_requested_at',];
+    protected $fillable = ['rental_process_id', 'operation_id', 'contract_template_id', 'current_version_id', 'final_version_id', 'type', 'title', 'folio', 'generated_html', 'pdf_path', 'firmado_path', 'firmado_nombre', 'source', 'signature_status', 'signature_data', 'signed_at', 'signed_by', 'notes', 'ai_suggestion_status', 'ai_suggestion_requested_at',];
     const SIGNATURE_STATUSES = [
         'unsigned' => 'Sin Firmar',
         'pending_signature' => 'Pendiente de Firma',

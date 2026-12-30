@@ -506,6 +506,35 @@ class RentalProcessController extends Controller
             : 'Administración de renta desmarcada — el trato se cerrará automáticamente unos días después de la entrega.');
     }
 
+    /**
+     * 🔑 Entrega de llaves (2026-12-30): fecha propia, distinta del inicio del contrato (días de gracia).
+     * accion=hoy marca que ya se entregó hoy; accion=deshacer quita la marca.
+     */
+    public function entrega(Request $request, string $id)
+    {
+        $rental = RentalProcess::findOrFail($id);
+        $data = $request->validate([
+            'fecha_entrega' => 'nullable|date',
+            'accion' => 'nullable|in:guardar,hoy,deshacer',
+        ]);
+        $accion = $data['accion'] ?? 'guardar';
+        if ($accion === 'hoy') {
+            $rental->update(['fecha_entrega' => today(), 'entregado_at' => now()]);
+        } elseif ($accion === 'deshacer') {
+            $rental->update(['entregado_at' => null]);
+        } else {
+            $rental->update(['fecha_entrega' => $data['fecha_entrega'] ?? null]);
+        }
+        $rental->refresh();
+        $gracia = $rental->diasDeGracia();
+
+        return back()->with('success', match ($accion) {
+            'hoy' => 'Entrega registrada hoy.' . ($gracia ? " El contrato corre desde el {$rental->lease_start_date->format('d/m/Y')} ({$gracia} " . ($gracia === 1 ? 'día' : 'días') . ' de gracia).' : ''),
+            'deshacer' => 'Se quitó la marca de entregado.',
+            default => 'Fecha de entrega guardada.' . ($gracia ? " {$gracia} " . ($gracia === 1 ? 'día' : 'días') . ' de gracia antes del inicio del contrato.' : ''),
+        });
+    }
+
     /** Exenta (o vuelve a requerir) al obligado solidario en este trato. */
     public function toggleObligado(Request $request, string $id)
     {

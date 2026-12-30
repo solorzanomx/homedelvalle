@@ -551,6 +551,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::post('rentals/{rental}/referencias/{reference}/restaurar', [RentalProcessController::class, 'restoreReference'])->name('rentals.references.restore');
     Route::post('rentals/{rental}/obligado/requerido', [RentalProcessController::class, 'toggleObligado'])->name('rentals.obligado.toggle');
     Route::post('rentals/{rental}/administracion', [RentalProcessController::class, 'toggleManagement'])->name('rentals.management.toggle');
+    Route::post('rentals/{rental}/entrega', [RentalProcessController::class, 'entrega'])->name('rentals.entrega');
     Route::post('rentals/{rental}/poliza-remind-owner', [RentalProcessController::class, 'remindOwnerPoliza'])->name('rentals.poliza-remind-owner');
     Route::post('rentals/{rental}/guarantee-route', [RentalProcessController::class, 'setGuaranteeRoute'])->name('rentals.guarantee-route');
     Route::post('rentals/{rental}/contracts/auto-generate', [\App\Http\Controllers\ContractController::class, 'autoGenerate'])->name('rentals.contracts.auto-generate');
@@ -624,6 +625,8 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::get('contracts/{contract}/preview', [ContractController::class, 'preview'])->name('contracts.preview');
     Route::post('contracts/{contract}/sign', [ContractController::class, 'sign'])->name('contracts.sign');
     Route::post('contracts/{contract}/send-signature', [ContractController::class, 'sendForSignature'])->name('contracts.send-signature');
+    Route::post('contracts/{contract}/firmado-en-papel', [ContractController::class, 'firmadoEnPapel'])->name('contracts.firmado-papel');
+    Route::get('contracts/{contract}/firmado', [ContractController::class, 'verFirmado'])->name('contracts.firmado');
     Route::delete('contracts/{contract}', [ContractController::class, 'destroy'])->name('contracts.destroy');
 
     // Contratos — versiones y cláusulas (venta + renta con plantillas estructuradas)

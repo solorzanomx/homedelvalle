@@ -134,7 +134,8 @@
     <div class="rr-col">
         <div class="rr-lbl">Entrega</div>
         <div class="rr-val" style="{{ $dias !== null && $dias <= 7 && $pend ? 'color:#b45309;' : '' }}">
-            @if($dias === null) Sin fecha @elseif($dias > 0) {{ $rental->lease_start_date->format('d/m/Y') }} · en {{ $dias }} {{ $dias == 1 ? 'día' : 'días' }} @elseif($dias === 0) Hoy @else {{ $rental->lease_start_date->format('d/m/Y') }} @endif
+            @php $rrEntrega = $rental->fechaDeEntrega(); @endphp
+            @if($rental->entregado_at) ✓ Entregado {{ $rrEntrega?->format('d/m/Y') }} @elseif($dias === null) Sin fecha @elseif($dias > 0) {{ $rrEntrega->format('d/m/Y') }} · en {{ $dias }} {{ $dias == 1 ? 'día' : 'días' }} @elseif($dias === 0) Hoy @else {{ $rrEntrega->format('d/m/Y') }} @endif
         </div>
     </div>
     <div class="rr-col">
@@ -261,10 +262,35 @@
                     @endif
                     @if($rental->lease_start_date)
                     <div class="detail-row">
-                        <span class="label">Inicio</span>
+                        <span class="label">Inicio del contrato</span>
                         <span class="value">{{ $rental->lease_start_date->format('d/m/Y') }}</span>
                     </div>
                     @endif
+                    {{-- 🔑 Entrega de llaves (2026-12-30): puede ser antes del inicio del contrato (días de gracia) --}}
+                    @php $gracia = $rental->diasDeGracia(); @endphp
+                    <div style="margin:.5rem 0;padding:.6rem .7rem;border:1px solid var(--border);border-radius:8px;background:{{ $rental->entregado_at ? 'rgba(16,185,129,.06)' : 'transparent' }};">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;">
+                            <span style="font-size:.78rem;font-weight:700;">🔑 Entrega de llaves</span>
+                            @if($rental->entregado_at)
+                                <span class="badge badge-green">Entregado {{ $rental->fecha_entrega?->format('d/m/Y') ?? $rental->entregado_at->format('d/m/Y') }}</span>
+                            @endif
+                        </div>
+                        @if($gracia > 0)
+                            <div style="font-size:.76rem;color:var(--text-muted);margin-top:.25rem;">{{ $gracia }} {{ $gracia === 1 ? 'día' : 'días' }} de gracia: el contrato corre desde el {{ $rental->lease_start_date->format('d/m/Y') }}.</div>
+                        @elseif(! $rental->fecha_entrega)
+                            <div style="font-size:.76rem;color:var(--text-muted);margin-top:.25rem;">Si se entrega antes de que empiece el contrato, anota aquí la fecha.</div>
+                        @endif
+                        <form method="POST" action="{{ route('rentals.entrega', $rental->id) }}" style="display:flex;gap:.35rem;align-items:center;margin-top:.45rem;flex-wrap:wrap;">
+                            @csrf
+                            <input type="date" name="fecha_entrega" class="form-input" value="{{ $rental->fecha_entrega?->format('Y-m-d') }}" style="flex:1;min-width:130px;padding:.3rem .45rem;font-size:.8rem;">
+                            <button type="submit" name="accion" value="guardar" class="btn btn-sm btn-outline">Guardar</button>
+                            @if(! $rental->entregado_at)
+                                <button type="submit" name="accion" value="hoy" class="btn btn-sm btn-primary">✓ Se entregó hoy</button>
+                            @else
+                                <button type="submit" name="accion" value="deshacer" class="btn btn-sm btn-outline" style="font-size:.72rem;" onclick="return confirm('¿Quitar la marca de entregado?')">Deshacer</button>
+                            @endif
+                        </form>
+                    </div>
                     @if($rental->lease_end_date)
                     <div class="detail-row">
                         <span class="label">Fin</span>
@@ -1586,7 +1612,13 @@
                                 @endif
                                 <div style="font-size:0.78rem; margin-top:0.25rem; color:var(--text-muted);">Para la revisión legal: {{ count($revC['preguntas']) }} preguntas en la hoja «Qué revisar» del Word.</div>
                                 @endif
-                                @if($contract->is_signed)
+                                @if($contract->is_signed && ($contract->signature_data['method'] ?? null) === 'papel')
+                                <div style="font-size:0.8rem; margin-top:0.35rem; padding:0.35rem 0.55rem; background:rgba(16,185,129,0.08); border-radius:4px; display:inline-block;">
+                                    ✍️ Firmado en persona el {{ $contract->signed_at?->format('d/m/Y') }}
+                                    @if($contract->firmado_path) &middot; <a href="{{ route('contracts.firmado', $contract->id) }}" target="_blank" style="font-weight:600;">📎 Ver contrato firmado</a> @endif
+                                    <span style="color:var(--text-muted);">&middot; lo subió {{ $contract->signature_data['subido_por'] ?? '' }}</span>
+                                </div>
+                                @elseif($contract->is_signed)
                                 <div style="font-size:0.78rem; margin-top:0.35rem; padding:0.3rem 0.5rem; background:rgba(16,185,129,0.08); border-radius:4px; display:inline-block;">
                                     Firmado por: {{ $contract->signature_data['signer_name'] ?? '' }}
                                     ({{ $contract->signature_data['signer_email'] ?? '' }})
@@ -1630,9 +1662,14 @@
                                 </form>
                                 @endif
 
+                                {{-- 📎 Firmado en papel (2026-12-30): se imprimió y se firmó en persona --}}
+                                <button type="button" class="btn btn-sm btn-primary" onclick="var f=document.getElementById('papelForm-{{ $contract->id }}'); f.style.display = f.style.display === 'none' ? 'block' : 'none';">
+                                    📎 Ya se firmó en papel
+                                </button>
+
                                 {{-- Quick Sign --}}
-                                <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('signForm-{{ $contract->id }}').style.display = document.getElementById('signForm-{{ $contract->id }}').style.display === 'none' ? 'flex' : 'none';">
-                                    Firmar Ahora
+                                <button type="button" class="btn btn-sm btn-outline" title="Confirmación digital con nombre, correo e IP" onclick="document.getElementById('signForm-{{ $contract->id }}').style.display = document.getElementById('signForm-{{ $contract->id }}').style.display === 'none' ? 'flex' : 'none';">
+                                    Firma digital
                                 </button>
                             @endif
 
@@ -1641,6 +1678,24 @@
                                 <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
                             </form>
                         </div>
+
+                        @if(!$contract->is_signed)
+                        <div id="papelForm-{{ $contract->id }}" style="display:none; margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border);">
+                            <form method="POST" action="{{ route('contracts.firmado-papel', $contract->id) }}" enctype="multipart/form-data" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end;">
+                                @csrf
+                                <div class="form-group" style="flex:2; min-width:220px; margin:0;">
+                                    <label class="form-label" style="font-size:0.75rem;">Contrato firmado escaneado (todas las hojas, PDF o foto)</label>
+                                    <input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png" required data-sin-paginas-clave class="form-input">
+                                </div>
+                                <div class="form-group" style="flex:1; min-width:140px; margin:0;">
+                                    <label class="form-label" style="font-size:0.75rem;">Fecha de firma</label>
+                                    <input type="date" name="fecha_firma" class="form-input" required value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}">
+                                </div>
+                                <button type="submit" class="btn btn-primary" onclick="this.form.reportValidity() && (this.textContent='Subiendo…')">Subir y marcar firmado</button>
+                            </form>
+                            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.35rem;">Revisa que vengan las firmas y rúbricas de todas las partes en cada hoja. Hasta 20 MB.</div>
+                        </div>
+                        @endif
 
                         {{-- Sign Form (hidden) --}}
                         @if(!$contract->is_signed)

@@ -59,3 +59,21 @@ INVARIANTE: la franja de entrega (días a la entrega, dinero de la entrega, "Par
 
 ## La pestaña activa se recuerda (2026-12-29)
 En `rentals/show` y `operations/show`, `switchTab` guarda la pestaña en `sessionStorage` (`hdv-tab:{ruta}`) y al cargar la página se vuelve a abrir: generar un documento, subir, guardar la investigación, etc. ya no regresa a Timeline/Historial. Una liga con `#tab-xxx` (p. ej. «← Renta #13» de Armar contrato) manda sobre lo guardado.
+
+## 🔑 Entrega de llaves y 📎 contrato firmado en papel (2026-12-30)
+Qué resuelve: en la Renta #13 se entregó el 30 de diciembre y el contrato corre desde el 1 de enero (días de gracia); el
+contrato se imprimió y se firmó en persona, y no había dónde subirlo firmado.
+
+- `rental_processes.fecha_entrega` (date) y `entregado_at` (timestamp). `RentalProcess::fechaDeEntrega()` = entrega de
+  llaves o, si no se capturó, el inicio del contrato; `diasDeGracia()`. Tarjeta «🔑 Entrega de llaves» en el panel de
+  datos del trato (fecha, «✓ Se entregó hoy», Deshacer; `RentalProcessController::entrega`, ruta `rentals.entrega`).
+  La franja «Entrega» y `RentaResumen::diasParaEntrega` usan la entrega de llaves.
+- `contracts.firmado_path`/`firmado_nombre`. «📎 Ya se firmó en papel» en cada contrato sin firmar: escaneo (PDF/JPG/PNG,
+  hasta 20 MB, `data-sin-paginas-clave` porque van todas las hojas) + fecha de firma → `ContractController::firmadoEnPapel`.
+  «Firmar ahora» quedó como «Firma digital».
+
+**INVARIANTES**
+- La entrega de llaves **nunca mueve** `lease_start_date`: pagarés, contrato, vigencia y comisión siguen con el inicio del contrato.
+- Firmado en papel deja firmado **en los dos niveles**: la versión actual (`final_version_id`, que lee `is_signed`) y el
+  contrato (`signature_status = signed`, que leen `RentaResumen` y `TenantRoadmap`). `signature_data.method = 'papel'`.
+- El escaneo se guarda con `SecureFiles` y se sirve solo por ruta del CRM (`contracts.firmado`). Fecha de firma no futura.

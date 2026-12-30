@@ -151,6 +151,8 @@ class RentaResumen
 
     public static function diasParaEntrega(RentalProcess $r): ?int
     {
-        return $r->lease_start_date ? (int) now()->startOfDay()->diffInDays($r->lease_start_date->copy()->startOfDay(), false) : null;
+        $f = $r->fechaDeEntrega();   // entrega de llaves (puede ser antes del inicio del contrato, 2026-12-30)
+
+        return $f ? (int) now()->startOfDay()->diffInDays($f->copy()->startOfDay(), false) : null;
     }
 }

@@ -203,6 +203,7 @@
         var inputs = form.querySelectorAll('input[type=file]');
         for (var i = 0; i < inputs.length; i++) {
             var inp = inputs[i];
+            if (inp.hasAttribute('data-sin-paginas-clave')) continue;   // p. ej. contrato firmado: van todas las hojas (hasta 20 MB)
             if (inp._hdvRevisando) {
                 e.preventDefault(); e.stopImmediatePropagation();
                 avisar('Espera: todavía estamos revisando el PDF. En unos segundos te muestra sus páginas.', 'info');

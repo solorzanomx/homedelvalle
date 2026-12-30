@@ -531,6 +531,62 @@ class ContractController extends Controller
     }
 
     /**
+     * 📎 Firmado en papel (2026-12-30): el contrato se imprimió y se firmó en persona; se sube el escaneo firmado y queda
+     * Firmado en todo el sistema (versión final + estado del contrato, que leen RentaResumen y el camino del inquilino).
+     */
+    public function firmadoEnPapel(Request $request, string $contractId)
+    {
+        $contract = Contract::with('currentVersion')->findOrFail($contractId);
+        $validated = $request->validate([
+            'archivo' => 'required|file|max:20480|mimes:pdf,jpg,jpeg,png',
+            'fecha_firma' => 'required|date|before_or_equal:today',
+        ], [
+            'archivo.max' => 'El escaneo pesa más de 20 MB: escanéalo en blanco y negro o a menor resolución.',
+            'archivo.mimes' => 'Sube el contrato firmado en PDF o foto (JPG, PNG).',
+            'archivo.required' => 'Elige el archivo del contrato firmado.',
+        ]);
+
+        $file = $request->file('archivo');
+        if ($contract->firmado_path) {
+            \App\Support\SecureFiles::delete($contract->firmado_path);   // se reemplaza el escaneo anterior
+        }
+        $carpeta = 'contracts/' . ($contract->rental_process_id ? 'rental-' . $contract->rental_process_id : 'operation-' . $contract->operation_id) . '/firmados';
+        $fecha = \Illuminate\Support\Carbon::parse($validated['fecha_firma'])->setTimeFrom(now());
+        $datos = [
+            'method' => 'papel',
+            'signer_name' => 'Firmado en persona (en papel)',
+            'subido_por' => Auth::user()?->name,
+            'subido_at' => now()->toIso8601String(),
+            'archivo' => $file->getClientOriginalName(),
+        ];
+
+        $contract->update([
+            'firmado_path' => \App\Support\SecureFiles::store($file, $carpeta),
+            'firmado_nombre' => $file->getClientOriginalName(),
+            'signature_status' => 'signed',
+            'signed_at' => $fecha,
+            'signed_by' => Auth::id(),
+            'signature_data' => $datos,
+        ]);
+        if ($v = $contract->currentVersion) {
+            $v->update(['signature_status' => 'signed', 'signed_at' => $fecha, 'signed_by' => Auth::id(), 'signature_data' => $datos]);
+            $contract->update(['final_version_id' => $v->id]);
+        }
+
+        return back()->with('success', 'Contrato marcado como firmado el ' . $fecha->format('d/m/Y') . ' con el escaneo firmado.');
+    }
+
+    /** El escaneo del contrato firmado en papel (solo personal: ruta del CRM). */
+    public function verFirmado(string $contractId)
+    {
+        $contract = Contract::findOrFail($contractId);
+        abort_unless($contract->firmado_path, 404);
+
+        return \App\Support\SecureFiles::response($contract->firmado_path, $contract->firmado_nombre ?: 'contrato-firmado.pdf', null, true)
+            ?? abort(404);
+    }
+
+    /**
      * Send contract for signature (mark as pending).
      */
     public function sendForSignature(string $contractId)
