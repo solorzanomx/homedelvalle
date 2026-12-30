@@ -535,6 +535,31 @@ class RentalProcessController extends Controller
         });
     }
 
+    /**
+     * 💰 Comisión cobrada desde el trato (2026-12-30): marca lo mismo que Finanzas → Comisiones → Cobrar
+     * (Commission de Home del Valle: status paid + paid_at). accion=deshacer la regresa a «por cobrar».
+     */
+    public function comisionCobrada(Request $request, string $id)
+    {
+        $rental = RentalProcess::with('property')->findOrFail($id);
+        $data = $request->validate(['fecha' => 'nullable|date|before_or_equal:today', 'accion' => 'nullable|in:cobrar,deshacer']);
+        $hdv = \App\Support\RegistroComision::deRenta($rental, true)['hdv'];
+        if (! $hdv) {
+            return back()->with('error', (float) $rental->commission_amount <= 0
+                ? 'Primero captura el monto de la comisión (✎ Editar el trato).'
+                : 'La comisión se registra cuando el trato llega a Entrega. Cambia la etapa y vuelve a intentarlo.');
+        }
+        if (($data['accion'] ?? 'cobrar') === 'deshacer') {
+            $hdv->update(['status' => 'pending', 'paid_at' => null]);
+
+            return back()->with('success', 'La comisión regresó a «por cobrar».');
+        }
+        $fecha = ! empty($data['fecha']) ? \Carbon\Carbon::parse($data['fecha']) : now();
+        $hdv->update(['status' => 'paid', 'paid_at' => $fecha]);
+
+        return back()->with('success', 'Comisión de $' . number_format((float) $hdv->amount, 0) . ' marcada como cobrada el ' . $fecha->format('d/m/Y') . '.');
+    }
+
     /** Exenta (o vuelve a requerir) al obligado solidario en este trato. */
     public function toggleObligado(Request $request, string $id)
     {

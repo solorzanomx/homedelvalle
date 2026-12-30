@@ -552,6 +552,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::post('rentals/{rental}/obligado/requerido', [RentalProcessController::class, 'toggleObligado'])->name('rentals.obligado.toggle');
     Route::post('rentals/{rental}/administracion', [RentalProcessController::class, 'toggleManagement'])->name('rentals.management.toggle');
     Route::post('rentals/{rental}/entrega', [RentalProcessController::class, 'entrega'])->name('rentals.entrega');
+    Route::post('rentals/{rental}/comision-cobrada', [RentalProcessController::class, 'comisionCobrada'])->name('rentals.comision-cobrada');
     Route::post('rentals/{rental}/poliza-remind-owner', [RentalProcessController::class, 'remindOwnerPoliza'])->name('rentals.poliza-remind-owner');
     Route::post('rentals/{rental}/guarantee-route', [RentalProcessController::class, 'setGuaranteeRoute'])->name('rentals.guarantee-route');
     Route::post('rentals/{rental}/contracts/auto-generate', [\App\Http\Controllers\ContractController::class, 'autoGenerate'])->name('rentals.contracts.auto-generate');

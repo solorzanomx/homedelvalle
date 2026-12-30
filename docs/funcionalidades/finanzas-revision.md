@@ -42,3 +42,11 @@
 - Resumen: cuánto entró / cuánto viene en camino (tratos con oferta aceptada, contrato) / cuánto cuesta operar; exportación mensual para el contador.
 
 Prueba: `php artisan test --filter=FinanzasRevisionTest`.
+
+## 💰 Comisión cobrada desde el trato de renta (2026-12-30)
+En el trato (pestaña Documentos → Recibo de Comisión) se ve el estado de la comisión de Home del Valle (por cobrar /
+cobrada el …) con **✓ Ya la cobramos** + fecha y **Deshacer**; marca lo mismo que Finanzas → Comisiones → Cobrar
+(`Commission` status `paid` + `paid_at`). `RegistroComision::deRenta($r, $registrar)` encuentra la de la renta o la de su
+operación; solo el POST (`RentalProcessController::comisionCobrada`, ruta `rentals.comision-cobrada`) la registra si
+faltaba, ver la pantalla no escribe. La parte de un bróker externo se muestra y se marca en Finanzas.
+Generar el Recibo de Comisión NO marca la comisión como cobrada (son cosas distintas).

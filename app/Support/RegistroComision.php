@@ -90,4 +90,26 @@ class RegistroComision
             $hdv->forceFill(['transaction_id' => $t->id])->saveQuietly();
         }
     }
+
+    /**
+     * Las comisiones de un trato de renta (2026-12-30, para marcarla cobrada desde el trato): la de Home del Valle
+     * (`hdv`, broker_id null) y la compartida con un bróker externo (`externa`). Si la renta viene de una operación que
+     * ya registró su comisión, son las de esa operación. Con $registrar (solo en POST) registra la de la renta si ya aplica
+     * y aún no existía (normalmente ya la registró RentalProcess::saved).
+     * @return array{hdv: ?Commission, externa: ?Commission}
+     */
+    public static function deRenta(RentalProcess $r, bool $registrar = false): array
+    {
+        if (! Schema::hasColumn('commissions', 'rental_process_id')) {
+            return ['hdv' => null, 'externa' => null];
+        }
+        $q = fn () => Commission::query()->where(fn ($w) => $w->where('rental_process_id', $r->id)
+            ->when($r->operation_id, fn ($x) => $x->orWhere('operation_id', $r->operation_id)));
+        if ($registrar && ! $q()->exists()) {
+            rescue(fn () => self::renta($r), null, true);
+        }
+        $todas = $q()->get();
+
+        return ['hdv' => $todas->firstWhere('broker_id', null), 'externa' => $todas->first(fn ($c) => $c->broker_id !== null)];
+    }
 }

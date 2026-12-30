@@ -24,3 +24,8 @@ Antes de subirlo, revisa que vengan las firmas y rúbricas de todas las partes e
 En **💵 Cobros de la entrega**, cada cobro registrado tiene **📎 Subir comprobante**: elige la captura o el PDF de la transferencia y se guarda solo. **🧾 Comprobante** lo abre y **↻** lo cambia si te equivocaste. También puedes adjuntarlo al registrar el cobro (campo «Comprobante (opcional)»).
 
 El **recibo** es el que generamos nosotros; el **comprobante** es lo que mandó el inquilino. Conviene tener los dos.
+
+## Marcar que ya cobramos la comisión
+En la pestaña **Documentos**, en **Recibo de Comisión**, verás «💰 Comisión por cobrar» con el monto. Cuando te paguen, pon la **fecha** y pulsa **✓ Ya la cobramos**. Es lo mismo que marcarla en Finanzas → Comisiones. Si te equivocaste, **Deshacer**.
+
+La comisión aparece cuando el trato está en **Entrega** y tiene capturado el monto. Generar el Recibo de Comisión **no** la marca como cobrada.

@@ -105,4 +105,30 @@ class FinanzasRevisionTest extends TestCase
             }
         }
     }
+
+    /** 💰 Marcar la comisión cobrada desde el trato de renta (2026-12-30): lo mismo que Finanzas → Cobrar. */
+    public function test_comision_de_renta_se_marca_cobrada_desde_el_trato(): void
+    {
+        $admin = new \App\Models\User(['name' => 'Admin', 'role' => 'admin']);
+        $admin->id = 3;
+        $sin = [\App\Http\Middleware\CheckViewerRole::class, \App\Http\Middleware\DosPasosObligatorio::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class];
+
+        // Sin monto: avisa, no inventa
+        $r0 = RentalProcess::withoutEvents(fn () => RentalProcess::create(['stage' => 'entrega', 'user_id' => 3]));
+        $this->actingAs($admin)->withoutMiddleware($sin)->post(route('rentals.comision-cobrada', $r0->id), ['fecha' => today()->toDateString()])
+            ->assertSessionHas('error');
+
+        $r = RentalProcess::withoutEvents(fn () => RentalProcess::create(['stage' => 'entrega', 'commission_amount' => 18000, 'lease_start_date' => '2027-01-01', 'user_id' => 3]));
+        $this->assertNull(RegistroComision::deRenta($r)['hdv'], 'ver la pantalla no escribe nada');
+
+        $this->actingAs($admin)->withoutMiddleware($sin)->post(route('rentals.comision-cobrada', $r->id), ['fecha' => '2026-12-30'])->assertSessionHas('success');
+        $c = Commission::where('rental_process_id', $r->id)->whereNull('broker_id')->firstOrFail();
+        $this->assertSame('paid', $c->status);
+        $this->assertSame('2026-12-30', $c->paid_at->toDateString());
+        $this->assertSame(1, Commission::where('rental_process_id', $r->id)->count(), 'no duplica');
+
+        $this->actingAs($admin)->withoutMiddleware($sin)->post(route('rentals.comision-cobrada', $r->id), ['accion' => 'deshacer']);
+        $this->assertSame('pending', $c->fresh()->status);
+        $this->assertNull($c->fresh()->paid_at);
+    }
 }

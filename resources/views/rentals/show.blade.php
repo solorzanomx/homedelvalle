@@ -1056,6 +1056,30 @@
                         @endif
                     </div>
 
+                    {{-- 💰 ¿Ya la cobramos? (2026-12-30): lo mismo que Finanzas → Comisiones → Cobrar --}}
+                    @php ['hdv' => $comHdv, 'externa' => $comExt] = \App\Support\RegistroComision::deRenta($rental); @endphp
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.5rem .7rem;margin-bottom:.6rem;border-radius:8px;font-size:.8rem;background:{{ $comHdv?->status === 'paid' ? 'rgba(16,185,129,.08)' : '#fffbeb' }};">
+                        @if(! $comHdv)
+                            <span style="color:var(--text-muted);">💰 Comisión: {{ (float) $rental->commission_amount > 0 ? 'se registra cuando el trato llega a Entrega.' : 'sin monto capturado (✎ Editar el trato).' }}</span>
+                        @elseif($comHdv->status === 'paid')
+                            <span><strong style="color:#15803d;">💰 Comisión cobrada</strong> · ${{ number_format((float) $comHdv->amount, 0) }} · el {{ $comHdv->paid_at?->format('d/m/Y') }}</span>
+                            <form method="POST" action="{{ route('rentals.comision-cobrada', $rental->id) }}" style="margin:0;" onsubmit="return confirm('¿Regresar la comisión a «por cobrar»?')">
+                                @csrf <input type="hidden" name="accion" value="deshacer">
+                                <button class="btn btn-sm btn-outline" style="font-size:.7rem;">Deshacer</button>
+                            </form>
+                        @else
+                            <span><strong style="color:#b45309;">💰 Comisión por cobrar</strong> · ${{ number_format((float) $comHdv->amount, 0) }}</span>
+                            <form method="POST" action="{{ route('rentals.comision-cobrada', $rental->id) }}" style="display:flex;gap:.35rem;align-items:center;margin:0;">
+                                @csrf <input type="hidden" name="accion" value="cobrar">
+                                <input type="date" name="fecha" class="form-input" value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}" style="font-size:.78rem;padding:.25rem .4rem;" title="Fecha en que nos pagaron">
+                                <button class="btn btn-sm btn-primary" style="font-size:.75rem;">✓ Ya la cobramos</button>
+                            </form>
+                        @endif
+                        @if($comExt)
+                            <span style="width:100%;font-size:.74rem;color:var(--text-muted);">Parte del bróker externo: ${{ number_format((float) $comExt->amount, 0) }} · {{ $comExt->status === 'paid' ? 'pagada' : 'por pagar' }} — se marca en <a href="{{ route('admin.finance.commissions') }}">Finanzas → Comisiones</a>.</span>
+                        @endif
+                    </div>
+
                     @if(!$rental->ownerClient)
                     <p style="font-size:0.78rem;color:var(--danger);background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:.5rem .7rem;">
                         Falta vincular propietario a esta Renta — no se puede generar el Recibo de Comisión.
