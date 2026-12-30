@@ -48,6 +48,11 @@
     .cta-s { font-size: 9.5pt; color: #374151; margin: 0 0 1mm; }
     .firma { margin-top: 3mm; font-size: 9.5pt; line-height: 1.4; }
     .firma strong { display: block; color: var(--hdv-navy); }
+    /* v3 (2026-12-30): posdata, aviso al inquilino y plusvalía oficial */
+    .pd { font-size: 9.4pt; margin-top: 2.4mm; color: #1f2937; }
+    .inquilino { font-size: 8.6pt; color: #6b7280; font-style: italic; margin-top: 1.2mm; }
+    .shf { font-size: 9.4pt; background: #f0fdf4; border-radius: 2mm; padding: 1.8mm 3.5mm; margin: 0 0 2.4mm; color: #14532d; }
+    .cta-t .tel { font-size: 15pt; }
     .pie { position: absolute; left: 20mm; right: 20mm; bottom: 8mm; font-size: 7.5pt; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 2.5mm; line-height: 1.4; }
 </style>
 </head>
@@ -70,6 +75,8 @@
         {{ $dir }}@if($esDepto), depto. {{ $c['interior'] }}@endif<br>
         {{ trim(($c['colonia'] ? 'Col. ' . $c['colonia'] : '') . ($c['cp'] ? ', C.P. ' . $c['cp'] : ''), ', ') }}<br>
         Alcaldía {{ $c['alcaldia'] }}, Ciudad de México
+        {{-- Muchas veces lo recibe quien renta, no el dueño (2026-12-30) --}}
+        @if($esDepto)<div class="inquilino">Si usted renta este departamento, le agradeceremos hacerle llegar esta carta a su propietario.</div>@endif
     </div>
 
     {{-- Tabla de datos públicos: lo que dice catastro de su inmueble + el rango publicado de $/m² de su colonia --}}
@@ -83,6 +90,10 @@
         };
     @endphp
 
+    @php
+        // Plusvalía oficial de la SHF (avalúos): solo inmuebles de Benito Juárez; BJ a 5 años, nunca el nacional (2026-12-30)
+        $shf = str_contains(mb_strtolower((string) $c['alcaldia']), 'benito') ? \App\Support\IndiceShfDatos::paraClientes() : null;
+    @endphp
     @switch($c['n'])
     @case(2)
         @if($esDepto)
@@ -96,7 +107,7 @@
             <li><strong>Contrato con garantía</strong> (póliza jurídica o aval) e inventario con fotos el día de la entrega.</li>
             <li>Si lo prefiere, <strong>administración</strong>: cobranza, mantenimiento e incidencias, sin que usted se ocupe.</li>
         </ul>
-        <p>Se lo revisamos sin costo ni compromiso: le decimos cuánto podría rentar y cuánto vale hoy, para que decida qué le conviene más. Somos Home del Valle, con oficina en Heriberto Frías 903-A, en la colonia Del Valle.</p>
+        <p>Se lo revisamos sin costo ni compromiso: le decimos cuánto podría rentar y cuánto vale hoy, para que decida qué le conviene más.</p>
         @else
         <h1>Vender su casa en {{ $dir }} sin abrirle la puerta a cualquiera</h1>
         <div class="sub">Compradores revisados, visitas acompañadas y un precio con fundamento</div>
@@ -108,9 +119,9 @@
             <li><strong>Un precio con fundamento</strong>: comparamos su casa con las que se ofrecen en su colonia, para no regalarla ni quedarse sin compradores.</li>
             <li><strong>Usted decide todo</strong>: nada se publica ni se ofrece sin su autorización por escrito.</li>
         </ul>
-        <p>Y si no quiere vender, también le ayudamos a rentarla bien. Se lo revisamos sin costo ni compromiso. Somos Home del Valle, con oficina en Heriberto Frías 903-A, en la colonia Del Valle.</p>
+        <p>Y si no quiere vender, también le ayudamos a rentarla bien. Se lo revisamos sin costo ni compromiso.</p>
         @endif
-        <p class="conf"><strong>Todo es confidencial:</strong> no publicamos {{ $su }} ni lo ofrecemos a nadie sin su autorización por escrito.</p>
+        <p class="conf"><strong>Todo es confidencial y seguro:</strong> no publicamos {{ $su }} ni lo ofrecemos a nadie sin su autorización por escrito. Nunca le pediremos documentos ni dinero por carta o por teléfono; puede visitarnos en Heriberto Frías 903-A.</p>
     @break
     @case(3)
         <h1>Esta es nuestra última carta sobre {{ $suLargo }}</h1>
@@ -124,36 +135,41 @@
         </table>
         @endif
         <p>Si algún día quiere saber cuánto vale {{ $su }} para vender, rentar, heredar o solo conocer su patrimonio, una llamada basta. La opinión de valor sigue siendo sin costo ni compromiso.</p>
-        <p class="conf"><strong>Todo es confidencial:</strong> no publicamos {{ $su }} ni lo ofrecemos a nadie sin su autorización por escrito.</p>
+        <p class="conf"><strong>Todo es confidencial y seguro:</strong> no publicamos {{ $su }} ni lo ofrecemos a nadie sin su autorización por escrito. Nunca le pediremos documentos ni dinero por carta o por teléfono; puede visitarnos en Heriberto Frías 903-A.</p>
     @break
     @default
         <h1>¿Sabe cuánto vale hoy {{ $suLargo }}?</h1>
         <div class="sub">@if($pr)En {{ $pr['colonia'] }}, {{ str_starts_with($pr['tipo'], 'casa') ? 'las' : 'los' }} {{ $pr['tipo'] }} {{ $pr['edad'] }} se ofrecen entre ${{ $fmt($pr['bajo']) }} y ${{ $fmt($pr['alto']) }} por m²@else Se lo decimos sin costo ni compromiso @endif</div>
         <p>Estimado propietario:</p>
-        <p>Somos Home del Valle, con oficina en Heriberto Frías 903-A, aquí en la colonia Del Valle. Seguimos cada mes los precios de {{ $esDepto ? 'departamentos' : 'casas' }} de la zona. Estos son los datos públicos de {{ $su }}:</p>
+        <p>Somos Home del Valle, con 30 años en el mercado inmobiliario y oficina en Heriberto Frías 903-A, aquí en la colonia Del Valle. Seguimos cada mes los precios de {{ $esDepto ? 'departamentos' : 'casas' }} de la zona. Estos son los datos públicos de {{ $su }}:</p>
         @php $filas = $tabla(); @endphp
         @if($filas)
         <table class="datos">
             @foreach($filas as $f)<tr @if($f[2] ?? false) class="destacado" @endif><td>{{ $f[0] }}</td><td>{{ $f[1] }}</td></tr>@endforeach
         </table>
         @endif
+        @if($shf)<p class="shf">Según la Sociedad Hipotecaria Federal, el valor de la vivienda en Benito Juárez <strong>subió {{ number_format($shf['bj5'], 1) }}% en cinco años</strong> ({{ number_format($shf['bj1'], 1) }}% en el último).</p>@endif
         <p>El valor de {{ $su }} no es solo el precio por m²: {{ $esDepto ? 'el piso, la vista, el estado, el estacionamiento y las amenidades del edificio' : 'el estado de la casa, el terreno, la luz, el estacionamiento y la calle' }} lo mueven hacia arriba o hacia abajo.</p>
         <p>Le ofrecemos, sin costo ni compromiso, una <strong>opinión de valor</strong> de {{ $su }}: cuánto vale hoy, a qué precio conviene salir y cuánto le quedaría en mano si vende{{ $esDepto ? ', y cuánto podría rentar' : '; y si su terreno tuviera más valor para una constructora, también se lo decimos' }}. Si no piensa vender, le sirve para conocer el valor real de su patrimonio.</p>
-        <p class="conf"><strong>Todo es confidencial:</strong> no publicamos {{ $su }} ni lo ofrecemos a nadie sin su autorización por escrito.</p>
+        <p class="conf"><strong>Todo es confidencial y seguro:</strong> no publicamos {{ $su }} ni lo ofrecemos a nadie sin su autorización por escrito. Nunca le pediremos documentos ni dinero por carta o por teléfono; puede visitarnos en Heriberto Frías 903-A.</p>
     @endswitch
 
     <div class="cta">
         <img src="{{ $c['qr'] }}" alt="Código QR">
         <div>
-            <div class="cta-t">Llámenos o escríbanos por WhatsApp: <span class="tel">{{ $tel($contacto['whatsapp']) }}</span></div>
-            <p class="cta-s">Mencione la referencia <strong>{{ $c['ref'] }}</strong>. O escanee el código con la cámara de su celular (o entre a <strong>homedelvalle.mx/c/{{ $c['ref'] }}</strong>): ya cargamos los m² de {{ $su }} para que vea un primer cálculo.</p>
+            <div class="cta-t">Escríbanos por WhatsApp o llámenos: <span class="tel">{{ $tel($contacto['whatsapp']) }}</span></div>
+            <p class="cta-s">Solo mencione su referencia <strong>{{ $c['ref'] }}</strong>. Si prefiere verlo antes, escanee el código con su celular o entre a <strong>homedelvalle.mx/c/{{ $c['ref'] }}</strong>: ya cargamos los m² de {{ $su }} para un primer cálculo.</p>
         </div>
     </div>
 
     <div class="firma">
-        Atentamente, <strong style="display:inline;">{{ $contacto['nombre'] }}</strong> · {{ $contacto['puesto'] }}, Home del Valle Bienes Raíces<br>
-        {{ $tel($contacto['telefono']) }} · {{ $contacto['email'] }}
+        Atentamente,<br><strong style="display:inline;">{{ $contacto['nombre'] }}</strong> · {{ $contacto['puesto'] }}, Home del Valle Bienes Raíces · {{ $tel($contacto['telefono']) }} · {{ $contacto['email'] }}
     </div>
+    <p class="pd"><strong>P.D.</strong> @if($c['n'] >= 3) Su referencia no vence: si nos escribe dentro de un año, la seguimos teniendo.
+        @elseif($esDepto) El 19 de junio de 2027 entra en vigor la Ley de Rentas Justas de la Ciudad de México. Si lo tiene rentado o piensa rentarlo, con gusto le explicamos qué cambia para usted.
+        @elseif($c['n'] === 2) Si prefiere no vender, también le decimos cuánto podría rentar su casa.
+        @else Si la casa es de varios hermanos o sigue a nombre de un familiar que falleció, también les orientamos: es muy común y tiene solución.
+    @endif</p>
 
     <div class="pie">
         Superficie según catastro (puede no coincidir con la escritura). El precio por m² es el rango publicado de la oferta en su colonia (Observatorio de precios de Home del Valle); no es el valor de su inmueble.

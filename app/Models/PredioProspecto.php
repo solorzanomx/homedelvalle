@@ -26,7 +26,7 @@ class PredioProspecto extends Model
      */
     public const CARTAS = [
         1 => 'Carta 1 · Su casa podría valer más como terreno',
-        2 => 'Carta 2 · Quedarse en su colonia (permuta)',
+        2 => 'Carta 2 · ¿Ya le hicieron una oferta? (contado o departamentos)',
         3 => 'Carta 3 · Si es de la familia o está en sucesión',
         4 => 'Carta 4 · Despedida (última)',
     ];

@@ -168,7 +168,10 @@ class ProspeccionPrediosTest extends TestCase
 
         // Las 4 cartas caben su ángulo; mismo predio y misma referencia
         $svc = app(\App\Services\CartaProspeccionService::class);
-        $this->assertStringContainsString('departamento nuevo', $svc->html(collect([$p]), null, 2));
+        // v4 (2026-12-30): carta 2 = «¿Ya le hicieron una oferta?» + sus condiciones (contado o departamentos nuevos)
+        $this->assertStringContainsString('Ya le hicieron una oferta', $svc->html(collect([$p]), null, 2));
+        $this->assertStringContainsString('departamentos nuevos en el mismo edificio', $svc->html(collect([$p]), null, 2));
+        $this->assertStringNotContainsString('Ficha de su predio', $svc->html(collect([$p]), null, 2));   // la ficha va solo con la 1
         $this->assertStringContainsString('está en sucesión', $svc->html(collect([$p]), null, 3));
         $this->assertStringContainsString('última carta', $svc->html(collect([$p]), null, 4));
         foreach ([2, 3, 4] as $n) {
@@ -192,7 +195,14 @@ class ProspeccionPrediosTest extends TestCase
         $html = app(\App\Services\CartaProspeccionService::class)->html(collect([$p]));
         // 2026-12-09: «su casa» (no «su predio»), confidencial, familias/sucesión, teléfono visible y aviso de privacidad
         $this->assertStringContainsString('Su casa en Calle Ficticia 100 podría valer más como terreno', $html);
-        $this->assertStringContainsString('permitiría hasta 7 departamentos', $html);
+        // v3 (2026-12-30): el dato en grande, por qué con nosotros, contacto principal y posdata
+        $this->assertStringContainsString('hasta 7</b><span>departamentos se podrían construir', $html);
+        $this->assertStringContainsString('Hacemos los números del lado de usted', $html);
+        $this->assertStringContainsString('Presentamos su predio a varias constructoras de nuestra cartera', $html);
+        $this->assertStringContainsString('Nunca le pediremos documentos ni dinero', $html);
+        $this->assertStringContainsString('Ficha de su predio', $html);   // la carta 1 lleva su ficha aparte
+        $this->assertStringContainsString('Escríbanos por WhatsApp o llámenos', $html);
+        $this->assertStringContainsString('P.D.', $html);
         $this->assertStringContainsString('estimado preliminar', $html);
         $this->assertStringContainsString('Al propietario o a la familia propietaria', $html);
         $this->assertStringContainsString('Todo es confidencial', $html);
@@ -200,9 +210,10 @@ class ProspeccionPrediosTest extends TestCase
         $this->assertStringContainsString('aviso-de-privacidad', $html);
         $this->assertStringNotContainsString('no paga por la casa', $html);
         // 2026-12-14 (revisión externa): «en total», de dónde salen los deptos, casa vs terreno, liga corta junto al QR
-        $this->assertStringContainsString('Lo que se podría construir en total', $html);
+        // v3 (2026-12-30): sin la tabla de m² construibles; el dato es «N departamentos en su terreno» (no m² adicionales)
+        $this->assertStringContainsString('departamentos se podrían construir en su terreno', $html);
         $this->assertStringContainsString('densidad que permite su zonificación', $html);
-        $this->assertStringContainsString('si le conviene más venderla como casa o como terreno', $html);
+        $this->assertStringContainsString('si le conviene más vender como casa o como terreno', $html);
         $this->assertStringContainsString('homedelvalle.mx/c/' . strtoupper($p->codigo()), $html);
         $this->assertStringNotContainsString('Col. del Valle', $html);
         $this->assertStringContainsString('data:image/png;base64,', $html);   // QR

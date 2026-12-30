@@ -155,3 +155,22 @@ poder platicar con el cliente».
   nunca. Vista `prospeccion-predios/ficha-carta` (una columna en celular) con **Registrar la llamada**.
 - INVARIANTE: el valor nunca se da por teléfono (el rango es interno); constructora sin rango (el valor como terreno sale
   de la Opinión de Valor y se entrega en persona). Test: `ProspeccionPrediosTest::test_ficha_para_la_llamada_con_la_referencia`.
+
+
+## Cartas v3/v4 (2026-12-30, revisión de marketing, ventas, broker y agencia con Alejandro)
+- **Argumento central (carta 1 de constructora, primer punto):** «Hacemos los números del lado de usted»: la constructora
+  calcula cuánto le dejará el edificio; nosotros también (valor por terreno, método residual de la Opinión de Valor),
+  para defender su precio y llegar a uno justo que sí se cierre. Nunca acusar a las constructoras (son la cartera).
+- **Carta 1 = carta + «Ficha de su predio»** (2 hojas): la carta es personal y corta (dos datos en grande en vez de la
+  tabla, por qué con nosotros, WhatsApp como contacto principal, firma de una persona, P.D.); la ficha trae lo técnico
+  explicado, «qué significa para usted» y «qué confirmamos en la visita».
+- **Carta 2 = «¿Ya le hicieron una oferta?»** + las condiciones del dueño (solo contado, departamentos en el mismo edificio
+  o mezcla; solo se le presentan ofertas que las respeten). Mismo número en la secuencia (no desordena a quien ya va).
+- **Frases que son verdad hoy (confirmadas por Alejandro):** «varias constructoras de nuestra cartera que revisan predios
+  como el suyo» (5 al 2026-12-30). NO prometer revisar/proteger el contrato de permuta. Sin fotos.
+- **Confianza contra fraudes** en todas: «Nunca le pediremos documentos ni dinero por carta o por teléfono; puede
+  visitarnos…; los datos de su predio son públicos».
+- **Casa y departamento:** plusvalía oficial SHF (solo BJ, `IndiceShfDatos::paraClientes`), línea para el inquilino en
+  departamentos, P.D. de Ley de Rentas Justas (19-jun-2027), «30 años en el mercado inmobiliario».
+- INVARIANTES nuevas: ninguna carta afirma que «les llegan ofertas» o demanda que no se pueda probar; la carta 1 cabe en
+  su hoja con una calle de 60 letras (la P.D. no toca el pie); la ficha va solo con la carta 1.
