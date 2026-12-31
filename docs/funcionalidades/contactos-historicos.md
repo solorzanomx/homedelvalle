@@ -22,6 +22,13 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
   y `esta_en_crm` (migración `2026_12_31_160000`); en la pantalla se calcula en vivo por página; `agregar()` = ligas al
   alta prellenada (`clients.create`, `brokers.create`, `developer-contacts.create` leen `request('name'|'email'|'phone'|'notes')`).
   Se recalcula al importar, con el botón «🔄 Volver a cruzar» y cada noche 03:20 (`routes/console.php`).
+- `app/Support/RevisarCorreos.php` — estado del correo SIN enviar (migración `2026_12_31_170000`): formato, `TYPOS`
+  (sugiere y «Corregir»), `DESECHABLES`, `CONOCIDOS` sin DNS, MX/A del dominio (memo por corrida, `fijarDns` en
+  pruebas), rebote/baja de `contact_consents`; conserva `contesto`. Al importar, botón y cada noche 03:35.
+- `app/Support/FelicitacionHistoricos.php` + `emails/historicos-anio-nuevo` — Feliz 2027 por tandas (máx. 100):
+  `pendientes()` = tipos que valen, correo `ok`, fuera del CRM, sin `felicitado_at`, más recientes primero; EmailService
+  con `ModoPrueba::permitido` y baja de un clic; registra en `envios_temporada` (`historicos-2027`); aviso si rebota
+  > 5 %. `contesto($email)` lo llama `EmailInboxProcessor` (tipo `historico_reply`): estado `contesto` + tarea.
 - Test `tests/Feature/ContactosHistoricosTest.php` (datos inventados). Ayuda `contactos-historicos`.
 
 ## INVARIANTES
@@ -31,6 +38,9 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
 - Reimportar no duplica (`huella` = sha1 de correo|teléfono principal; actualiza).
 - «+ Agregar como…» solo PRELLENA el formulario: la persona revisa y guarda (nunca se crea solo).
 - La tarjeta «Ya lo conocíamos» solo lee y solo aparece si coincide teléfono (10 dígitos) o correo.
+
+- La felicitación **nunca** sale a toda la base ni a inquilinos/compradores; tandas de máx. 100 lanzadas por una persona
+  (botón con confirmación), nunca programadas. Texto con `EstiloMensajes` (sin «no dudes», «espero que estés bien»).
 
 ## Pendientes
 - Proveedores: su alta es por empresa, sin liga prellenada todavía.

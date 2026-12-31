@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ContactoHistorico;
+use App\Services\EmailService;
 use App\Support\ContactosEnCrm;
+use App\Support\FelicitacionHistoricos;
+use App\Support\ModoPrueba;
+use App\Support\RevisarCorreos;
 use App\Support\ImportarContactosEasyBroker;
 use Illuminate\Http\Request;
 
@@ -22,6 +26,7 @@ class ContactoHistoricoController extends Controller
             ->when($request->boolean('recientes'), fn ($w) => $w->where('alta_en', '>=', '2025-01-01'))
             ->when($request->query('estado') === 'pendientes', fn ($w) => $w->whereNull('revisado_at'))
             ->when($request->query('estado') === 'revisados', fn ($w) => $w->whereNotNull('revisado_at'))
+            ->when(array_key_exists((string) $request->query('correo'), RevisarCorreos::ESTADOS), fn ($w) => $w->where('email_estado', $request->query('correo')))
             ->when($request->query('crm') === 'si', fn ($w) => $w->where('esta_en_crm', true))
             ->when($request->query('crm') === 'no', fn ($w) => $w->where('esta_en_crm', false))
             ->when(trim((string) $request->query('q')) !== '', function ($w) use ($request) {
@@ -40,6 +45,9 @@ class ContactoHistoricoController extends Controller
             'filas' => $filas,
             'enCrm' => $enCrm,
             'yaEnCrm' => ContactoHistorico::where('esta_en_crm', true)->count(),
+            'correos' => ContactoHistorico::selectRaw('email_estado, count(*) n')->groupBy('email_estado')->pluck('n', 'email_estado'),
+            'feli' => FelicitacionHistoricos::resumen(),
+            'modoPrueba' => ModoPrueba::activo(),
             'conteo' => ContactoHistorico::selectRaw('tipo, count(*) n, sum(case when esta_en_crm then 1 else 0 end) en_crm, sum(case when revisado_at is null then 0 else 1 end) revisados, sum(case when alta_en >= ? then 1 else 0 end) recientes', ['2025-01-01'])
                 ->groupBy('tipo')->get()->keyBy('tipo'),
             'total' => ContactoHistorico::count(),
@@ -53,6 +61,7 @@ class ContactoHistoricoController extends Controller
         // Se lee del temporal de la subida y no se guarda: trae datos personales de miles de personas.
         $res = ImportarContactosEasyBroker::importar(ImportarContactosEasyBroker::leer($request->file('archivo')->getRealPath()));
         $ya = (new ContactosEnCrm)->cruzarTodos();
+        (new RevisarCorreos)->todos();
 
         return redirect()->route('admin.contactos-historicos.index')->with('success',
             "Listo: {$res['leidos']} filas → {$res['contactos']} contactos ({$res['nuevos']} nuevos, {$res['actualizados']} ya estaban); {$ya} ya están en el CRM. Nadie recibió ningún mensaje.");
@@ -63,6 +72,44 @@ class ContactoHistoricoController extends Controller
         $ya = (new ContactosEnCrm)->cruzarTodos();
 
         return back()->with('success', "Listo: {$ya} de estos contactos ya están en el CRM.");
+    }
+
+    public function revisarCorreos()
+    {
+        $n = (new RevisarCorreos)->todos();
+        $malos = array_sum(array_intersect_key($n, array_flip(['dominio', 'desechable', 'invalido', 'rebote'])));
+
+        return back()->with('success', 'Correos revisados (sin mandar nada): ' . ($n['ok'] ?? 0) . ' se ven bien, '
+            . ($n['mal_escrito'] ?? 0) . " mal escritos con corrección sugerida, {$malos} no sirven.");
+    }
+
+    public function corregirCorreo(ContactoHistorico $contacto)
+    {
+        abort_unless($contacto->email_sugerido, 422);
+        $contacto->forceFill(['email' => $contacto->email_sugerido, 'email_sugerido' => null])->save();
+        [$estado, $sug] = (new RevisarCorreos)->revisar($contacto->email);
+        $contacto->forceFill(['email_estado' => $estado, 'email_sugerido' => $sug, 'email_revisado_at' => now()])->saveQuietly();
+
+        return back()->with('success', "Correo corregido a {$contacto->email}.");
+    }
+
+    public function felicitar(Request $request, EmailService $mail)
+    {
+        $data = $request->validate(['cuantos' => 'nullable|integer|min:1|max:' . FelicitacionHistoricos::MAX_TANDA, 'muestra' => 'nullable|boolean']);
+        if ($request->boolean('muestra')) {
+            $c = FelicitacionHistoricos::pendientes()->first() ?? ContactoHistorico::whereIn('tipo', FelicitacionHistoricos::TIPOS)->first();
+            abort_unless($c, 404);
+            $yo = $request->user();
+            $ok = $mail->send($yo->email, '[Muestra] ' . FelicitacionHistoricos::ASUNTO, FelicitacionHistoricos::html($c), $yo->name);
+
+            return back()->with($ok ? 'success' : 'error', $ok ? "Te mandé una muestra a {$yo->email} (con el texto de «{$c->tipo}»)." : 'No salió la muestra: revisa la configuración del correo.');
+        }
+        if (ModoPrueba::activo()) {
+            return back()->with('error', 'El modo prueba está prendido: a los contactos no les llegaría. Actívalo en Correo → Configuración y vuelve aquí.');
+        }
+        $n = FelicitacionHistoricos::tanda((int) ($data['cuantos'] ?? 50), $mail);
+
+        return back()->with('success', "Tanda enviada: {$n['enviado']} correos" . ($n['fallo'] ? ", {$n['fallo']} fallaron" : '') . '. Mañana revisa cuántos rebotaron antes de mandar la siguiente.');
     }
 
     public function revisar(Request $request, ContactoHistorico $contacto)

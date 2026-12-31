@@ -920,6 +920,9 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->prefix('admin')->name('admin
         // 🗂 Contactos históricos de EasyBroker (2026-12-31): memoria y listas, nunca envíos
         Route::get('/contactos-historicos', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'index'])->name('contactos-historicos.index');
         Route::post('/contactos-historicos/cruzar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'cruzar'])->name('contactos-historicos.cruzar');
+        Route::post('/contactos-historicos/revisar-correos', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'revisarCorreos'])->name('contactos-historicos.revisar-correos');
+        Route::post('/contactos-historicos/felicitar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'felicitar'])->name('contactos-historicos.felicitar');
+        Route::post('/contactos-historicos/{contacto}/corregir-correo', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'corregirCorreo'])->name('contactos-historicos.corregir-correo');
         Route::post('/contactos-historicos/importar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'importar'])->name('contactos-historicos.importar');
         Route::post('/contactos-historicos/{contacto}/revisar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'revisar'])->name('contactos-historicos.revisar');
 

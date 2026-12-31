@@ -20,6 +20,17 @@ Cada contacto se cruza por **teléfono y correo** con clientes, leads, brokers e
 - **+ Agregar como…** → abre el alta de Cliente, Broker externo o Contacto de constructora con su nombre, correo y teléfono ya puestos (en constructora, también la nota de EasyBroker). Revisa y guarda.
 El filtro «Todavía no están» deja solo a los que faltan. El cruce se actualiza solo cada noche y al importar; si acabas de dar de alta a varios, usa «🔄 Volver a cruzar con el CRM».
 
+## ¿Sirven los correos? (sin mandarles nada)
+La tarjeta **📧 ¿Sirven los correos?** revisa cada correo sin escribirle a nadie: que esté bien escrito, que el dominio todavía reciba correo, que no sea de relleno y si ya rebotó o se dio de baja. Los mal escritos («gmial.com») traen el botón **¿…? Corregir**. Se repite cada noche. Un correo «bien» todavía puede rebotar: el buzón solo lo confirma el envío.
+
+## 🎉 Feliz 2027, por tandas
+Para saber quién sigue vigente sin dañar nuestro correo:
+- Solo a **constructores, propietarios, brokers y proveedores** con correo «bien» que **no estén ya en el CRM**; los más recientes primero. A inquilinos y compradores viejos, no.
+- Primero **Mandarme una muestra**. Después **una tanda al día** (25, 50 o 100). Antes de la siguiente, mira cuántos rebotaron: si pasa del 5 %, para unos días (sale un aviso en rojo).
+- El modo prueba tiene que estar apagado (Correo → Configuración); si no, solo sale la muestra.
+- Quien **rebota** queda marcado y ya no se le manda nada. Quien **contesta** queda «✓ Contestó» y te llega una **tarea** para atenderlo. Quien se da de baja no vuelve a recibir.
+- Mejor todavía con los constructores y propietarios que más valen: un saludo personal por WhatsApp.
+
 ## Cómo se trabaja una lista
 1. Entra a la tarjeta del tipo («Revisar →»): salen los que faltan por revisar.
 2. Lee la nota y fíjate si ya está en el CRM. Si no, «+ Agregar como…». Si le escribes, **a una persona a la vez** (el teléfono abre WhatsApp).

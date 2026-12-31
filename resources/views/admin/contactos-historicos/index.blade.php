@@ -4,10 +4,11 @@
 {{-- 🗂 Contactos históricos de EasyBroker (2026-12-31, docs/funcionalidades/contactos-historicos.md): tabla aparte de
      clientes y leads. Nunca reciben envíos; sirven de memoria («ya lo conocíamos») y para pasar a mano lo que vale. --}}
 @section('content')
-@php $T = \App\Models\ContactoHistorico::class; $C = \App\Http\Controllers\Admin\ContactoHistoricoController::class; $E = \App\Support\ContactosEnCrm::class; @endphp
+@php $T = \App\Models\ContactoHistorico::class; $C = \App\Http\Controllers\Admin\ContactoHistoricoController::class; $E = \App\Support\ContactosEnCrm::class; $R = \App\Support\RevisarCorreos::class; $F = \App\Support\FelicitacionHistoricos::class; @endphp
 <x-ui.franja class="ui-franja-sutil" titulo="Contactos históricos" sub="La base vieja de EasyBroker. Aquí nadie recibe mensajes: es memoria y una lista para pasar a mano lo que sirve." />
 
 @if(session('success'))<div class="alert alert-success" style="margin-bottom:1rem">{{ session('success') }}</div>@endif
+@if(session('error'))<div class="alert alert-error" style="margin-bottom:1rem">{{ session('error') }}</div>@endif
 
 @if($total === 0)
 <x-ui.tarjeta>
@@ -30,6 +31,45 @@
     @endforeach
 </x-ui.rejilla>
 
+@php
+    $buenos = (int) ($correos['ok'] ?? 0) + (int) ($correos['contesto'] ?? 0);
+    $malos = (int) ($correos['dominio'] ?? 0) + (int) ($correos['desechable'] ?? 0) + (int) ($correos['invalido'] ?? 0) + (int) ($correos['rebote'] ?? 0);
+    $sinRevisar = (int) ($correos[''] ?? 0);
+@endphp
+<x-ui.rejilla min="320px" style="margin-top:1rem">
+    <x-ui.tarjeta>
+        <div style="font-weight:600">📧 ¿Sirven los correos?</div>
+        <div class="ui-sub" style="margin:.25rem 0 .6rem">Se revisa sin mandarles nada: que esté bien escrito, que el dominio todavía reciba correo y si ya rebotó o se dio de baja. No garantiza que el buzón exista.</div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;font-size:.82rem">
+            @foreach($R::ESTADOS as $k => [$l, $col])
+                @if(($correos[$k] ?? 0) > 0)<a href="{{ route('admin.contactos-historicos.index', ['correo' => $k]) }}"><x-ui.pildora :color="$col">{{ $l }}: {{ number_format($correos[$k]) }}</x-ui.pildora></a>@endif
+            @endforeach
+            @if($sinRevisar)<x-ui.pildora>Sin revisar: {{ number_format($sinRevisar) }}</x-ui.pildora>@endif
+        </div>
+        <form method="POST" action="{{ route('admin.contactos-historicos.revisar-correos') }}" style="margin-top:.6rem">@csrf
+            <button class="btn btn-sm btn-outline" onclick="this.disabled=true;this.innerText='Revisando… (hasta un minuto)';this.form.submit();">🔍 Revisar los correos</button>
+            <span class="ui-sub">Se hace solo cada noche.</span>
+        </form>
+    </x-ui.tarjeta>
+    <x-ui.tarjeta>
+        <div style="font-weight:600">🎉 Feliz 2027, por tandas</div>
+        <div class="ui-sub" style="margin:.25rem 0 .6rem">Solo constructores, propietarios, brokers y proveedores con correo «bien» que no estén ya en el CRM; los más recientes primero. Corto y sin vender; contestar = vigente (llega una tarea).</div>
+        <div style="font-size:.85rem;margin-bottom:.5rem">Por enviar <strong>{{ number_format($feli['por_enviar']) }}</strong> · enviados {{ number_format($feli['enviados']) }} · rebotaron {{ $feli['rebotaron'] }} · contestaron {{ $feli['contestaron'] }} · bajas {{ $feli['bajas'] }}</div>
+        @if($feli['enviados'] >= 20 && $feli['rebotaron'] / max(1, $feli['enviados']) > 0.05)
+            <div style="color:#b91c1c;font-size:.82rem;margin-bottom:.5rem">⚠ Rebotó más del 5 %. Para aquí unos días: seguir así puede mandar a spam todos los correos de Home del Valle.</div>
+        @endif
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+            <form method="POST" action="{{ route('admin.contactos-historicos.felicitar') }}">@csrf<input type="hidden" name="muestra" value="1"><button class="btn btn-sm btn-outline">Mandarme una muestra</button></form>
+            <form method="POST" action="{{ route('admin.contactos-historicos.felicitar') }}" style="display:flex;gap:.35rem;align-items:center"
+                  onsubmit="return confirm('¿Mandar esta tanda? Salen correos reales a contactos de EasyBroker.');">@csrf
+                <select name="cuantos" class="form-select" style="width:auto;font-size:.8rem"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select>
+                <button class="btn btn-sm btn-primary" @disabled($feli['por_enviar'] === 0)>Mandar tanda</button>
+            </form>
+        </div>
+        <div class="ui-sub" style="margin-top:.45rem">{{ $modoPrueba ? 'El modo prueba está prendido: hoy solo sale la muestra.' : 'Una tanda al día; antes de la siguiente, mira cuántos rebotaron.' }}</div>
+    </x-ui.tarjeta>
+</x-ui.rejilla>
+
 <x-ui.tarjeta style="margin-top:1rem">
     <form method="GET" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
         <select name="tipo" class="form-select" style="max-width:260px">
@@ -45,6 +85,10 @@
             <option value="">Estén o no en el CRM</option>
             <option value="no" @selected(request('crm') === 'no')>Todavía no están</option>
             <option value="si" @selected(request('crm') === 'si')>Ya están en el CRM</option>
+        </select>
+        <select name="correo" class="form-select" style="max-width:200px">
+            <option value="">Cualquier correo</option>
+            @foreach($R::ESTADOS as $k => [$l])<option value="{{ $k }}" @selected(request('correo') === $k)>{{ $l }}</option>@endforeach
         </select>
         <label style="font-size:.85rem;display:flex;gap:.3rem;align-items:center"><input type="checkbox" name="recientes" value="1" @checked(request()->boolean('recientes'))> Solo desde 2025</label>
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Nombre, empresa, teléfono, correo o nota" class="form-input" style="flex:1;min-width:220px">
@@ -68,6 +112,15 @@
                 <td style="white-space:nowrap">
                     @if($c->telefono)<a href="https://wa.me/52{{ $c->telefono }}" target="_blank" rel="noopener" class="ui-liga" style="display:inline">{{ $c->telefono }}</a><br>@endif
                     <span class="ui-sub">{{ $c->email }}</span>
+                    @if($c->email_estado && $c->email_estado !== 'ok' && $c->email_estado !== 'sin_correo')
+                        @php [$el, $ec] = $R::ESTADOS[$c->email_estado] ?? [$c->email_estado, null]; @endphp
+                        <div><x-ui.pildora :color="$ec">{{ $el }}</x-ui.pildora></div>
+                    @endif
+                    @if($c->email_sugerido)
+                        <form method="POST" action="{{ route('admin.contactos-historicos.corregir-correo', $c) }}" style="margin-top:.2rem">@csrf
+                            <button class="btn btn-sm btn-outline" style="font-size:.72rem" title="Cambiar al correo sugerido">¿{{ $c->email_sugerido }}? Corregir</button>
+                        </form>
+                    @endif
                 </td>
                 <td style="max-width:200px"><span class="ui-sub">{{ \Illuminate\Support\Str::limit($c->etiquetas, 60) }}@if($c->fuente) · {{ $c->fuente }}@endif</span></td>
                 <td style="max-width:320px">{{ \Illuminate\Support\Str::limit($c->notas, 160) ?: '—' }}</td>

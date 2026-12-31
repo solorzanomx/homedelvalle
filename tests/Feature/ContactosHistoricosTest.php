@@ -16,6 +16,9 @@ class ContactosHistoricosTest extends TestCase
         Schema::dropIfExists('contactos_historicos');
         (require base_path('database/migrations/2026_12_31_150000_create_contactos_historicos.php'))->up();
         (require base_path('database/migrations/2026_12_31_160000_contactos_historicos_en_crm.php'))->up();
+        (require base_path('database/migrations/2026_12_31_170000_contactos_historicos_correo.php'))->up();
+        Schema::dropIfExists('contact_consents');
+        Schema::create('contact_consents', fn ($t) => [$t->id(), $t->string('channel'), $t->string('status'), $t->string('email')->nullable(), $t->string('phone')->nullable(), $t->string('source')->nullable(), $t->timestamps()]);
     }
 
     private function filas(): array
@@ -100,5 +103,69 @@ class ContactosHistoricosTest extends TestCase
         $ligas = \App\Support\ContactosEnCrm::agregar($ana);
         $this->assertArrayHasKey('Cliente', $ligas);
         $this->assertStringContainsString('email=ana%40ejemplo.test', $ligas['Cliente']);
+    }
+
+    public function test_revisa_correos_sin_mandar_nada(): void
+    {
+        \DB::table('contact_consents')->insert([['channel' => 'email', 'status' => 'bounced', 'email' => 'rebote@ejemplo.test', 'created_at' => now()],
+            ['channel' => 'email', 'status' => 'optout', 'email' => 'baja@ejemplo.test', 'created_at' => now()]]);
+        $r = (new \App\Support\RevisarCorreos)->fijarDns(['empresa-viva.test' => true, 'empresa-cerrada.test' => false]);
+
+        $this->assertSame(['ok', null], $r->revisar('Alguien@Gmail.com'));
+        $this->assertSame(['mal_escrito', 'alguien@gmail.com'], $r->revisar('alguien@gmial.com'));
+        $this->assertSame(['mal_escrito', 'otra@hotmail.com'], $r->revisar('otra@hotmal.com'));
+        $this->assertSame('desechable', $r->revisar('x@mailinator.com')[0]);
+        $this->assertSame('desechable', $r->revisar('no@empresa-viva.test')[0]);
+        $this->assertSame('invalido', $r->revisar('sin arroba')[0]);
+        $this->assertSame('sin_correo', $r->revisar(null)[0]);
+        $this->assertSame('ok', $r->revisar('ventas@empresa-viva.test')[0]);
+        $this->assertSame('dominio', $r->revisar('ventas@empresa-cerrada.test')[0]);
+        $this->assertSame('rebote', $r->revisar('rebote@ejemplo.test')[0]);
+        $this->assertSame('baja', $r->revisar('baja@ejemplo.test')[0]);
+    }
+
+    public function test_felicitacion_por_tandas_solo_a_los_que_valen(): void
+    {
+        Schema::dropIfExists('clients');
+        Schema::create('clients', fn ($t) => [$t->id(), $t->string('email')->nullable(), $t->timestamp('envios_pausados_at')->nullable()]);
+        Schema::dropIfExists('envios_temporada');
+        Schema::create('envios_temporada', fn ($t) => [$t->id(), $t->string('campana'), $t->string('email'), $t->string('tipo'), $t->string('estado'), $t->string('error')->nullable(), $t->timestamps()]);
+        $mk = fn ($h, $tipo, $email, $estado = 'ok', $crm = false, $alta = '2020-01-01') => ContactoHistorico::create(['huella' => $h, 'tipo' => $tipo, 'nombre' => 'Persona ' . $h,
+            'email' => $email, 'email_estado' => $estado, 'esta_en_crm' => $crm, 'alta_en' => $alta]);
+        $mk('a', 'constructor', 'a@ejemplo.test', 'ok', false, '2024-01-01');
+        $mk('b', 'propietario', 'b@ejemplo.test');
+        $mk('c', 'inquilino', 'c@ejemplo.test');                 // inquilino viejo: no
+        $mk('d', 'broker', 'd@ejemplo.test', 'dominio');          // correo muerto: no
+        $mk('e', 'proveedor', 'e@ejemplo.test', 'ok', true);      // ya está en el CRM: no
+
+        $this->assertSame(['a', 'b'], \App\Support\FelicitacionHistoricos::pendientes()->pluck('huella')->all());
+
+        $mail = \Mockery::mock(\App\Services\EmailService::class);
+        $mail->shouldReceive('send')->once()->withArgs(fn ($to, $asunto, $html) => $to === 'a@ejemplo.test' && str_contains($html, 'terreno'))->andReturn(true);
+        $n = \App\Support\FelicitacionHistoricos::tanda(1, $mail, null, 0);
+        $this->assertSame(1, $n['enviado']);
+        $this->assertNotNull(ContactoHistorico::where('huella', 'a')->first()->felicitado_at);
+        $this->assertSame(['b'], \App\Support\FelicitacionHistoricos::pendientes()->pluck('huella')->all(), 'no repite al ya felicitado');
+
+        $html = \App\Support\FelicitacionHistoricos::html(ContactoHistorico::where('huella', 'b')->first());
+        foreach (['no dudes', 'espero que estés bien', 'Hola, soy'] as $prohibido) {
+            $this->assertStringNotContainsStringIgnoringCase($prohibido, $html);
+        }
+        $this->assertStringContainsString('opinión de valor', $html);
+    }
+
+    public function test_si_contesta_queda_vigente_y_hay_tarea(): void
+    {
+        Schema::dropIfExists('tasks');
+        Schema::create('tasks', fn ($t) => [$t->id(), $t->unsignedBigInteger('user_id')->nullable(), $t->string('title'), $t->text('description')->nullable(), $t->string('priority')->nullable(),
+            $t->string('status')->nullable(), $t->date('due_date')->nullable(), $t->string('source')->nullable(), $t->string('tipo')->nullable(), $t->timestamps()]);
+        Schema::dropIfExists('users');
+        Schema::create('users', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('role')->nullable(), $t->timestamps()]);
+        ContactoHistorico::create(['huella' => 'z', 'tipo' => 'constructor', 'email' => 'obra@ejemplo.test', 'email_estado' => 'ok']);
+
+        $this->assertTrue(\App\Support\FelicitacionHistoricos::contesto('Obra@Ejemplo.test'));
+        $this->assertSame('contesto', ContactoHistorico::first()->email_estado);
+        $this->assertSame(1, \DB::table('tasks')->where('source', 'historicos')->count());
+        $this->assertFalse(\App\Support\FelicitacionHistoricos::contesto('nadie@ejemplo.test'));
     }
 }

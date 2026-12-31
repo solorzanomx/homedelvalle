@@ -116,6 +116,13 @@ class EmailInboxProcessor
                 return;
             }
 
+            // Un contacto histórico de EasyBroker que contesta la felicitación (2026-12-31): queda vigente + tarea
+            if ($fromEmail && \Illuminate\Support\Facades\Schema::hasTable('contactos_historicos') && \App\Support\FelicitacionHistoricos::contesto($fromEmail)) {
+                ImapProcessedMessage::create(['message_id' => $messageId, 'type' => 'historico_reply']);
+                $stats['client_replies']++;
+                return;
+            }
+
             ImapProcessedMessage::create(['message_id' => $messageId, 'type' => 'skipped']);
             $stats['skipped']++;
         } catch (\Throwable $e) {

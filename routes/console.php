@@ -194,3 +194,6 @@ Schedule::command('seguridad:revisar')->hourlyAt(17)->withoutOverlapping(30)->on
 // 🗂 Contactos históricos: quién ya está en el CRM (los que se dieron de alta durante el día), docs/funcionalidades/contactos-historicos.md
 Schedule::call(fn () => \Illuminate\Support\Facades\Schema::hasTable('contactos_historicos') ? (new \App\Support\ContactosEnCrm)->cruzarTodos() : null)
     ->name('contactos-historicos:cruzar')->dailyAt('03:20')->withoutOverlapping();
+// …y el estado de cada correo (rebotes y bajas que llegaron por el webhook, dominios que dejaron de recibir correo)
+Schedule::call(fn () => \Illuminate\Support\Facades\Schema::hasColumn('contactos_historicos', 'email_estado') ? (new \App\Support\RevisarCorreos)->todos() : null)
+    ->name('contactos-historicos:correos')->dailyAt('03:35')->withoutOverlapping();
