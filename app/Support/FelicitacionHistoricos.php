@@ -123,15 +123,93 @@ class FelicitacionHistoricos
         return true;
     }
 
+    /** Correos felicitados que el webhook ya marcó (rebote / baja), en vivo: no espera a la revisión de la noche. */
+    private static function marcados(string $status): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('contact_consents')) {
+            return 0;
+        }
+
+        return ContactoHistorico::whereNotNull('felicitado_at')
+            ->whereIn('email', \Illuminate\Support\Facades\DB::table('contact_consents')->where('channel', 'email')->where('status', $status)->select('email'))
+            ->count();
+    }
+
     /** Resumen para la pantalla. */
     public static function resumen(): array
     {
-        return [
+        $r = [
             'por_enviar' => self::pendientes()->count(),
             'enviados' => ContactoHistorico::whereNotNull('felicitado_at')->count(),
-            'rebotaron' => ContactoHistorico::whereNotNull('felicitado_at')->where('email_estado', 'rebote')->count(),
+            'rebotaron' => self::marcados('bounced'),
             'contestaron' => ContactoHistorico::where('email_estado', 'contesto')->count(),
-            'bajas' => ContactoHistorico::whereNotNull('felicitado_at')->where('email_estado', 'baja')->count(),
+            'bajas' => self::marcados('optout'),
+            'hoy' => ContactoHistorico::where('felicitado_at', '>=', today())->count(),
         ];
+
+        return $r + ['sugerencia' => self::sugerencia($r)];
+    }
+
+    /**
+     * Qué tanda toca hoy (decisión 2026-12-31): día 1 = 100 de los más recientes; si rebotó menos del 5 %, 200; luego el
+     * resto. Nunca dos escalones el mismo día: los rebotes se ven al día siguiente. Cada clic manda máx. 100 (Cloudflare
+     * corta a los 100 s). ['cuantos' => int, 'texto' => string, 'color' => verde|ambar|rojo]
+     */
+    public static function sugerencia(array $r): array
+    {
+        $tasa = $r['enviados'] ? $r['rebotaron'] / $r['enviados'] : 0;
+        if ($r['por_enviar'] === 0) {
+            return ['cuantos' => 0, 'texto' => 'Ya no queda nadie por felicitar.', 'color' => 'verde'];
+        }
+        if ($r['enviados'] >= 20 && $tasa > 0.05) {
+            return ['cuantos' => 0, 'texto' => 'Rebotó ' . round($tasa * 100) . ' %: para unos días. Seguir así puede mandar a spam todos los correos de Home del Valle.', 'color' => 'rojo'];
+        }
+        $antes = $r['enviados'] - $r['hoy'];   // lo de días anteriores decide el escalón de hoy
+        $meta = $antes === 0 ? 100 : ($antes < 250 ? 200 : $r['por_enviar'] + $r['hoy']);
+        $faltaHoy = max(0, min($meta, $r['por_enviar'] + $r['hoy']) - $r['hoy']);
+        if ($faltaHoy === 0) {
+            return ['cuantos' => 0, 'texto' => "Hoy ya salieron {$r['hoy']}. Mañana revisa los rebotes y sigue con la siguiente tanda.", 'color' => 'ambar'];
+        }
+        $clics = (int) ceil($faltaHoy / self::MAX_TANDA);
+
+        return ['cuantos' => min($faltaHoy, self::MAX_TANDA), 'color' => 'verde',
+            'texto' => "Hoy toca mandar {$faltaHoy}" . ($clics > 1 ? " ({$clics} clics de hasta 100)" : '') . ($r['enviados'] ? ' · rebotó ' . round($tasa * 100, 1) . ' % hasta ahora' : ' · los más recientes primero') . '.'];
+    }
+
+    /**
+     * Inquilinos, compradores y sin etiqueta de antes de 2024, fuera del CRM, SIN nota y nunca felicitados: ya no sirven
+     * (búsquedas viejas) y la ley pide no guardar datos que ya no se usan. Se borran solo con el botón y confirmación.
+     */
+    public static function borrables(): \Illuminate\Database\Eloquent\Builder
+    {
+        return ContactoHistorico::query()
+            ->whereIn('tipo', ['inquilino', 'comprador', 'otro'])
+            ->where(fn ($q) => $q->where('alta_en', '<', '2024-01-01')->orWhereNull('alta_en'))
+            ->where('esta_en_crm', false)
+            ->where(fn ($q) => $q->whereNull('notas')->orWhere('notas', ''))
+            ->whereNull('felicitado_at')
+            ->whereNull('pasado_a');
+    }
+
+    /** Borra los borrables, volviendo a cruzar con el CRM antes (quien esté registrado se queda). Devuelve [borrados, salvados]. */
+    public static function borrarViejos(): array
+    {
+        @set_time_limit(300);
+        $cruce = new ContactosEnCrm;
+        $borrar = [];
+        $salvados = 0;
+        foreach (self::borrables()->cursor() as $c) {
+            if ($m = $cruce->de($c)) {
+                $c->forceFill(['en_crm' => $m, 'esta_en_crm' => true])->saveQuietly();
+                $salvados++;
+            } else {
+                $borrar[] = $c->id;
+            }
+        }
+        foreach (array_chunk($borrar, 500) as $ids) {
+            ContactoHistorico::whereIn('id', $ids)->delete();
+        }
+
+        return [count($borrar), $salvados];
     }
 }

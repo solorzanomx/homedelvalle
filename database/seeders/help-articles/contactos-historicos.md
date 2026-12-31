@@ -26,10 +26,13 @@ La tarjeta **📧 ¿Sirven los correos?** revisa cada correo sin escribirle a na
 ## 🎉 Feliz 2027, por tandas
 Para saber quién sigue vigente sin dañar nuestro correo:
 - Solo a **constructores, propietarios, brokers y proveedores** con correo «bien» que **no estén ya en el CRM** (se vuelve a revisar justo antes de cada envío: si lo diste de alta hoy, tampoco le llega); los más recientes primero. A inquilinos y compradores viejos, no.
-- Primero **Mandarme una muestra**. Después **una tanda al día** (25, 50 o 100). Antes de la siguiente, mira cuántos rebotaron: si pasa del 5 %, para unos días (sale un aviso en rojo).
+- Primero **Mandarme una muestra**. Luego la pantalla te dice **qué toca hoy**: día 1, 100 (los más recientes); día 2, 200 si rebotó menos del 5 %; día 3, el resto. Cada clic manda hasta 100. Si rebota más del 5 %, el botón se apaga unos días.
 - El modo prueba tiene que estar apagado (Correo → Configuración); si no, solo sale la muestra.
 - Quien **rebota** queda marcado y ya no se le manda nada. Quien **contesta** queda «✓ Contestó» y te llega una **tarea** para atenderlo. Quien se da de baja no vuelve a recibir.
 - Mejor todavía con los constructores y propietarios que más valen: un saludo personal por WhatsApp.
+
+## 🗑 Inquilinos y compradores viejos
+Las búsquedas de renta o compra de hace años ya no sirven, y la ley pide no guardar datos que ya no se usan. El botón **Borrar** quita los inquilinos, compradores y sin etiqueta **de antes de 2024** que no están en el CRM, no traen nota y no se felicitaron. Para confirmar escribes el número que te muestra. **No se puede deshacer.** Los de 2024 en adelante y los que traen nota se quedan para revisarlos con calma.
 
 ## Cómo se trabaja una lista
 1. Entra a la tarjeta del tipo («Revisar →»): salen los que faltan por revisar.

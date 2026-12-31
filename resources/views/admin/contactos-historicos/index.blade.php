@@ -55,19 +55,33 @@
         <div style="font-weight:600">🎉 Feliz 2027, por tandas</div>
         <div class="ui-sub" style="margin:.25rem 0 .6rem">Solo constructores, propietarios, brokers y proveedores con correo «bien» que no estén ya en el CRM; los más recientes primero. Corto y sin vender; contestar = vigente (llega una tarea).</div>
         <div style="font-size:.85rem;margin-bottom:.5rem">Por enviar <strong>{{ number_format($feli['por_enviar']) }}</strong> · enviados {{ number_format($feli['enviados']) }} · rebotaron {{ $feli['rebotaron'] }} · contestaron {{ $feli['contestaron'] }} · bajas {{ $feli['bajas'] }}</div>
-        @if($feli['enviados'] >= 20 && $feli['rebotaron'] / max(1, $feli['enviados']) > 0.05)
-            <div style="color:#b91c1c;font-size:.82rem;margin-bottom:.5rem">⚠ Rebotó más del 5 %. Para aquí unos días: seguir así puede mandar a spam todos los correos de Home del Valle.</div>
-        @endif
+        @php $sg = $feli['sugerencia']; @endphp
+        <div style="font-size:.85rem;margin-bottom:.55rem;padding:.45rem .6rem;border-radius:8px;background:{{ ['verde' => '#ecfdf5', 'ambar' => '#fffbeb', 'rojo' => '#fef2f2'][$sg['color']] }};color:{{ ['verde' => '#065f46', 'ambar' => '#92400e', 'rojo' => '#b91c1c'][$sg['color']] }}">{{ $sg['texto'] }}</div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
             <form method="POST" action="{{ route('admin.contactos-historicos.felicitar') }}">@csrf<input type="hidden" name="muestra" value="1"><button class="btn btn-sm btn-outline">Mandarme una muestra</button></form>
             <form method="POST" action="{{ route('admin.contactos-historicos.felicitar') }}" style="display:flex;gap:.35rem;align-items:center"
                   onsubmit="return confirm('¿Mandar esta tanda? Salen correos reales a contactos de EasyBroker.');">@csrf
-                <select name="cuantos" class="form-select" style="width:auto;font-size:.8rem"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select>
-                <button class="btn btn-sm btn-primary" @disabled($feli['por_enviar'] === 0)>Mandar tanda</button>
+                <select name="cuantos" class="form-select" style="width:auto;font-size:.8rem">
+                    @foreach(array_unique(array_filter([$sg['cuantos'], 25, 50, 100])) as $op)<option value="{{ $op }}" @selected($op === $sg['cuantos'])>{{ $op }}</option>@endforeach
+                </select>
+                <button class="btn btn-sm btn-primary" @disabled($feli['por_enviar'] === 0 || $sg['color'] === 'rojo')>Mandar tanda</button>
             </form>
         </div>
-        <div class="ui-sub" style="margin-top:.45rem">{{ $modoPrueba ? 'El modo prueba está prendido: hoy solo sale la muestra.' : 'Una tanda al día; antes de la siguiente, mira cuántos rebotaron.' }}</div>
+        <div class="ui-sub" style="margin-top:.45rem">{{ $modoPrueba ? 'El modo prueba está prendido: hoy solo sale la muestra.' : 'Cada clic manda hasta 100 (tarda alrededor de un minuto).' }}</div>
     </x-ui.tarjeta>
+    @if($borrables > 0)
+    <x-ui.tarjeta>
+        <div style="font-weight:600">🗑 Inquilinos y compradores viejos</div>
+        <div class="ui-sub" style="margin:.25rem 0 .6rem">Inquilinos, compradores y sin etiqueta de <strong>antes de 2024</strong>, que no están en el CRM, sin nota de EasyBroker y sin felicitar. Sus búsquedas ya pasaron y la ley pide no guardar datos que ya no se usan. Los de 2024 en adelante y los que traen nota se quedan.</div>
+        <form method="POST" action="{{ route('admin.contactos-historicos.borrar-viejos') }}" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"
+              onsubmit="return confirm('¿Borrar {{ $borrables }} contactos? No se puede deshacer.');">@csrf
+            <input type="text" name="confirmar" inputmode="numeric" class="form-input" style="width:110px" placeholder="{{ $borrables }}" required>
+            <button class="btn btn-sm" style="background:#dc2626;color:#fff">Borrar {{ number_format($borrables) }}</button>
+        </form>
+        <div class="ui-sub" style="margin-top:.35rem">Escribe {{ $borrables }} para confirmar. Antes de borrar se vuelve a revisar contra el CRM.</div>
+        @error('confirmar')<div style="color:#dc2626;font-size:.8rem;margin-top:.3rem">{{ $message }}</div>@enderror
+    </x-ui.tarjeta>
+    @endif
 </x-ui.rejilla>
 
 <x-ui.tarjeta style="margin-top:1rem">

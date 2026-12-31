@@ -44,6 +44,14 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
 - La felicitación **nunca** sale a toda la base ni a inquilinos/compradores; tandas de máx. 100 lanzadas por una persona
   (botón con confirmación), nunca programadas. Texto con `EstiloMensajes` (sin «no dudes», «espero que estés bien»).
 
+- **Escalones de envío** (`FelicitacionHistoricos::sugerencia`, decisión 2026-12-31): día 1 = 100 de los más recientes,
+  día 2 = 200 si rebotó < 5 %, día 3 = el resto; el escalón lo deciden los enviados de días ANTERIORES (los rebotes se ven
+  al día siguiente); > 5 % → botón apagado. Rebotes y bajas en vivo desde `contact_consents`. Cada clic máx. 100
+  (Cloudflare corta a los 100 s).
+- **Borrar viejos** (`borrables()`/`borrarViejos()`): solo inquilinos, compradores y sin etiqueta de antes de 2024, fuera
+  del CRM (se recruza antes de borrar), sin nota, sin felicitar y sin «¿Qué hiciste?»; botón con confirmación escribiendo
+  el número. Borrado definitivo (la ley pide no guardar datos que ya no se usan).
+
 ## Pendientes
 - Proveedores: su alta es por empresa, sin liga prellenada todavía.
-- Reactivar los compradores/inquilinos recientes (2025+) como leads, uno por uno.
+- Prueba chica «¿sigues buscando?» con ~50 inquilinos/compradores de 2024–2026; revisar con calma los que traen nota.

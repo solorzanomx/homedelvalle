@@ -177,4 +177,34 @@ class ContactosHistoricosTest extends TestCase
         $this->assertSame(1, \DB::table('tasks')->where('source', 'historicos')->count());
         $this->assertFalse(\App\Support\FelicitacionHistoricos::contesto('nadie@ejemplo.test'));
     }
+
+    public function test_sugiere_100_luego_200_luego_el_resto_y_frena_si_rebota(): void
+    {
+        $S = fn ($env, $hoy, $reb, $por) => \App\Support\FelicitacionHistoricos::sugerencia(['enviados' => $env, 'hoy' => $hoy, 'rebotaron' => $reb, 'por_enviar' => $por]);
+        $this->assertSame(100, $S(0, 0, 0, 500)['cuantos']);                       // día 1
+        $this->assertSame(0, $S(100, 100, 0, 400)['cuantos']);                     // día 1 ya salió: esperar
+        $this->assertStringContainsString('Hoy toca mandar 200', $S(100, 0, 2, 400)['texto']);   // día 2
+        $this->assertSame(100, $S(150, 50, 2, 350)['cuantos']);                    // día 2 a medias: faltan 150, este clic 100
+        $this->assertStringContainsString('Hoy toca mandar 200', $S(300, 0, 5, 200)['texto']);   // día 3: el resto
+        $this->assertSame('rojo', $S(100, 0, 9, 400)['color']);                    // rebotó 9 %: parar
+        $this->assertSame(0, $S(500, 0, 3, 0)['cuantos']);
+    }
+
+    public function test_borra_solo_inquilinos_y_compradores_viejos_sin_nota_ni_crm(): void
+    {
+        Schema::dropIfExists('clients');
+        Schema::create('clients', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('phone')->nullable(), $t->string('whatsapp')->nullable()]);
+        $mk = fn ($h, $tipo, $alta, $extra = []) => ContactoHistorico::create(['huella' => $h, 'tipo' => $tipo, 'email' => $h . '@ejemplo.test', 'alta_en' => $alta] + $extra);
+        $mk('viejo', 'inquilino', '2018-01-01');
+        $mk('viejo2', 'otro', null);
+        $mk('reciente', 'inquilino', '2025-03-01');
+        $mk('nota', 'comprador', '2018-01-01', ['notas' => 'Compró con nosotros']);
+        $mk('constructor', 'constructor', '2016-01-01');
+        $mk('hoyencrm', 'comprador', '2017-01-01');
+        \DB::table('clients')->insert(['email' => 'hoyencrm@ejemplo.test']);
+
+        $this->assertSame(3, \App\Support\FelicitacionHistoricos::borrables()->count());
+        $this->assertSame([2, 1], \App\Support\FelicitacionHistoricos::borrarViejos());
+        $this->assertEqualsCanonicalizing(['reciente', 'nota', 'constructor', 'hoyencrm'], ContactoHistorico::pluck('huella')->all());
+    }
 }
