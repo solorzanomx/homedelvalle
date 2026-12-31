@@ -261,6 +261,9 @@
 
 @if($esVenta)
 @include('operations._venta_encabezado')
+@if(\App\Support\RutaEscritura::aplica($operation))
+@include('operations._ruta_escritura')
+@endif
 @else
 {{-- ===== HERO CARD ===== --}}
 <div class="hero-card">

@@ -319,3 +319,48 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .rr-chip.verde { background:#dcfce7; color:#166534; }
 .rr-falta.listo { background:#f0fdf4; border-color:#bbf7d0; }
 .rr-falta.listo strong { color:#166534; }
+
+/* ===== 🗺 Ruta a la escritura (2026-12-31, operations/_ruta_escritura) ===== */
+.rt-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.75rem; align-items:flex-start; }
+.rt-sub { font-size:.74rem; color:var(--text-muted); }
+.rt-legend { display:flex; flex-wrap:wrap; gap:.7rem; font-size:.72rem; color:var(--text-muted); }
+.rt-legend i, .rt-ms i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+.rt-c-hecho { background:#16a34a; } .rt-c-esperando { background:#d97706; } .rt-c-riesgo { background:#ea580c; }
+.rt-c-atrasado { background:#dc2626; } .rt-c-por_empezar { background:#94a3b8; }
+.rt-kpis { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
+.rt-kpi { border:1px solid var(--border); border-radius:8px; padding:.4rem .7rem; min-width:130px; }
+.rt-kpi span { display:block; font-size:.64rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); }
+.rt-kpi b { font-size:.88rem; font-variant-numeric:tabular-nums; }
+.rt-kpi.rt-aviso { border-color:#fdba74; background:#fff7ed; } .rt-kpi.rt-aviso b { color:#c2410c; }
+.rt-kpi.rt-mal { border-color:#fca5a5; background:#fef2f2; } .rt-kpi.rt-mal b { color:#b91c1c; }
+.rt-scroll { overflow-x:auto; margin-top:.9rem; }
+.rt-tl { min-width:820px; }
+.rt-axis { position:relative; height:22px; margin-left:150px; border-bottom:1px solid var(--border); }
+.rt-axis span { position:absolute; top:3px; font-size:.66rem; color:var(--text-muted); transform:translateX(-50%); white-space:nowrap; }
+.rt-lane { display:grid; grid-template-columns:150px 1fr; border-bottom:1px solid var(--border); min-height:72px; }
+.rt-name { padding:.55rem .5rem .55rem 0; font-size:.78rem; font-weight:700; }
+.rt-name small { display:block; font-weight:500; color:var(--text-muted); font-size:.68rem; }
+.rt-name em { display:inline-block; margin-top:3px; font-style:normal; font-size:.6rem; font-weight:700; color:#c2410c; background:#fff7ed; padding:0 6px; border-radius:999px; }
+.rt-track { position:relative; }
+.rt-hoy, .rt-firma { position:absolute; top:0; bottom:0; width:0; border-left:2px dashed var(--primary, #2563eb); z-index:1; }
+.rt-firma { border-left:2px solid #dc2626; }
+.rt-hoy span, .rt-firma span { position:absolute; top:-19px; transform:translateX(-50%); font-size:.62rem; font-weight:700; white-space:nowrap; }
+.rt-hoy span { color:var(--primary, #2563eb); } .rt-firma span { color:#dc2626; }
+.rt-ms { position:absolute; top:8px; transform:translateX(-5px); display:flex; align-items:flex-start; max-width:140px; z-index:2; }
+.rt-ms.rt-alt { top:36px; }
+.rt-ms i { flex:none; width:11px; height:11px; margin-top:2px; box-shadow:0 0 0 2px var(--card, #fff); }
+.rt-ms span { font-size:.66rem; line-height:1.2; background:var(--card, #fff); padding:0 3px; border-radius:3px; }
+.rt-ms b { font-weight:600; } .rt-ms em { display:block; font-style:normal; color:var(--text-muted); }
+.rt-frente { border:1px solid var(--border); border-radius:8px; margin-top:.6rem; padding:.2rem .7rem; }
+.rt-frente > summary { cursor:pointer; padding:.45rem 0; font-size:.84rem; display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+.rt-paso { display:grid; grid-template-columns:110px 1fr auto; gap:.7rem; align-items:start; border-top:1px solid var(--border); padding:.6rem 0; font-size:.84rem; }
+.rt-who { font-size:.72rem; font-weight:600; } .rt-who span { font-weight:400; color:var(--text-muted); }
+.rt-nota { font-size:.76rem; margin-top:.2rem; }
+.rt-mas > summary { cursor:pointer; font-size:.72rem; color:var(--primary, #2563eb); margin-top:.2rem; }
+.rt-form { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin-top:.35rem; }
+.rt-form .form-input { width:auto; }
+.rt-acc { display:flex; flex-direction:column; gap:.35rem; align-items:flex-end; }
+.rt-pill { font-size:.66rem; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+.rt-p-hecho { background:#dcfce7; color:#166534; } .rt-p-esperando { background:#fef3c7; color:#92400e; } .rt-p-riesgo { background:#ffedd5; color:#c2410c; }
+.rt-p-atrasado { background:#fee2e2; color:#b91c1c; } .rt-p-por_empezar { background:#f1f5f9; color:#64748b; }
+@media (max-width: 640px) { .rt-paso { grid-template-columns:1fr; } .rt-acc { flex-direction:row; align-items:center; } }

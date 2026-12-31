@@ -484,6 +484,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::resource('operations', OperationController::class);
     Route::patch('operations/{operation}/stage', [OperationController::class, 'updateStage'])->name('operations.update-stage');
     Route::post('operations/{operation}/cerrar', [OperationController::class, 'cerrar'])->name('operations.cerrar');
+    Route::post('operations/{operation}/ruta/{clave}', [\App\Http\Controllers\RutaEscrituraController::class, 'paso'])->where('clave', '[a-z_]+')->name('operations.ruta.paso');
     // Finanzas (2026-12-15): capturar la comisión de una venta cerrada desde Vendidas
     Route::post('operations/{operation}/comision', [\App\Http\Controllers\ComisionController::class, 'venta'])->name('operations.comision');
     Route::patch('operations/{operation}/checklist/{item}', [OperationController::class, 'toggleChecklist'])->name('operations.checklist.toggle');
