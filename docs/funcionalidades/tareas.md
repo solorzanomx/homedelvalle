@@ -44,6 +44,7 @@
 - La usan `tasks/_fila` (título → contexto, **✎** → editar), la vista semana de `tasks/index` (título y nombre con liga,
   `draggable="false"` para no estorbar al arrastrar), `Calendario::eventos` y el botón «Ir a… →» de `tasks/edit`.
 - Columnas nuevas `tasks.broker_id` y `tasks.contacto_historico_id` (migración `2026_12_31_180000`, que además liga al lead
-  las tareas viejas que solo traían «Lead: …/form-submissions/N» en el texto).
+  las tareas viejas que solo traían «Lead: …/form-submissions/N» en el texto; `2026_12_31_190000` liga las viejas del
+  cuestionario de brokers por el nombre del título y las «Contestó…» de contactos históricos, solo si hay una coincidencia).
 - **INVARIANTE:** toda tarea automática guarda su relación en columna, no solo en el texto (nutrición, relación a largo
   plazo, Analiza tu predio, brokers, contactos históricos ya corregidos). `tests/Feature/TareasDestinoTest.php`.
