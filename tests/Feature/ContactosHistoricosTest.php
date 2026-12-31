@@ -207,4 +207,21 @@ class ContactosHistoricosTest extends TestCase
         $this->assertSame([2, 1], \App\Support\FelicitacionHistoricos::borrarViejos());
         $this->assertEqualsCanonicalizing(['reciente', 'nota', 'constructor', 'hoyencrm'], ContactoHistorico::pluck('huella')->all());
     }
+
+    public function test_borra_los_que_rebotaron_y_la_marca_de_rebote_se_queda(): void
+    {
+        Schema::dropIfExists('clients');
+        Schema::create('clients', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('phone')->nullable(), $t->string('whatsapp')->nullable()]);
+        ContactoHistorico::create(['huella' => 'r1', 'tipo' => 'constructor', 'email' => 'r1@ejemplo.test', 'email_estado' => 'ok', 'felicitado_at' => now()]);
+        ContactoHistorico::create(['huella' => 'r2', 'tipo' => 'broker', 'email' => 'r2@ejemplo.test', 'email_estado' => 'rebote']);
+        ContactoHistorico::create(['huella' => 'r3', 'tipo' => 'propietario', 'email' => 'r3@ejemplo.test', 'email_estado' => 'rebote']);
+        ContactoHistorico::create(['huella' => 'ok', 'tipo' => 'propietario', 'email' => 'bien@ejemplo.test', 'email_estado' => 'ok']);
+        \DB::table('contact_consents')->insert(['channel' => 'email', 'status' => 'bounced', 'email' => 'r1@ejemplo.test', 'created_at' => now()]);   // el webhook, antes de la revisión nocturna
+        \DB::table('clients')->insert(['email' => 'r3@ejemplo.test']);   // ya en el CRM: se queda
+
+        $this->assertSame(3, \App\Support\FelicitacionHistoricos::rebotados()->count());
+        $this->assertSame([2, 1], \App\Support\FelicitacionHistoricos::borrarRebotados());
+        $this->assertEqualsCanonicalizing(['r3', 'ok'], ContactoHistorico::pluck('huella')->all());
+        $this->assertSame(1, \DB::table('contact_consents')->where('email', 'r1@ejemplo.test')->where('status', 'bounced')->count());
+    }
 }

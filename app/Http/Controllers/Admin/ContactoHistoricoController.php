@@ -48,6 +48,8 @@ class ContactoHistoricoController extends Controller
             'correos' => ContactoHistorico::selectRaw('email_estado, count(*) n')->groupBy('email_estado')->pluck('n', 'email_estado'),
             'feli' => FelicitacionHistoricos::resumen(),
             'borrables' => FelicitacionHistoricos::borrables()->count(),
+            'rebotados' => FelicitacionHistoricos::rebotados()->count(),
+            'rebotadosConTel' => FelicitacionHistoricos::rebotados()->whereNotNull('telefono')->whereIn('tipo', ['constructor', 'propietario'])->count(),
             'modoPrueba' => ModoPrueba::activo(),
             'conteo' => ContactoHistorico::selectRaw('tipo, count(*) n, sum(case when esta_en_crm then 1 else 0 end) en_crm, sum(case when revisado_at is null then 0 else 1 end) revisados, sum(case when alta_en >= ? then 1 else 0 end) recientes', ['2025-01-01'])
                 ->groupBy('tipo')->get()->keyBy('tipo'),
@@ -121,6 +123,16 @@ class ContactoHistoricoController extends Controller
         [$borrados, $salvados] = FelicitacionHistoricos::borrarViejos();
 
         return back()->with('success', "Borré {$borrados} inquilinos, compradores y sin etiqueta viejos." . ($salvados ? " {$salvados} se quedaron porque ya están en el CRM." : ''));
+    }
+
+    public function borrarRebotados(Request $request)
+    {
+        $esperado = FelicitacionHistoricos::rebotados()->count();
+        $request->validate(['confirmar' => 'required|in:' . $esperado], ['confirmar.in' => "Escribe {$esperado} para confirmar."]);
+        [$borrados, $salvados] = FelicitacionHistoricos::borrarRebotados();
+
+        return back()->with('success', "Borré {$borrados} contactos cuyo correo rebotó." . ($salvados ? " {$salvados} se quedaron porque ya están en el CRM." : '')
+            . ' Su correo sigue marcado como inválido: no se le volverá a escribir.');
     }
 
     public function revisar(Request $request, ContactoHistorico $contacto)

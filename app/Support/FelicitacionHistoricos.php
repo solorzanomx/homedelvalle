@@ -192,14 +192,42 @@ class FelicitacionHistoricos
             ->whereNull('pasado_a');
     }
 
+    /**
+     * Contactos históricos cuyo correo rebotó (marca del webhook en contact_consents o la revisión de la noche) y que no
+     * están en el CRM. Decisión de Alejandro 2026-12-31: se borran con botón y confirmación. La marca de rebote en
+     * contact_consents SE QUEDA: si el correo vuelve a aparecer (otro import, un lead), tampoco se le escribe.
+     */
+    public static function rebotados(): \Illuminate\Database\Eloquent\Builder
+    {
+        return ContactoHistorico::query()
+            ->where('esta_en_crm', false)
+            ->where(function ($q) {
+                $q->where('email_estado', 'rebote');
+                if (\Illuminate\Support\Facades\Schema::hasTable('contact_consents')) {
+                    $q->orWhereIn('email', \Illuminate\Support\Facades\DB::table('contact_consents')->where('channel', 'email')->where('status', 'bounced')->select('email'));
+                }
+            });
+    }
+
+    /** Borra los rebotados (recruza con el CRM antes). Devuelve [borrados, salvados]. */
+    public static function borrarRebotados(): array
+    {
+        return self::borrarDe(self::rebotados());
+    }
+
     /** Borra los borrables, volviendo a cruzar con el CRM antes (quien esté registrado se queda). Devuelve [borrados, salvados]. */
     public static function borrarViejos(): array
+    {
+        return self::borrarDe(self::borrables());
+    }
+
+    private static function borrarDe(\Illuminate\Database\Eloquent\Builder $consulta): array
     {
         @set_time_limit(300);
         $cruce = new ContactosEnCrm;
         $borrar = [];
         $salvados = 0;
-        foreach (self::borrables()->cursor() as $c) {
+        foreach ($consulta->cursor() as $c) {
             if ($m = $cruce->de($c)) {
                 $c->forceFill(['en_crm' => $m, 'esta_en_crm' => true])->saveQuietly();
                 $salvados++;

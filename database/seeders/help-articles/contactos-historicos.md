@@ -31,6 +31,9 @@ Para saber quién sigue vigente sin dañar nuestro correo:
 - Quien **rebota** queda marcado y ya no se le manda nada. Quien **contesta** queda «✓ Contestó» y te llega una **tarea** para atenderlo. Quien se da de baja no vuelve a recibir.
 - Mejor todavía con los constructores y propietarios que más valen: un saludo personal por WhatsApp.
 
+## ✗ Correos que rebotaron
+Si a alguien le rebotó la felicitación, su correo ya no existe. La tarjeta **Correos que rebotaron** deja borrar a esos contactos (los que no están en el CRM) con la misma confirmación. Si entre ellos hay constructores o propietarios con teléfono, te avisa para que les escribas por WhatsApp antes. El correo queda marcado como inválido aunque se borre el contacto: nunca se le vuelve a escribir.
+
 ## 🗑 Inquilinos y compradores viejos
 Las búsquedas de renta o compra de hace años ya no sirven, y la ley pide no guardar datos que ya no se usan. El botón **Borrar** quita los inquilinos, compradores y sin etiqueta **de antes de 2024** que no están en el CRM, no traen nota y no se felicitaron. Para confirmar escribes el número que te muestra. **No se puede deshacer.** Los de 2024 en adelante y los que traen nota se quedan para revisarlos con calma.
 

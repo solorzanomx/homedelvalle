@@ -69,6 +69,22 @@
         </div>
         <div class="ui-sub" style="margin-top:.45rem">{{ $modoPrueba ? 'El modo prueba está prendido: hoy solo sale la muestra.' : 'Cada clic manda hasta 100 (tarda alrededor de un minuto).' }}</div>
     </x-ui.tarjeta>
+    @if($rebotados > 0)
+    <x-ui.tarjeta>
+        <div style="font-weight:600">✗ Correos que rebotaron</div>
+        <div class="ui-sub" style="margin:.25rem 0 .6rem">{{ number_format($rebotados) }} contactos cuyo correo ya no existe y que no están en el CRM. Su correo se queda marcado como inválido aunque los borres: nunca se le vuelve a escribir.
+            <a href="{{ route('admin.contactos-historicos.index', ['correo' => 'rebote']) }}" class="ui-liga" style="display:inline">Ver la lista →</a></div>
+        @if($rebotadosConTel)
+            <div style="font-size:.82rem;color:#92400e;margin-bottom:.5rem">{{ $rebotadosConTel }} {{ $rebotadosConTel == 1 ? 'es constructor o propietario con teléfono' : 'son constructores o propietarios con teléfono' }}: si quieres, escríbeles por WhatsApp antes de borrarlos.</div>
+        @endif
+        <form method="POST" action="{{ route('admin.contactos-historicos.borrar-rebotados') }}" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"
+              onsubmit="return confirm('¿Borrar {{ $rebotados }} contactos? No se puede deshacer.');">@csrf
+            <input type="text" name="confirmar" inputmode="numeric" class="form-input" style="width:110px" placeholder="{{ $rebotados }}" required>
+            <button class="btn btn-sm" style="background:#dc2626;color:#fff">Borrar {{ number_format($rebotados) }}</button>
+        </form>
+        <div class="ui-sub" style="margin-top:.35rem">Escribe {{ $rebotados }} para confirmar.</div>
+    </x-ui.tarjeta>
+    @endif
     @if($borrables > 0)
     <x-ui.tarjeta>
         <div style="font-weight:600">🗑 Inquilinos y compradores viejos</div>

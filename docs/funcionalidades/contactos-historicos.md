@@ -52,6 +52,12 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
   del CRM (se recruza antes de borrar), sin nota, sin felicitar y sin «¿Qué hiciste?»; botón con confirmación escribiendo
   el número. Borrado definitivo (la ley pide no guardar datos que ya no se usan).
 
+- **Borrar los que rebotaron** (`rebotados()`/`borrarRebotados()`, decisión de Alejandro 2026-12-31 tras 11 % de rebote en la
+  1.ª tanda): correo con rebote (`email_estado` o `contact_consents` bounced, en vivo) y fuera del CRM (se recruza antes);
+  misma confirmación escribiendo el número. **La marca `bounced` de contact_consents nunca se borra**: si el correo vuelve
+  a aparecer no se le escribe.
+
 ## Pendientes
+- Tras el 11 % de rebote: verificar los ~400 restantes con un servicio externo (exportar solo correos / subir resultado) o pasarlos a WhatsApp.
 - Proveedores: su alta es por empresa, sin liga prellenada todavía.
 - Prueba chica «¿sigues buscando?» con ~50 inquilinos/compradores de 2024–2026; revisar con calma los que traen nota.
