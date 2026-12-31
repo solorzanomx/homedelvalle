@@ -160,9 +160,11 @@ class ArmarContratoController extends Controller
         ]);
         $plantilla->cloneClausesInto($contrato);
         $svc->ensureCaratulaClause($contrato);
-        $svc->generateVersion($contrato);
+        // La primera versión SIEMPRE es borrador de revisión (2026-12-30): antes salía limpia y se saltaba el candado de
+        // las cláusulas que la abogada no ha validado (deslinde, Infonavit). La versión para firma se genera después.
+        $svc->generateVersion($contrato, 'Borrador de revisión (Armar promesa)', true);
 
-        return back()->with('success', 'Promesa de compraventa generada — versión 1. Revísala y baja el Word para la revisión legal.');
+        return back()->with('success', 'Promesa generada como borrador de revisión (versión 1, con la marca «BORRADOR»). Ya puedes editar cláusulas y bajar el Word para la revisión legal.');
     }
 
     /**

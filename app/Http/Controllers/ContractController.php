@@ -209,9 +209,10 @@ class ContractController extends Controller
                 $this->contractService->ensureCaratulaClause($contract);
             }
 
-            $this->contractService->generateVersion($contract);
+            // Siempre como borrador de revisión (2026-12-30): la versión limpia para firma sale de Armar contrato, con sus candados
+            $this->contractService->generateVersion($contract, 'Borrador de revisión', true);
 
-            return back()->with('success', 'Contrato generado con la plantilla "' . $template->name . '" — versión ' . $contract->fresh()->currentVersion->version_number . '. Revísalo antes de enviarlo a firma.');
+            return back()->with('success', 'Contrato generado con la plantilla "' . $template->name . '" — versión ' . $contract->fresh()->currentVersion->version_number . ' como borrador de revisión (marca «BORRADOR»). Cuando esté revisado, genera la versión para firma en Armar contrato.');
         }
 
         $contract = Contract::create([

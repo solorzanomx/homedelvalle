@@ -436,4 +436,13 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertStringContainsString('Ningún pago del precio se hará en efectivo', $cl['PRECIO Y FORMA DE PAGO'][3]);
         $this->assertStringContainsString('causas sin pena', $cl['INCUMPLIMIENTO'][3]);
     }
+
+    /** La primera versión de un contrato siempre es borrador (2026-12-30): si salía limpia, se saltaba los candados de la abogada. */
+    public function test_la_primera_version_siempre_es_borrador(): void
+    {
+        $armar = file_get_contents(app_path('Http/Controllers/ArmarContratoController.php'));
+        $this->assertStringContainsString("generateVersion(\$contrato, 'Borrador de revisión (Armar promesa)', true)", $armar);
+        $auto = file_get_contents(app_path('Http/Controllers/ContractController.php'));
+        $this->assertStringContainsString("generateVersion(\$contract, 'Borrador de revisión', true)", $auto);
+    }
 }

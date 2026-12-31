@@ -63,6 +63,7 @@ como **borrador para la abogada** (`Contratos\PromesaInfonavit`, igual que `Desl
   ancla, cambia `aplica_si` solo si sigue igual, reemplaza fragmentos exactos). Contratos ya creados: **Rearmar**.
 
 ## INVARIANTES
+- **La primera versión siempre es borrador** (con «BORRADOR»), en Armar promesa y en el contrato de renta (`autoGenerate`); la versión limpia solo sale con «🖊 Generar versión para firma», que revisa los candados (2026-12-30: la primera salía limpia y se saltaba el de Infonavit). Antes de generar, Armar muestra Word y Editar cláusulas apagados con el aviso de qué hacer.
 - Las cláusulas con `PromesaInfonavit::MARCA` solo aplican con `credito_infonavit` (test); sin validar, no hay versión para firma.
 - Ninguna cláusula de la plantilla con corchetes ni «CONFIRMAR»; toda variable la llena `FuenteVenta::variables` (test).
 - Los términos económicos nunca se editan en Armar promesa: vienen de la oferta aceptada.

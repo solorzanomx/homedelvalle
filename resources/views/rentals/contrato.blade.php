@@ -45,13 +45,22 @@
             <button class="btn btn-primary btn-sm">🖊 Generar versión para firma</button>
         </form>
         @else
+        {{-- Sin contrato todavía (2026-12-30): los botones se ven, apagados, para que se entienda qué sigue --}}
+        <span class="btn btn-outline btn-sm" style="opacity:.45;cursor:not-allowed;" title="Primero genera el contrato">📝 Word para revisión legal</span>
+        <span class="btn btn-outline btn-sm" style="opacity:.45;cursor:not-allowed;" title="Primero genera el contrato">✎ Editar texto de cláusulas</span>
         <form method="POST" action="{{ $rutas['generar'] }}">
             @csrf
-            <button class="btn btn-primary btn-sm" id="ac-generar">Generar contrato (PDF)</button>
+            <button class="btn btn-primary btn-sm" id="ac-generar" title="Crea el borrador de revisión con la marca «BORRADOR»; no se manda a nadie">Generar contrato (borrador)</button>
         </form>
         @endif
     </div>
 </div>
+
+@if(! $contrato)
+<div style="display:flex;align-items:center;gap:.75rem;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:.6rem .9rem;margin:0 0 .75rem;font-size:.85rem;">
+    <span style="flex:1;">👉 Este contrato todavía no se ha generado. Pulsa <strong>Generar contrato (borrador)</strong>: crea el borrador de revisión (con la marca «BORRADOR», no se manda a nadie) y se activan <strong>Editar texto de cláusulas</strong>, el <strong>Word para revisión legal</strong> y el PDF. Lo que falte lo puedes seguir llenando después.</span>
+</div>
+@endif
 
 @if($contrato && ! \App\Support\Contratos\DeslindeHdv::validada() && $contrato->clauses->contains(fn($c) => str_contains((string) $c->body, \App\Support\Contratos\DeslindeHdv::MARCA)))
 <div style="display:flex;align-items:center;gap:.75rem;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:.6rem .9rem;margin:0 0 .75rem;font-size:.85rem;">
