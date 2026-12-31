@@ -917,6 +917,10 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->prefix('admin')->name('admin
         Route::post('/email/settings/test-imap', [EmailSettingsController::class, 'testImap'])->name('email.settings.test-imap');
         // Bajas y correos inválidos (2026-12-23): quién ya no recibe correos y por qué
         Route::get('/email/bajas', [EmailSettingsController::class, 'bajas'])->name('email.bajas');
+        // 🗂 Contactos históricos de EasyBroker (2026-12-31): memoria y listas, nunca envíos
+        Route::get('/contactos-historicos', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'index'])->name('contactos-historicos.index');
+        Route::post('/contactos-historicos/importar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'importar'])->name('contactos-historicos.importar');
+        Route::post('/contactos-historicos/{contacto}/revisar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'revisar'])->name('contactos-historicos.revisar');
 
         // Email templates
         Route::post('/email/templates/upload-image', [EmailTemplateController::class, 'uploadImage'])->name('email.templates.upload-image');

@@ -384,6 +384,11 @@
                             <span class="nav-icon"><x-icon name="square-check" class="w-4 h-4" /></span> Tareas
                         </a>
                         @endif
+                        @if(Route::has('admin.contactos-historicos.index') && in_array(auth()->user()?->role, ['super_admin', 'admin'], true))
+                        <a href="{{ route('admin.contactos-historicos.index') }}" class="nav-item {{ request()->routeIs('admin.contactos-historicos.*') ? 'active' : '' }}" title="La base vieja de EasyBroker: memoria y listas, sin envíos">
+                            <span class="nav-icon"><x-icon name="users" class="w-4 h-4" /></span> Contactos históricos
+                        </a>
+                        @endif
                         @if(Route::has('grupos-whatsapp.index'))
                         <a href="{{ route('grupos-whatsapp.index') }}" class="nav-item {{ request()->routeIs('grupos-whatsapp.*') ? 'active' : '' }}" title="Folio y estado del ícono de cada grupo de WhatsApp">
                             <span class="nav-icon"><x-icon name="message-circle" class="w-4 h-4" /></span> Grupos de WhatsApp

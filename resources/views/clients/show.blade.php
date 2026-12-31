@@ -787,6 +787,7 @@ a.cli-trato:hover .cli-trato-tit { color: var(--primary); }
     <div>
         {{-- Llamadas y recordatorios en la columna derecha (2026-12-20: arriba ocupaban todo el ancho) --}}
         {{-- 💬 Grupos de WhatsApp del cliente (los suyos, de sus leads y de sus operaciones): docs/funcionalidades/grupos-whatsapp.md --}}
+        @include('partials._ya_lo_conociamos', ['telefono' => $client->phone ?? $client->whatsapp ?? null, 'email' => $client->email])
         @include('partials._grupo_whatsapp', ['para' => $client])
         @include('partials._llamadas', ['para' => $client])
         <div id="quick-rec" style="{{ \App\Support\Recordatorios::pendientes($client)->isEmpty() ? 'display:none' : '' }}">
