@@ -63,7 +63,7 @@
                         </button>
                     </div>
                     @error('whatsapp')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
-                    <p class="text-xs text-gray-400 leading-relaxed">Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. Te escribimos solo para esto; sin spam. <x-public.aviso-corto /></p>
+                    <p class="text-xs text-gray-400 leading-relaxed">Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>. <x-public.aviso-corto /></p>
                     @error('aviso')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                 </form>
             @endif

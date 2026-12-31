@@ -42,8 +42,8 @@ los documentos. Revisión de un abogado sobre estas versiones.
 
 ## Leyenda corta y sin casilla (2026-12-09)
 Pedido de Alejandro: «que esas leyendas sean más breves y, de preferencia, sin nombres».
-- **`<x-public.aviso-corto />` ocupa una línea:** «Responsable: Home del Valle (Ana Laura Monsivais F.). Usamos tus datos para atender tu solicitud y, si no te opones, enviarte opciones; para negarte, escríbenos.» Lleva las tres cosas del aviso simplificado: quién es el responsable, para qué se usan los datos y cómo negarse a la finalidad secundaria. La liga al aviso completo va en la frase de cada formulario.
-- **El nombre de la responsable no se puede quitar todavía.** Home del Valle es un nombre comercial y la responsable legal es la persona física. **Cuando exista la sociedad** (S.A.S., pendiente), se cambia SOLO este componente y se actualiza en los 15 formularios.
+- **`<x-public.aviso-corto />` ocupa una línea:** «Responsable: Home del Valle. Usamos tus datos para atender tu solicitud y, si no te opones, enviarte opciones; para negarte, escríbenos.» Lleva las tres cosas del aviso simplificado: quién es el responsable, para qué se usan los datos y cómo negarse a la finalidad secundaria. La liga al aviso completo va en la frase de cada formulario.
+- **(Cambió 2026-12-31) El aviso corto ya no lleva el nombre de la titular** (decisión de Alejandro, por seguridad: no exponer nombres en cada formulario): «Responsable: Home del Valle…». La identidad completa y el domicilio quedan en el aviso integral, a una liga de cada formulario. Pendiente: que la Lic. Grelia confirme que el nombre comercial + liga al integral basta para el simplificado. Con la sociedad constituida, aquí va su denominación.
 - **Sin casilla:** todos los formularios públicos usan consentimiento tácito, igual que ya hacía el blog. Junto al botón va «Al enviar aceptas el aviso de privacidad», con liga.
   - Livewire: `$aviso = true` por default (sigue validado `accepted` y `reset()` lo regresa a true).
   - `PropertyInquiryForm::$accept_privacy = true`.
