@@ -29,6 +29,17 @@ class TratoVentaFormatoRentaTest extends TestCase
         $this->assertStringNotContainsString('.rr-franja {', $this->vista('rentals/show.blade.php'));
     }
 
+    public function test_renta_y_venta_usan_la_misma_tarjeta_de_contrato(): void
+    {
+        $this->assertStringContainsString("@include('contracts._tarjeta'", $this->vista('rentals/show.blade.php'));
+        $this->assertStringContainsString("@include('contracts._tarjeta'", $this->vista('operations/show.blade.php'));
+        $t = $this->vista('contracts/_tarjeta.blade.php');
+        foreach (['Revisar y editar cláusulas', 'Word para revisión legal', 'Ya se firmó en papel', 'Firma digital', 'contracts.firmado-papel'] as $b) {
+            $this->assertStringContainsString($b, $t);
+        }
+        $this->assertStringNotContainsString('$rental', $t, 'la tarjeta solo depende de $contract');
+    }
+
     public function test_pestanas_de_la_venta_en_el_orden_de_renta(): void
     {
         $v = $this->vista('operations/show.blade.php');

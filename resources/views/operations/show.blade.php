@@ -1073,6 +1073,77 @@
             @if($esVenta){!! $htmlActa !!}@endif
             </div></div>
             @endif
+            @if($esVenta)
+            {{-- Igual que la pestaña Contratos del trato de renta (2026-12-30): generar desde plantilla, subir externo y la misma tarjeta --}}
+            @php $tplVenta = $contractTemplates->where('type', 'sale'); @endphp
+            <div class="card" style="margin-bottom:1rem;">
+                <div class="card-body" style="padding:1rem;">
+                    <h4 style="font-size:0.85rem; font-weight:600; margin-bottom:0.75rem;">Generar Contrato desde Plantilla</h4>
+                    @if($tplVenta->isEmpty())
+                        <p style="font-size:0.85rem; color:var(--text-muted);">No hay plantillas de compraventa. <a href="{{ route('admin.contract-templates.create') }}" style="color:var(--primary);">Crear plantilla</a></p>
+                    @else
+                        <form method="POST" action="{{ route('operations.contracts.generate', $operation->id) }}">
+                            @csrf
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label">Plantilla</label>
+                                    <select name="contract_template_id" class="form-select" required>
+                                        @foreach($tplVenta as $tpl)<option value="{{ $tpl->id }}">{{ $tpl->name }}</option>@endforeach
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Titulo del Contrato</label>
+                                    <input type="text" name="title" class="form-input" required placeholder="Ej: Promesa de compraventa - {{ $operation->property->title ?? '' }}">
+                                </div>
+                                <div class="form-group" style="display:flex; align-items:flex-end;">
+                                    <button type="submit" class="btn btn-primary" style="width:100%;">Generar</button>
+                                </div>
+                            </div>
+                        </form>
+                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.35rem;">Para la promesa, mejor <strong>Armar promesa</strong>: ahí ves lo que le falta antes de generarla.</div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom:1rem;">
+                <div class="card-body" style="padding:1rem;">
+                    <h4 style="font-size:0.85rem; font-weight:600; margin-bottom:0.75rem;">Subir Contrato Externo</h4>
+                    <form method="POST" action="{{ route('operations.contracts.upload', $operation->id) }}" enctype="multipart/form-data">
+                        @csrf
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Titulo</label>
+                                <input type="text" name="title" class="form-input" required placeholder="Nombre del contrato">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Tipo</label>
+                                <select name="type" class="form-select" required>
+                                    @foreach(\App\Models\ContractTemplate::TYPES as $tk => $tl)<option value="{{ $tk }}" @selected($tk === 'sale')>{{ $tl }}</option>@endforeach
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Archivo</label>
+                                <input type="file" name="file" class="form-input" required accept=".pdf,.doc,.docx" data-sin-paginas-clave>
+                            </div>
+                            <div class="form-group" style="display:flex; align-items:flex-end;">
+                                <button type="submit" class="btn btn-outline" style="width:100%;">Subir</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if($operation->contracts->isEmpty())
+                <div style="text-align:center; padding:2rem; color:var(--text-muted);">
+                    <p style="font-size:2rem; margin-bottom:0.5rem;">&#128196;</p>
+                    <p>Todavía no hay contratos. Genera la promesa en <strong>Armar promesa</strong>.</p>
+                </div>
+            @else
+                @foreach($operation->contracts->sortByDesc('created_at') as $contract)
+                @include('contracts._tarjeta', ['contract' => $contract])
+                @endforeach
+            @endif
+            @else
             <div class="card" style="margin-bottom:1rem;"><div class="card-body" style="padding:0.85rem;">
                 @if($contractTemplates->isEmpty())
                     <p style="font-size:0.82rem; color:var(--text-muted);">Sin plantillas. <a href="{{ route('admin.contract-templates.create') }}" style="color:var(--primary);">Crear</a></p>
@@ -1235,6 +1306,7 @@
                 </div>
                 @endif
                 @endforeach
+            @endif
             @endif
         </div>
 

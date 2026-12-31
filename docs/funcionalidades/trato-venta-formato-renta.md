@@ -21,12 +21,21 @@ trato siempre igual**, para que no confunda y se haga igual siempre. Fase 1 = so
 
 Otros tipos de operación (captación, comprador, renta, inquilino) **no cambian**.
 
+## Pestaña Contratos igual que en renta (2026-12-30)
+Faltaban en la venta los botones del contrato que tiene la renta. Ahora las dos usan **`contracts/_tarjeta`** (solo
+necesita `$contract`): Ver PDF · Descargar · ✎ Revisar y editar cláusulas · Word para revisión legal (hoja de
+`RevisionLegalVenta` o `RevisionLegalContrato` según el contrato) · Enviar a firma · 📎 Ya se firmó en papel · Firma
+digital · Eliminar, y «Le faltan datos» con liga a Armar promesa / Armar contrato. La venta también tiene «Generar
+contrato desde plantilla» (solo plantillas `sale`) y «Subir contrato externo» (`operations.contracts.upload`). Otros
+tipos de operación conservan la tarjeta anterior.
+
 ## Mapa de archivos
 - `resources/views/operations/_venta_encabezado.blade.php` — encabezado + franja + barra (solo lee).
 - `resources/views/partials/_trato_falta.blade.php` — la barra «te falta», LA MISMA en renta y venta.
 - `public/css/hdv-ui.css` — `.rr-franja/.rr-col/.rr-lbl/.rr-val/.rr-falta/.rr-chip` (antes dentro de `rentals/show`).
 - `resources/views/operations/show.blade.php` — `$esVenta`, `$ofertaAceptada`; la oferta y el acta se capturan con
   `ob_start()` y se pintan en `#tab-oferta` / `#tab-contracts`; orden de la columna con `style="order:N"`.
+- `resources/views/contracts/_tarjeta.blade.php` — la tarjeta de un contrato, compartida.
 - `tests/Feature/TratoVentaFormatoRentaTest.php`.
 
 ## INVARIANTES
