@@ -41,7 +41,8 @@
 - `Task::destino()` = UNA regla de a dónde lleva una tarea, de lo más específico a lo menos: renta → operación
   (`#ruta` si `source = ruta`) → lead sin convertir → cliente → lead → trato (deal) → broker → contacto histórico →
   inmueble; sin relación → `null` y el título abre editar. Devuelve `url`, `etiqueta` e `ir` («Ir al lead»).
-- La usan `tasks/_fila` (título → contexto, **✎** → editar), la vista semana de `tasks/index` (título y nombre con liga,
+- La usan **Hoy** (`admin/dashboard`, misma fila: título → contexto, ✎, y debajo cliente/lead/broker/histórico/operación), la app
+  (`SeguimientoMovil::nombreTarea` = con quién es; `movil/tarea` con «Ver el lead / la persona / Ir al broker»), `tasks/_fila` (título → contexto, **✎** → editar), la vista semana de `tasks/index` (título y nombre con liga,
   `draggable="false"` para no estorbar al arrastrar), `Calendario::eventos` y el botón «Ir a… →» de `tasks/edit`.
 - Columnas nuevas `tasks.broker_id` y `tasks.contacto_historico_id` (migración `2026_12_31_180000`, que además liga al lead
   las tareas viejas que solo traían «Lead: …/form-submissions/N» en el texto; `2026_12_31_190000` liga las viejas del

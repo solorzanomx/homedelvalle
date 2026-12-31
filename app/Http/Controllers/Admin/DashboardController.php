@@ -41,7 +41,8 @@ class DashboardController extends Controller
 
         // ── AGENDA DE HOY ──
         $finHoy = now()->endOfDay();
-        $tareas = Task::with(['client:id,name', 'operation:id,type', 'property:id,title'])
+        $tareas = Task::with(['client:id,name', 'operation:id,type,property_id', 'operation.property:id,title,address', 'property:id,title,address',
+                'formSubmission:id,full_name', 'broker:id,name', 'contactoHistorico:id,nombre,email,telefono', 'rentalProcess:id,property_id', 'rentalProcess.property:id,title,address'])
             ->whereNotIn('status', ['completed', 'cancelled'])->whereNotNull('due_date')   // sin canceladas, igual que Tareas y la app (2026-12-20)
             ->whereDate('due_date', '<=', today())
             ->where($mias)->orderBy('due_date')->take(20)->get();

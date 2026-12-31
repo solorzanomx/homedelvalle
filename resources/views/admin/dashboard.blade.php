@@ -139,14 +139,24 @@
 
             <div class="ui-subtitulo">Tareas {{ $equipo ? 'del equipo' : '' }}</div>
             @forelse($tareas as $t)
-                @php $vencida = $t->due_date->lt(today()); @endphp
+                @php $vencida = $t->due_date->lt(today()); $destino = $t->destino(); @endphp
                 <div class="ui-renglon">
                     <form method="POST" action="{{ route('tasks.toggleComplete', $t->id) }}" style="margin:0">@csrf @method('PATCH')
                         <button type="submit" class="ui-check" title="Marcar como hecha"></button>
                     </form>
                     <div class="ui-renglon-cuerpo">
-                        <div class="ui-renglon-tit">{{ $t->title }}</div>
-                        <div class="ui-renglon-sub">@if($t->client)<a href="{{ route('clients.show', $t->client) }}">{{ $t->client->name }}</a> · @endif{{ $vencida ? 'Vencida ' . $t->due_date->translatedFormat('d M') : 'Hoy' }}</div>
+                        {{-- Igual que en Tareas (2026-12-31): el título lleva al contexto, ✎ edita, y debajo con quién es --}}
+                        <div class="ui-renglon-tit"><a href="{{ $destino['url'] ?? route('tasks.edit', $t) }}" title="{{ $destino['ir'] ?? 'Abrir la tarea' }}" style="color:inherit;text-decoration:none">{{ $t->title }}</a>@if($destino) <a href="{{ route('tasks.edit', $t) }}" title="Editar la tarea" aria-label="Editar la tarea" style="color:var(--ui-tenue);font-weight:400;text-decoration:none">✎</a>@endif</div>
+                        <div class="ui-renglon-sub">
+                            @if($t->client)<a href="{{ route('clients.show', $t->client) }}">👤 {{ $t->client->name }}</a> · @endif
+                            @if($t->formSubmission)<a href="{{ route('admin.form-submissions.show', $t->formSubmission) }}">🎯 Lead · {{ $t->formSubmission->full_name ?: 'sin nombre' }}</a> · @endif
+                            @if($t->broker)<a href="{{ route('brokers.show', $t->broker) }}">🤝 Broker · {{ $t->broker->name }}</a> · @endif
+                            @if($t->contactoHistorico)<a href="{{ route('admin.contactos-historicos.index', ['q' => $t->contactoHistorico->email ?: $t->contactoHistorico->telefono]) }}">🗂 {{ $t->contactoHistorico->nombre ?: $t->contactoHistorico->email }}</a> · @endif
+                            @if($t->operation)<a href="{{ route('operations.show', $t->operation) }}{{ $t->source === 'ruta' ? '#ruta' : '' }}">🏠 {{ \Illuminate\Support\Str::limit($t->operation->property?->address ?: ($t->operation->property?->title ?? 'Operación #' . $t->operation->id), 30) }}</a> · 
+                            @elseif($t->rentalProcess)<a href="{{ route('rentals.show', $t->rentalProcess) }}">🔑 {{ \Illuminate\Support\Str::limit($t->rentalProcess->property?->address ?: ($t->rentalProcess->property?->title ?? 'Renta #' . $t->rentalProcess->id), 30) }}</a> · 
+                            @elseif($t->property)<a href="{{ route('properties.show', $t->property) }}">🏠 {{ \Illuminate\Support\Str::limit($t->property->address ?: $t->property->title, 30) }}</a> · @endif
+                            {{ $vencida ? 'Vencida ' . $t->due_date->translatedFormat('d M') : 'Hoy' }}
+                        </div>
                     </div>
                     @if($vencida)<x-ui.pildora color="rojo">Vencida</x-ui.pildora>@endif
                     @if($t->wa_url)<div class="ui-acciones"><a href="{{ $t->wa_url }}" target="_blank" rel="noopener" class="ui-btn-mini wa" title="Abre WhatsApp con el mensaje listo">💬</a></div>@endif
