@@ -55,6 +55,7 @@ class FelicitacionHistoricos
         return view('emails.historicos-anio-nuevo', [
             'nombre' => self::nombrePila($c->nombre),
             'renglon' => self::RENGLON[$c->tipo] ?? null,
+            'imagen' => rtrim((string) config('app.url'), '/') . '/img/correo/anio-nuevo-2027.jpg',
             'baja' => $c->email && ! ModoPrueba::esDelEquipo($c->email) ? Entregabilidad::ligaBaja($c->email) : null,
         ])->render();
     }

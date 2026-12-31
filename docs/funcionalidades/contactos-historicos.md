@@ -25,7 +25,7 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
 - `app/Support/RevisarCorreos.php` — estado del correo SIN enviar (migración `2026_12_31_170000`): formato, `TYPOS`
   (sugiere y «Corregir»), `DESECHABLES`, `CONOCIDOS` sin DNS, MX/A del dominio (memo por corrida, `fijarDns` en
   pruebas), rebote/baja de `contact_consents`; conserva `contesto`. Al importar, botón y cada noche 03:35.
-- `app/Support/FelicitacionHistoricos.php` + `emails/historicos-anio-nuevo` — Feliz 2027 por tandas (máx. 100):
+- `app/Support/FelicitacionHistoricos.php` + `emails/historicos-anio-nuevo` (formato de la de Navidad: franja `public/img/correo/anio-nuevo-2027.jpg` hecha con HTML de marca, 64 KB, y el mensaje siempre en texto) — Feliz 2027 por tandas (máx. 100):
   `pendientes()` = tipos que valen, correo `ok`, fuera del CRM, sin `felicitado_at`, más recientes primero; EmailService
   con `ModoPrueba::permitido` y baja de un clic; registra en `envios_temporada` (`historicos-2027`); aviso si rebota
   > 5 %. `contesto($email)` lo llama `EmailInboxProcessor` (tipo `historico_reply`): estado `contesto` + tarea.
