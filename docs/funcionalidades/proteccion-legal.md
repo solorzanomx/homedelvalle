@@ -31,8 +31,7 @@ Home del Valle no es sociedad: la responsable legal es **Ana Laura Monsivais Flo
 ## INVARIANTES
 - Los textos legales describen SOLO lo que el sitio hace. Antes de activar un tracker nuevo (Píxel de Meta, Google Ads,
   otra etiqueta en GTM), actualizar primero la Política de Cookies y el Aviso.
-- Responsable = Ana Laura Monsivais Flores (nombre comercial Home del Valle) hasta que exista sociedad. Domicilio:
-  Heriberto Frías 903-A, col. Del Valle, C.P. 03100.
+- **(Cambió 2026-12-31, decisión de Alejandro por seguridad)** En lo público (aviso de privacidad integral, términos, cookies y el aviso corto de los formularios) el responsable aparece como **Home del Valle Bienes Raíces** con su domicilio, sin el nombre de la titular (migración `2026_12_31_140000`, versión nueva de cada documento). Se le advirtió que la ley pide la identidad del responsable; pendiente que la Lic. Grelia lo confirme y, de fondo, constituir la sociedad (entonces va su denominación). Los contratos y documentos firmados siguen con el nombre legal.
 - La comisión no se publica en textos legales: se pacta por escrito (siempre 5%).
 - Todo formulario público nuevo lleva `<x-public.aviso-corto />` en su leyenda de privacidad (lo exige la prueba).
 
