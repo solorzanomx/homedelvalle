@@ -197,7 +197,7 @@ Route::get('/mercado/{zona}/{colonia}', function (string $zona, string $colonia)
 });
 
 // ===== OBSERVATORIO DE PRECIOS — URLs canónicas /precios/* =====
-Route::prefix('precios')->name('precios.')->group(function () {
+Route::prefix('precios')->name('precios.')->middleware('throttle:precios-publicos')->group(function () {
     Route::get('/opinion-de-valor',  [\App\Http\Controllers\MarketController::class, 'opinionForm'])->name('opinion');
     Route::post('/opinion-de-valor', [\App\Http\Controllers\ValuationLeadController::class, 'store'])->middleware('throttle:public-form')->name('opinion.store');
     Route::get('/',               [\App\Http\Controllers\MarketController::class, 'index'])->name('index');
@@ -232,7 +232,7 @@ Route::get('/analiza-tu-predio', [LandingController::class, 'analizaPredio'])->n
 // Liga corta impresa junto al QR de las cartas «Al propietario» (2026-12-14): abre lo mismo que el QR
 Route::get('/c/{codigo}', [\App\Http\Controllers\CartaLigaController::class, 'abrir'])->where('codigo', '[A-Za-z0-9]{1,10}-[A-Fa-f0-9]{6}')->middleware('throttle:30,1')->name('carta.liga');
 // Calculadora "¿Cuánto vale tu inmueble?" (docs/funcionalidades/calculadora-valor.md)
-Route::view('/cuanto-vale-mi-inmueble', 'public.cuanto-vale-mi-inmueble')->name('landing.calculadora-valor');
+Route::view('/cuanto-vale-mi-inmueble', 'public.cuanto-vale-mi-inmueble')->middleware('throttle:precios-publicos')->name('landing.calculadora-valor');
 Route::get('/analiza-tu-predio/reporte/{submission}', [LandingController::class, 'reportePredio'])->middleware('signed')->name('landing.analiza-predio.reporte');
 // Panorama de valor de su casa: rango amplio con datos públicos, liga personal firmada (2026-12-17)
 Route::get('/panorama-de-valor/{submission}', [\App\Http\Controllers\PanoramaValorController::class, 'ver'])->middleware(['signed:relative', 'throttle:30,1'])->name('panorama-valor.ver');

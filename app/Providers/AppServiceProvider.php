@@ -131,6 +131,17 @@ class AppServiceProvider extends ServiceProvider
             });
         });
 
+        // Precios por colonia y calculadora de valor (2026-12-31): alguien recorría las colonias una por una para copiar
+        // los precios por m² (visto en Cloudflare, ?colonia=59 desde Rusia cambiando de navegador). Una persona no abre 30
+        // colonias en un minuto. Los buscadores no se frenan (Google, Bing, IAs): estas páginas existen para ellos.
+        RateLimiter::for('precios-publicos', function (Request $request) {
+            if (\App\Support\Rastreadores::esBuscador($request->userAgent())) {
+                return Limit::none();
+            }
+
+            return [Limit::perMinute(30)->by('pm:' . $request->ip()), Limit::perHour(300)->by('ph:' . $request->ip())];
+        });
+
         RateLimiter::for('newsletter', function (Request $request) {
             return Limit::perMinute(3)->by($request->ip())->response(function () {
                 return response()->json(['ok' => false, 'message' => 'Demasiados intentos.'], 429);

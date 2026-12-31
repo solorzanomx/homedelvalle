@@ -37,3 +37,10 @@ automatizaciones si dejó correo, honeypot + `SpamProtectionService`, candado po
 
 ## 2026-12-03: casa en condominio
 Tercer tipo (`EstimadorValor::TIPOS['condo_house']`): referencia = dato de casas solas × `PrecioMercado::factorCondominio()`; rango con comparables de casas en condominio (o casas solas × factor). Sin factor medido no se da rango (el lead llega igual y un asesor lo revisa).
+
+## Límite de visitas contra copia de precios (2026-12-31)
+Cloudflare mostró a alguien recorriendo `?colonia=N` para copiar los precios por m² (desde Rusia, cambiando de navegador).
+`throttle:precios-publicos` en `/precios/*` y `/cuanto-vale-mi-inmueble`: **30 por minuto y 300 por hora por IP**;
+buscadores e IAs sin límite (`App\Support\Rastreadores`: Googlebot, Bingbot, GPTBot, ClaudeBot, Perplexity, vista
+previa de WhatsApp/Facebook). La referencia $/m² de la calculadora ya tenía 20 por hora (`ValorInmueble::POR_HORA`).
+La IP es la del visitante (Cloudflare con `trustProxies`). Test: `tests/Feature/PreciosLimiteTest.php`.
