@@ -33,6 +33,10 @@ class RevisionLegalVenta
             if ($c('credito_infonavit')) {
                 // Compra con crédito Infonavit (2026-12-30): decisiones que quedaron abiertas en la propuesta para la abogada
                 $preguntas[] = ['tema' => 'Infonavit: el crédito no es condición', 'texto' => 'Decisión de Alejandro: debe haber pena si no se cumple. Si Infonavit no autoriza el crédito o da menos, el comprador paga con recursos propios u otro financiamiento en la fecha límite; si no, paga la pena. Lo mismo si el avalúo sale abajo del precio. ¿Está bien redactado y un juez lo sostendría?'];
+                $preguntas[] = ['tema' => 'Continuidad con la carta oferta', 'texto' => 'La promesa dice que da continuidad a la carta oferta aceptada, ratifica la revisión física y documental del comprador y, si hay diferencia, prevalece la promesa. Los únicos casos de devolución sin pena son los mismos de la carta (impedimento jurídico acreditado por el notario o rechazo del inmueble por Infonavit). ¿Correcto?'];
+                if (str_contains(mb_strtolower((string) FuenteVenta::oferta($op)?->forma_pago), 'conyugal')) {
+                    $preguntas[] = ['tema' => 'Crédito conyugal', 'texto' => 'El crédito es conyugal: ¿la escritura queda a nombre de los dos cónyuges y ambos firman la promesa como compradores? Confirmarlo con la notaría.'];
+                }
                 $preguntas[] = ['tema' => 'Infonavit: entrega de la posesión', 'texto' => 'Infonavit deposita al vendedor dentro de las 72 horas hábiles siguientes a la firma. Pusimos que la posesión se entrega al recibir el depósito y, a más tardar, 5 días hábiles después de la firma. ¿O al firmar la escritura?'];
                 $preguntas[] = ['tema' => 'Infonavit: retrasos de terceros', 'texto' => 'Si el retraso es de Infonavit, el notario, el Registro Público o la unidad de valuación, la fecha límite se corre hasta 30 días sin pena. ¿Plazo razonable?'];
                 if ($c('varios_vendedores')) {

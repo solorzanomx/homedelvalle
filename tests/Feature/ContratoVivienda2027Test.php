@@ -382,7 +382,7 @@ class ContratoVivienda2027Test extends TestCase
         $conocidas = ['{{vendedores_texto}}', '{{compradores_texto}}', '{{apoderado_texto}}', '{{vendedor_conyuges_texto}}', '{{propiedad_direccion_completa}}',
             '{{propiedad_acredita}}', '{{precio_promesa}}', '{{pagos_texto}}', '{{cuenta_vendedor}}', '{{cuenta_clabe}}', '{{notaria_texto}}',
             '{{fecha_limite_escrituracion}}', '{{pena_texto}}', '{{gastos_texto}}', '{{plazo_credito}}', '{{credito_tipo}}', '{{contactos_texto}}', '{{fecha_firma}}',
-            '{{situacion_gravamen}}', '{{momento_posesion}}'];
+            '{{situacion_gravamen}}', '{{momento_posesion}}', '{{oferta_texto}}', '{{credito_infonavit_texto}}'];
         $fuente = file_get_contents($f->getFileName());
         foreach (\App\Support\Contratos\PlantillaPromesa2027::clausulas() as [, $titulo, $aplica, $body]) {
             $this->assertStringNotContainsString('[', strip_tags($body), "«{$titulo}» trae corchetes");
@@ -414,6 +414,12 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertSame('infonavit,!credito_infonavit', $cl['CUENTA PARA EL CRÉDITO'][2]);
         $this->assertSame('hipoteca', $cl['INMUEBLE CON HIPOTECA'][2]);
         $this->assertSame('jornada_notarial', $cl['ESCRITURACIÓN EN JORNADA NOTARIAL'][2]);
+        // Continuidad con la carta oferta aceptada: antecedente y SOLO los dos casos de devolución sin pena de la carta
+        $this->assertSame('oferta_aceptada', $cl['ANTECEDENTE: CARTA OFERTA ACEPTADA'][2]);
+        $this->assertStringContainsString('{{oferta_texto}}', $cl['ANTECEDENTE: CARTA OFERTA ACEPTADA'][3]);
+        $this->assertSame('credito_infonavit', $cl['TERMINACIÓN SIN PENA'][2]);
+        $this->assertStringContainsString('impedimento jurídico', $cl['TERMINACIÓN SIN PENA'][3]);
+        $this->assertStringContainsString('no dará derecho a la terminación sin pena', $cl['TERMINACIÓN SIN PENA'][3]);
         // Decisión de Alejandro: con Infonavit hay pena si no se cumple; el crédito no es condición ni el avalúo bajo da salida
         $this->assertStringContainsString('no es condición', $cl['TRÁMITE DEL CRÉDITO INFONAVIT'][3]);
         $this->assertStringNotContainsString('sin pena', $cl['TRÁMITE DEL CRÉDITO INFONAVIT'][3]);

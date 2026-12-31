@@ -145,6 +145,7 @@ class FuenteVenta implements FuenteContrato
                 DatosContrato::campoPublico('operation', 'pena_convencional_pct', 'Pena por incumplir (% del precio)', $this->op->pena_convencional_pct !== null ? (string) (float) $this->op->pena_convencional_pct : null, true, 'dinero', [], 'Lo usual: 10'),
                 // Con Infonavit el crédito no es condición (no hay plazo de autorización): cláusula propia (2026-12-30)
                 $credito && ! CondicionesClausula::aplica('credito_infonavit', $this->op) ? DatosContrato::campoPublico('operation', 'plazo_credito_dias', 'Días para que autoricen el crédito', $this->op->plazo_credito_dias, true, 'entero', [], 'Ej. 60') : null,
+                CondicionesClausula::aplica('credito_infonavit', $this->op) ? DatosContrato::campoPublico('operation', 'monto_credito', 'Monto estimado del crédito Infonavit', $this->op->monto_credito !== null ? (string) (float) $this->op->monto_credito : null, false, 'dinero', [], 'El de la carta oferta o la precalificación') : null,
                 DatosContrato::campoPublico('operation', 'jornada_notarial', '¿Se escritura en la Jornada Notarial?', $this->op->jornada_notarial === null ? null : ($this->op->jornada_notarial ? '1' : '0'), false, 'select', ['0' => 'No', '1' => 'Sí']),
             ]))];
 
@@ -183,7 +184,7 @@ class FuenteVenta implements FuenteContrato
                 'gastos_escrituracion_a_cargo' => 'nullable|in:' . implode(',', array_keys(self::GASTOS)),
                 'pena_convencional_pct' => 'nullable|numeric|min:0|max:30', 'plazo_credito_dias' => 'nullable|integer|min:5|max:365',
                 'poder_texto' => 'nullable|string|max:300',
-                'jornada_notarial' => 'nullable|in:0,1',
+                'jornada_notarial' => 'nullable|in:0,1', 'monto_credito' => 'nullable|numeric|min:0|max:99999999',
             ],
         ];
         if ($m === 'property' && isset($reglas['property'][$campo])) {
@@ -249,7 +250,8 @@ class FuenteVenta implements FuenteContrato
             '{{gastos_texto}}' => ['operation.gastos_escrituracion_a_cargo'],
             '{{plazo_credito}}' => ['operation.plazo_credito_dias'],
             '{{credito_tipo}}' => [],
-            '{{situacion_gravamen}}' => [], '{{momento_posesion}}' => [],
+            '{{situacion_gravamen}}' => [], '{{momento_posesion}}' => [], '{{oferta_texto}}' => ['info.oferta'],
+            '{{credito_infonavit_texto}}' => ['operation.monto_credito'],
             '{{contactos_texto}}' => $ids($vend->merge($comp), ['email', 'whatsapp']),
             '{{fecha_firma}}' => [],
         ];
@@ -280,6 +282,7 @@ class FuenteVenta implements FuenteContrato
         $saldo = max(0, $precio - $apartado - $firma);
         $credito = CondicionesClausula::aplica('credito', $op);
         $infonavit = CondicionesClausula::aplica('credito_infonavit', $op);
+        $montoCredito = (float) $op->monto_credito;
         $cuenta = $vend->first();
         $cuentaTxt = $cuenta?->bank_clabe ? ' mediante transferencia a la cuenta CLABE ' . preg_replace('/\s+/', '', $cuenta->bank_clabe) . ($cuenta->bank_name ? ' de ' . $cuenta->bank_name : '') . ' a nombre de ' . Frases::nombre($cuenta) : '';
 
@@ -293,7 +296,7 @@ class FuenteVenta implements FuenteContrato
         if ($saldo > 0) {
             $pagos[] = 'el saldo de ' . Frases::dinero($saldo) . ' a la firma de la escritura definitiva' . ($infonavit
                 // Infonavit deposita al vendedor DESPUÉS de la firma (72 h hábiles hoy); la diferencia la pone el comprador ese día
-                ? ', de la siguiente forma: la parte que cubra el crédito de EL INFONAVIT, que EL INFONAVIT depositará directamente en la cuenta bancaria de "EL PROMITENTE VENDEDOR" después de la firma de la escritura, en el plazo que establezcan sus reglas; y la diferencia, con recursos propios de "LA/EL PROMITENTE COMPRADOR(A)", el día de la firma, mediante transferencia o cheque de caja a nombre de "EL PROMITENTE VENDEDOR"'
+                ? ', de la siguiente forma: ' . ($montoCredito > 0 ? 'la cantidad estimada de ' . Frases::dinero($montoCredito) . ' con' : 'la parte que cubra') . ' el crédito de EL INFONAVIT, que EL INFONAVIT depositará directamente en la cuenta bancaria de "EL PROMITENTE VENDEDOR" después de la firma de la escritura, en el plazo que establezcan sus reglas; y la diferencia, con recursos propios de "LA/EL PROMITENTE COMPRADOR(A)", el día de la firma, mediante transferencia o cheque de caja a nombre de "EL PROMITENTE VENDEDOR"'
                 : '') . (! $infonavit && $credito
                 ? ', con los recursos del crédito que obtenga "LA/EL PROMITENTE COMPRADOR(A)" y, en su caso, la diferencia con recursos propios'
                 : (! $infonavit ? ($cuentaTxt ?: ', mediante transferencia o cheque de caja a favor de "EL PROMITENTE VENDEDOR"') : ''));
@@ -332,6 +335,10 @@ class FuenteVenta implements FuenteContrato
                 ? (($n = $op->notaria ?: $f->notariaProveedor()) ? $n . ', elegida por "LA/EL PROMITENTE COMPRADOR(A)" conforme a las reglas de EL INFONAVIT'
                     : 'el notario público de la Ciudad de México que elija "LA/EL PROMITENTE COMPRADOR(A)" conforme a las reglas de EL INFONAVIT')
                 : ($op->notaria ?: ($f->notariaProveedor() ?? '')),
+            // Continuidad con la carta oferta aceptada (2026-12-30): folio y fecha
+            '{{oferta_texto}}' => $o ? 'la Carta Oferta de Compraventa folio ' . $o->folio . ($o->offered_at ? ' de fecha ' . $o->offered_at->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : '') : '',
+            '{{credito_infonavit_texto}}' => 'un crédito' . (str_contains(mb_strtolower((string) $o?->forma_pago), 'conyugal') ? ' conyugal' : '') . ' que le otorgue EL INFONAVIT'
+                . ($montoCredito > 0 ? ', por un monto estimado de ' . Frases::dinero($montoCredito) . ', sujeto al monto que éste autorice conforme a sus reglas' : ', por el monto que éste autorice conforme a sus reglas'),
             '{{situacion_gravamen}}' => CondicionesClausula::aplica('hipoteca', $op)
                 ? 'no reconoce más gravamen que la hipoteca que se liquidará conforme a la cláusula de inmueble con hipoteca, está libre de limitaciones de dominio, embargos o litigios, y se encuentra'
                 : 'se encuentra libre de gravámenes, limitaciones de dominio, embargos o litigios, y',

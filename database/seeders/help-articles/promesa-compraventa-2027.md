@@ -17,6 +17,7 @@ En la venta → **Contratos** → **📝 Armar promesa de compraventa**. Funcion
     - los **documentos y el estado de cuenta del vendedor** (reciente, a su nombre: ahí deposita Infonavit);
     - la **posesión** se entrega cuando al vendedor le llega el depósito de Infonavit, a más tardar 5 días hábiles después de firmar.
 - Si en **Operación** marcas **«¿Se escritura en la Jornada Notarial?» → Sí**, una cláusula para escriturar en la Jornada (fecha que asigna el notario, sin pasar de la fecha límite; si no califica, se escritura igual).
+- La promesa **da continuidad a la carta oferta aceptada**: cita su folio y fecha, y con Infonavit solo permite devolver todo sin pena en los mismos dos casos de la carta (la notaría encuentra un impedimento jurídico o Infonavit rechaza el inmueble). Si le niegan el crédito al comprador por sus causas, hay pena. En Operación captura el **monto estimado del crédito Infonavit** (el de la carta oferta) y la **pena** (con 10 % del precio, la pena equivale al anticipo).
 - Si la ficha del inmueble dice **«Con hipoteca / gravamen»**, una cláusula para liquidarla con el precio en la firma.
 - Ningún pago del precio en efectivo.
 

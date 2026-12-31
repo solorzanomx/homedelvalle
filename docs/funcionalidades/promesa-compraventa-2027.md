@@ -42,6 +42,12 @@ como **borrador para la abogada** (`Contratos\PromesaInfonavit`, igual que `Desl
   cumples»; la primera propuesta con salidas sin pena se descartó.
 - Condición `jornada_notarial` (`operations.jornada_notarial`, en el panel de Operación): «Escrituración en Jornada
   Notarial» (fecha que asigna el notario sin pasar de la fecha límite; si no califica, se escritura sin el beneficio).
+- **Continuidad con la carta oferta aceptada** (2026-12-30, caso real con DocuSign): declaración «Antecedente: carta oferta
+  aceptada» (`oferta_aceptada`, `{{oferta_texto}}` = folio y fecha de la oferta del CRM; ratifica la revisión física y
+  documental; si hay diferencia prevalece la promesa) y cláusula **«Terminación sin pena»** (`credito_infonavit`) con
+  SOLO los dos casos de la carta: impedimento jurídico acreditado por el notario o rechazo del inmueble por Infonavit;
+  la negativa del crédito por causas del comprador no lo libera. `operations.monto_credito` (panel: «Monto estimado
+  del crédito Infonavit») entra en la declaración y en los pagos; «conyugal» si la forma de pago lo dice.
 - Condición `hipoteca` (`properties.legal_status = mortgage`): cláusula «Inmueble con hipoteca» y la declaración del
   vendedor cambia (`{{situacion_gravamen}}`).
 - Variables: `{{notaria_texto}}` con Infonavit = «el notario … que elija el comprador conforme a las reglas de EL

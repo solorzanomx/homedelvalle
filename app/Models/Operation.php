@@ -107,7 +107,8 @@ class Operation extends Model
     {
         return [
             'amount' => 'decimal:2',
-            'jornada_notarial' => 'boolean',   // promesa: se escritura en la Jornada Notarial (2026-12-30)
+            'jornada_notarial' => 'boolean',
+            'monto_credito' => 'decimal:2',   // promesa: crédito Infonavit estimado (2026-12-30)   // promesa: se escritura en la Jornada Notarial (2026-12-30)
             'monthly_rent' => 'decimal:2',
             'deposit_amount' => 'decimal:2',
             'commission_amount' => 'decimal:2',

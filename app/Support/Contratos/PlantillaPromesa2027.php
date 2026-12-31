@@ -29,6 +29,10 @@ class PlantillaPromesa2027
         $C = '"LA/EL PROMITENTE COMPRADOR(A)"';
 
         return [
+            ['declaracion', 'ANTECEDENTE: CARTA OFERTA ACEPTADA', 'oferta_aceptada',
+                "<p>Que el presente contrato da continuidad a {{oferta_texto}}, aceptada por {$V}, cuyos términos económicos se recogen en este contrato. {$C} ratifica las manifestaciones que hizo en dicha carta sobre la revisión física y documental del inmueble. El apartado entregado conforme a esa carta se aplica al precio. En caso de diferencia entre la carta oferta y este contrato, prevalece lo pactado en este contrato.</p>",
+                'Este contrato sigue a la carta oferta que ya firmaron.',
+                'Nueva (2026-12-30): la promesa da continuidad a la carta oferta aceptada (folio y fecha salen de la oferta del CRM).'],
             ['declaracion', 'DECLARA ' . $V, '',
                 "<p>Bajo protesta de decir verdad: que es (son) {{vendedores_texto}}. Que tiene(n) capacidad de ejercicio y legitimación suficiente para celebrar el presente contrato. Que es (son) propietario(s) del inmueble ubicado en {{propiedad_direccion_completa}}, con las medidas, colindancias y superficie consignadas en su título de propiedad.{{propiedad_acredita}} Que el inmueble {{situacion_gravamen}} al corriente en el pago del impuesto predial, los derechos por suministro de agua y, en su caso, las cuotas de mantenimiento. Que es su voluntad prometer vender el inmueble en los términos del presente contrato.</p>",
                 'Quién vende, que es dueño y que el inmueble no debe nada.',
@@ -48,7 +52,7 @@ class PlantillaPromesa2027
                 "<p>Bajo protesta de decir verdad: que es (son) {{compradores_texto}}. Que cuenta(n) con capacidad legal y económica suficiente para adquirir el inmueble y que los recursos con los que cubrirá(n) el precio son de procedencia lícita. Que conoce(n) el estado físico, jurídico y material del inmueble y manifiesta(n) su conformidad para adquirirlo en el estado en que actualmente se encuentra, por haberlo visitado. Que es su voluntad adquirir el inmueble descrito, obligándose a comparecer al otorgamiento de la escritura pública definitiva. Que lo adquiere ad corpus, por lo que una diferencia de superficie no dará lugar a reclamación.</p>",
                 'Quién compra y que conoce el inmueble.', 'Las generales y el domicilio de cada comprador salen de su ficha.'],
             ['declaracion', 'CRÉDITO DEL INFONAVIT', 'credito_infonavit',
-                "<p>Que es derechohabiente del Instituto del Fondo Nacional de la Vivienda para los Trabajadores (en adelante \"EL INFONAVIT\") y que pagará parte del precio con un crédito que le otorgue EL INFONAVIT, por el monto que éste autorice conforme a sus reglas.</p>",
+                "<p>Que es derechohabiente del Instituto del Fondo Nacional de la Vivienda para los Trabajadores (en adelante \"EL INFONAVIT\") y que pagará parte del precio con {{credito_infonavit_texto}}.</p>",
                 'El comprador paga con su crédito Infonavit.',
                 'Nueva (2026-12-30, borrador para la abogada): compra con crédito Infonavit.'],
             ['declaracion', 'CONFORMIDAD DE "LAS PARTES"', '',
@@ -78,6 +82,10 @@ class PlantillaPromesa2027
                 . "<p>Si la escritura no puede firmarse en la fecha límite pactada por causas atribuibles a EL INFONAVIT, al notario, al Registro Público de la Propiedad o a la unidad de valuación, y no a alguna de \"LAS PARTES\", esa fecha se prorrogará automáticamente hasta por treinta días naturales, o por el tiempo adicional que \"LAS PARTES\" acuerden por escrito.</p>",
                 'El comprador ya inició su crédito y debe concluirlo; si Infonavit no se lo da, paga con otro dinero o paga la pena; si el retraso es de Infonavit o del notario, la fecha se corre hasta 30 días.',
                 'Nueva (2026-12-30, borrador para la abogada): el crédito NO es condición (decisión de Alejandro: debe haber pena si no se cumple). Reglas de Infonavit: constancia de crédito de 5 semanas.'],
+            ['clausula', 'TERMINACIÓN SIN PENA', 'credito_infonavit',
+                "<p>Únicamente en los siguientes casos, no imputables a ninguna de \"LAS PARTES\", cualquiera de ellas podrá dar por terminado el presente contrato sin pena, y {$V} devolverá íntegramente las cantidades recibidas dentro de los diez días hábiles siguientes: a) si el notario acredita por escrito un impedimento jurídico para otorgar la escritura, o b) si EL INFONAVIT rechaza el inmueble por razones jurídicas o técnicas debidamente acreditadas, incluido un Dictamen Técnico de Calidad que no resulte aprobatorio después de la corrección prevista en este contrato. La negativa o reducción del crédito por causas personales, laborales o financieras de {$C} no dará derecho a la terminación sin pena.</p>",
+                'Solo se devuelve todo sin pena si la notaría encuentra un impedimento jurídico o Infonavit rechaza el inmueble; si le niegan el crédito al comprador por sus causas, hay pena.',
+                'Nueva (2026-12-30, borrador para la abogada): los mismos dos casos de devolución sin pena de la carta oferta aceptada.'],
             ['clausula', 'CUENTA PARA EL CRÉDITO', 'infonavit,!credito_infonavit',
                 "<p>{$V} se obliga a proporcionar, antes de la firma de la escritura, una cuenta bancaria en México a su nombre{{cuenta_clabe}}, ya que el Infonavit, el Fovissste y las instituciones de crédito depositan el monto del crédito únicamente en una cuenta mexicana a nombre del vendedor.</p>",
                 'Infonavit solo paga a una cuenta mexicana del vendedor.', 'Nueva: caso real de un vendedor sin cuenta en México.'],
