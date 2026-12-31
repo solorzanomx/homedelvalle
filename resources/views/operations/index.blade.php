@@ -283,6 +283,7 @@
 @endphp
 <x-ui.franja :titulo="$tituloOps" :sub="$subOps">
     <x-slot:derecha>
+        @if($typeFilter === 'venta')<a href="{{ route('operations.tramites') }}" class="ui-pildora" style="{{ $vbtn }};text-decoration:none;margin-right:.35rem" title="Ventas con oferta aceptada: de la oferta a la firma">🗺 Ventas en trámite</a>@endif
         <div class="view-toggle" style="display:flex;gap:.35rem">
             <button type="button" class="ui-pildora" id="btnKanban" onclick="setView('kanban')" title="Tablero" style="{{ $vbtn }}"><x-icon name="columns-3" class="w-4 h-4" /> Tablero</button>
             <button type="button" class="ui-pildora" id="btnTable" onclick="setView('table')" title="Lista" style="{{ $vbtn }}"><x-icon name="list" class="w-4 h-4" /> Lista</button>

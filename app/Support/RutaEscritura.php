@@ -286,6 +286,43 @@ class RutaEscritura
         return $s;
     }
 
+    /**
+     * ⏳ Vencimientos con fecha propia (2026-12-31, solo se muestran: no avisan solos): constancia de crédito de Infonavit
+     * (5 semanas desde que se recibió), estado de cuenta del vendedor (2 meses; se cuenta desde que se subió, si es más
+     * viejo vence antes) y avalúo (6 meses). Estado: vencido · antes_firma (vence antes de la firma) · pronto (≤ 14 días) · ok.
+     */
+    public static function vencimientos(Operation $op, array $ruta): array
+    {
+        $hoy = $ruta['hoy'];
+        $firma = $ruta['firma'];
+        $pasos = collect($ruta['frentes'])->flatMap(fn ($f) => $f['pasos'])->keyBy('clave');
+        // documentos() trae columnas recortadas: aquí hace falta la fecha en que se subió cada uno
+        $ids = VentaPendientes::documentos($op)->whereIn('category', ['estado_cuenta', 'avaluo_notarial'])->pluck('id');
+        $docs = \App\Models\Document::whereIn('id', $ids)->where('status', '!=', 'rejected')->get(['id', 'category', 'client_id', 'operation_id', 'created_at']);
+        $vend = PartesOperacion::vendedores($op)->pluck('id')->all();
+        $items = [];
+        if (($c = $pasos['i_constancia'] ?? null) && $c['hecho']) {
+            $desde = ($c['hecho_at'] ?? $hoy)->copy()->startOfDay();
+            $items[] = ['que' => 'Constancia de crédito de Infonavit', 'vence' => $desde->copy()->addWeeks(5), 'nota' => 'dura 5 semanas desde que se recibió'];
+        }
+        if ($ec = $docs->where('category', 'estado_cuenta')->filter(fn ($d) => in_array($d->client_id, $vend, true) || $d->operation_id === $op->id)->sortByDesc('created_at')->first()) {
+            $items[] = ['que' => 'Estado de cuenta del vendedor', 'vence' => $ec->created_at->copy()->startOfDay()->addMonths(2), 'nota' => 'no más de 2 meses (contado desde que se subió)'];
+        }
+        if ($av = $docs->whereIn('category', ['avaluo_notarial'])->sortByDesc('created_at')->first()) {
+            $items[] = ['que' => 'Avalúo', 'vence' => $av->created_at->copy()->startOfDay()->addMonths(6), 'nota' => 'vigencia de 6 meses'];
+        }
+        foreach ($items as &$i) {
+            $i['estado'] = match (true) {
+                $i['vence']->lt($hoy) => 'vencido',
+                $firma && $i['vence']->lt($firma) => 'antes_firma',
+                $hoy->diffInDays($i['vence']) <= 14 => 'pronto',
+                default => 'ok',
+            };
+        }
+
+        return $items;
+    }
+
     /** Título y responsable de un paso de la plantilla de esta venta (o null). */
     public static function paso(Operation $op, string $clave): ?array
     {

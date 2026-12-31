@@ -20,6 +20,7 @@
             if ($m->gte($desde) && $m->lte($hasta) && ! $cerca($hoyR) && ! $cerca($R['firma'])) { $marcas[] = $m; }
         }
     }
+    $venc = \App\Support\RutaEscritura::vencimientos($operation, $R);
     $tipoLabel = ['infonavit' => 'Crédito Infonavit', 'bancario' => 'Crédito bancario', 'contado' => 'Contado'][$R['tipo']];
 @endphp
 <div class="card rt" id="ruta" style="margin-bottom:1rem;">
@@ -56,6 +57,14 @@
             <div class="rt-kpi"><span>Esperando a</span><b>{{ implode(' · ', $rs['esperando']) }}</b></div>
             @endif
         </div>
+        @if($venc)
+        <div class="rt-venc">
+            <span class="rt-et">⏳ Vencimientos</span>
+            @foreach($venc as $v)
+            <span class="rt-pill rt-v-{{ $v['estado'] }}" title="{{ $v['nota'] }}">{{ $v['que'] }}: vence {{ $fmt($v['vence']) }}{{ ['vencido' => ' · ya venció', 'antes_firma' => ' · antes de la firma', 'pronto' => ' · pronto', 'ok' => ''][$v['estado']] }}</span>
+            @endforeach
+        </div>
+        @endif
         @if($rs['sin_firma'])
         <div class="rt-sub" style="color:#b45309;margin-top:.5rem;">Pon la fecha de firma (Editar → fecha de cierre) para calcular los plazos de la notaría y del crédito.</div>
         @endif
@@ -99,12 +108,35 @@
                     @if($p['compromiso_fecha'])
                     <div class="rt-compromiso {{ $p['estado'] === 'incumplido' ? 'rt-vencido' : '' }}">🤝 {{ $p['responsable_label'] }} quedó para el {{ $fmt($p['compromiso_fecha']) }}{{ $p['compromiso_texto'] ? ': ' . $p['compromiso_texto'] : '' }}{{ $p['estado'] === 'incumplido' ? ' · no ha cumplido' : '' }}</div>
                     @endif
-                    @php $ico = ['compromiso' => '🤝', 'recordatorio' => '📅', 'hecho' => '✓', 'deshacer' => '↺', 'fecha' => '🗓', 'sistema' => '⚙']; @endphp
+                    @php $ico = ['avance' => '💬', 'compromiso' => '🤝', 'recordatorio' => '📅', 'hecho' => '✓', 'deshacer' => '↺', 'fecha' => '🗓', 'sistema' => '⚙']; @endphp
                     @if($ult = $p['bitacora']->first(fn ($b) => ! ($p['compromiso_fecha'] && $b->tipo === 'compromiso') && ! in_array($b->tipo, ['hecho', 'deshacer', 'fecha'], true)))
                     <div class="rt-nota">{{ $ico[$ult->tipo] ?? '📝' }} {{ \Illuminate\Support\Str::limit($ult->texto, 140) }} <span class="rt-sub">· {{ $fmt($ult->created_at) }}{{ $ult->user ? ' · ' . $ult->user->name : '' }}</span></div>
                     @endif
                     <details class="rt-mas" @if($p['estado'] === 'incumplido') open @endif><summary>Seguimiento{{ $p['bitacora']->count() ? ' (' . $p['bitacora']->count() . ')' : '' }}</summary>
-                        @php $rutaUrl = route('operations.ruta.paso', [$operation, $p['clave']]); $manana = \App\Support\RutaSeguimiento::siguienteHabil(today())->format('Y-m-d'); @endphp
+                        @php $rutaUrl = route('operations.ruta.paso', [$operation, $p['clave']]); $manana = \App\Support\RutaSeguimiento::siguienteHabil(today())->format('Y-m-d');
+                            $tercero = in_array($p['responsable'], \App\Support\RutaEscritura::TERCEROS, true);
+                            $ct = $tercero ? \App\Support\RutaSeguimiento::contacto($operation, $p['clave']) : null; @endphp
+                        @if($tercero && ! $p['hecho'])
+                        <div class="rt-form rt-form-caja">
+                            <span class="rt-et">👤 {{ $p['responsable_label'] }}:</span>
+                            <span style="font-size:.8rem;">{{ $ct['nombre'] ?: 'sin nombre' }}{{ $ct['tel'] ? ' · ' . $ct['tel'] : '' }}{{ $ct['correo'] ? ' · ' . $ct['correo'] : '' }}</span>
+                            @if($ct['de'] && $ct['de'] !== 'paso')<span class="rt-sub">(de {{ $ct['de'] }})</span>@endif
+                            @if($ct['tel'])
+                            <a href="{{ route('operations.ruta.avance', [$operation, $p['clave']]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">💬 Pedir avance</a>
+                            @endif
+                            <button type="button" class="btn btn-sm btn-outline" data-copiar="{{ \App\Support\RutaSeguimiento::mensaje($operation, $p['clave'], auth()->user(), $ct['nombre']) }}" onclick="var b=this; navigator.clipboard.writeText(b.dataset.copiar).then(function(){ b.textContent='✓ Copiado'; }).catch(function(){ prompt('Copia el mensaje:', b.dataset.copiar); });">Copiar mensaje</button>
+                            <details style="flex-basis:100%;"><summary class="rt-sub" style="cursor:pointer;">{{ $ct['tel'] || $ct['correo'] ? 'Cambiar contacto' : 'Capturar contacto' }}</summary>
+                                <form method="POST" action="{{ $rutaUrl }}" class="rt-form">@csrf
+                                    <input type="hidden" name="accion" value="contacto">
+                                    <input type="text" name="contacto_nombre" class="form-input" maxlength="120" value="{{ $ct['de'] === 'paso' ? $ct['nombre'] : '' }}" placeholder="Nombre (ej. Ing. Pérez)" aria-label="Nombre del contacto">
+                                    <input type="tel" name="contacto_tel" class="form-input" maxlength="30" value="{{ $ct['de'] === 'paso' ? $ct['tel'] : '' }}" placeholder="WhatsApp" aria-label="Teléfono del contacto">
+                                    <input type="email" name="contacto_correo" class="form-input" maxlength="150" value="{{ $ct['de'] === 'paso' ? $ct['correo'] : '' }}" placeholder="Correo (opcional)" aria-label="Correo del contacto">
+                                    <button class="btn btn-sm btn-outline">Guardar contacto</button>
+                                </form>
+                            </details>
+                            <span class="rt-sub" style="flex-basis:100%;">El mensaje lo mandas tú: «Pedir avance» abre WhatsApp con el texto listo y lo anota en la bitácora.</span>
+                        </div>
+                        @endif
                         @if($p['bitacora']->isNotEmpty())
                         <ul class="rt-bitacora">
                             @foreach($p['bitacora']->take(12) as $b)

@@ -316,12 +316,12 @@ class OperationController extends Controller
 
         // 🗺 Ruta a la escritura: observaciones, compromisos y recordatorios de cada paso (2026-12-31)
         if (\Illuminate\Support\Facades\Schema::hasTable('tramite_bitacora')) {
-            foreach (\App\Models\TramiteBitacora::where('operation_id', $operation->id)->whereIn('tipo', ['observacion', 'compromiso', 'recordatorio'])->with('user:id,name')->get() as $b) {
+            foreach (\App\Models\TramiteBitacora::where('operation_id', $operation->id)->whereIn('tipo', ['observacion', 'compromiso', 'recordatorio', 'avance'])->with('user:id,name')->get() as $b) {
                 $paso = \App\Support\RutaEscritura::paso($operation, $b->clave);
                 $timeline->push([
                     'date' => $b->created_at,
                     'type' => 'ruta',
-                    'type_label' => ['observacion' => 'Ruta · observación', 'compromiso' => 'Ruta · quedó para', 'recordatorio' => 'Ruta · recordatorio'][$b->tipo],
+                    'type_label' => ['observacion' => 'Ruta · observación', 'compromiso' => 'Ruta · quedó para', 'recordatorio' => 'Ruta · recordatorio', 'avance' => 'Ruta · pidió avance'][$b->tipo],
                     'color' => '#0ea5e9',
                     'body' => e($b->texto),
                     'meta' => e(($paso['titulo'] ?? $b->clave) . ($b->user ? ' — ' . $b->user->name : '')),

@@ -25,5 +25,16 @@ Abre **Seguimiento** en el paso:
 - **📅 Recordarme:** un recordatorio libre, por ejemplo «preguntar a la notaría por los puntos el jueves».
 - **🗓 Fecha objetivo:** la fecha real del paso; vacía, se calcula sola.
 
+## Pedir avance a la notaría o al valuador
+En los pasos que tiene un tercero (valuador, notaría, Infonavit, banco), **Seguimiento** muestra su contacto. Captúralo una vez (nombre y WhatsApp) y sirve para sus otros pasos; la notaría se toma de Proveedores del proceso si ya está ahí.
+- **💬 Pedir avance** abre WhatsApp con el mensaje listo (de usted, con el inmueble y el paso). Lo mandas tú; queda anotado en la bitácora.
+- **Copiar mensaje** si prefieres mandarlo por correo o llamar con el texto a la mano.
+
+## Vencimientos
+Arriba de la ruta, **⏳ Vencimientos** te dice cuándo vence la constancia de crédito de Infonavit (5 semanas), el estado de cuenta del vendedor (2 meses) y el avalúo (6 meses), y si vencerían antes de la firma. Solo se muestran: no mandan avisos.
+
+## Todas las ventas en trámite
+En **En venta → 🗺 Ventas en trámite** (o el botón **🗺 Trámites** de la venta) ves todas las ventas con oferta aceptada: primero las que necesitan atención, con su firma, su holgura, lo atrasado y a quién se espera.
+
 ## Uso diario
 Abre la venta, mira el resumen y los pasos en naranja o rojo. Lo que depende de un tercero, persíguelo: llama o escribe al valuador o a la notaría, anota lo que te dijeron y registra el «quedó para…» para que el CRM te lo recuerde.

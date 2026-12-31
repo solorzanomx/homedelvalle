@@ -100,4 +100,15 @@ class RutaEscrituraTest extends TestCase
         }
         $this->assertSame(count($extras), count(array_unique($extras)));
     }
+
+    /** «Pedir avance» lo manda una persona (Alejandro, 2026-12-31: nada automático por ahora): el CRM no envía correos ni WhatsApp. */
+    public function test_el_seguimiento_no_envia_nada_solo(): void
+    {
+        foreach (['app/Support/RutaSeguimiento.php', 'app/Support/RutaEscritura.php', 'app/Http/Controllers/RutaEscrituraController.php'] as $f) {
+            $c = file_get_contents(__DIR__ . '/../../' . $f);
+            foreach (['EmailService', 'Mail::', 'Http::', 'AvisosPush', 'WhatsAppService'] as $prohibido) {
+                $this->assertStringNotContainsString($prohibido, $c, "{$f} no debe enviar nada solo ({$prohibido})");
+            }
+        }
+    }
 }

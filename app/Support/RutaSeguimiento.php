@@ -103,6 +103,56 @@ class RutaSeguimiento
         return $n;
     }
 
+    /**
+     * Contacto de quien tiene el paso: el que se capturó en el paso; si no, el de un paso anterior con el mismo
+     * responsable en esta venta; para la notaría, el de Proveedores del proceso. ['nombre','tel','correo','de'].
+     */
+    public static function contacto(Operation $op, string $clave): array
+    {
+        $paso = RutaEscritura::paso($op, $clave);
+        $resp = $paso['responsable'] ?? null;
+        $vacio = ['nombre' => null, 'tel' => null, 'correo' => null, 'de' => null];
+        $tp = TramitePaso::where('operation_id', $op->id)->get()->keyBy('clave');
+        $de = fn ($p) => ['nombre' => $p->contacto_nombre, 'tel' => $p->contacto_tel, 'correo' => $p->contacto_correo];
+        if (($p = $tp[$clave] ?? null) && ($p->contacto_tel || $p->contacto_correo)) {
+            return $de($p) + ['de' => 'paso'];
+        }
+        if ($resp && in_array($resp, RutaEscritura::TERCEROS, true)) {
+            foreach (RutaEscritura::plantilla($op) as $f) {
+                foreach ($f['pasos'] as $x) {
+                    $o = $tp[$x[0]] ?? null;
+                    if ($x[2] === $resp && $o && ($o->contacto_tel || $o->contacto_correo)) {
+                        return $de($o) + ['de' => 'otro paso'];
+                    }
+                }
+            }
+        }
+        if ($resp === 'notaria') {
+            $c = $op->providerCharges()->with(['providerCompany', 'providerContact'])->get()->first(fn ($c) => $c->providerCompany?->type === 'notaria');
+            if ($c) {
+                return ['nombre' => $c->providerContact?->name ?? $c->providerCompany->contact_name ?? $c->providerCompany->name,
+                    'tel' => $c->providerContact?->phone ?: $c->providerCompany->phone, 'correo' => $c->providerContact?->email ?: $c->providerCompany->email, 'de' => 'proveedores'];
+            }
+        }
+
+        return $vacio;
+    }
+
+    /** Mensaje para pedir avance (lo manda una persona, nunca el CRM): de usted, corto, con el inmueble y el paso. */
+    public static function mensaje(Operation $op, string $clave, ?User $u, ?string $nombre = null): string
+    {
+        $paso = RutaEscritura::paso($op, $clave);
+        $p = $op->property;
+        $inmueble = $p ? trim(implode(' ', array_filter([$p->address, $p->interior_number ? 'int. ' . $p->interior_number : null]))) . ($p->colony ? ', col. ' . $p->colony : '') : 'Venta #' . $op->id;
+        $hora = (int) now()->format('G');
+        $saludo = $hora < 12 ? 'Buenos días' : ($hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+        $tp = TramitePaso::where('operation_id', $op->id)->where('clave', $clave)->first();
+        $quedo = $tp?->compromiso_fecha ? ' Quedamos en que estaría para el ' . $tp->compromiso_fecha->locale('es')->isoFormat('D [de] MMMM') . '.' : '';
+
+        return $saludo . ($nombre ? ', ' . trim($nombre) : '') . '. Le saluda ' . ($u?->name ?? 'el equipo') . ', de Home del Valle, por la compraventa de '
+            . $inmueble . '. ¿Nos podría compartir cómo va ' . mb_strtolower($paso['titulo'] ?? 'el trámite') . '?' . $quedo . ' Quedamos atentos, gracias.';
+    }
+
     public static function anotar(Operation $op, string $clave, string $tipo, string $texto, ?Carbon $fecha, ?User $u): TramiteBitacora
     {
         return TramiteBitacora::create([

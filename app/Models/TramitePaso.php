@@ -10,7 +10,7 @@ class TramitePaso extends Model
 {
     protected $table = 'tramite_pasos';
 
-    protected $fillable = ['operation_id', 'clave', 'hecho_at', 'hecho_por', 'fecha', 'nota', 'compromiso_fecha', 'compromiso_texto', 'compromiso_task_id'];
+    protected $fillable = ['operation_id', 'clave', 'hecho_at', 'hecho_por', 'fecha', 'nota', 'compromiso_fecha', 'compromiso_texto', 'compromiso_task_id', 'contacto_nombre', 'contacto_tel', 'contacto_correo'];
 
     protected function casts(): array
     {

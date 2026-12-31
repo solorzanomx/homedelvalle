@@ -32,6 +32,7 @@
         <div class="ui-acciones-franja"><div style="display:flex; gap:0.5rem; align-items:flex-start;">
             <a href="{{ route('operations.edit', $operation) }}" class="btn btn-outline">&#9998; Editar</a>
             <a href="{{ route('operations.index', ['type' => 'venta']) }}" class="btn btn-outline">&#8592; Ventas</a>
+            <a href="{{ route('operations.tramites') }}" class="btn btn-outline" title="Todas las ventas en trámite">🗺 Trámites</a>
             @if($operation->status === 'active')
             <details class="hero-mas">
                 <summary class="btn btn-outline">Más ▾</summary>

@@ -372,3 +372,10 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
 .rt-bitacora { list-style:none; margin:.4rem 0; padding:0; display:flex; flex-direction:column; gap:.25rem; font-size:.78rem; max-height:220px; overflow:auto; }
 .rt-et { font-size:.74rem; color:var(--text-muted); white-space:nowrap; }
 .rt-form-caja { border:1px dashed var(--border); border-radius:8px; padding:.45rem .55rem; }
+.rt-venc { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin-top:.6rem; }
+.rt-v-ok { background:#f1f5f9; color:#475569; } .rt-v-pronto { background:#ffedd5; color:#c2410c; }
+.rt-v-antes_firma, .rt-v-vencido { background:#fee2e2; color:#b91c1c; }
+.rt-tabla { width:100%; border-collapse:collapse; font-size:.84rem; }
+.rt-tabla th { text-align:left; font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); padding:.6rem .8rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+.rt-tabla td { padding:.65rem .8rem; border-bottom:1px solid var(--border); vertical-align:top; }
+.rt-tabla td > div + div { margin-top:.25rem; }
