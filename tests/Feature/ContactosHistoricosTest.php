@@ -167,14 +167,14 @@ class ContactosHistoricosTest extends TestCase
     {
         Schema::dropIfExists('tasks');
         Schema::create('tasks', fn ($t) => [$t->id(), $t->unsignedBigInteger('user_id')->nullable(), $t->string('title'), $t->text('description')->nullable(), $t->string('priority')->nullable(),
-            $t->string('status')->nullable(), $t->date('due_date')->nullable(), $t->string('source')->nullable(), $t->string('tipo')->nullable(), $t->timestamps()]);
+            $t->string('status')->nullable(), $t->date('due_date')->nullable(), $t->string('source')->nullable(), $t->string('tipo')->nullable(), $t->unsignedBigInteger('contacto_historico_id')->nullable(), $t->timestamps()]);
         Schema::dropIfExists('users');
         Schema::create('users', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('role')->nullable(), $t->timestamps()]);
         ContactoHistorico::create(['huella' => 'z', 'tipo' => 'constructor', 'email' => 'obra@ejemplo.test', 'email_estado' => 'ok']);
 
         $this->assertTrue(\App\Support\FelicitacionHistoricos::contesto('Obra@Ejemplo.test'));
         $this->assertSame('contesto', ContactoHistorico::first()->email_estado);
-        $this->assertSame(1, \DB::table('tasks')->where('source', 'historicos')->count());
+        $this->assertSame(1, \DB::table('tasks')->where('source', 'historicos')->whereNotNull('contacto_historico_id')->count());
         $this->assertFalse(\App\Support\FelicitacionHistoricos::contesto('nadie@ejemplo.test'));
     }
 

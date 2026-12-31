@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Task extends Model
 {
-    protected $fillable = ['user_id', 'deal_id', 'rental_process_id', 'operation_id', 'client_id', 'form_submission_id', 'property_id', 'title', 'description', 'priority', 'status', 'due_date', 'completed_at', 'source', 'tipo', 'hora'];
+    protected $fillable = ['user_id', 'deal_id', 'rental_process_id', 'operation_id', 'client_id', 'form_submission_id', 'property_id', 'title', 'description', 'priority', 'status', 'due_date', 'completed_at', 'source', 'tipo', 'hora', 'broker_id', 'contacto_historico_id'];
     protected function casts(): array
     {
         return [
@@ -23,6 +23,35 @@ class Task extends Model
     public function property() { return $this->belongsTo(Property::class); }
     /** Lead del recordatorio (tipo = recordatorio). docs/funcionalidades/recordatorios.md */
     public function formSubmission() { return $this->belongsTo(FormSubmission::class); }
+    public function broker() { return $this->belongsTo(Broker::class); }
+    public function contactoHistorico() { return $this->belongsTo(ContactoHistorico::class); }
+
+    /**
+     * A dónde lleva la tarea al dar clic (2026-12-31, docs/funcionalidades/tareas.md): lo más específico primero —
+     * renta, venta (en la Ruta a la escritura si viene de ahí), lead, cliente, trato de compra, broker, contacto
+     * histórico, inmueble. Sin relación → null (el clic abre la tarea para editarla).
+     * @return array{url: string, etiqueta: string, ir: string}|null
+     */
+    public function destino(): ?array
+    {
+        $r = \Illuminate\Support\Facades\Route::class;
+        $d = match (true) {
+            (bool) $this->rental_process_id && $r::has('rentals.show') => ['url' => route('rentals.show', $this->rental_process_id), 'etiqueta' => 'la renta'],
+            (bool) $this->operation_id && $r::has('operations.show') => ['url' => route('operations.show', $this->operation_id) . ($this->source === 'ruta' ? '#ruta' : ''),
+                'etiqueta' => $this->source === 'ruta' ? 'la Ruta a la escritura' : 'la operación'],
+            (bool) $this->form_submission_id && ! $this->client_id && $r::has('admin.form-submissions.show') => ['url' => route('admin.form-submissions.show', $this->form_submission_id), 'etiqueta' => 'el lead'],
+            (bool) $this->client_id && $r::has('clients.show') => ['url' => route('clients.show', $this->client_id), 'etiqueta' => 'el cliente'],
+            (bool) $this->form_submission_id && $r::has('admin.form-submissions.show') => ['url' => route('admin.form-submissions.show', $this->form_submission_id), 'etiqueta' => 'el lead'],
+            (bool) $this->deal_id && $r::has('deals.show') => ['url' => route('deals.show', $this->deal_id), 'etiqueta' => 'el trato'],
+            (bool) $this->broker_id && $r::has('brokers.show') => ['url' => route('brokers.show', $this->broker_id), 'etiqueta' => 'el broker'],
+            (bool) $this->contacto_historico_id && $r::has('admin.contactos-historicos.index') => ['url' => route('admin.contactos-historicos.index', ['q' => $this->contactoHistorico?->email ?: $this->contactoHistorico?->telefono]), 'etiqueta' => 'el contacto histórico'],
+            (bool) $this->property_id && $r::has('properties.show') => ['url' => route('properties.show', $this->property_id), 'etiqueta' => 'el inmueble'],
+            default => null,
+        };
+
+        // «Ir al lead», «Ir a la renta»
+        return $d ? $d + ['ir' => 'Ir ' . (str_starts_with($d['etiqueta'], 'el ') ? 'al ' . substr($d['etiqueta'], 3) : 'a ' . $d['etiqueta'])] : null;
+    }
 
     public function getEsRecordatorioAttribute(): bool
     {

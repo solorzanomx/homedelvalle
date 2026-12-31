@@ -46,7 +46,7 @@ class Calendario
                 'titulo' => ($t->tipo ?? null) === 'recordatorio' ? '📅 ' . ($quien ?? 'Recordatorio') : $t->title,
                 'sub' => ($t->tipo ?? null) === 'recordatorio' ? Recordatorios::motivo($t) : $quien,
                 'inicio' => $ini, 'fin' => $ini->copy()->addMinutes(30), 'todo_dia' => $hora === null,
-                'url' => route('tasks.edit', $t), 'hecho' => $t->status === 'completed', 'movible' => $t->status !== 'completed']);
+                'url' => $t->destino()['url'] ?? route('tasks.edit', $t), 'hecho' => $t->status === 'completed', 'movible' => $t->status !== 'completed']);
         }
 
         // Visitas y llamadas (mismo criterio de «mías» que las citas de la app)

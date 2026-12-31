@@ -36,3 +36,14 @@
 
 ## Misma regla de seguimientos que Hoy (2026-12-20)
 **Seguimientos de leads = UNA regla** (`LeadResumen::seguimientos($user)`, 2026-12-20): bandeja «hoy» (hoy o vencidos), míos = asignados a mí **o sin responsable**. La usan Hoy (cifra = conteo real, lista de los 15 más atrasados + «Ver los N»), la app /m (hasta 100) y el aviso de Tareas; la bandeja con `responsable=mios` cuenta igual. Antes: Hoy decía «15 vencidos» con 45 reales y la app cortaba en 30 sin los sin responsable. Tareas canceladas no cuentan en ninguna pantalla.
+
+## El clic lleva al contexto (2026-12-31)
+- `Task::destino()` = UNA regla de a dónde lleva una tarea, de lo más específico a lo menos: renta → operación
+  (`#ruta` si `source = ruta`) → lead sin convertir → cliente → lead → trato (deal) → broker → contacto histórico →
+  inmueble; sin relación → `null` y el título abre editar. Devuelve `url`, `etiqueta` e `ir` («Ir al lead»).
+- La usan `tasks/_fila` (título → contexto, **✎** → editar), la vista semana de `tasks/index` (título y nombre con liga,
+  `draggable="false"` para no estorbar al arrastrar), `Calendario::eventos` y el botón «Ir a… →» de `tasks/edit`.
+- Columnas nuevas `tasks.broker_id` y `tasks.contacto_historico_id` (migración `2026_12_31_180000`, que además liga al lead
+  las tareas viejas que solo traían «Lead: …/form-submissions/N» en el texto).
+- **INVARIANTE:** toda tarea automática guarda su relación en columna, no solo en el texto (nutrición, relación a largo
+  plazo, Analiza tu predio, brokers, contactos históricos ya corregidos). `tests/Feature/TareasDestinoTest.php`.

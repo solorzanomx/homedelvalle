@@ -8,9 +8,12 @@ Arriba escribe qué hay que hacer, elige **Hoy / Mañana / Próx. semana** (o un
 
 ## En cada tarea
 
+- **El título te lleva a lo que importa:** la renta, la venta (si viene de la Ruta a la escritura, directo a la Ruta), el lead, el cliente, el broker o el inmueble. Así ves el contexto antes de hacer la tarea.
+- **✎ junto al título** abre la tarea para editarla, cambiar la fecha o borrarla. Si la tarea no está ligada a nada, el título la abre directamente.
+- En la pantalla de la tarea, **«Ir al lead / a la renta… →»** te regresa al contexto.
 - **El círculo** la marca como hecha (otro clic la reabre).
 - **+1 día / +1 sem** la pospone sin abrirla.
-- Debajo del título ves **con quién y de qué** es: cliente, operación o renta, con enlace.
+- Debajo del título ves **con quién y de qué** es (cliente y lead, operación o renta, broker, contacto histórico), cada uno con su liga. En la vista **semana** y en el **calendario** el clic también lleva al contexto.
 - La marca **Auto** significa que la creó el sistema: una automatización, una incidencia reportada por un inquilino en su Portal, o una alerta (por ejemplo, una valuación sin respuesta).
 
 ## Ver las de otros

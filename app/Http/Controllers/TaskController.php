@@ -28,7 +28,7 @@ class TaskController extends Controller
             default => $q->where('user_id', auth()->id()),
         };
         $con = ['user:id,name', 'client:id,name', 'formSubmission:id,full_name', 'property:id,title,address', 'operation:id,type,property_id,client_id',
-            'operation.property:id,title,address,colony', 'rentalProcess:id,property_id', 'rentalProcess.property:id,title,address'];
+            'operation.property:id,title,address,colony', 'rentalProcess:id,property_id', 'rentalProcess.property:id,title,address', 'broker:id,name', 'contactoHistorico:id,nombre,email,telefono'];
 
         $pendientes = Task::with($con)->whereNotIn('status', ['completed', 'cancelled'])->where($filtroQuien)
             ->orderByRaw('due_date is null')->orderBy('due_date')->orderByDesc('priority')->limit(300)->get();
@@ -146,7 +146,7 @@ class TaskController extends Controller
 
     public function edit(string $id)
     {
-        $task = Task::with(['user', 'client', 'property', 'operation', 'rentalProcess'])->findOrFail($id);
+        $task = Task::with(['user', 'client', 'property', 'operation', 'rentalProcess', 'formSubmission', 'broker', 'contactoHistorico'])->findOrFail($id);
 
         return view('tasks.edit', ['task' => $task] + $this->datosFormulario());
     }

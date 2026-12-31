@@ -32,6 +32,10 @@
 .tk-fila.hecha .tk-title a { text-decoration: line-through; color: var(--ui-tenue); }
 .tk-sub { font-size: .75rem; color: var(--ui-tenue-2); display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .1rem; }
 .tk-sub a { color: inherit; text-decoration: none; } .tk-sub a:hover { color: var(--ui-indigo); }
+.tk-title a.tk-editar { color: var(--ui-tenue); font-weight: 400; font-size: .85rem; padding: 0 .2rem; border-radius: 4px; }
+.tk-title a.tk-editar:hover { color: var(--ui-indigo); background: var(--ui-fondo, #f1f5f9); }
+.tk-card .t a { color: inherit; text-decoration: none; } .tk-card .t a:hover { color: var(--ui-indigo); }
+.tk-card .s a { color: inherit; text-decoration: none; }
 .tk-tag { font-size: .62rem; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: var(--ui-indigo-suave); color: var(--ui-indigo-fuerte); text-transform: uppercase; letter-spacing: .03em; }
 .tk-tag.rojo { background: var(--ui-rojo-suave); color: var(--ui-rojo); }
 .tk-right { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
@@ -220,8 +224,10 @@
                      data-wa="{{ $t->wa_url ? 1 : 0 }}" data-alta="{{ in_array($t->priority, ['urgent', 'high'], true) ? 1 : 0 }}" data-cliente="{{ $t->client_id ? 1 : 0 }}" data-auto="{{ $t->source ? 1 : 0 }}">
                     <form method="POST" action="{{ route('tasks.toggleComplete', $t) }}" class="tk-check-form">@csrf @method('PATCH')<button type="submit" class="tk-check" title="Marcar como hecha">✓</button></form>
                     <div style="min-width:0">
-                        <div class="t">{{ $t->title }}</div>
-                        @if($t->client)<div class="s">👤 {{ $t->client->name }}</div>@endif
+                        @php $dst = $t->destino(); @endphp
+                        <div class="t"><a href="{{ $dst['url'] ?? route('tasks.edit', $t) }}" draggable="false" title="{{ $dst['ir'] ?? 'Abrir la tarea' }}">{{ $t->title }}</a>@if($dst) <a href="{{ route('tasks.edit', $t) }}" draggable="false" title="Editar la tarea" style="color:var(--ui-tenue);font-weight:400">✎</a>@endif</div>
+                        @if($t->client)<div class="s"><a href="{{ route('clients.show', $t->client) }}" draggable="false">👤 {{ $t->client->name }}</a></div>
+                        @elseif($t->formSubmission)<div class="s"><a href="{{ route('admin.form-submissions.show', $t->formSubmission) }}" draggable="false">🎯 {{ $t->formSubmission->full_name ?: 'Lead' }}</a></div>@endif
                         @if($t->wa_url)<a href="{{ $t->wa_url }}" target="_blank" rel="noopener" class="s" style="color:var(--ui-verde);font-weight:700;text-decoration:none">💬 WhatsApp</a>@endif
                     </div>
                 </div>

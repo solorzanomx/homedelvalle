@@ -162,6 +162,7 @@ class BrokerCuestionario
             'status' => 'pending',
             'due_date' => today(),
             'source' => 'brokers',
+            'broker_id' => $b->id,
         ]);
         $b->forceFill(['cuestionario_tarea_at' => now()])->save();
 

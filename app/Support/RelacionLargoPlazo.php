@@ -169,7 +169,7 @@ class RelacionLargoPlazo
             Task::create(['user_id' => LeadNutricion::responsableId($lead), 'title' => '📰 ' . (LeadSituacion::nombreReal($lead) ?? 'Un contacto') . ' ' . $txt . ' (boletín)',
                 'description' => 'Desde el boletín de relación ' . $e->trimestre . '. ' . ($que === 'referido' ? 'Revisa tu WhatsApp: abrió el mensaje para recomendarnos a alguien.' : 'Puede tener un inmueble para vender o rentar: escríbele sin presionar.')
                     . "\n\nLead: " . route('admin.form-submissions.show', $lead),
-                'priority' => 'medium', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'relacion']);
+                'priority' => 'medium', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'relacion', 'form_submission_id' => $lead->id]);
         }
     }
 
@@ -184,7 +184,7 @@ class RelacionLargoPlazo
                     'title' => '🏠 ' . (LeadSituacion::nombreReal($l) ?? 'Un contacto') . ' compró hace ' . self::ANIOS_FUTURO_VENDEDOR . ' años: ofrécele una opinión de valor',
                     'description' => 'Compró ' . ($l->compro_donde ? 'en ' . $l->compro_donde . ' ' : '') . 'el ' . $l->compro_at->format('d/m/Y')
                         . '. Sin presionar: «¿te gustaría saber cuánto vale hoy?».' . "\n\nLead: " . route('admin.form-submissions.show', $l),
-                    'priority' => 'low', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'relacion']);
+                    'priority' => 'low', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'relacion', 'form_submission_id' => $l->id]);
                 $l->update(['aviso_vendedor_at' => now()]);
                 $n++;
             });

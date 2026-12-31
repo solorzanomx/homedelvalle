@@ -192,7 +192,7 @@ class LeadNutricion
                 'description' => "Toque " . ((int) $lead->nutricion_toques + 1) . ' de ' . self::MAX_TOQUES . ". Mensaje sugerido:\n\n"
                     . ($msj = self::mensajeWhatsApp($lead, $post, $responsable)) . "\n\nLead: " . route('admin.form-submissions.show', $lead)
                     . (($tel = ContactConsent::telefono($lead->phone)) ? "\n\nAbrir WhatsApp: " . AvisoDeEtapa::wa($tel, $msj) : ''),
-                'priority' => 'low', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'nutricion',
+                'priority' => 'low', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'nutricion', 'form_submission_id' => $lead->id,
             ]);
         } else {
             self::salir($lead, 'pidió no recibir WhatsApp y no hay correo');

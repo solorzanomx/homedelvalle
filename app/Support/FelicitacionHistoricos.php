@@ -118,7 +118,7 @@ class FelicitacionHistoricos
                 . ($c->notas ? ".\nNota de EasyBroker: " . \Illuminate\Support\Str::limit($c->notas, 400) : '.')
                 . "\nLee su respuesta en el buzón y, si vale, dalo de alta desde Contactos históricos («+ Agregar como…»).",
             'user_id' => $resp?->id, 'due_date' => today()->toDateString(), 'priority' => 'high', 'status' => 'pending',
-            'source' => 'historicos', 'tipo' => Recordatorios::TIPO,
+            'source' => 'historicos', 'tipo' => Recordatorios::TIPO, 'contacto_historico_id' => $c->id,
         ]);
 
         return true;

@@ -44,8 +44,10 @@
 @endsection
 
 @section('content')
-<div style="margin-bottom:1rem;">
+<div style="margin-bottom:1rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
     <a href="{{ route('tasks.index') }}" style="font-size:0.82rem; color:var(--text-muted);">&#8592; Tareas</a>
+    @php $destino = $task->destino(); @endphp
+    @if($destino)<a href="{{ $destino['url'] }}" class="btn btn-sm btn-outline">{{ $destino['ir'] }} →</a>@endif
 </div>
 
 <div class="task-form-card">

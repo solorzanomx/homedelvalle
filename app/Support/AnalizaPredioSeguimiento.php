@@ -46,7 +46,7 @@ class AnalizaPredioSeguimiento
         Task::create(['user_id' => $resp, 'title' => '📞 Llamar a ' . $nombre . ' (' . $cuando . '): pidió que le llamemos por su predio',
             'description' => 'Lo pidió desde el resumen de «Analiza tu predio». Objetivo: la visita de diagnóstico de 30 minutos (dos horarios). Nunca dar pesos por teléfono.'
                 . ($lead->phone ? "\nTel. " . $lead->phone : '') . "\n\nLead: " . route('admin.form-submissions.show', $lead),
-            'priority' => 'high', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'analiza_predio']);
+            'priority' => 'high', 'status' => 'pending', 'due_date' => now()->toDateString(), 'source' => 'analiza_predio', 'form_submission_id' => $lead->id, 'client_id' => $lead->client_id]);
         $lead->update(['next_follow_up_at' => now()]);
         self::calentar($lead);
 
