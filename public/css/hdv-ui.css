@@ -303,3 +303,19 @@ details > summary.ui-liga::-webkit-details-marker { display: none; }
     box-shadow: 0 12px 30px rgba(15,23,42,.12); padding: .6rem; width: 270px; }
 .main-content .step.current { background: var(--ui-acento); box-shadow: 0 2px 8px rgba(37,99,235,.25); }
 .main-content .advance-btn { background: var(--ui-acento); }
+
+/* ===== Franja de un trato (renta y compraventa usan LAS MISMAS piezas, 2026-12-30) =====
+   Datos clave en columnas + barra «te falta» (partials/_trato_falta). docs/funcionalidades/trato-venta-formato-renta.md */
+.rr-franja { display:grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap:0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:.75rem; }
+.rr-col { padding:.65rem .9rem; border-right:1px solid var(--border); }
+.rr-col:last-child { border-right:none; }
+.rr-lbl { font-size:.66rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); font-weight:700; }
+.rr-val { font-size:.86rem; font-weight:600; margin-top:.1rem; }
+.rr-falta { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; background:#fffbeb; border:1px solid #fde68a; border-radius:var(--radius); padding:.6rem .8rem; margin-bottom:1rem; font-size:.82rem; }
+.rr-chip { font-size:.76rem; font-weight:600; padding:.2rem .6rem; border-radius:999px; text-decoration:none; }
+.rr-chip.rojo { background:#fee2e2; color:#991b1b; }
+.rr-chip.ambar { background:#fef3c7; color:#92400e; }
+@media (max-width: 900px) { .rr-franja { grid-template-columns: 1fr 1fr; } .rr-col:nth-child(2) { border-right:none; } }
+.rr-chip.verde { background:#dcfce7; color:#166534; }
+.rr-falta.listo { background:#f0fdf4; border-color:#bbf7d0; }
+.rr-falta.listo strong { color:#166534; }

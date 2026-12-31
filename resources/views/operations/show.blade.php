@@ -102,7 +102,7 @@
 }
 .quick-note-form { display: flex; gap: 0.5rem; align-items: flex-end; }
 .quick-note-form textarea {
-    flex: 1; resize: none; border: 1px solid var(--border); border-radius: var(--radius);
+    flex: 1; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--border); border-radius: var(--radius);
     padding: 0.5rem 0.65rem; font-size: 0.85rem; font-family: inherit;
     background: var(--bg); color: var(--text); min-height: 38px; max-height: 100px;
     transition: border-color 0.15s;
@@ -150,6 +150,17 @@
 
 /* ===== SIDEBAR ===== */
 .info-panel { position: sticky; top: 1rem; }
+/* Compraventa con el formato del trato de renta (2026-12-30): columna del trato a la IZQUIERDA, pestañas a la derecha */
+.op-trato { grid-template-columns: 320px 1fr; }
+.op-trato > .info-panel { order: -1; position: static; display: flex; flex-direction: column; }
+.op-trato > .info-panel > * { margin-bottom: 0.75rem; }
+.tr-etapas { display: flex; gap: 3px; margin-bottom: .45rem; }
+.tr-etapas span { flex: 1; height: 6px; border-radius: 3px; background: var(--border); }
+.tr-etapas span.hecha { background: var(--primary); }
+.tr-etapas span.actual { background: var(--primary); opacity: .6; }
+.venta-promo > summary { cursor: pointer; padding: .7rem .85rem; font-size: .82rem; font-weight: 700; }
+.venta-promo .card { box-shadow: none; }
+@media (max-width: 1024px) { .op-trato { grid-template-columns: 1fr; } }
 .info-section {
     padding: 0.75rem 0; border-bottom: 1px solid var(--border);
 }
@@ -242,8 +253,15 @@
     $clCompleted = $currentItems->where('is_completed', true)->count();
     $clTotal = $currentItems->count();
     $clPct = $clTotal > 0 ? round(($clCompleted / $clTotal) * 100) : 0;
+    // Compraventa con el MISMO formato que el trato de renta (2026-12-30, docs/funcionalidades/trato-venta-formato-renta.md):
+    // encabezado + franja de datos + «Para escriturar te falta» + columna izquierda + pestañas en el orden de renta.
+    $esVenta = $operation->type === 'venta';
+    $ofertaAceptada = $esVenta ? $operation->purchaseOffers->where('status', 'accepted')->sortByDesc('id')->first() : null;
 @endphp
 
+@if($esVenta)
+@include('operations._venta_encabezado')
+@else
 {{-- ===== HERO CARD ===== --}}
 <div class="hero-card">
     <div class="hero-top">
@@ -356,8 +374,9 @@
         @endif
     </div>
 </div>
+@endif
 
-<div class="op-layout">
+<div class="op-layout {{ $esVenta ? 'op-trato' : '' }}">
     {{-- ===== LEFT: Tabs ===== --}}
     <div>
         {{-- Quick Note --}}
@@ -375,6 +394,15 @@
 
         {{-- Tabs --}}
         <div class="tab-bar">
+            @if($esVenta)
+            {{-- Mismo orden y nombres que el trato de renta: Timeline · Documentos · Oferta (= Investigación) · Contratos · Tareas.
+                 Las notas ya salen en el Timeline; el checklist por etapa vive en la columna izquierda. --}}
+            <button class="tab-btn active" onclick="switchTab('timeline', this)">Timeline</button>
+            <button class="tab-btn" onclick="switchTab('documents', this)">Documentos ({{ $operation->documents->count() }})</button>
+            <button class="tab-btn" onclick="switchTab('oferta', this)" style="{{ in_array($operation->stage, ['candidatos', 'oferta_aceptada'], true) ? 'color:var(--primary);font-weight:600;' : '' }}">Oferta ({{ $operation->purchaseOffers->count() }})</button>
+            <button class="tab-btn" onclick="switchTab('contracts', this)">Contratos ({{ $operation->contracts->count() }})</button>
+            <button class="tab-btn" onclick="switchTab('tasks', this)">Tareas ({{ $operation->tasks->count() }})</button>
+            @else
             <button class="tab-btn active" onclick="switchTab('timeline', this)">Historial</button>
             <button class="tab-btn" onclick="switchTab('checklist', this)">Checklist <span class="tab-count">{{ $progress['completed'] ?? 0 }}/{{ $progress['total'] ?? 0 }}</span></button>
             <button class="tab-btn" onclick="switchTab('documents', this)">Docs <span class="tab-count">{{ $operation->documents->count() }}</span></button>
@@ -384,6 +412,7 @@
             @endif
             <button class="tab-btn" onclick="switchTab('tasks', this)">Tareas <span class="tab-count">{{ $operation->tasks->count() }}</span></button>
             <button class="tab-btn" onclick="switchTab('notes', this)">Notas <span class="tab-count">{{ $operation->comments->count() }}</span></button>
+            @endif
         </div>
 
         {{-- TAB: Timeline --}}
@@ -552,6 +581,7 @@
             </div>
             @endif
 
+            @php if ($esVenta) ob_start(); @endphp
             @if($operation->type === 'venta')
             <div class="card" style="margin-bottom:1rem;">
                 <div class="card-body" style="padding:0.85rem;">
@@ -810,6 +840,7 @@
             </div>
             @endif
 
+            @php $htmlOferta = $esVenta ? ob_get_clean() : ''; if ($esVenta) ob_start(); @endphp
             @if($operation->type === 'venta')
             @php $aeDocs = $operation->documents->where('category', 'acta_entrega')->sortByDesc('created_at'); @endphp
             <div class="card" style="margin-bottom:1rem;">
@@ -867,6 +898,7 @@
             </div>
             @endif
 
+            @php $htmlActa = $esVenta ? ob_get_clean() : ''; @endphp
             @if($operation->type === 'venta')
             @php $rppDocs = $operation->documents->where('category', 'recibo_pago_parcial')->sortByDesc('created_at'); @endphp
             <div class="card" style="margin-bottom:1rem;">
@@ -1015,6 +1047,13 @@
             @include('documents._quick_upload')
         </div>
 
+        @if($esVenta)
+        {{-- TAB: Oferta (venta) — en el lugar que en renta ocupa Investigación --}}
+        <div class="tab-content" id="tab-oferta">
+            {!! $htmlOferta !!}
+        </div>
+        @endif
+
         {{-- TAB: Contracts --}}
         <div class="tab-content" id="tab-contracts">
             @if($operation->type === 'venta')
@@ -1031,6 +1070,7 @@
                 @if($__c = $__fv->contrato())
                 <a href="{{ route('contracts.revision-legal', $__c) }}" class="btn btn-sm btn-outline">📝 Word para revisión legal</a>
                 @endif
+            @if($esVenta){!! $htmlActa !!}@endif
             </div></div>
             @endif
             <div class="card" style="margin-bottom:1rem;"><div class="card-body" style="padding:0.85rem;">
@@ -1375,14 +1415,14 @@
     </div>
 
     {{-- ===== RIGHT: Info Panel ===== --}}
-    <div class="info-panel">
+    <div class="info-panel" id="panel-trato">
         {{-- 💬 Grupo de WhatsApp de la compraventa: folio y estado del ícono (docs/funcionalidades/grupos-whatsapp.md) --}}
         @if($operation->type === 'venta')
-        @include('partials._grupo_whatsapp', ['para' => $operation])
+        <div style="order:4">@include('partials._grupo_whatsapp', ['para' => $operation])</div>
         @endif
         {{-- Vender Fase 3: "Para vender te falta" — lo que hace falta para escriturar, sin importar la etapa.
              Solo lee datos que ya existen (App\Support\VentaPendientes). docs/funcionalidades/vender-fase3.md --}}
-        @if(!empty($paraVender))
+        @if(!empty($paraVender) && ! $esVenta)
         @php $pvFaltan = \App\Support\VentaPendientes::faltan($paraVender); $pvTotal = \App\Support\VentaPendientes::total($paraVender); @endphp
         <div class="card" id="para-vender" style="margin-bottom:0.75rem;">
             <div class="card-body" style="padding:0.85rem;">
@@ -1419,6 +1459,7 @@
         </div>
         @endif
 
+        <div style="order:2">
         {{-- Proceso completado: reemplaza el checklist activo — completar la
              captación vía "Confirmar firma manual" (u otro cierre automático)
              no marca uno por uno los checkboxes restantes, y mostrarlos
@@ -1463,6 +1504,8 @@
             </div>
         </div>
         @endif
+
+        </div>
 
         {{-- Historial del comprador — su actividad real vive adjunta a la
              Operation del vendedor sobre la que ofertó, se consolida aquí
@@ -1568,6 +1611,23 @@
         </div>
         @endif
 
+        {{-- Proveedores del proceso --}}
+        @if(in_array($operation->type, ['venta','renta']))
+        <div style="order:5">
+        @include('providers._charges-card', [
+            'charges' => $operation->providerCharges()->with(['providerCompany', 'providerContact'])->latest()->get(),
+            'providerCompanies' => $providerCompanies,
+            'storeRoute' => route('operations.provider-charges.store', $operation->id),
+        ])
+        </div>
+        @endif
+
+        {{-- Venta: lo de promoción (gastos, fotos, estrategia) en una sección plegable; abierta solo antes de la oferta aceptada --}}
+        @if($esVenta)
+        <details class="card venta-promo" style="order:6; margin-bottom:0.75rem;" {{ array_search($operation->stage, \App\Models\Operation::VENTA_STAGES, true) < array_search('oferta_aceptada', \App\Models\Operation::VENTA_STAGES, true) ? 'open' : '' }}>
+            <summary>📣 Promoción</summary>
+            <div style="padding:0 .6rem .1rem;">
+        @endif
         {{-- Gastos de promocion --}}
         @if(in_array($operation->type, ['venta','renta']))
         <div class="card" style="margin-bottom:0.75rem;">
@@ -1606,14 +1666,6 @@
         </div>
         @endif
 
-        {{-- Proveedores del proceso --}}
-        @if(in_array($operation->type, ['venta','renta']))
-        @include('providers._charges-card', [
-            'charges' => $operation->providerCharges()->with(['providerCompany', 'providerContact'])->latest()->get(),
-            'providerCompanies' => $providerCompanies,
-            'storeRoute' => route('operations.provider-charges.store', $operation->id),
-        ])
-        @endif
 
         {{-- Fotos y video del inmueble --}}
         @if(in_array($operation->type, ['venta','renta']) && in_array($operation->stage, ['fotos_video','carpeta_lista']) && $operation->property)
@@ -1726,9 +1778,25 @@
         </div>
         @endif
 
+        @if($esVenta)
+            </div>
+        </details>
+        @endif
+
         {{-- Stage Change --}}
-        <div class="card" style="margin-bottom:0.75rem;">
+        <div class="card" style="margin-bottom:0.75rem; order:1;">
             <div class="card-body" style="padding:0.85rem;">
+                @if($esVenta)
+                {{-- Igual que la columna del trato de renta: barra de etapas + etapa actual --}}
+                <div class="tr-etapas">
+                    @foreach($stageKeys as $i => $sk)<span class="{{ $i < $currentIdx ? 'hecha' : ($i === $currentIdx ? 'actual' : '') }}" title="{{ $availableStages[$sk] }}"></span>@endforeach
+                </div>
+                <div style="font-size:.82rem; font-weight:600; margin-bottom:.6rem; display:flex; align-items:center; gap:.4rem;">
+                    <span class="stage-dot" style="background:{{ $operation->stage_color }};"></span>
+                    {{ $availableStages[$operation->stage] ?? $operation->stage }}
+                    <span style="color:var(--text-muted); font-weight:500;">· {{ $currentIdx + 1 }} de {{ count($stageKeys) }}</span>
+                </div>
+                @endif
                 <div class="info-label">Cambiar Etapa</div>
                 <form method="POST" action="{{ route('operations.update-stage', $operation->id) }}" class="stage-change-row">
                     @csrf @method('PATCH')
@@ -1741,10 +1809,29 @@
         </div>
 
         {{-- Operation Details --}}
-        <div class="card" style="margin-bottom:0.75rem;">
+        <div class="card" style="margin-bottom:0.75rem; order:3;">
             <div class="card-body" style="padding:0.85rem;">
                 <div class="info-section" style="padding-top:0;">
                     <div class="info-label">Detalles</div>
+                    @if($esVenta)
+                    {{-- Lo que antes estaba en la tarjeta del cliente: vendedor(es) con su contacto, el inmueble y la oferta --}}
+                    @foreach(\App\Support\PartesOperacion::vendedores($operation) as $vend)
+                    @php $vTel = $vend->whatsapp ?: $vend->phone; @endphp
+                    <div class="info-row"><span class="lbl">{{ $loop->first ? 'Vendedor' : '' }}</span><span class="val">
+                        <a href="{{ route('clients.show', $vend->id) }}">{{ $vend->name }}</a>
+                        @if($vTel) · <a href="https://wa.me/52{{ substr(preg_replace('/\D/', '', $vTel), -10) }}" target="_blank" title="WhatsApp">💬</a> <a href="tel:{{ $vTel }}" title="Llamar">📞</a>@endif
+                    </span></div>
+                    @endforeach
+                    @if($operation->property)
+                    <div class="info-row"><span class="lbl">Inmueble</span><span class="val"><a href="{{ route('properties.show', $operation->property_id) }}">{{ \Illuminate\Support\Str::limit($operation->property->title, 30) }}</a></span></div>
+                    @endif
+                    @if($ofertaAceptada)
+                    <div class="info-row"><span class="lbl">Oferta</span><span class="val"><a href="javascript:void(0)" onclick="switchTab('oferta')">{{ $ofertaAceptada->folio }} aceptada</a></span></div>
+                    @if($ofertaAceptada->forma_pago)
+                    <div class="info-row"><span class="lbl">Pago</span><span class="val">{{ \Illuminate\Support\Str::limit($ofertaAceptada->forma_pago, 40) }}</span></div>
+                    @endif
+                    @endif
+                    @endif
                     @if($operation->type === 'captacion' && $operation->target_type)
                     <div class="info-row"><span class="lbl">Destino</span><span class="val"><span class="badge badge-{{ $operation->target_type === 'venta' ? 'blue' : '' }}" style="{{ $operation->target_type === 'renta' ? 'background:#f3f0ff;color:#6d28d9;' : '' }}">{{ ucfirst($operation->target_type) }}</span></span></div>
                     @endif
@@ -1806,7 +1893,7 @@
         </div>
 
         {{-- Delete --}}
-        <div class="card">
+        <div class="card" style="order:9;">
             <div class="card-body" style="padding:0.85rem;">
                 <form method="POST" action="{{ route('operations.destroy', $operation) }}" onsubmit="return confirm('Eliminar esta operacion?')">
                     @csrf @method('DELETE')

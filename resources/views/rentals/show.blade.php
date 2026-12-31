@@ -2,16 +2,6 @@
 @section('title', 'Renta #' . $rental->id)
 
 @section('styles')
-.rr-franja { display:grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap:0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:.75rem; }
-.rr-col { padding:.65rem .9rem; border-right:1px solid var(--border); }
-.rr-col:last-child { border-right:none; }
-.rr-lbl { font-size:.66rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); font-weight:700; }
-.rr-val { font-size:.86rem; font-weight:600; margin-top:.1rem; }
-.rr-falta { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; background:#fffbeb; border:1px solid #fde68a; border-radius:var(--radius); padding:.6rem .8rem; margin-bottom:1rem; font-size:.82rem; }
-.rr-chip { font-size:.76rem; font-weight:600; padding:.2rem .6rem; border-radius:999px; text-decoration:none; }
-.rr-chip.rojo { background:#fee2e2; color:#991b1b; }
-.rr-chip.ambar { background:#fef3c7; color:#92400e; }
-@media (max-width: 900px) { .rr-franja { grid-template-columns: 1fr 1fr; } .rr-col:nth-child(2) { border-right:none; } }
 .rental-layout { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; }
 .rental-sidebar .card { position: sticky; top: 72px; }
 
@@ -144,20 +134,11 @@
     </div>
     @endif
 </div>
-@if($pend)
-<div class="rr-falta">
-    <strong>Para entregar te falta:</strong>
-    @foreach($pend as [$txt, $dest, $tono])
-        @if(str_starts_with($dest, '#tab-'))
-        <a href="javascript:void(0)" onclick="switchTab('{{ substr($dest, 5) }}'); document.querySelector('.tab-bar').scrollIntoView({behavior:'smooth'});" class="rr-chip {{ $tono }}">{{ $txt }}</a>
-        @else
-        <a href="{{ $dest }}" class="rr-chip {{ $tono }}">{{ $txt }}</a>
-        @endif
-    @endforeach
-</div>
-@elseif(in_array($rental->stage, \App\Support\RentaResumen::ANTES_DE_ENTREGAR, true))
-<div class="rr-falta" style="background:#f0fdf4;border-color:#bbf7d0;"><strong style="color:#166534;">✓ Todo listo para entregar.</strong></div>
-@endif
+@include('partials._trato_falta', [
+    'titulo' => 'Para entregar te falta:',
+    'pend' => $pend,
+    'listo' => in_array($rental->stage, \App\Support\RentaResumen::ANTES_DE_ENTREGAR, true) ? '✓ Todo listo para entregar.' : null,
+])
 
 <div class="rental-layout">
     {{-- LEFT: Sidebar --}}
