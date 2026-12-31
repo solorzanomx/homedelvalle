@@ -66,3 +66,8 @@ contrato ⚠) y domicilio (distinto = · informativo: normal si se mudó); (c) L
 - [Usar] lo decide una persona; con dato en la ficha pide confirmar.
 - Los dígitos de control de la franja (ICAO) **no** se usan todavía: falta probarlos con INE reales (fase 4).
 - Pruebas solo con el ejemplo público del INE o datos ficticios (`tests/Feature/SuIneTest.php`).
+
+## Iniciales de la clave con Ñ (2026-12-30)
+El INE no cuenta la Ñ interna como consonante: MUÑOZ → **MZ** (no MN). `CotejoIne::iniciales` la quita antes de pasar a
+ASCII (caso real: el aviso «no cuadran» salía con un nombre correcto). Test en `tests/Unit/VerificarIneTest.php`. De paso,
+`Client::full_name_legal` usa `mb_strtoupper` (antes la ñ y los acentos quedaban en minúscula: «MUñOZ»).

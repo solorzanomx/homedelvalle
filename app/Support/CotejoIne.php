@@ -76,8 +76,12 @@ PROMPT;
     public static function iniciales(?string $paterno, ?string $materno, ?string $nombre): ?string
     {
         $parte = function (?string $t): ?string {
-            $t = strtoupper(\Illuminate\Support\Str::ascii(trim((string) $t)));
-            $t = preg_replace('/^(DE LOS|DE LAS|DE LA|DEL|DE|LA|LAS|LOS|MC|MAC|VAN|VON|Y)\s+/', '', $t);
+            $t = mb_strtoupper(trim((string) $t), 'UTF-8');
+            $t = preg_replace('/^(DE LOS|DE LAS|DE LA|DEL|DE|LA|LAS|LOS|MC|MAC|VAN|VON|Y)\s+/u', '', $t);
+            // La Ñ interna no cuenta como consonante para el INE (MUÑOZ → MZ, caso real 2026-12-30): se quita antes de
+            // pasar a ASCII, que la volvería N
+            $t = mb_substr($t, 0, 1) . str_replace('Ñ', '', mb_substr($t, 1));
+            $t = strtoupper(\Illuminate\Support\Str::ascii($t));
             $t = preg_replace('/[^A-Z]/', '', strtok($t ?: ' ', ' ') ?: '');
             if ($t === '') {
                 return null;

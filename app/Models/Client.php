@@ -312,16 +312,16 @@ class Client extends Model
     public function getFullNameLegalAttribute(): string
     {
         if ($this->is_company && $this->company_name) {
-            return strtoupper($this->company_name);
+            return mb_strtoupper($this->company_name, 'UTF-8');
         }
         if ($this->first_name && $this->last_name_paterno) {
-            return strtoupper(trim(
+            return mb_strtoupper(trim(
                 ($this->last_name_paterno ?? '') . ' ' .
                 ($this->last_name_materno ?? '') . ' ' .
                 ($this->first_name ?? '')
-            ));
+            ), 'UTF-8');   // mb_: con strtoupper la ñ y los acentos quedaban en minúscula («MUñOZ», 2026-12-30)
         }
-        return strtoupper($this->name ?? '');
+        return mb_strtoupper($this->name ?? '', 'UTF-8');
     }
 
     /** Nombre completo natural: Nombre(s) Apellido Paterno Apellido Materno. Si es persona moral, la razón social. */

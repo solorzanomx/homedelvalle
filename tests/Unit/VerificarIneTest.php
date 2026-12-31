@@ -39,6 +39,8 @@ class VerificarIneTest extends TestCase
         $this->assertSame(['iniciales' => 'GMVLMR', 'nacimiento' => '1980-07-05', 'entidad' => '01', 'sexo' => 'M'], $C::desarmarClave('GMVLMR80070501M100'));
         $this->assertSame('GMVLMR', $C::iniciales('Gómez', 'Velázquez', 'Margarita'));
         $this->assertSame('PRLPJN', $C::iniciales('Pérez', 'López', 'Juan Carlos'));   // ficticio: primer nombre de un nombre compuesto
+        $this->assertSame('SMMZER', $C::iniciales('Smith', 'Muñoz', 'Eric'));   // ficticio: la Ñ interna no cuenta (MUÑOZ → MZ), como lo arma el INE
+        $this->assertSame('PXPXAN', $C::iniciales('Peña', 'Piña', 'Ana'));   // sin otra consonante interna: X
         $p = new \App\Models\Client(['first_name' => 'Margarita', 'last_name_paterno' => 'Gómez', 'last_name_materno' => 'Velázquez',
             'curp' => 'GOVM800705MCLMLR01', 'id_number' => '183657717', 'clave_elector' => 'GMVLMR80070501M100']);
         $ok = $C::cotejar(['vigente' => true, 'cic' => '183657717', 'clave_elector' => 'GMVLMR80070501M100'], $p);
