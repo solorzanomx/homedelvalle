@@ -139,10 +139,13 @@ class FuenteVenta implements FuenteContrato
                 $o && $o->pago_firma_contrato ? $info('Pago a la firma de la promesa', '$' . number_format((float) $o->pago_firma_contrato, 2)) : null,
                 $o && $o->forma_pago ? $info('Forma de pago', $o->forma_pago) : null,
                 DatosContrato::campoPublico('operation', 'expected_close_date', 'Fecha límite para escriturar', $this->op->expected_close_date?->format('Y-m-d'), true, 'fecha'),
-                DatosContrato::campoPublico('operation', 'notaria', 'Notaría para la escritura', $this->op->notaria ?: $this->notariaProveedor(), true, 'text', [], 'Ej. Notaría 45 de la CDMX, Lic. …'),
+                // Con Infonavit la elige el comprador: opcional (el contrato dice «la que elija conforme a las reglas de EL INFONAVIT»)
+                DatosContrato::campoPublico('operation', 'notaria', 'Notaría para la escritura', $this->op->notaria ?: $this->notariaProveedor(), ! CondicionesClausula::aplica('credito_infonavit', $this->op), 'text', [], 'Ej. Notaría 45 de la CDMX, Lic. …'),
                 DatosContrato::campoPublico('operation', 'gastos_escrituracion_a_cargo', 'Gastos de escrituración a cargo de', $this->op->gastos_escrituracion_a_cargo, true, 'select', self::GASTOS),
                 DatosContrato::campoPublico('operation', 'pena_convencional_pct', 'Pena por incumplir (% del precio)', $this->op->pena_convencional_pct !== null ? (string) (float) $this->op->pena_convencional_pct : null, true, 'dinero', [], 'Lo usual: 10'),
-                $credito ? DatosContrato::campoPublico('operation', 'plazo_credito_dias', 'Días para que autoricen el crédito', $this->op->plazo_credito_dias, true, 'entero', [], 'Ej. 60') : null,
+                // Con Infonavit el crédito no es condición (no hay plazo de autorización): cláusula propia (2026-12-30)
+                $credito && ! CondicionesClausula::aplica('credito_infonavit', $this->op) ? DatosContrato::campoPublico('operation', 'plazo_credito_dias', 'Días para que autoricen el crédito', $this->op->plazo_credito_dias, true, 'entero', [], 'Ej. 60') : null,
+                DatosContrato::campoPublico('operation', 'jornada_notarial', '¿Se escritura en la Jornada Notarial?', $this->op->jornada_notarial === null ? null : ($this->op->jornada_notarial ? '1' : '0'), false, 'select', ['0' => 'No', '1' => 'Sí']),
             ]))];
 
         foreach ($g as &$grupo) {
@@ -180,6 +183,7 @@ class FuenteVenta implements FuenteContrato
                 'gastos_escrituracion_a_cargo' => 'nullable|in:' . implode(',', array_keys(self::GASTOS)),
                 'pena_convencional_pct' => 'nullable|numeric|min:0|max:30', 'plazo_credito_dias' => 'nullable|integer|min:5|max:365',
                 'poder_texto' => 'nullable|string|max:300',
+                'jornada_notarial' => 'nullable|in:0,1',
             ],
         ];
         if ($m === 'property' && isset($reglas['property'][$campo])) {
@@ -245,6 +249,7 @@ class FuenteVenta implements FuenteContrato
             '{{gastos_texto}}' => ['operation.gastos_escrituracion_a_cargo'],
             '{{plazo_credito}}' => ['operation.plazo_credito_dias'],
             '{{credito_tipo}}' => [],
+            '{{situacion_gravamen}}' => [], '{{momento_posesion}}' => [],
             '{{contactos_texto}}' => $ids($vend->merge($comp), ['email', 'whatsapp']),
             '{{fecha_firma}}' => [],
         ];
@@ -274,6 +279,7 @@ class FuenteVenta implements FuenteContrato
         $firma = (float) $o?->pago_firma_contrato;
         $saldo = max(0, $precio - $apartado - $firma);
         $credito = CondicionesClausula::aplica('credito', $op);
+        $infonavit = CondicionesClausula::aplica('credito_infonavit', $op);
         $cuenta = $vend->first();
         $cuentaTxt = $cuenta?->bank_clabe ? ' mediante transferencia a la cuenta CLABE ' . preg_replace('/\s+/', '', $cuenta->bank_clabe) . ($cuenta->bank_name ? ' de ' . $cuenta->bank_name : '') . ' a nombre de ' . Frases::nombre($cuenta) : '';
 
@@ -285,9 +291,12 @@ class FuenteVenta implements FuenteContrato
             $pagos[] = 'la cantidad de ' . Frases::dinero($firma) . ' a la firma del presente contrato' . $cuentaTxt . ', sirviendo el comprobante como recibo';
         }
         if ($saldo > 0) {
-            $pagos[] = 'el saldo de ' . Frases::dinero($saldo) . ' a la firma de la escritura definitiva' . ($credito
+            $pagos[] = 'el saldo de ' . Frases::dinero($saldo) . ' a la firma de la escritura definitiva' . ($infonavit
+                // Infonavit deposita al vendedor DESPUÉS de la firma (72 h hábiles hoy); la diferencia la pone el comprador ese día
+                ? ', de la siguiente forma: la parte que cubra el crédito de EL INFONAVIT, que EL INFONAVIT depositará directamente en la cuenta bancaria de "EL PROMITENTE VENDEDOR" después de la firma de la escritura, en el plazo que establezcan sus reglas; y la diferencia, con recursos propios de "LA/EL PROMITENTE COMPRADOR(A)", el día de la firma, mediante transferencia o cheque de caja a nombre de "EL PROMITENTE VENDEDOR"'
+                : '') . (! $infonavit && $credito
                 ? ', con los recursos del crédito que obtenga "LA/EL PROMITENTE COMPRADOR(A)" y, en su caso, la diferencia con recursos propios'
-                : ($cuentaTxt ?: ', mediante transferencia o cheque de caja a favor de "EL PROMITENTE VENDEDOR"'));
+                : (! $infonavit ? ($cuentaTxt ?: ', mediante transferencia o cheque de caja a favor de "EL PROMITENTE VENDEDOR"') : ''));
         }
         $gastos = match ($op->gastos_escrituracion_a_cargo) {
             'comprador' => '"LA/EL PROMITENTE COMPRADOR(A)"',
@@ -318,7 +327,17 @@ class FuenteVenta implements FuenteContrato
             '{{pagos_texto}}' => Frases::lista(array_map(fn($p, $i) => chr(97 + $i) . ') ' . $p, $pagos, array_keys($pagos))),
             '{{cuenta_vendedor}}' => $cuentaTxt,
             '{{cuenta_clabe}}' => $cuenta?->bank_clabe ? ' (CLABE ' . preg_replace('/\s+/', '', $cuenta->bank_clabe) . ($cuenta->bank_name ? ', ' . $cuenta->bank_name : '') . ')' : '',
-            '{{notaria_texto}}' => $op->notaria ?: ($f->notariaProveedor() ?? ''),
+            // Con Infonavit el notario lo elige el comprador (2026-12-30): si ya se sabe cuál, se nombra
+            '{{notaria_texto}}' => $infonavit
+                ? (($n = $op->notaria ?: $f->notariaProveedor()) ? $n . ', elegida por "LA/EL PROMITENTE COMPRADOR(A)" conforme a las reglas de EL INFONAVIT'
+                    : 'el notario público de la Ciudad de México que elija "LA/EL PROMITENTE COMPRADOR(A)" conforme a las reglas de EL INFONAVIT')
+                : ($op->notaria ?: ($f->notariaProveedor() ?? '')),
+            '{{situacion_gravamen}}' => CondicionesClausula::aplica('hipoteca', $op)
+                ? 'no reconoce más gravamen que la hipoteca que se liquidará conforme a la cláusula de inmueble con hipoteca, está libre de limitaciones de dominio, embargos o litigios, y se encuentra'
+                : 'se encuentra libre de gravámenes, limitaciones de dominio, embargos o litigios, y',
+            '{{momento_posesion}}' => $infonavit
+                ? 'el día en que "EL PROMITENTE VENDEDOR" reciba el depósito de EL INFONAVIT y, a más tardar, dentro de los cinco días hábiles siguientes a la firma de la escritura definitiva'
+                : 'en el mismo acto de firma de la escritura definitiva, una vez cubierto en su totalidad el precio pactado',
             '{{fecha_limite_escrituracion}}' => $op->expected_close_date ? $op->expected_close_date->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : '',
             '{{pena_texto}}' => $pena,
             '{{gastos_texto}}' => $gastos,

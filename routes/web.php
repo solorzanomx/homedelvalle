@@ -653,6 +653,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->group(function () {
     Route::post('verificacion-ine/usar', [\App\Http\Controllers\VerificacionIneController::class, 'usar'])->name('verificacion-ine.usar');
     Route::post('verificacion-ine/leer', [\App\Http\Controllers\VerificacionIneController::class, 'leer'])->name('verificacion-ine.leer');
     Route::post('contratos/deslinde/validar', [\App\Http\Controllers\ArmarContratoController::class, 'validarDeslinde'])->name('contratos.deslinde.validar');
+    Route::post('contratos/infonavit/validar', [\App\Http\Controllers\ArmarContratoController::class, 'validarInfonavit'])->name('contratos.infonavit.validar');
     Route::post('rentals/{rental}/contrato/plantilla', [\App\Http\Controllers\ArmarContratoController::class, 'guardarPlantilla'])->name('rentals.contrato.plantilla');
     // Armar promesa de compraventa: mismo funcionamiento que la renta (2026-12-27)
     Route::get('operations/{operation}/contrato', [\App\Http\Controllers\ArmarContratoController::class, 'showVenta'])->name('operations.contrato');

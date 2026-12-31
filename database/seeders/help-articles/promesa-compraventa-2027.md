@@ -9,7 +9,18 @@ En la venta → **Contratos** → **📝 Armar promesa de compraventa**. Funcion
 
 ## Lo que pone solo
 - Si un vendedor está **casado por sociedad conyugal**, aparece el consentimiento de su cónyuge y su firma (te pide el nombre).
-- Si el comprador paga con **crédito**, una cláusula que termina sin pena si no se lo autorizan a tiempo; con **Infonavit**, que el vendedor tenga cuenta mexicana a su nombre.
+- Si el comprador paga con **crédito bancario, Fovissste o Cofinavit**, una cláusula que termina sin pena si no se lo autorizan a tiempo (y, con Fovissste o Cofinavit, que el vendedor tenga cuenta mexicana a su nombre).
+- Si paga con **crédito Infonavit** (la forma de pago de la oferta aceptada dice «Infonavit»), la promesa trae sus propias cláusulas:
+    - el **notario lo elige el comprador** conforme a las reglas de Infonavit (en Operación la notaría ya no es obligatoria);
+    - el **avalúo y el dictamen técnico**: si el avalúo sale abajo del precio, el precio no cambia y el comprador pone la diferencia; si el dictamen no aprueba, el vendedor corrige;
+    - el **trámite del crédito**: el comprador ya lo inició y debe concluirlo. **El crédito no es condición**: si Infonavit no se lo autoriza o le da menos, paga con otro dinero en la fecha límite o paga la pena. Si el retraso es de Infonavit o del notario, la fecha se corre hasta 30 días;
+    - los **documentos y el estado de cuenta del vendedor** (reciente, a su nombre: ahí deposita Infonavit);
+    - la **posesión** se entrega cuando al vendedor le llega el depósito de Infonavit, a más tardar 5 días hábiles después de firmar.
+- Si en **Operación** marcas **«¿Se escritura en la Jornada Notarial?» → Sí**, una cláusula para escriturar en la Jornada (fecha que asigna el notario, sin pasar de la fecha límite; si no califica, se escritura igual).
+- Si la ficha del inmueble dice **«Con hipoteca / gravamen»**, una cláusula para liquidarla con el precio en la firma.
+- Ningún pago del precio en efectivo.
+
+**Las cláusulas de Infonavit son borrador** hasta que la Lic. Grelia las valide: mientras tanto solo se genera el borrador de revisión. Cuando las apruebe, un administrador pulsa **✓ La abogada ya las validó** en Armar promesa.
 - **Condominio**: constancia de no adeudo de mantenimiento y reglamento. **Vendedor extranjero**: el ISR lo calcula el notario.
 - Que Home del Valle solo intermedió, no recibe pagos del precio y su comisión la paga el vendedor.
 

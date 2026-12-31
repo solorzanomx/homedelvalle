@@ -39,6 +39,18 @@ class ArmarContratoController extends Controller
         return back()->with('success', 'Listo: la cláusula de deslinde de Home del Valle quedó validada. Ya puedes generar la versión para firma.');
     }
 
+    /** ⚖️ La abogada validó las cláusulas de compra con crédito Infonavit de la promesa (2026-12-30). Solo admins. */
+    public function validarInfonavit()
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+        $s = \App\Models\SiteSetting::first();
+        abort_unless($s, 422);
+        $s->guias_validadas = array_values(array_unique(array_merge((array) ($s->guias_validadas ?? []), [\App\Support\Contratos\PromesaInfonavit::VALIDACION])));
+        $s->save();
+
+        return back()->with('success', 'Listo: las cláusulas de compra con crédito Infonavit quedaron validadas. Ya puedes generar la versión para firma.');
+    }
+
     /** 💾 Este contrato, ya revisado, queda como la plantilla de su caso de garantía (PlantillaPorCaso). */
     public function guardarPlantilla(RentalProcess $rental)
     {
@@ -102,7 +114,7 @@ class ArmarContratoController extends Controller
 
         $registro = $f->registro($regla['modelo'], true);
         abort_unless($registro, 422, 'Ese dato no aplica a este trato.');
-        if (in_array($regla['campo'], ['furnished', 'vendedor_extranjero'], true)) {
+        if (in_array($regla['campo'], ['furnished', 'vendedor_extranjero', 'jornada_notarial'], true)) {
             $valor = $valor === null ? null : (bool) (int) $valor;
         }
         $registro->{$regla['campo']} = $valor;
@@ -123,6 +135,11 @@ class ArmarContratoController extends Controller
             if ($paraFirma && ! \App\Support\Contratos\DeslindeHdv::validada()
                 && $contrato->clauses()->where('body', 'like', '%' . \App\Support\Contratos\DeslindeHdv::MARCA . '%')->exists()) {
                 return back()->with('error', 'La cláusula «Intermediación y deslinde de Home del Valle» todavía es borrador: genera el borrador de revisión y, cuando la abogada la valide, márcala como validada arriba.');
+            }
+            // Las cláusulas de crédito Infonavit también son borrador hasta que la abogada las valide (2026-12-30)
+            if ($paraFirma && ! \App\Support\Contratos\PromesaInfonavit::validada()
+                && $contrato->clauses()->where('body', 'like', '%' . \App\Support\Contratos\PromesaInfonavit::MARCA . '%')->exists()) {
+                return back()->with('error', 'Las cláusulas de compra con crédito Infonavit todavía son borrador: genera el borrador de revisión y, cuando la abogada las valide, márcalas como validadas arriba.');
             }
             $svc->generateVersion($contrato, $paraFirma ? 'Versión para firma (Armar contrato)' : 'Borrador de revisión (Armar contrato)', ! $paraFirma);
 

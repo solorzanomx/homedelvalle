@@ -62,6 +62,15 @@
 </div>
 @endif
 
+@if($contrato && ! \App\Support\Contratos\PromesaInfonavit::validada() && $contrato->clauses->contains(fn($c) => str_contains((string) $c->body, \App\Support\Contratos\PromesaInfonavit::MARCA)))
+<div style="display:flex;align-items:center;gap:.75rem;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:.6rem .9rem;margin:0 0 .75rem;font-size:.85rem;">
+    <span style="flex:1;">⚖️ Las cláusulas de <strong>compra con crédito Infonavit</strong> (avalúo, trámite del crédito, documentos del vendedor) son borrador para la revisión de la abogada (van en la hoja «Qué revisar» del Word). Hasta validarlas, solo se genera el borrador de revisión.</span>
+    @if(auth()->user()?->role === 'admin')
+    <form method="POST" action="{{ route('contratos.infonavit.validar') }}" onsubmit="return confirm('¿La abogada ya revisó y aprobó las cláusulas de compra con crédito Infonavit? Vale para todas las promesas.')">@csrf<button class="btn btn-outline btn-sm">✓ La abogada ya las validó</button></form>
+    @endif
+</div>
+@endif
+
 <div class="ac-avance">
     <div class="ac-barra"><div class="ac-barra-in" id="ac-barra" style="width:{{ $avance['pct'] }}%"></div></div>
     <div class="ac-avance-t"><strong id="ac-listos">{{ $avance['listos'] }}</strong> de <strong id="ac-total">{{ $avance['total'] }}</strong> datos obligatorios

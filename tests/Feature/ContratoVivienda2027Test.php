@@ -381,7 +381,8 @@ class ContratoVivienda2027Test extends TestCase
         $f = new \ReflectionClass(\App\Support\Contratos\FuenteVenta::class);
         $conocidas = ['{{vendedores_texto}}', '{{compradores_texto}}', '{{apoderado_texto}}', '{{vendedor_conyuges_texto}}', '{{propiedad_direccion_completa}}',
             '{{propiedad_acredita}}', '{{precio_promesa}}', '{{pagos_texto}}', '{{cuenta_vendedor}}', '{{cuenta_clabe}}', '{{notaria_texto}}',
-            '{{fecha_limite_escrituracion}}', '{{pena_texto}}', '{{gastos_texto}}', '{{plazo_credito}}', '{{credito_tipo}}', '{{contactos_texto}}', '{{fecha_firma}}'];
+            '{{fecha_limite_escrituracion}}', '{{pena_texto}}', '{{gastos_texto}}', '{{plazo_credito}}', '{{credito_tipo}}', '{{contactos_texto}}', '{{fecha_firma}}',
+            '{{situacion_gravamen}}', '{{momento_posesion}}'];
         $fuente = file_get_contents($f->getFileName());
         foreach (\App\Support\Contratos\PlantillaPromesa2027::clausulas() as [, $titulo, $aplica, $body]) {
             $this->assertStringNotContainsString('[', strip_tags($body), "«{$titulo}» trae corchetes");
@@ -399,5 +400,34 @@ class ContratoVivienda2027Test extends TestCase
         $this->assertStringNotContainsString('persona física o moral que ésta designe', $todo);
         $this->assertStringNotContainsString('Código de Comercio', $todo);
         $this->assertStringContainsString('no recibe pagos del precio', $todo);
+    }
+
+    /** Compra con crédito Infonavit (2026-12-30): cláusulas propias, borrador con candado, sin pisar la cláusula general. */
+    public function test_la_promesa_trae_las_clausulas_de_infonavit_como_borrador(): void
+    {
+        $cl = collect(\App\Support\Contratos\PlantillaPromesa2027::clausulas())->keyBy(1);
+        foreach (['CRÉDITO DEL INFONAVIT', 'AVALÚO Y DICTAMEN TÉCNICO', 'TRÁMITE DEL CRÉDITO INFONAVIT', 'DOCUMENTOS Y CUENTA DEL VENDEDOR'] as $t) {
+            $this->assertSame('credito_infonavit', $cl[$t][2], "{$t} solo con crédito Infonavit");
+        }
+        // Con Infonavit no salen la cláusula general de crédito ni la de cuenta (las reemplazan las propias)
+        $this->assertSame('credito,!credito_infonavit', $cl['CRÉDITO'][2]);
+        $this->assertSame('infonavit,!credito_infonavit', $cl['CUENTA PARA EL CRÉDITO'][2]);
+        $this->assertSame('hipoteca', $cl['INMUEBLE CON HIPOTECA'][2]);
+        $this->assertSame('jornada_notarial', $cl['ESCRITURACIÓN EN JORNADA NOTARIAL'][2]);
+        // Decisión de Alejandro: con Infonavit hay pena si no se cumple; el crédito no es condición ni el avalúo bajo da salida
+        $this->assertStringContainsString('no es condición', $cl['TRÁMITE DEL CRÉDITO INFONAVIT'][3]);
+        $this->assertStringNotContainsString('sin pena', $cl['TRÁMITE DEL CRÉDITO INFONAVIT'][3]);
+        $this->assertStringNotContainsString('sin pena', $cl['AVALÚO Y DICTAMEN TÉCNICO'][3]);
+
+        // La marca del candado solo está en cláusulas de Infonavit
+        $conMarca = $cl->filter(fn($c) => str_contains($c[3], \App\Support\Contratos\PromesaInfonavit::MARCA))->pluck(2)->unique()->values()->all();
+        $this->assertSame(['credito_infonavit'], $conMarca);
+
+        // Posesión y gravamen salen de la operación; sin efectivo; la pena no aplica en las terminaciones sin pena
+        $this->assertStringContainsString('{{momento_posesion}}', $cl['PROPIEDAD Y POSESIÓN'][3]);
+        $this->assertStringContainsString('{{momento_posesion}}', $cl['ENTREGA DEL INMUEBLE'][3]);
+        $this->assertStringContainsString('{{situacion_gravamen}}', $cl['DECLARA "EL PROMITENTE VENDEDOR"'][3]);
+        $this->assertStringContainsString('Ningún pago del precio se hará en efectivo', $cl['PRECIO Y FORMA DE PAGO'][3]);
+        $this->assertStringContainsString('causas sin pena', $cl['INCUMPLIMIENTO'][3]);
     }
 }

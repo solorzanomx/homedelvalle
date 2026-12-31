@@ -28,7 +28,36 @@ nombraba a un vendedor y un comprador. Ahora la promesa se arma igual que el con
 - **Word para revisión legal** con «Qué revisar» propio (`RevisionLegalVenta`: pena, rescisión, designar comprador,
   firma electrónica, reserva de dominio, crédito, cónyuge, apoderado, extranjero, copropiedad + datos que faltan).
 
+## Compra con crédito Infonavit (2026-12-30)
+Propuesta revisada con fuentes oficiales de Infonavit (el comprador elige al notario, constancia de crédito de 5 semanas,
+pago al vendedor en las 72 h hábiles siguientes a la firma, avalúo de unidad registrada con Dictamen Técnico de Calidad,
+estado de cuenta del vendedor ≤ 2 meses, carta de instrucción si hay hipoteca). Alejandro pidió meterla al CRM; queda
+como **borrador para la abogada** (`Contratos\PromesaInfonavit`, igual que `DeslindeHdv`).
+- Condición `credito_infonavit` (la forma de pago de la oferta dice «infonavit» y no «cofinavit»): declaración del
+  derechohabiente («EL INFONAVIT»), **Avalúo y dictamen técnico** (avalúo bajo = el precio no cambia y el comprador pone
+  la diferencia; dictamen no aprobatorio = el vendedor corrige), **Trámite del crédito Infonavit** (ya iniciado; **el
+  crédito NO es condición**: sin crédito, el comprador paga con otro dinero o paga la pena; prórroga de 30 días solo por
+  retrasos de Infonavit, notario, RPP o valuador), **Documentos y cuenta del vendedor**. «Crédito» y «Cuenta para el
+  crédito» llevan `!credito_infonavit`. Decisión de Alejandro (2026-12-30): «debe de haber penalizaciones si no
+  cumples»; la primera propuesta con salidas sin pena se descartó.
+- Condición `jornada_notarial` (`operations.jornada_notarial`, en el panel de Operación): «Escrituración en Jornada
+  Notarial» (fecha que asigna el notario sin pasar de la fecha límite; si no califica, se escritura sin el beneficio).
+- Condición `hipoteca` (`properties.legal_status = mortgage`): cláusula «Inmueble con hipoteca» y la declaración del
+  vendedor cambia (`{{situacion_gravamen}}`).
+- Variables: `{{notaria_texto}}` con Infonavit = «el notario … que elija el comprador conforme a las reglas de EL
+  INFONAVIT» (la notaría deja de ser obligatoria en el panel); `{{momento_posesion}}` = al recibir el depósito de
+  Infonavit, máximo 5 días hábiles después de la firma (si no, al firmar); `{{pagos_texto}}` explica que Infonavit
+  deposita después de la firma.
+- Para todas las promesas: «Ningún pago del precio se hará en efectivo» (LFPIORPI) y la pena no aplica en las
+  terminaciones sin pena.
+- Candado: con `PromesaInfonavit::MARCA` («Dictamen Técnico de Calidad») en el contrato y sin validar, Armar promesa
+  solo genera el borrador; aviso con «✓ La abogada ya las validó» (`contratos.infonavit.validar`, solo admins). La hoja
+  «Qué revisar» trae las preguntas abiertas (posesión, plazos, avalúo bajo, notario, varios vendedores, efectivo, hipoteca).
+- Migración `2026_12_30_220000_promesa_clausulas_infonavit`: quirúrgica sobre la plantilla guardada (inserta tras su
+  ancla, cambia `aplica_si` solo si sigue igual, reemplaza fragmentos exactos). Contratos ya creados: **Rearmar**.
+
 ## INVARIANTES
+- Las cláusulas con `PromesaInfonavit::MARCA` solo aplican con `credito_infonavit` (test); sin validar, no hay versión para firma.
 - Ninguna cláusula de la plantilla con corchetes ni «CONFIRMAR»; toda variable la llena `FuenteVenta::variables` (test).
 - Los términos económicos nunca se editan en Armar promesa: vienen de la oferta aceptada.
 - `{{precio_texto}}` (carátula, «$X MXN») ≠ `{{precio_promesa}}` (cláusula, con letras): no mezclarlos.
