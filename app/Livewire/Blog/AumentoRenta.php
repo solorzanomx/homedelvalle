@@ -91,7 +91,7 @@ class AumentoRenta extends Component
         ];
     }
 
-    protected array $validationAttributes = ['renta' => 'renta actual', 'mes' => 'mes de aniversario', 'whatsapp' => 'WhatsApp', 'aviso' => 'aviso de privacidad'];
+    protected array $validationAttributes = ['renta' => 'renta actual', 'mes' => 'mes en que firmaste o renovaste el contrato', 'whatsapp' => 'WhatsApp', 'aviso' => 'aviso de privacidad'];
 
     public function submit(SpamProtectionService $spam): void
     {

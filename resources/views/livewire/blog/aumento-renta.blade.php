@@ -28,11 +28,12 @@
                     <div class="flex flex-col sm:flex-row gap-3">
                         <input type="text" wire:model.live.debounce.400ms="renta" inputmode="decimal" placeholder="Tu renta mensual actual ($)" aria-label="Renta mensual actual"
                                class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-base sm:text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
-                        <select wire:model="mes" aria-label="Mes de aniversario del contrato" class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-base sm:text-sm outline-none">
-                            <option value="">¿En qué mes cumple tu contrato?</option>
+                        <select wire:model.live="mes" aria-label="Mes en que firmaste o renovaste el contrato" class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-base sm:text-sm outline-none">
+                            <option value="">¿En qué mes firmaste o renovaste tu contrato?</option>
                             @foreach(\App\Livewire\Blog\AumentoRenta::MESES as $n => $m)<option value="{{ $n }}">{{ ucfirst($m) }}</option>@endforeach
                         </select>
                     </div>
+                    <p class="text-xs text-gray-500">El aumento se aplica una vez al año, en el mes en que firmaste o renovaste el contrato.</p>
                     @error('renta')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                     @error('mes')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
 
@@ -41,6 +42,9 @@
                         <p class="text-sm text-gray-600">Con la inflación de {{ $inf['periodo'] }} ({{ rtrim(rtrim(number_format($inf['pct'], 2), '0'), '.') }} %{{ $inf['oficial'] ? ', oficial' : ', estimado' }}):</p>
                         <p class="mt-1 text-2xl font-extrabold text-gray-900">hasta ${{ number_format($res['nueva'], 0) }} <span class="text-sm font-semibold text-gray-500">al mes</span></p>
                         <p class="text-sm text-gray-600">Un aumento de hasta ${{ number_format($res['aumento'], 0) }} sobre tus ${{ number_format($res['renta'], 0) }} actuales.</p>
+                        @if($mes && isset(\App\Livewire\Blog\AumentoRenta::MESES[(int) $mes]))
+                        <p class="text-sm text-gray-600">Lo puedes aplicar a partir de {{ \App\Livewire\Blog\AumentoRenta::MESES[(int) $mes] }} de 2027.</p>
+                        @endif
                         @unless($inf['oficial'])
                         <p class="mt-2 text-xs text-amber-700">Es un estimado: el tope para 2027 es la inflación de diciembre, que INEGI publica a principios de enero (la primera quincena de diciembre ya marcó más). Déjanos tu WhatsApp y te mandamos tu monto exacto ese día.</p>
                         @endunless
