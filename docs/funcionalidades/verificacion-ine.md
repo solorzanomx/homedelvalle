@@ -71,3 +71,8 @@ contrato ⚠) y domicilio (distinto = · informativo: normal si se mudó); (c) L
 El INE no cuenta la Ñ interna como consonante: MUÑOZ → **MZ** (no MN). `CotejoIne::iniciales` la quita antes de pasar a
 ASCII (caso real: el aviso «no cuadran» salía con un nombre correcto). Test en `tests/Unit/VerificarIneTest.php`. De paso,
 `Client::full_name_legal` usa `mb_strtoupper` (antes la ñ y los acentos quedaban en minúscula: «MUñOZ»).
+
+## Nombre legal en otro orden (2026-12-30)
+Cuando la lectura no separa nombre y apellidos, `nombre_completo` viene en el orden de la INE («OLIVAREZ URIBE ANDRES»)
+y la ficha en «nombre apellidos»: salía ✗ con el mismo nombre. «Nombre legal» ahora compara con `SuIne::mismasPalabras`
+(las mismas palabras, sin acentos ni orden; una palabra distinta sí marca ✗). Test en `tests/Feature/SuIneTest.php`.

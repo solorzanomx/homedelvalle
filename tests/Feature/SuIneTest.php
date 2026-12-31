@@ -80,6 +80,19 @@ class SuIneTest extends TestCase
         $this->assertFalse(SuIne::resumen($rows->all())['coherente']);
     }
 
+    /** Caso real 2026-12-30: la lectura trae solo el nombre completo en el orden de la INE (apellidos y luego nombre). */
+    public function test_nombre_en_orden_de_la_ine_coincide_con_la_ficha(): void
+    {
+        $f = array_merge(self::FRENTE, ['nombre_completo' => 'GOMEZ VELAZQUEZ MARGARITA', 'apellido_paterno' => null, 'apellido_materno' => null, 'nombres' => null]);
+        $p = new Client(['first_name' => 'Margarita', 'last_name_paterno' => 'Gómez', 'last_name_materno' => 'Velázquez']);
+        $rows = collect(SuIne::comprobaciones($p, null, SuIne::desdeLectura($f)));
+        $this->assertSame('ok', $rows->firstWhere('dato', 'Nombre legal')['estado']);
+        // Otro nombre sí se marca
+        $otro = new Client(['first_name' => 'Margarita', 'last_name_paterno' => 'Gómez', 'last_name_materno' => 'López']);
+        $this->assertSame('mal', collect(SuIne::comprobaciones($otro, null, SuIne::desdeLectura($f)))->firstWhere('dato', 'Nombre legal')['estado']);
+        $this->assertTrue(SuIne::mismasPalabras('OLIVAREZ URIBE ANDRES', 'Andrés Olivarez Uribe'));
+    }
+
     public function test_llena_solo_lo_vacio_y_nunca_el_domicilio(): void
     {
         $vacio = new Client(['id_type' => 'INE']);

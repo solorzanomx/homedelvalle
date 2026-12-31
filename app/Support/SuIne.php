@@ -204,7 +204,10 @@ class SuIne
         $nombreIne = trim(($i['nombres'] ?? '') . ' ' . $apIne) ?: $i['nombre_completo'];
         if ($p instanceof Client) {
             $fichaNombre = trim($p->first_name . ' ' . $p->last_name_paterno . ' ' . $p->last_name_materno);
-            $comparar('Nombre legal', $nombreIne, $fichaNombre ?: null, 'nombre', ['first_name', 'last_name_paterno', 'last_name_materno']);
+            // Mismas palabras sin importar el orden (2026-12-30): cuando la lectura no separa nombre y apellidos, el nombre
+            // completo viene en el orden de la INE («OLIVAREZ URIBE ANDRES») y la ficha va «Andrés Olivarez Uribe»
+            $comparar('Nombre legal', $nombreIne, $fichaNombre ?: null, 'nombre', ['first_name', 'last_name_paterno', 'last_name_materno'],
+                fn ($a, $b) => self::mismasPalabras($a, $b));
         } else {
             $comparar('Nombre', $nombreIne, $p->name, 'nombre', ['name'], fn ($a, $b) => self::parecido($a, $b));
         }
@@ -328,6 +331,19 @@ class SuIne
         $t = strtr($t, ['Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U', 'Ü' => 'U', 'Ñ' => 'N']);
 
         return trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9 ]/', ' ', $t)));
+    }
+
+    /** Exactamente las mismas palabras, sin acentos ni importar el orden (nombre legal completo). */
+    public static function mismasPalabras(?string $a, ?string $b): bool
+    {
+        $w = function (?string $t): array {
+            $x = array_values(array_filter(explode(' ', self::norm($t))));
+            sort($x);
+
+            return $x;
+        };
+
+        return $w($a) !== [] && $w($a) === $w($b);
     }
 
     /** Mismas palabras (sin acentos ni orden); la franja corta nombres largos: basta con que uno empiece con el otro. */
