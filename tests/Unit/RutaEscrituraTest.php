@@ -82,4 +82,22 @@ class RutaEscrituraTest extends TestCase
         $this->assertSame('2027-01-11', \App\Support\RutaSeguimiento::siguienteHabil(Carbon::parse('2027-01-08'))->toDateString(), 'viernes → lunes');
         $this->assertSame('2027-01-05', \App\Support\RutaSeguimiento::siguienteHabil($hoy)->toDateString());
     }
+
+    /** Pasos según el caso: condiciones que existen, responsables válidos y claves que no chocan con ninguna plantilla. */
+    public function test_pasos_extra_por_caso(): void
+    {
+        $todas = collect(R::PLANTILLAS)->flatMap(fn ($fs) => collect($fs)->flatMap(fn ($f) => array_column($f['pasos'], 0)))->all();
+        $frentes = collect(R::PLANTILLAS)->flatMap(fn ($fs) => array_column($fs, 'clave'))->unique()->all();
+        $extras = [];
+        foreach (R::EXTRAS as [$cond, $frente, $paso]) {
+            foreach (explode(',', $cond) as $c) {
+                $this->assertArrayHasKey(ltrim($c, '!'), \App\Support\Contratos\CondicionesClausula::CONDICIONES, "condición desconocida {$c}");
+            }
+            $this->assertContains($frente, $frentes);
+            $this->assertArrayHasKey($paso[2], R::RESPONSABLES);
+            $this->assertNotContains($paso[0], $todas, "{$paso[0]} choca con una plantilla");
+            $extras[] = $paso[0];
+        }
+        $this->assertSame(count($extras), count(array_unique($extras)));
+    }
 }

@@ -32,6 +32,14 @@ orquestar para que todo salga en tiempo y saber qué se atrasa. Propuesta visual
   para los pasos que se marcaron solos al subir el documento.
 - **📅 Recordarme**: recordatorio libre de un paso (no se cierra solo).
 
+## Pasos según el caso (2026-12-31)
+`RutaEscritura::EXTRAS` agrega pasos a la plantilla con las condiciones de `CondicionesClausula` (las mismas de la
+promesa; dos nuevas: `credito_conyugal` y `sucesion`): crédito conyugal (documentos del cónyuge, a nombre de quién
+queda la escritura), apoderado (poder revisado), cónyuge del vendedor (consentimiento), vendedor extranjero (cuenta en
+México), varios dueños con Infonavit (a qué cuenta deposita y cómo se reparte), hipoteca (carta de instrucción),
+sucesión (adjudicación inscrita), Jornada Notarial (boletas y fecha). Dentro de cada frente los pasos se ordenan por
+fecha y la firma de la escritura va al final. `RutaEscritura::plantilla($op)` es la fuente única (para, paso, claveValida).
+
 ## Mapa de archivos
 - `app/Support/RutaEscritura.php` — plantillas, fechas, señales, estados, resumen (solo lee).
 - `app/Models/TramitePaso.php`, migración `2026_12_31_090000_create_tramite_pasos` — solo lo que hace una persona.
@@ -51,7 +59,7 @@ orquestar para que todo salga en tiempo y saber qué se atrasa. Propuesta visual
 - La bitácora no se edita ni se borra (es el historial del trámite).
 
 ## Pendientes (Partes 2 y 3)
-- Siguiente: pasos según el caso (crédito conyugal, hipoteca del vendedor, apoderado, sucesión, vendedor en el extranjero, Jornada Notarial, Fovissste/Cofinavit).
+- Fovissste y Cofinavit con plantilla propia (hoy caen en «bancario»).
 - Parte 2: «💬 Pedir avance» con mensaje listo a notaría/valuador, tarea si no contestan en 2 días hábiles,
   vencimientos propios (constancia Infonavit 5 semanas, estado de cuenta del vendedor 2 meses, avalúo 6 meses), avisos al celular y en Mi día.
 - Parte 3: tablero de todas las ventas en trámite, resumen de los lunes, la ruta en el Portal (sin datos internos), rentas.

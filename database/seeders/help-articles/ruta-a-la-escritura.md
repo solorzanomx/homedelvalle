@@ -10,6 +10,8 @@ En cada venta con oferta aceptada aparece la tarjeta **🗺 Ruta a la escritura*
 ## Cómo se arma
 Sale sola de la forma de pago de la oferta: **Infonavit**, **crédito bancario** o **contado**. Las fechas se calculan hacia atrás desde la fecha de firma (Editar → fecha de cierre) y la promesa desde que se aceptó la oferta. Si cambias la fecha de firma, todo se recalcula.
 
+Además se agregan los pasos **de cada caso**, con lo que ya sabe el CRM de la venta: crédito conyugal (documentos del cónyuge y a nombre de quién queda la escritura), apoderado (su poder revisado por la notaría), vendedor casado por sociedad conyugal (consentimiento del cónyuge), vendedor extranjero (cuenta en México), varios dueños con Infonavit (a qué cuenta deposita y cómo se reparte), inmueble con hipoteca (carta de instrucción del banco), herencia (adjudicación inscrita) y Jornada Notarial (boletas y fecha). Si algo no aparece, revisa la ficha del inmueble (situación legal, vendedor extranjero), la forma de pago de la oferta o la Jornada Notarial en Armar promesa.
+
 Los plazos son una propuesta para empezar: en cada paso, **Fecha y nota** te deja poner la fecha real (por ejemplo, la que dio la notaría) y anotar quién es el valuador o qué dijo el notario. Si borras la fecha, vuelve a calcularse sola.
 
 ## Cómo se marca

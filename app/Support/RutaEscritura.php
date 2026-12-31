@@ -95,6 +95,41 @@ class RutaEscritura
         ],
     ];
 
+    /**
+     * Pasos que se agregan según el caso (2026-12-31): [condición (CondicionesClausula, «a,b» = todas), frente, paso].
+     * Dentro de cada frente los pasos se ordenan por fecha (la firma de la escritura siempre al final).
+     */
+    public const EXTRAS = [
+        ['credito_conyugal', 'compradores', ['c_conyugal', 'Documentos del cónyuge para el crédito conyugal', 'compradores', ['firma', 40], null, 'Acta de matrimonio, identificación, CURP, constancia fiscal y autorización de consulta al buró del cónyuge.']],
+        ['credito_conyugal', 'notaria', ['n_titulares', 'Confirmar a nombre de quién queda la escritura', 'notaria', ['firma', 30], null, 'Con crédito conyugal suele quedar a nombre de los dos: confírmalo con la notaría.']],
+        ['apoderado', 'vendedores', ['v_poder', 'Poder del apoderado revisado por la notaría', 'notaria', ['firma', 37], null, 'Copia certificada reciente que permita vender este inmueble.']],
+        ['vendedor_conyuge', 'vendedores', ['v_conyuge', 'Consentimiento del cónyuge del vendedor', 'vendedores', ['firma', 30], null, 'Su identificación y su firma en la escritura (sociedad conyugal).']],
+        ['vendedor_extranjero', 'vendedores', ['v_cuenta_mx', 'Cuenta bancaria en México a nombre del vendedor', 'vendedores', ['firma', 20], null, 'Infonavit y los bancos solo pagan a una cuenta mexicana; estado de cuenta de no más de 2 meses.']],
+        ['varios_vendedores,credito_infonavit', 'vendedores', ['v_reparto', 'A qué cuenta deposita Infonavit y cómo se reparte entre los dueños', 'vendedores', ['firma', 20], null, 'Infonavit deposita a una cuenta: confírmalo con la notaría y déjalo por escrito entre los dueños.']],
+        ['hipoteca', 'vendedores', ['v_hipoteca', 'Carta de instrucción y saldo de la hipoteca del vendedor', 'vendedores', ['firma', 25], null, 'Del banco acreedor, para liquidarla y cancelarla con el precio en la firma.']],
+        ['sucesion', 'vendedores', ['v_sucesion', 'Adjudicación de la herencia inscrita en el Registro Público', 'vendedores', ['firma', 45], null, 'Sin la adjudicación inscrita la notaría no puede escriturar la venta.']],
+        ['jornada_notarial', 'notaria', ['n_jornada', 'Boletas y fecha de la Jornada Notarial', 'notaria', ['firma', 20], null, 'La fecha de firma la asigna la notaría: ponla en Editar → fecha de cierre cuando la tengas.']],
+    ];
+
+    /** Frentes de ESTA venta: la plantilla de su forma de pago más los pasos de su caso. */
+    public static function plantilla(Operation $op): array
+    {
+        $frentes = self::PLANTILLAS[self::tipo($op)];
+        foreach (self::EXTRAS as [$cond, $frente, $paso]) {
+            if (! \App\Support\Contratos\CondicionesClausula::aplica($cond, $op)) {
+                continue;
+            }
+            foreach ($frentes as &$f) {
+                if ($f['clave'] === $frente) {
+                    $f['pasos'][] = $paso;
+                }
+            }
+            unset($f);
+        }
+
+        return $frentes;
+    }
+
     public static function aplica(Operation $op): bool
     {
         return $op->type === 'venta' && $op->status !== 'cancelled' && (bool) self::oferta($op);
@@ -128,28 +163,33 @@ class RutaEscritura
         $bitacora = \App\Models\TramiteBitacora::where('operation_id', $op->id)->with('user:id,name')->latest()->latest('id')->get()->groupBy('clave');
 
         $frentes = [];
-        foreach (self::PLANTILLAS[$tipo] as $f) {
+        foreach (self::plantilla($op) as $f) {
             $pasos = [];
-            $actualVisto = false;
-            foreach ($f['pasos'] as [$clave, $titulo, $resp, [$ancla, $dias], $senal, $ayuda]) {
+            foreach ($f['pasos'] as $orden => [$clave, $titulo, $resp, [$ancla, $dias], $senal, $ayuda]) {
                 $g = $guardado[$clave] ?? null;
                 $calculada = $ancla === 'firma' ? $firma?->copy()->subDays($dias) : $inicio?->copy()->addDays($dias);
                 $fecha = $g?->fecha?->copy()->startOfDay() ?? $calculada;
                 $auto = $senal ? ($senales[$senal] ?? false) : false;
-                $hecho = (bool) $g?->hecho_at || $auto;
-                $esActual = ! $hecho && ! $actualVisto;
-                if ($esActual) {
-                    $actualVisto = true;
-                }
                 $pasos[] = [
                     'clave' => $clave, 'titulo' => $titulo, 'responsable' => $resp, 'responsable_label' => self::RESPONSABLES[$resp],
-                    'fecha' => $fecha, 'fecha_manual' => (bool) $g?->fecha, 'hecho' => $hecho, 'hecho_auto' => $auto && ! $g?->hecho_at,
-                    'hecho_at' => $g?->hecho_at, 'nota' => $g?->nota, 'ayuda' => $ayuda, 'actual' => $esActual,
-                    'compromiso_fecha' => $hecho ? null : $g?->compromiso_fecha, 'compromiso_texto' => $g?->compromiso_texto,
-                    'bitacora' => $bitacora[$clave] ?? collect(),
-                    'estado' => self::estado($hecho, $fecha, $resp, $esActual, $hoy, $hecho ? null : $g?->compromiso_fecha),
+                    'fecha' => $fecha, 'fecha_manual' => (bool) $g?->fecha, 'hecho' => (bool) $g?->hecho_at || $auto, 'hecho_auto' => $auto && ! $g?->hecho_at,
+                    'hecho_at' => $g?->hecho_at, 'nota' => $g?->nota, 'ayuda' => $ayuda,
+                    'compromiso_fecha' => null, 'compromiso_texto' => $g?->compromiso_texto, '_compromiso' => $g?->compromiso_fecha,
+                    'bitacora' => $bitacora[$clave] ?? collect(), '_orden' => $orden, '_firma' => $clave === 'n_firma',
                 ];
             }
+            // Por fecha (sin fecha al final, la firma de la escritura siempre al último; empates en el orden de la plantilla)
+            usort($pasos, fn ($a, $b) => [$a['_firma'], $a['fecha'] === null, $a['fecha']?->timestamp ?? 0, $a['_orden']]
+                <=> [$b['_firma'], $b['fecha'] === null, $b['fecha']?->timestamp ?? 0, $b['_orden']]);
+            $actualVisto = false;
+            foreach ($pasos as &$p) {
+                $p['actual'] = ! $p['hecho'] && ! $actualVisto;
+                $actualVisto = $actualVisto || $p['actual'];
+                $p['compromiso_fecha'] = $p['hecho'] ? null : $p['_compromiso'];
+                $p['estado'] = self::estado($p['hecho'], $p['fecha'], $p['responsable'], $p['actual'], $hoy, $p['compromiso_fecha']);
+                unset($p['_compromiso'], $p['_orden'], $p['_firma']);
+            }
+            unset($p);
             $frentes[] = ['clave' => $f['clave'], 'titulo' => $f['titulo'], 'sub' => $f['sub'], 'critico' => $f['critico'], 'pasos' => $pasos];
         }
 
@@ -249,7 +289,7 @@ class RutaEscritura
     /** Título y responsable de un paso de la plantilla de esta venta (o null). */
     public static function paso(Operation $op, string $clave): ?array
     {
-        foreach (self::PLANTILLAS[self::tipo($op)] as $f) {
+        foreach (self::plantilla($op) as $f) {
             foreach ($f['pasos'] as [$c, $titulo, $resp]) {
                 if ($c === $clave) {
                     return ['titulo' => $titulo, 'responsable' => $resp, 'responsable_label' => self::RESPONSABLES[$resp], 'frente' => $f['titulo']];
@@ -263,6 +303,6 @@ class RutaEscritura
     /** ¿Existe esa clave en la plantilla de esta venta? (las rutas solo aceptan claves de su plantilla) */
     public static function claveValida(Operation $op, string $clave): bool
     {
-        return collect(self::PLANTILLAS[self::tipo($op)])->flatMap(fn ($f) => array_column($f['pasos'], 0))->contains($clave);
+        return collect(self::plantilla($op))->flatMap(fn ($f) => array_column($f['pasos'], 0))->contains($clave);
     }
 }
