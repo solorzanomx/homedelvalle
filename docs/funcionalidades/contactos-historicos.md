@@ -39,6 +39,8 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
 - «+ Agregar como…» solo PRELLENA el formulario: la persona revisa y guarda (nunca se crea solo).
 - La tarjeta «Ya lo conocíamos» solo lee y solo aparece si coincide teléfono (10 dígitos) o correo.
 
+- **Quien ya está en el CRM nunca recibe la felicitación de aquí**: `pendientes()` filtra `esta_en_crm` y `tanda()` vuelve a cruzar
+  en vivo justo antes de cada envío (alguien dado de alta hoy se salta y queda marcado).
 - La felicitación **nunca** sale a toda la base ni a inquilinos/compradores; tandas de máx. 100 lanzadas por una persona
   (botón con confirmación), nunca programadas. Texto con `EstiloMensajes` (sin «no dudes», «espero que estés bien»).
 

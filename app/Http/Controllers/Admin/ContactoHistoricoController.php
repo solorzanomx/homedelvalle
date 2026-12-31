@@ -109,7 +109,8 @@ class ContactoHistoricoController extends Controller
         }
         $n = FelicitacionHistoricos::tanda((int) ($data['cuantos'] ?? 50), $mail);
 
-        return back()->with('success', "Tanda enviada: {$n['enviado']} correos" . ($n['fallo'] ? ", {$n['fallo']} fallaron" : '') . '. Mañana revisa cuántos rebotaron antes de mandar la siguiente.');
+        return back()->with('success', "Tanda enviada: {$n['enviado']} correos" . ($n['fallo'] ? ", {$n['fallo']} fallaron" : '')
+            . ($n['ya_en_crm'] ? ", {$n['ya_en_crm']} se saltaron porque ya están en el CRM" : '') . '. Mañana revisa cuántos rebotaron antes de mandar la siguiente.');
     }
 
     public function revisar(Request $request, ContactoHistorico $contacto)

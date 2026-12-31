@@ -63,8 +63,20 @@ class FelicitacionHistoricos
     public static function tanda(int $cuantos, EmailService $mail, ?array $tipos = null, int $pausaMs = 600): array
     {
         @set_time_limit(300);
-        $n = ['enviado' => 0, 'detenido' => 0, 'fallo' => 0];
-        foreach (self::pendientes($tipos)->limit(max(1, min($cuantos, self::MAX_TANDA)))->get() as $c) {
+        $n = ['enviado' => 0, 'detenido' => 0, 'fallo' => 0, 'ya_en_crm' => 0];
+        $cruce = new ContactosEnCrm;
+        $hechos = 0;
+        foreach (self::pendientes($tipos)->limit(self::MAX_TANDA * 3)->cursor() as $c) {
+            if ($hechos >= max(1, min($cuantos, self::MAX_TANDA))) {
+                break;
+            }
+            // Justo antes de mandar: si ya está en el CRM (aunque lo hayan dado de alta hoy), no se le escribe desde aquí
+            if ($m = $cruce->de($c)) {
+                $c->forceFill(['en_crm' => $m, 'esta_en_crm' => true])->saveQuietly();
+                $n['ya_en_crm']++;
+                continue;
+            }
+            $hechos++;
             $d = ['email' => $c->email, 'tipo' => 'historico-' . $c->tipo];
             try {
                 if (! ModoPrueba::permitido($c->email)) {

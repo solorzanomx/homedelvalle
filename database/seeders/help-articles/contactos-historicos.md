@@ -25,7 +25,7 @@ La tarjeta **📧 ¿Sirven los correos?** revisa cada correo sin escribirle a na
 
 ## 🎉 Feliz 2027, por tandas
 Para saber quién sigue vigente sin dañar nuestro correo:
-- Solo a **constructores, propietarios, brokers y proveedores** con correo «bien» que **no estén ya en el CRM**; los más recientes primero. A inquilinos y compradores viejos, no.
+- Solo a **constructores, propietarios, brokers y proveedores** con correo «bien» que **no estén ya en el CRM** (se vuelve a revisar justo antes de cada envío: si lo diste de alta hoy, tampoco le llega); los más recientes primero. A inquilinos y compradores viejos, no.
 - Primero **Mandarme una muestra**. Después **una tanda al día** (25, 50 o 100). Antes de la siguiente, mira cuántos rebotaron: si pasa del 5 %, para unos días (sale un aviso en rojo).
 - El modo prueba tiene que estar apagado (Correo → Configuración); si no, solo sale la muestra.
 - Quien **rebota** queda marcado y ya no se le manda nada. Quien **contesta** queda «✓ Contestó» y te llega una **tarea** para atenderlo. Quien se da de baja no vuelve a recibir.

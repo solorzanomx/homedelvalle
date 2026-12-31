@@ -127,7 +127,7 @@ class ContactosHistoricosTest extends TestCase
     public function test_felicitacion_por_tandas_solo_a_los_que_valen(): void
     {
         Schema::dropIfExists('clients');
-        Schema::create('clients', fn ($t) => [$t->id(), $t->string('email')->nullable(), $t->timestamp('envios_pausados_at')->nullable()]);
+        Schema::create('clients', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('phone')->nullable(), $t->string('whatsapp')->nullable(), $t->timestamp('envios_pausados_at')->nullable()]);
         Schema::dropIfExists('envios_temporada');
         Schema::create('envios_temporada', fn ($t) => [$t->id(), $t->string('campana'), $t->string('email'), $t->string('tipo'), $t->string('estado'), $t->string('error')->nullable(), $t->timestamps()]);
         $mk = fn ($h, $tipo, $email, $estado = 'ok', $crm = false, $alta = '2020-01-01') => ContactoHistorico::create(['huella' => $h, 'tipo' => $tipo, 'nombre' => 'Persona ' . $h,
@@ -146,6 +146,15 @@ class ContactosHistoricosTest extends TestCase
         $this->assertSame(1, $n['enviado']);
         $this->assertNotNull(ContactoHistorico::where('huella', 'a')->first()->felicitado_at);
         $this->assertSame(['b'], \App\Support\FelicitacionHistoricos::pendientes()->pluck('huella')->all(), 'no repite al ya felicitado');
+
+        // b se dio de alta como cliente HOY (el cruce nocturno aún no corre): la tanda no le escribe
+        \DB::table('clients')->insert(['email' => 'B@ejemplo.test']);
+        $mail2 = \Mockery::mock(\App\Services\EmailService::class);
+        $mail2->shouldNotReceive('send');
+        $n = \App\Support\FelicitacionHistoricos::tanda(5, $mail2, null, 0);
+        $this->assertSame(1, $n['ya_en_crm']);
+        $this->assertSame(0, $n['enviado']);
+        $this->assertTrue(ContactoHistorico::where('huella', 'b')->first()->esta_en_crm);
 
         $html = \App\Support\FelicitacionHistoricos::html(ContactoHistorico::where('huella', 'b')->first());
         foreach (['no dudes', 'espero que estés bien', 'Hola, soy'] as $prohibido) {
