@@ -10,11 +10,11 @@ class TramitePaso extends Model
 {
     protected $table = 'tramite_pasos';
 
-    protected $fillable = ['operation_id', 'clave', 'hecho_at', 'hecho_por', 'fecha', 'nota'];
+    protected $fillable = ['operation_id', 'clave', 'hecho_at', 'hecho_por', 'fecha', 'nota', 'compromiso_fecha', 'compromiso_texto', 'compromiso_task_id'];
 
     protected function casts(): array
     {
-        return ['hecho_at' => 'datetime', 'fecha' => 'date'];
+        return ['hecho_at' => 'datetime', 'fecha' => 'date', 'compromiso_fecha' => 'date'];
     }
 
     public function operation(): BelongsTo

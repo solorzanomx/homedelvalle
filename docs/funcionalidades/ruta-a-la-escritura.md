@@ -20,11 +20,24 @@ orquestar para que todo salga en tiempo y saber qué se atrasa. Propuesta visual
   paso crítico está atrasado, atrasado, en riesgo, esperando a.
 - Cada paso: responsable, fecha, ayuda, «Fecha y nota» (nota libre: quién es el valuador, su teléfono…).
 
+## Seguimiento por paso (2026-12-31, punto 1 de la segunda tanda)
+- **Bitácora** (`tramite_bitacora`): observaciones con fecha y autor + registro automático de hecho/deshacer/fecha/
+  compromisos/recordatorios. Observaciones, compromisos y recordatorios salen también en el **Timeline** de la venta.
+  La nota única de antes pasó a la bitácora (migración `2026_12_31_100000`).
+- **«Quedó para…»** (`tramite_pasos.compromiso_fecha/texto/task_id`, `RutaSeguimiento::compromiso`): lo que prometió el
+  responsable y un recordatorio = tarea (`tipo recordatorio`, `source ruta`, prioridad alta) el siguiente día hábil o
+  el que se elija. Estado **«No cumplió lo que quedó»** (`incumplido`) cuando la fecha prometida pasó sin hecho;
+  mientras no vence, el paso queda «esperando». Un compromiso nuevo cancela el recordatorio anterior.
+- **Se cierra solo:** al marcar ✓ Hecho, y cada día a las 8:40 (`ruta:cerrar-cumplidos`, antes del aviso de las 9:00)
+  para los pasos que se marcaron solos al subir el documento.
+- **📅 Recordarme**: recordatorio libre de un paso (no se cierra solo).
+
 ## Mapa de archivos
 - `app/Support/RutaEscritura.php` — plantillas, fechas, señales, estados, resumen (solo lee).
 - `app/Models/TramitePaso.php`, migración `2026_12_31_090000_create_tramite_pasos` — solo lo que hace una persona.
 - `app/Http/Controllers/RutaEscrituraController.php` + ruta `operations.ruta.paso` (POST, `accion` hecho|deshacer|fecha|nota).
 - `resources/views/operations/_ruta_escritura.blade.php`; estilos `.rt-*` en `public/css/hdv-ui.css`.
+- `app/Support/RutaSeguimiento.php`, `app/Models/TramiteBitacora.php`, `app/Console/Commands/RutaCerrarCumplidos.php` (schedule 8:40).
 - `tests/Unit/RutaEscrituraTest.php`.
 
 ## INVARIANTES
@@ -33,7 +46,12 @@ orquestar para que todo salga en tiempo y saber qué se atrasa. Propuesta visual
 - Una señal del CRM marca hecho pero nunca borra lo marcado a mano.
 - Claves de pasos estables (`[a-z_]+`): cambiarlas pierde lo guardado de ventas en curso.
 
+## INVARIANTES (seguimiento)
+- Un recordatorio de compromiso nunca queda abierto si el paso ya está hecho (al marcar o con `ruta:cerrar-cumplidos`).
+- La bitácora no se edita ni se borra (es el historial del trámite).
+
 ## Pendientes (Partes 2 y 3)
+- Siguiente: pasos según el caso (crédito conyugal, hipoteca del vendedor, apoderado, sucesión, vendedor en el extranjero, Jornada Notarial, Fovissste/Cofinavit).
 - Parte 2: «💬 Pedir avance» con mensaje listo a notaría/valuador, tarea si no contestan en 2 días hábiles,
   vencimientos propios (constancia Infonavit 5 semanas, estado de cuenta del vendedor 2 meses, avalúo 6 meses), avisos al celular y en Mi día.
 - Parte 3: tablero de todas las ventas en trámite, resumen de los lunes, la ruta en el Portal (sin datos internos), rentas.

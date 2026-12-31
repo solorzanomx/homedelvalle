@@ -71,4 +71,15 @@ class RutaEscrituraTest extends TestCase
             }
         }
     }
+
+    /** «Quedó para…»: vencido sin cumplir = incumplido (manda sobre «atrasado»); vigente = esperando. Recordatorio al siguiente hábil. */
+    public function test_compromisos_y_siguiente_dia_habil(): void
+    {
+        $hoy = Carbon::parse('2027-01-04');   // lunes
+        $this->assertSame('incumplido', R::estado(false, $hoy->copy()->subDays(5), 'valuador', true, $hoy, Carbon::parse('2027-01-01')));
+        $this->assertSame('esperando', R::estado(false, $hoy->copy()->subDays(5), 'valuador', false, $hoy, $hoy->copy()));
+        $this->assertSame('hecho', R::estado(true, null, 'valuador', true, $hoy, Carbon::parse('2027-01-01')), 'hecho manda');
+        $this->assertSame('2027-01-11', \App\Support\RutaSeguimiento::siguienteHabil(Carbon::parse('2027-01-08'))->toDateString(), 'viernes → lunes');
+        $this->assertSame('2027-01-05', \App\Support\RutaSeguimiento::siguienteHabil($hoy)->toDateString());
+    }
 }

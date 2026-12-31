@@ -16,5 +16,12 @@ Los plazos son una propuesta para empezar: en cada paso, **Fecha y nota** te dej
 - **✓ Hecho** en cada paso (y **Deshacer** si te equivocaste).
 - Muchos se marcan **solos** cuando subes el documento: el avalúo, la libertad de gravámenes, el cálculo de impuestos, la escritura, las constancias de predial, agua y mantenimiento, los papeles del vendedor; la promesa al generarla y al marcarla firmada; la firma de la escritura al pasar a Entrega.
 
+## Seguimiento de cada paso
+Abre **Seguimiento** en el paso:
+- **📝 Observación:** lo que te dijeron, con fecha y quién lo anotó. Queda el historial completo y sale también en el Timeline de la venta.
+- **🤝 Quedó para…:** cuando el responsable promete una fecha («el valuador quedó que hoy entrega el avalúo»). Pones la fecha, qué quedó de hacer y cuándo recordarte (por defecto, el siguiente día hábil). Ese día te sale una tarea en Tareas y Mi día. **Si el paso ya está hecho** (lo marcaste o se subió el documento), **el recordatorio se cierra solo**. Si la fecha pasó y no cumplió, el paso se pone en **«No cumplió lo que quedó»**.
+- **📅 Recordarme:** un recordatorio libre, por ejemplo «preguntar a la notaría por los puntos el jueves».
+- **🗓 Fecha objetivo:** la fecha real del paso; vacía, se calcula sola.
+
 ## Uso diario
-Abre la venta, mira el resumen y los pasos en naranja o rojo. Lo que depende de un tercero, persíguelo: llama o escribe al valuador o a la notaría y anota en la nota lo que te dijeron y la nueva fecha.
+Abre la venta, mira el resumen y los pasos en naranja o rojo. Lo que depende de un tercero, persíguelo: llama o escribe al valuador o a la notaría, anota lo que te dijeron y registra el «quedó para…» para que el CRM te lo recuerde.

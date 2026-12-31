@@ -99,6 +99,8 @@ Schedule::call(function () {
 // 2026-12-05: opiniones nuevas de visitas por inmueble, cada lunes
 Schedule::command('push:opiniones-semana')->mondays()->at('09:15');
 // 2026-12-04: aviso de la mañana al teléfono del equipo (app /m)
+// 🗺 Ruta a la escritura (2026-12-31): antes del aviso de la mañana, cerrar recordatorios de compromisos ya cumplidos
+Schedule::command('ruta:cerrar-cumplidos')->dailyAt('08:40')->withoutOverlapping();
 Schedule::command('push:resumen')->weekdays()->at('09:00')->onFailure(fn () => \Illuminate\Support\Facades\Log::error('push:resumen failed'));
 Schedule::command('push:resumen')->saturdays()->at('09:30');
 // 2026-12-03: la opinión de cada visita se pide sola ~2 h después (correo o tarea con WhatsApp)

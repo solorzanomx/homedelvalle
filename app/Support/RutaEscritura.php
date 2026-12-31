@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  *    aceptada («oferta + N días»). Si cambia la firma, lo calculado se recalcula solo.
  *  - Hecho: a mano o por señal del CRM (los mismos renglones de «Para escriturar te falta», VentaPendientes; la promesa
  *    generada o firmada; la etapa de entrega o cierre).
- *  - Estado: hecho · atrasado (pasó su fecha) · en riesgo (≤ 3 días hábiles) · esperando a un tercero (es el paso actual
+ *  - Estado: hecho · no cumplió (pasó el «quedó para…» de RutaSeguimiento) · atrasado (pasó su fecha) · en riesgo (≤ 3 días hábiles) · esperando a un tercero (es el paso actual
  *    de su frente y lo tiene el valuador, la notaría, Infonavit o el banco) · por empezar.
  *  - Los plazos son PROPUESTAS para arrancar (Alejandro los ajusta con la notaría y el valuador).
  */
@@ -33,7 +33,7 @@ class RutaEscritura
     public const TERCEROS = ['valuador', 'notaria', 'infonavit', 'banco'];
 
     public const ESTADOS = [
-        'hecho' => 'Hecho', 'atrasado' => 'Atrasado', 'riesgo' => 'En riesgo', 'esperando' => 'Esperando a un tercero', 'por_empezar' => 'Por empezar',
+        'hecho' => 'Hecho', 'incumplido' => 'No cumplió lo que quedó', 'atrasado' => 'Atrasado', 'riesgo' => 'En riesgo', 'esperando' => 'Esperando a un tercero', 'por_empezar' => 'Por empezar',
     ];
 
     /**
@@ -125,6 +125,7 @@ class RutaEscritura
         $firma = $op->expected_close_date?->copy()->startOfDay();
         $guardado = TramitePaso::where('operation_id', $op->id)->get()->keyBy('clave');
         $senales = self::senales($op);
+        $bitacora = \App\Models\TramiteBitacora::where('operation_id', $op->id)->with('user:id,name')->latest()->latest('id')->get()->groupBy('clave');
 
         $frentes = [];
         foreach (self::PLANTILLAS[$tipo] as $f) {
@@ -144,7 +145,9 @@ class RutaEscritura
                     'clave' => $clave, 'titulo' => $titulo, 'responsable' => $resp, 'responsable_label' => self::RESPONSABLES[$resp],
                     'fecha' => $fecha, 'fecha_manual' => (bool) $g?->fecha, 'hecho' => $hecho, 'hecho_auto' => $auto && ! $g?->hecho_at,
                     'hecho_at' => $g?->hecho_at, 'nota' => $g?->nota, 'ayuda' => $ayuda, 'actual' => $esActual,
-                    'estado' => self::estado($hecho, $fecha, $resp, $esActual, $hoy),
+                    'compromiso_fecha' => $hecho ? null : $g?->compromiso_fecha, 'compromiso_texto' => $g?->compromiso_texto,
+                    'bitacora' => $bitacora[$clave] ?? collect(),
+                    'estado' => self::estado($hecho, $fecha, $resp, $esActual, $hoy, $hecho ? null : $g?->compromiso_fecha),
                 ];
             }
             $frentes[] = ['clave' => $f['clave'], 'titulo' => $f['titulo'], 'sub' => $f['sub'], 'critico' => $f['critico'], 'pasos' => $pasos];
@@ -153,10 +156,16 @@ class RutaEscritura
         return ['tipo' => $tipo, 'inicio' => $inicio, 'firma' => $firma, 'hoy' => $hoy, 'frentes' => $frentes, 'resumen' => self::resumen($frentes, $firma, $hoy)];
     }
 
-    public static function estado(bool $hecho, ?Carbon $fecha, string $resp, bool $actual, Carbon $hoy): string
+    public static function estado(bool $hecho, ?Carbon $fecha, string $resp, bool $actual, Carbon $hoy, ?Carbon $compromiso = null): string
     {
         if ($hecho) {
             return 'hecho';
+        }
+        if ($compromiso && $compromiso->copy()->startOfDay()->lt($hoy)) {
+            return 'incumplido';   // quedó para un día que ya pasó y no llegó
+        }
+        if ($compromiso) {
+            return 'esperando';   // hay fecha prometida y todavía no se vence
         }
         if ($fecha && $fecha->lt($hoy)) {
             return 'atrasado';
@@ -203,6 +212,7 @@ class RutaEscritura
             'corre_firma' => $atrasoCritico,
             'riesgo' => $pend->where('estado', 'riesgo')->values()->all(),
             'atrasados' => $pend->where('estado', 'atrasado')->values()->all(),
+            'incumplidos' => $pend->where('estado', 'incumplido')->values()->all(),
             'esperando' => $pend->where('estado', 'esperando')->pluck('responsable_label')->unique()->values()->all(),
             'sin_firma' => ! $firma,
         ];
@@ -234,6 +244,20 @@ class RutaEscritura
         $s['escriturada'] = in_array($op->stage, ['entrega', 'cierre'], true) || $op->status === 'completed';
 
         return $s;
+    }
+
+    /** Título y responsable de un paso de la plantilla de esta venta (o null). */
+    public static function paso(Operation $op, string $clave): ?array
+    {
+        foreach (self::PLANTILLAS[self::tipo($op)] as $f) {
+            foreach ($f['pasos'] as [$c, $titulo, $resp]) {
+                if ($c === $clave) {
+                    return ['titulo' => $titulo, 'responsable' => $resp, 'responsable_label' => self::RESPONSABLES[$resp], 'frente' => $f['titulo']];
+                }
+            }
+        }
+
+        return null;
     }
 
     /** ¿Existe esa clave en la plantilla de esta venta? (las rutas solo aceptan claves de su plantilla) */

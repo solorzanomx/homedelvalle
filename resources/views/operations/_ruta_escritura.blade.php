@@ -30,7 +30,7 @@
                 <div class="rt-sub">{{ $tipoLabel }} · {{ $rs['hechos'] }} de {{ $rs['total'] }} pasos hechos · los plazos son propuestas: cambia la fecha de cualquier paso</div>
             </div>
             <div class="rt-legend">
-                @foreach(['hecho' => 'Hecho', 'esperando' => 'Esperando a un tercero', 'riesgo' => 'En riesgo', 'atrasado' => 'Atrasado', 'por_empezar' => 'Por empezar'] as $k => $l)
+                @foreach(['hecho' => 'Hecho', 'esperando' => 'Esperando a un tercero', 'riesgo' => 'En riesgo', 'atrasado' => 'Atrasado', 'incumplido' => 'No cumplió lo que quedó', 'por_empezar' => 'Por empezar'] as $k => $l)
                 <span><i class="rt-c-{{ $k }}"></i>{{ $l }}</span>
                 @endforeach
             </div>
@@ -42,6 +42,9 @@
             <div class="rt-kpi rt-mal"><span>La firma se correría</span><b>{{ $rs['corre_firma'] }} {{ $rs['corre_firma'] == 1 ? 'día' : 'días' }}</b></div>
             @elseif($rs['holgura'] !== null)
             <div class="rt-kpi {{ $rs['holgura'] < 5 ? 'rt-aviso' : '' }}"><span>Holgura</span><b>{{ $rs['holgura'] }} {{ $rs['holgura'] == 1 ? 'día' : 'días' }}</b></div>
+            @endif
+            @if($rs['incumplidos'])
+            <div class="rt-kpi rt-mal"><span>No cumplió lo que quedó</span><b>{{ \Illuminate\Support\Str::limit($rs['incumplidos'][0]['titulo'], 38) }}@if(count($rs['incumplidos']) > 1) <small>+{{ count($rs['incumplidos']) - 1 }}</small>@endif</b></div>
             @endif
             @if($rs['atrasados'])
             <div class="rt-kpi rt-mal"><span>Atrasado</span><b>{{ \Illuminate\Support\Str::limit($rs['atrasados'][0]['titulo'], 38) }}@if(count($rs['atrasados']) > 1) <small>+{{ count($rs['atrasados']) - 1 }}</small>@endif</b></div>
@@ -82,10 +85,10 @@
         </div>
 
         @foreach($R['frentes'] as $f)
-        @php $abrir = collect($f['pasos'])->contains(fn ($p) => in_array($p['estado'], ['atrasado', 'riesgo'], true)); $hf = collect($f['pasos'])->where('hecho', true)->count(); @endphp
+        @php $abrir = collect($f['pasos'])->contains(fn ($p) => in_array($p['estado'], ['atrasado', 'riesgo', 'incumplido'], true) || $p['compromiso_fecha']); $hf = collect($f['pasos'])->where('hecho', true)->count(); @endphp
         <details class="rt-frente" {{ $abrir ? 'open' : '' }}>
             <summary><b>{{ $f['titulo'] }}</b> <span class="rt-sub">· {{ $hf }} de {{ count($f['pasos']) }}</span>
-                @foreach(collect($f['pasos'])->whereIn('estado', ['atrasado', 'riesgo'])->pluck('estado')->unique() as $e)<span class="rt-pill rt-p-{{ $e }}">{{ \App\Support\RutaEscritura::ESTADOS[$e] }}</span>@endforeach
+                @foreach(collect($f['pasos'])->whereIn('estado', ['incumplido', 'atrasado', 'riesgo'])->pluck('estado')->unique() as $e)<span class="rt-pill rt-p-{{ $e }}">{{ \App\Support\RutaEscritura::ESTADOS[$e] }}</span>@endforeach
             </summary>
             @foreach($f['pasos'] as $p)
             <div class="rt-paso">
@@ -93,18 +96,52 @@
                 <div style="min-width:0;">
                     <b>{{ $p['titulo'] }}</b>
                     <div class="rt-sub">{{ $p['hecho_auto'] ? '✓ Lo marcó el CRM: ' . lcfirst($p['ayuda']) : $p['ayuda'] }}</div>
-                    @if($p['nota'])<div class="rt-nota">📝 {{ $p['nota'] }}</div>@endif
-                    <details class="rt-mas"><summary>Fecha y nota</summary>
-                        <form method="POST" action="{{ route('operations.ruta.paso', [$operation, $p['clave']]) }}" class="rt-form">@csrf
+                    @if($p['compromiso_fecha'])
+                    <div class="rt-compromiso {{ $p['estado'] === 'incumplido' ? 'rt-vencido' : '' }}">🤝 {{ $p['responsable_label'] }} quedó para el {{ $fmt($p['compromiso_fecha']) }}{{ $p['compromiso_texto'] ? ': ' . $p['compromiso_texto'] : '' }}{{ $p['estado'] === 'incumplido' ? ' · no ha cumplido' : '' }}</div>
+                    @endif
+                    @php $ico = ['compromiso' => '🤝', 'recordatorio' => '📅', 'hecho' => '✓', 'deshacer' => '↺', 'fecha' => '🗓', 'sistema' => '⚙']; @endphp
+                    @if($ult = $p['bitacora']->first(fn ($b) => ! ($p['compromiso_fecha'] && $b->tipo === 'compromiso') && ! in_array($b->tipo, ['hecho', 'deshacer', 'fecha'], true)))
+                    <div class="rt-nota">{{ $ico[$ult->tipo] ?? '📝' }} {{ \Illuminate\Support\Str::limit($ult->texto, 140) }} <span class="rt-sub">· {{ $fmt($ult->created_at) }}{{ $ult->user ? ' · ' . $ult->user->name : '' }}</span></div>
+                    @endif
+                    <details class="rt-mas" @if($p['estado'] === 'incumplido') open @endif><summary>Seguimiento{{ $p['bitacora']->count() ? ' (' . $p['bitacora']->count() . ')' : '' }}</summary>
+                        @php $rutaUrl = route('operations.ruta.paso', [$operation, $p['clave']]); $manana = \App\Support\RutaSeguimiento::siguienteHabil(today())->format('Y-m-d'); @endphp
+                        @if($p['bitacora']->isNotEmpty())
+                        <ul class="rt-bitacora">
+                            @foreach($p['bitacora']->take(12) as $b)
+                            <li><span class="rt-sub">{{ $fmt($b->created_at) }}{{ $b->user ? ' · ' . $b->user->name : '' }}</span> {{ $ico[$b->tipo] ?? '📝' }} {{ $b->texto }}</li>
+                            @endforeach
+                        </ul>
+                        @endif
+                        <form method="POST" action="{{ $rutaUrl }}" class="rt-form">@csrf
+                            <input type="hidden" name="accion" value="observacion">
+                            <input type="text" name="texto" class="form-input" maxlength="500" required placeholder="📝 Observación: «hablé con el valuador, visita el martes»" aria-label="Observación" style="flex:1;min-width:220px;">
+                            <button class="btn btn-sm btn-outline">Anotar</button>
+                        </form>
+                        @if(! $p['hecho'])
+                        <form method="POST" action="{{ $rutaUrl }}" class="rt-form rt-form-caja">@csrf
+                            <input type="hidden" name="accion" value="compromiso">
+                            <span class="rt-et">🤝 {{ $p['responsable_label'] }} quedó para el</span>
+                            <input type="date" name="fecha" class="form-input" required value="{{ today()->format('Y-m-d') }}" aria-label="Fecha para la que quedó">
+                            <input type="text" name="texto" class="form-input" maxlength="300" placeholder="qué (ej. subir el avalúo)" aria-label="Qué quedó de hacer" style="flex:1;min-width:160px;">
+                            <span class="rt-et">recordarme el</span>
+                            <input type="date" name="recordar_el" class="form-input" value="{{ $manana }}" min="{{ today()->format('Y-m-d') }}" aria-label="Cuándo recordar">
+                            <button class="btn btn-sm btn-primary">Guardar</button>
+                            <span class="rt-sub" style="flex-basis:100%;">Si para entonces el paso ya está hecho (a mano o porque se subió el documento), el recordatorio se cierra solo.</span>
+                        </form>
+                        @endif
+                        <form method="POST" action="{{ $rutaUrl }}" class="rt-form">@csrf
+                            <input type="hidden" name="accion" value="recordatorio">
+                            <span class="rt-et">📅 Recordarme el</span>
+                            <input type="date" name="recordar_el" class="form-input" required value="{{ $manana }}" min="{{ today()->format('Y-m-d') }}" aria-label="Fecha del recordatorio">
+                            <input type="text" name="texto" class="form-input" maxlength="300" required placeholder="preguntar a la notaría por los puntos" aria-label="Qué recordar" style="flex:1;min-width:180px;">
+                            <button class="btn btn-sm btn-outline">Guardar</button>
+                        </form>
+                        <form method="POST" action="{{ $rutaUrl }}" class="rt-form">@csrf
                             <input type="hidden" name="accion" value="fecha">
-                            <input type="date" name="fecha" class="form-input" value="{{ $p['fecha_manual'] ? $p['fecha']->format('Y-m-d') : '' }}" aria-label="Fecha del paso">
+                            <span class="rt-et">🗓 Fecha objetivo</span>
+                            <input type="date" name="fecha" class="form-input" value="{{ $p['fecha_manual'] ? $p['fecha']->format('Y-m-d') : '' }}" aria-label="Fecha objetivo del paso">
                             <button class="btn btn-sm btn-outline">Guardar fecha</button>
                             <span class="rt-sub">Vacía = se calcula sola{{ $p['fecha'] && ! $p['fecha_manual'] ? ' (hoy: ' . $fmt($p['fecha']) . ')' : '' }}</span>
-                        </form>
-                        <form method="POST" action="{{ route('operations.ruta.paso', [$operation, $p['clave']]) }}" class="rt-form">@csrf
-                            <input type="hidden" name="accion" value="nota">
-                            <input type="text" name="nota" class="form-input" maxlength="500" value="{{ $p['nota'] }}" placeholder="Ej.: valuador Ing. …, tel. …, visita el martes" aria-label="Nota del paso" style="flex:1;min-width:200px;">
-                            <button class="btn btn-sm btn-outline">Guardar nota</button>
                         </form>
                     </details>
                 </div>
