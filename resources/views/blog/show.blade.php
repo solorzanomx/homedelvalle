@@ -236,9 +236,11 @@
 
                 // Celular: la acción del post (calculadora o valuación) quedaba a 6–7 pantallas. Un atajo
                 // antes del primer subtítulo + la barra fija abajo (docs/funcionalidades/blog-movil-conversion.md).
-                $accionMovil = $post->show_succession_calculator
+                // 🧮 Aumento de renta (2026-12-31): su calculadora va en el lugar de la herramienta, sin el banner de predio
+                $aumentoRenta = \App\Livewire\Blog\AumentoRenta::aplica($post);
+                $accionMovil = $aumentoRenta ? 'Calcula tu aumento de renta' : ($post->show_succession_calculator
                     ? 'Calcula el costo de tu caso'
-                    : ($llevaCalculadora ? 'Calcula cuánto vale tu depa' : ($isHerencia ? 'Calcula tu ISR gratis' : '¿Cuánto vale tu propiedad?'));
+                    : ($llevaCalculadora ? 'Calcula cuánto vale tu depa' : ($isHerencia ? 'Calcula tu ISR gratis' : '¿Cuánto vale tu propiedad?')));
                 $respuestaCortaHtml .= '<div class="hdv-atajo not-prose"><a href="#hdv-form" data-track-location="cta_atajo_movil">'
                     . e($accionMovil) . ' →</a></div>';
 
@@ -254,14 +256,14 @@
                 $enhanced = \App\Support\BlogBodyEnhancer::enhance(
                     $cuerpoConFuentes,
                     $material ? '' : $valuationCtaHtml,
-                    $material ? '' : view('blog._cta-predio', ['post' => $post])->render(),
+                    ($material || $aumentoRenta) ? '' : view('blog._cta-predio', ['post' => $post])->render(),
                     $post->title,
                     $isHerencia ? 'Ejemplo pr' : null,
                     $material ? '' : $clusterCtaHtml,
                     $material ? '' : $respuestaCortaHtml,
                     // La herramienta a ~30% del artículo (los que más convierten la tienen a 300–670 palabras;
                     // a 55% caía a ~860, más de la mitad del post).
-                    $llevaCalculadora ? 0.3 : 0.55,
+                    ($llevaCalculadora || $aumentoRenta) ? 0.3 : 0.55,
                 );
             @endphp
             <article class="{{ $proseClasses }}"
@@ -271,7 +273,9 @@
 
             @unless($material)
             <div id="hdv-form" data-hdv-form="medio" style="scroll-margin-top: 84px;">
-            @if($llevaCalculadora)
+            @if($aumentoRenta)
+                <livewire:blog.aumento-renta :post-id="$post->id" :key="'aumento-renta-'.$post->id" />
+            @elseif($llevaCalculadora)
                 {{-- Dueños de departamento (2026-12-06): la calculadora es LA herramienta de estos posts, como la de
                      sucesión en herencias — va aquí, a media lectura, no hasta el final. --}}
                 <livewire:forms.valor-inmueble :source-page="'/blog/' . $post->slug" :key="'calc-medio-'.$post->id" />

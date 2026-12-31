@@ -45,7 +45,8 @@ class BlogLeadOptimizationsTest extends TestCase
 
         $this->assertMatchesRegularExpression(
             // 2026-12-06: primero la rama de dueños de departamento (calculadora de valor), mismo principio: un solo form a media lectura.
-            '/@if\(\$llevaCalculadora\).*?forms\.valor-inmueble.*?@elseif\(\$post->show_succession_calculator\).*?@else.*?blog-quick-valuation-form.*?@endif/s',
+            // 2026-12-31: antes, la calculadora de aumento de renta (artículos de renta); sigue siendo una sola herramienta.
+            '/@if\(\$aumentoRenta\).*?blog\.aumento-renta.*?@elseif\(\$llevaCalculadora\).*?forms\.valor-inmueble.*?@elseif\(\$post->show_succession_calculator\).*?@else.*?blog-quick-valuation-form.*?@endif/s',
             $view
         );
     }
@@ -130,7 +131,7 @@ class BlogLeadOptimizationsTest extends TestCase
         );
         $this->assertStringNotContainsString('@if(!$bodyEndsWithCta && $cluster)', $view);
         // Dueños de departamento: la calculadora va en el slot medio (como la de sucesión), el final sigue siendo el cta-capture.
-        $this->assertStringContainsString('@if($llevaCalculadora)', $view);
+        $this->assertStringContainsString('@elseif($llevaCalculadora)', $view);   // 2026-12-31: después de la de aumento de renta
 
         // El CTA genérico de respaldo (sin cluster) sí debe seguir protegido — ese caso original
         // del bug (dos tarjetas estáticas encimadas) sigue siendo real.

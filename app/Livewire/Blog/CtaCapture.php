@@ -71,6 +71,34 @@ class CtaCapture extends Component
     /** @var array<string, array<int, string>> */
     public array $coloniaOptions = [];
 
+    /**
+     * Oferta propia por artículo (2026-12-31): artículos de herencias que se leían mucho y no convertían. Reemplaza el
+     * texto del cluster; el formulario y el lead son los mismos (con `payload.oferta`).
+     */
+    public const OFERTAS = [
+        'usufructo-vitalicio-que-pasa-al-morir-benito-juarez' => [
+            'clave' => 'usufructo',
+            'headline' => '¿Ya falleció el usufructuario? Te decimos qué trámite toca',
+            'body' => 'Cuando muere el usufructuario, el usufructo se cancela y el dueño recupera el inmueble completo. Mándanos tu WhatsApp: revisamos tu caso y te decimos qué trámite sigue y qué cuesta, sin compromiso.',
+            'button_label' => 'Quiero que revisen mi caso',
+            'whatsapp_message' => 'Hola, leí el artículo "{titulo}" y quiero saber qué trámite toca con el usufructo.',
+        ],
+        'hermano-no-quiere-vender-propiedad-heredada-opciones-legales-cdmx' => [
+            'clave' => 'hermano_no_vende',
+            'headline' => 'Agenda 15 minutos con Ana Laura: te decimos qué opciones tienes',
+            'body' => 'Comprarle su parte, vender tus derechos o, si no hay acuerdo, el camino legal. Cada familia es distinta: mándanos tu WhatsApp y te llamamos para revisar tu caso, sin compromiso.',
+            'button_label' => 'Agendar mis 15 minutos',
+            'whatsapp_message' => 'Hola, leí el artículo "{titulo}". Mi hermano no quiere vender y quiero saber mis opciones.',
+        ],
+        'vender-propiedad-heredada-sin-escrituras-benito-juarez' => [
+            'clave' => 'sin_escrituras',
+            'headline' => 'Revisamos tus papeles sin costo y te decimos qué falta para vender',
+            'body' => 'Sin escrituras a tu nombre no se puede vender, pero casi siempre tiene solución. Mándanos tu WhatsApp, revisamos lo que tienes y te decimos qué falta y cuánto tarda.',
+            'button_label' => 'Revisar mis papeles',
+            'whatsapp_message' => 'Hola, leí el artículo "{titulo}" y quiero que revisen mis papeles para poder vender.',
+        ],
+    ];
+
     public function mount(int $postId, string $location = 'inline'): void
     {
         $this->postId = $postId;
@@ -82,10 +110,13 @@ class CtaCapture extends Component
         $config = BlogCtaConfig::forCluster($this->cluster ?: null);
         $decided = BlogCluster::showsSellCta($post);
 
+        $oferta = self::OFERTAS[$post?->slug ?? ''] ?? null;
         // «¿Prefieres escribirnos?»: el mismo botón con registro que los demás WhatsApp del blog (/wa/{post})
-        $this->whatsappDirectUrl = BlogWhatsapp::clicUrl($post, $config?->copyFor($decided)['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".', 'cta_' . $location . '_form', $this->cluster ?: null);
+        $this->whatsappDirectUrl = BlogWhatsapp::clicUrl($post, $oferta['whatsapp_message'] ?? ($config?->copyFor($decided)['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".'), 'cta_' . $location . '_form', $oferta['clave'] ?? ($this->cluster ?: null));
 
-        if ($config) {
+        if ($oferta) {
+            [$this->headline, $this->body, $this->buttonLabel] = [$oferta['headline'], $oferta['body'], $oferta['button_label']];
+        } elseif ($config) {
             $copy = $config->copyFor($decided);
             $this->headline = $copy['headline'];
             $this->body = $copy['body'];
@@ -156,6 +187,7 @@ class CtaCapture extends Component
             'payload' => array_filter([
                 'origen' => 'blog_cta', 'cluster' => $this->cluster, 'cta_variant' => $decided ? 'decidido' : 'default',
                 'cta_location' => $this->location, 'colonia' => $data['colonia'] ?: null,
+                'oferta' => self::OFERTAS[$post?->slug ?? '']['clave'] ?? null,
             ], fn ($v) => $v !== null),
             'lead_tag' => 'LEAD_BLOG',
             'client_type' => in_array($formType, ['vendedor', 'vendedor_predio', 'propietario_renta'], true) ? 'owner' : null,
@@ -178,7 +210,7 @@ class CtaCapture extends Component
             LegalAcceptance::record($privacyDoc->id, $privacyDoc->current_version_id, $data['email'] ?: $data['whatsapp'], request(), $formType, ['name' => $data['name']]);
         }
 
-        $template = $config?->copyFor($decided)['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".';
+        $template = self::OFERTAS[$post?->slug ?? '']['whatsapp_message'] ?? ($config?->copyFor($decided)['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".');
         $this->leadId = $lead->fresh()?->duplicate_of_id ?? $lead->id;
         $this->whatsappContinueUrl = BlogWhatsapp::urlFor($post, $template, $this->leadId);   // ref con su lead (2026-12-05)
         $this->pasoDosHecho = (bool) $data['colonia'];   // si ya dio la colonia, no se le vuelve a preguntar

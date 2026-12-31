@@ -286,4 +286,95 @@ class BlogCtaClustersTest extends TestCase
         $this->assertStringContainsString('ultimo_campo', $l);
         $this->assertStringContainsString("'pagehide'", $l);
     }
+
+    /** Campos que la calculadora de aumento de renta y su comando necesitan sobre el esquema mínimo del blog. */
+    private function esquemaRentas(float $pct = 3.88, string $periodo = 'noviembre de 2026', bool $oficial = false): void
+    {
+        $S = \Illuminate\Support\Facades\Schema::class;
+        if (! $S::hasColumn('site_settings', 'inflacion_anual_pct')) {
+            $S::table('site_settings', function ($t) {
+                $t->decimal('inflacion_anual_pct', 5, 2)->nullable(); $t->string('inflacion_periodo')->nullable(); $t->boolean('inflacion_oficial')->default(false);
+                $t->unsignedBigInteger('leads_sitio_user_id')->nullable();
+            });
+        }
+        if (! $S::hasColumn('users', 'role')) {
+            $S::table('users', function ($t) { $t->string('role')->nullable(); $t->boolean('is_active')->default(true); });
+        }
+        foreach (['duplicate_of_id', 'assigned_to', 'client_id'] as $col) {
+            if (! $S::hasColumn('form_submissions', $col)) {
+                $S::table('form_submissions', fn ($t) => $t->unsignedBigInteger($col)->nullable());
+            }
+        }
+        if (! $S::hasTable('notifications')) {
+            $S::create('notifications', function ($t) {
+                $t->id(); $t->unsignedBigInteger('user_id')->nullable(); $t->unsignedBigInteger('from_user_id')->nullable(); $t->string('type')->nullable();
+                $t->string('title')->nullable(); $t->text('body')->nullable(); $t->text('data')->nullable(); $t->timestamp('read_at')->nullable(); $t->timestamps();
+            });
+        }
+        if (! $S::hasTable('tasks')) {
+            $S::create('tasks', function ($t) {
+                $t->id(); $t->unsignedBigInteger('user_id')->nullable(); $t->unsignedBigInteger('client_id')->nullable(); $t->unsignedBigInteger('form_submission_id')->nullable();
+                $t->string('title'); $t->text('description')->nullable(); $t->string('tipo')->nullable(); $t->string('source')->nullable();
+                $t->string('priority')->nullable(); $t->string('status')->nullable(); $t->date('due_date')->nullable(); $t->timestamps();
+            });
+        }
+        \Illuminate\Support\Facades\DB::table('users')->where('id', 1)->update(['role' => 'admin', 'is_active' => true]);
+        $row = \Illuminate\Support\Facades\DB::table('site_settings')->first();
+        $vals = ['inflacion_anual_pct' => $pct, 'inflacion_periodo' => $periodo, 'inflacion_oficial' => $oficial];
+        $row ? \Illuminate\Support\Facades\DB::table('site_settings')->update($vals) : \Illuminate\Support\Facades\DB::table('site_settings')->insert($vals);
+    }
+
+    /** 🧮 Aumento de renta (2026-12-31): renta × (1 + inflación), lead de dueño que renta con sus datos, estimado marcado. */
+    public function test_calculadora_de_aumento_de_renta(): void
+    {
+        Mail::fake();
+        $this->esquemaRentas();
+        $post = $this->makePost(['slug' => 'aumento-de-renta-2027-cdmx-cuanto-subir-como-avisar']);
+        $this->assertTrue(\App\Livewire\Blog\AumentoRenta::aplica($post));
+        $this->assertSame(['aumento' => 582.0, 'nueva' => 15582.0], \App\Livewire\Blog\AumentoRenta::calcular(15000, 3.88));
+
+        Livewire::test(\App\Livewire\Blog\AumentoRenta::class, ['postId' => $post->id])
+            ->set('renta', '15,000')
+            ->assertSee('hasta $15,582')->assertSee('estimado')
+            ->set('mes', '3')->set('whatsapp', '5511118888')->set('aviso', true)
+            ->call('submit')
+            ->assertHasNoErrors()->assertSet('submitted', true)->assertSee('tu monto exacto');
+
+        $lead = FormSubmission::where('phone', '5511118888')->first();
+        $this->assertSame('propietario_renta', $lead->form_type);
+        $this->assertSame('calculadora_aumento_renta', $lead->payload['origen']);
+        $this->assertEquals(15000, $lead->payload['renta_actual']);
+        $this->assertSame(3, $lead->payload['mes_aniversario']);
+
+        // Inflación oficial: una tarea por lead con su monto exacto, una sola vez por periodo, sin mandar nada
+        Mail::fake();   // el aviso interno del lead nuevo ya salió; desde aquí el comando no debe mandar nada
+        \Illuminate\Support\Facades\Artisan::call('rentas:inflacion', ['pct' => '4.5', 'periodo' => 'diciembre de 2026', '--oficial' => true]);
+        $t = \Illuminate\Support\Facades\DB::table('tasks')->where('form_submission_id', $lead->id)->get();
+        $this->assertCount(1, $t);
+        $this->assertStringContainsString(rawurlencode('$15,675'), $t[0]->description, '15,000 × 1.045');
+        $this->artisan('rentas:inflacion', ['pct' => '4.5', 'periodo' => 'diciembre de 2026', '--oficial' => true]);
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('tasks')->where('form_submission_id', $lead->id)->count());
+        Mail::assertNothingSent();
+    }
+
+    public function test_aumento_de_renta_pide_una_renta_valida(): void
+    {
+        $this->esquemaRentas();
+        $post = $this->makePost(['slug' => 'aumento-de-renta-2027-cdmx-cuanto-subir-como-avisar']);
+        Livewire::test(\App\Livewire\Blog\AumentoRenta::class, ['postId' => $post->id])
+            ->set('renta', '50')->set('mes', '3')->set('whatsapp', '5511118889')->set('aviso', true)
+            ->call('submit')->assertHasErrors('renta');
+        $this->assertNull(FormSubmission::where('phone', '5511118889')->first());
+    }
+
+    /** Oferta propia por artículo de herencias que no convertía (2026-12-31). */
+    public function test_oferta_propia_en_articulo_de_herencias(): void
+    {
+        Mail::fake();
+        $post = $this->makePost(['slug' => 'hermano-no-quiere-vender-propiedad-heredada-opciones-legales-cdmx']);
+        Livewire::test(\App\Livewire\Blog\CtaCapture::class, ['postId' => $post->id, 'location' => 'final'])
+            ->assertSee('Agenda 15 minutos con Ana Laura')
+            ->set('whatsapp', '5511119999')->set('aviso', true)->call('submit')->assertHasNoErrors();
+        $this->assertSame('hermano_no_vende', FormSubmission::where('phone', '5511119999')->first()->payload['oferta']);
+    }
 }
