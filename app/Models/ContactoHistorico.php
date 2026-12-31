@@ -11,7 +11,7 @@ class ContactoHistorico extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['otros' => 'array', 'alta_en' => 'date', 'revisado_at' => 'datetime'];
+    protected $casts = ['otros' => 'array', 'en_crm' => 'array', 'esta_en_crm' => 'boolean', 'alta_en' => 'date', 'revisado_at' => 'datetime'];
 
     public const TIPOS = [
         'constructor' => '🏗 Constructores e inversionistas',

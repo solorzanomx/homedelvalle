@@ -15,6 +15,7 @@ class ContactosHistoricosTest extends TestCase
         parent::setUp();
         Schema::dropIfExists('contactos_historicos');
         (require base_path('database/migrations/2026_12_31_150000_create_contactos_historicos.php'))->up();
+        (require base_path('database/migrations/2026_12_31_160000_contactos_historicos_en_crm.php'))->up();
     }
 
     private function filas(): array
@@ -73,5 +74,31 @@ class ContactosHistoricosTest extends TestCase
         // Nada de esta base se manda: el importador no toca clientes ni leads
         $this->assertStringNotContainsString('Client::', file_get_contents(app_path('Support/ImportarContactosEasyBroker.php')));
         $this->assertStringNotContainsString('FormSubmission', file_get_contents(app_path('Support/ImportarContactosEasyBroker.php')));
+    }
+
+    public function test_dice_si_ya_esta_en_el_crm_y_ofrece_agregarlo(): void
+    {
+        foreach (['clients', 'brokers', 'form_submissions', 'developer_contacts', 'provider_contacts'] as $t) {
+            Schema::dropIfExists($t);
+        }
+        Schema::create('clients', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('phone')->nullable(), $t->string('whatsapp')->nullable(), $t->softDeletes()]);
+        Schema::create('brokers', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('phone')->nullable()]);
+        \DB::table('clients')->insert([['name' => 'Rosa Cliente', 'email' => null, 'phone' => null, 'whatsapp' => '+52 (55) 1111-2222', 'deleted_at' => null],
+            ['name' => 'Borrada', 'email' => 'ana@ejemplo.test', 'phone' => null, 'whatsapp' => null, 'deleted_at' => now()]]);
+        \DB::table('brokers')->insert(['name' => 'Obra Broker', 'email' => 'OBRA@ejemplo.test', 'phone' => null]);
+
+        Imp::importar($this->filas());
+        $this->assertSame(2, (new \App\Support\ContactosEnCrm)->cruzarTodos());
+
+        $rosa = ContactoHistorico::where('telefono', '5511112222')->first();
+        $this->assertTrue($rosa->esta_en_crm);
+        $this->assertSame('cliente', $rosa->en_crm[0]['tipo']);
+        $this->assertSame('broker', ContactoHistorico::where('email', 'obra@ejemplo.test')->first()->en_crm[0]['tipo']);
+        $ana = ContactoHistorico::where('email', 'ana@ejemplo.test')->first();
+        $this->assertFalse($ana->esta_en_crm, 'un cliente borrado no cuenta');
+
+        $ligas = \App\Support\ContactosEnCrm::agregar($ana);
+        $this->assertArrayHasKey('Cliente', $ligas);
+        $this->assertStringContainsString('email=ana%40ejemplo.test', $ligas['Cliente']);
     }
 }

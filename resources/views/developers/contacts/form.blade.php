@@ -38,7 +38,7 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label">Nombre <span class="required">*</span></label>
-                    <input type="text" name="name" class="form-input" value="{{ old('name', $contact->name ?? '') }}" required>
+                    <input type="text" name="name" class="form-input" value="{{ old('name', $contact->name ?? request('name', '')) }}" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Empresa</label>
@@ -55,11 +55,11 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Email</label>
-                    <input type="email" name="email" class="form-input" value="{{ old('email', $contact->email ?? '') }}">
+                    <input type="email" name="email" class="form-input" value="{{ old('email', $contact->email ?? request('email', '')) }}">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Teléfono</label>
-                    <input type="tel" name="phone" class="form-input" value="{{ old('phone', $contact->phone ?? '') }}">
+                    <input type="tel" name="phone" class="form-input" value="{{ old('phone', $contact->phone ?? request('phone', '')) }}">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Estado</label>
@@ -133,7 +133,7 @@
 
             <div class="section-title">Notas</div>
             <div class="form-group">
-                <textarea name="notes" class="form-textarea" rows="3">{{ old('notes', $contact->notes ?? '') }}</textarea>
+                <textarea name="notes" class="form-textarea" rows="3">{{ old('notes', $contact->notes ?? request('notes', '')) }}</textarea>
             </div>
 
             <div class="form-actions">

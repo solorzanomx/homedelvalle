@@ -14,9 +14,15 @@ Casi todos tienen años sin saber de nosotros. Si fueran clientes entrarían a �
    - **Proveedores** → Proveedores, si seguimos trabajando con ellos.
    - **Compradores e inquilinos** → solo los recientes (marca «Solo desde 2025») como leads; los viejos se quedan aquí.
 
+## ¿Ya está en el CRM?
+Cada contacto se cruza por **teléfono y correo** con clientes, leads, brokers externos, constructoras y proveedores:
+- **✓ Ya está** → sale con liga a su ficha. No lo des de alta otra vez.
+- **+ Agregar como…** → abre el alta de Cliente, Broker externo o Contacto de constructora con su nombre, correo y teléfono ya puestos (en constructora, también la nota de EasyBroker). Revisa y guarda.
+El filtro «Todavía no están» deja solo a los que faltan. El cruce se actualiza solo cada noche y al importar; si acabas de dar de alta a varios, usa «🔄 Volver a cruzar con el CRM».
+
 ## Cómo se trabaja una lista
 1. Entra a la tarjeta del tipo («Revisar →»): salen los que faltan por revisar.
-2. Lee la nota, escríbele **a una persona a la vez** (el teléfono abre WhatsApp) o dalo de alta en su pantalla.
+2. Lee la nota y fíjate si ya está en el CRM. Si no, «+ Agregar como…». Si le escribes, **a una persona a la vez** (el teléfono abre WhatsApp).
 3. En «¿Qué hiciste?» anota lo que hiciste («Lo pasé a Constructoras», «Revisado: se queda aquí»…). Así nadie lo revisa dos veces.
 
 ## Importar otra vez

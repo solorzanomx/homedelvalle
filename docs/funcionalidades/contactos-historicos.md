@@ -17,6 +17,11 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
 - Rutas `admin.contactos-historicos.*` (grupo `admin`). Menú «Contactos históricos» solo admins.
 - `resources/views/admin/contactos-historicos/index.blade.php`, `resources/views/partials/_ya_lo_conociamos.blade.php`
   (en `admin/form-submissions/show` y `clients/show`).
+- `app/Support/ContactosEnCrm.php` — cruce con el CRM por teléfono (10 dígitos de phone/whatsapp) y correo: clientes
+  (sin borrados), leads (sin repetidos), brokers, contactos de constructoras y proveedores (`FUENTES`); guarda `en_crm`
+  y `esta_en_crm` (migración `2026_12_31_160000`); en la pantalla se calcula en vivo por página; `agregar()` = ligas al
+  alta prellenada (`clients.create`, `brokers.create`, `developer-contacts.create` leen `request('name'|'email'|'phone'|'notes')`).
+  Se recalcula al importar, con el botón «🔄 Volver a cruzar» y cada noche 03:20 (`routes/console.php`).
 - Test `tests/Feature/ContactosHistoricosTest.php` (datos inventados). Ayuda `contactos-historicos`.
 
 ## INVARIANTES
@@ -24,8 +29,9 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
   alguien es a mano, una persona a la vez. El test vigila que el importador no toque clientes ni leads.
 - **El archivo de EasyBroker nunca se guarda ni va al repo** (datos personales de miles de personas; repo público).
 - Reimportar no duplica (`huella` = sha1 de correo|teléfono principal; actualiza).
+- «+ Agregar como…» solo PRELLENA el formulario: la persona revisa y guarda (nunca se crea solo).
 - La tarjeta «Ya lo conocíamos» solo lee y solo aparece si coincide teléfono (10 dígitos) o correo.
 
 ## Pendientes
-- Botones «Pasar a Constructoras / Brokers» que creen el registro con los datos (hoy se da de alta a mano y se anota).
+- Proveedores: su alta es por empresa, sin liga prellenada todavía.
 - Reactivar los compradores/inquilinos recientes (2025+) como leads, uno por uno.

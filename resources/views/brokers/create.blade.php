@@ -79,15 +79,15 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label">Nombre <span class="required">*</span></label>
-                    <input type="text" name="name" class="form-input" value="{{ old('name') }}" required autofocus placeholder="Nombre completo">
+                    <input type="text" name="name" class="form-input" value="{{ old('name', request('name')) }}" required autofocus placeholder="Nombre completo">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Email <span class="required">*</span></label>
-                    <input type="email" name="email" class="form-input" value="{{ old('email') }}" required placeholder="correo@ejemplo.com">
+                    <input type="email" name="email" class="form-input" value="{{ old('email', request('email')) }}" required placeholder="correo@ejemplo.com">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Telefono</label>
-                    <input type="tel" name="phone" class="form-input" value="{{ old('phone') }}" placeholder="+52 55 1234 5678">
+                    <input type="tel" name="phone" class="form-input" value="{{ old('phone', request('phone')) }}" placeholder="+52 55 1234 5678">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Fecha de nacimiento</label>

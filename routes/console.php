@@ -190,3 +190,7 @@ Schedule::command('blog:revisar-fuentes')->name('blog-revisar-fuentes')->monthly
 // Seguridad (2026-12-28, docs/funcionalidades/seguridad-revision.md): archivos contra Git, subidas, dependencias,
 // configuración y cuentas; avisa solo lo grave nuevo.
 Schedule::command('seguridad:revisar')->hourlyAt(17)->withoutOverlapping(30)->onFailure(fn () => \Illuminate\Support\Facades\Log::error('seguridad:revisar failed'));
+
+// 🗂 Contactos históricos: quién ya está en el CRM (los que se dieron de alta durante el día), docs/funcionalidades/contactos-historicos.md
+Schedule::call(fn () => \Illuminate\Support\Facades\Schema::hasTable('contactos_historicos') ? (new \App\Support\ContactosEnCrm)->cruzarTodos() : null)
+    ->name('contactos-historicos:cruzar')->dailyAt('03:20')->withoutOverlapping();
