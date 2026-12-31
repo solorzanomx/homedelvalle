@@ -169,7 +169,7 @@ beneficio en vez de "otro campo".
   `docs/funcionalidades/blog-cta-clusters.md`). Guardado con test
   (`test_legacy_cta_shortcodes_get_cleared_from_all_published_posts`,
   `test_ai_blog_generator_no_longer_requests_legacy_cta_shortcodes`).
-- **`colonia` es obligatoria en `CtaCapture` y `SuccessionCalculator`** y solo acepta el catálogo
+- **(Cambió 2026-12-31) `colonia` es obligatoria en `SuccessionCalculator`; en `CtaCapture` y el formulario rápido va en el paso 2** (ver `blog-cta-clusters.md`) y siempre solo acepta el catálogo
   real (`BenitoJuarezColonias::validValues()`) o el catch-all "fuera de BJ" — nunca texto libre.
   **`RealisticMexicanPhone`** corre siempre junto al regex de 10 dígitos en ambos formularios — no
   quitarla pensando que "ya valida el regex", el regex no descarta patrones obvios de número falso.

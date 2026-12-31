@@ -51,6 +51,17 @@ class CtaCapture extends Component
     public bool $submitted = false;
     public bool $isProcessing = false;
 
+    /**
+     * Formulario en dos pasos (2026-12-31, GA4: en celular 4 de cada 5 que lo empezaban se iban; la lista de ~80
+     * colonias obligatoria estorbaba). Paso 1 = WhatsApp (+ nombre opcional) → el lead YA se guarda. Paso 2 = colonia
+     * (mismo catálogo, nunca texto libre) y correo, opcionales, sobre ESE lead. Locked: nadie puede cambiar el id
+     * desde el navegador y escribirle a otro lead.
+     */
+    #[\Livewire\Attributes\Locked]
+    public ?int $leadId = null;
+    public bool $pasoDosHecho = false;
+    public ?string $whatsappDirectUrl = null;
+
     public string $headline = '';
     public string $body = '';
     public string $buttonLabel = '';
@@ -71,6 +82,9 @@ class CtaCapture extends Component
         $config = BlogCtaConfig::forCluster($this->cluster ?: null);
         $decided = BlogCluster::showsSellCta($post);
 
+        // «¿Prefieres escribirnos?»: el mismo botón con registro que los demás WhatsApp del blog (/wa/{post})
+        $this->whatsappDirectUrl = BlogWhatsapp::clicUrl($post, $config?->copyFor($decided)['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".', 'cta_' . $location . '_form', $this->cluster ?: null);
+
         if ($config) {
             $copy = $config->copyFor($decided);
             $this->headline = $copy['headline'];
@@ -90,7 +104,8 @@ class CtaCapture extends Component
         return [
             'name' => 'nullable|string|max:120',
             'whatsapp' => ['required', 'regex:/^(\+?52)?\s?[0-9]{10}$/', new RealisticMexicanPhone()],
-            'colonia' => ['required', Rule::in(BenitoJuarezColonias::validValues())],
+            // Ya no se piden en el paso 1 (van en el paso 2), pero si vienen se aceptan: mismo catálogo, nunca texto libre
+            'colonia' => ['nullable', Rule::in(BenitoJuarezColonias::validValues())],
             'email' => 'nullable|email|max:150',
             'aviso' => 'accepted',
         ];
@@ -138,10 +153,10 @@ class CtaCapture extends Component
             'full_name' => $data['name'] ?: 'Lead del blog',
             'email' => $data['email'] ?: null,
             'phone' => $data['whatsapp'],
-            'payload' => [
+            'payload' => array_filter([
                 'origen' => 'blog_cta', 'cluster' => $this->cluster, 'cta_variant' => $decided ? 'decidido' : 'default',
-                'cta_location' => $this->location, 'colonia' => $data['colonia'],
-            ],
+                'cta_location' => $this->location, 'colonia' => $data['colonia'] ?: null,
+            ], fn ($v) => $v !== null),
             'lead_tag' => 'LEAD_BLOG',
             'client_type' => in_array($formType, ['vendedor', 'vendedor_predio', 'propietario_renta'], true) ? 'owner' : null,
             'lead_temperature' => $decided ? 'hot' : 'warm',
@@ -150,9 +165,6 @@ class CtaCapture extends Component
             'user_agent' => request()->userAgent(),
         ]);
 
-        // AutomationEngine::processFormSubmitted() exige email (ver docstring de la clase) — este
-        // form no lo pide, pero si lo dieron (campo opcional), sí lo llamamos: activa el flujo
-        // normal de automatizaciones igual que cualquier otro formulario del sitio.
         if ($data['email']) {
             app(AutomationEngine::class)->processFormSubmitted([
                 'name' => $data['name'] ?: 'Lead del blog', 'email' => $data['email'], 'phone' => $data['whatsapp'],
@@ -167,7 +179,9 @@ class CtaCapture extends Component
         }
 
         $template = $config?->copyFor($decided)['whatsapp_message'] ?? 'Hola, vengo del artículo "{titulo}".';
-        $this->whatsappContinueUrl = BlogWhatsapp::urlFor($post, $template, $lead->fresh()?->duplicate_of_id ?? $lead->id);   // ref con su lead (2026-12-05)
+        $this->leadId = $lead->fresh()?->duplicate_of_id ?? $lead->id;
+        $this->whatsappContinueUrl = BlogWhatsapp::urlFor($post, $template, $this->leadId);   // ref con su lead (2026-12-05)
+        $this->pasoDosHecho = (bool) $data['colonia'];   // si ya dio la colonia, no se le vuelve a preguntar
         $this->resetForm();
         $this->dispatch('lead-conversion', formType: $formType, variant: $this->cluster ?: 'default');
     }
@@ -176,6 +190,37 @@ class CtaCapture extends Component
     {
         $this->reset(['website_url', 'name', 'whatsapp', 'email', 'colonia', 'aviso', 'isProcessing']);
         $this->submitted = true;
+    }
+
+    /** Paso 2 (opcional): colonia del catálogo y correo, sobre el lead del paso 1. */
+    public function completar(): void
+    {
+        $data = $this->validate([
+            'colonia' => ['nullable', Rule::in(BenitoJuarezColonias::validValues())],
+            'email' => 'nullable|email|max:150',
+        ], [], ['colonia' => 'colonia', 'email' => 'correo']);
+        $lead = $this->leadId ? FormSubmission::find($this->leadId) : null;
+        if ($lead && ($data['colonia'] || $data['email'])) {
+            if ($data['colonia']) {
+                $lead->payload = array_merge((array) $lead->payload, ['colonia' => $data['colonia']]);   // el setter recalcula la zona
+            }
+            $nuevoCorreo = $data['email'] && ! $lead->email;
+            if ($nuevoCorreo) {
+                $lead->email = $data['email'];
+            }
+            $lead->save();
+            // Con correo se activan las automatizaciones (exigen correo), igual que antes cuando venía en el paso 1
+            if ($nuevoCorreo) {
+                app(AutomationEngine::class)->processFormSubmitted(['name' => $lead->full_name, 'email' => $data['email'], 'phone' => $lead->phone], $lead->form_type, notifyAdmins: false);
+            }
+        }
+        $this->pasoDosHecho = true;
+        $this->reset(['colonia', 'email']);
+    }
+
+    public function omitir(): void
+    {
+        $this->pasoDosHecho = true;
     }
 
     public function render()

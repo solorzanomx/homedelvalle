@@ -42,15 +42,18 @@ class BlogQuickValuationForm extends Component
 
     public bool $submitted = false;
     public bool $isProcessing = false;
+
+    /** Dos pasos (2026-12-31): paso 1 = WhatsApp (+ nombre opcional) guarda el lead; paso 2 = colonia y correo. */
+    #[\Livewire\Attributes\Locked]
+    public ?int $leadId = null;
+    public bool $pasoDosHecho = false;
     public string $clientName = '';
 
     protected function rules(): array
     {
         return [
-            'nombre' => 'required|string|max:120',
-            'email' => 'nullable|email|max:150',   // opcional (celular): el contacto real es por WhatsApp
-            'whatsapp' => ['required', 'regex:/^(\+?52)?\s?[0-9]{10}$/'],
-            'colonia' => 'required|string|max:160',
+            'nombre' => 'nullable|string|max:120',
+            'whatsapp' => ['required', 'regex:/^(\+?52)?\s?[0-9]{10}$/', new \App\Rules\RealisticMexicanPhone()],
             'aviso' => 'accepted',
         ];
     }
@@ -83,13 +86,13 @@ class BlogQuickValuationForm extends Component
         $lockKey = 'form_submit_blog_quick_' . md5($data['whatsapp']);
         if (! Cache::lock($lockKey, 30)->get()) return;
 
-        FormSubmission::create([
+        $lead = FormSubmission::create([
             'form_type'   => 'vendedor',
             'source_page' => $this->sourcePage,
-            'full_name'   => $data['nombre'],
-            'email'       => $data['email'] ?: null,
+            'full_name'   => $data['nombre'] ?: 'Lead del blog',
+            'email'       => null,
             'phone'       => $data['whatsapp'],
-            'payload'     => ['colonia' => $data['colonia'], 'origen' => 'blog_quick_form', 'lead_variant' => $this->isHerencia ? 'isr' : 'default'],
+            'payload'     => ['origen' => 'blog_quick_form', 'lead_variant' => $this->isHerencia ? 'isr' : 'default'],
             'lead_tag'    => 'LEAD_VENDEDOR',
             'client_type' => 'owner',
             'lead_temperature' => 'warm',
@@ -98,26 +101,13 @@ class BlogQuickValuationForm extends Component
             'user_agent'  => request()->userAgent(),
         ]);
 
-        // AutomationEngine::processFormSubmitted() exige correo (igual que CtaCapture).
-        if ($data['email']) $engine->processFormSubmitted([
-            'name' => $data['nombre'],
-            'email' => $data['email'],
-            'phone' => $data['whatsapp'],
-            'interest_types' => ['venta'],
-        ], 'vendedor', notifyAdmins: false);
-
         $privacyDoc = LegalDocument::where('type', 'aviso_privacidad')->where('status', 'published')->first();
-        if ($privacyDoc && $privacyDoc->current_version_id && $data['email']) {
-            LegalAcceptance::record(
-                $privacyDoc->id,
-                $privacyDoc->current_version_id,
-                $data['email'],
-                request(),
-                'vendedor',
-                ['name' => $data['nombre']]
-            );
+        if ($privacyDoc && $privacyDoc->current_version_id) {
+            // Sin correo todavía: el WhatsApp como identificador (igual que CtaCapture)
+            LegalAcceptance::record($privacyDoc->id, $privacyDoc->current_version_id, $data['whatsapp'], request(), 'vendedor', ['name' => $data['nombre']]);
         }
 
+        $this->leadId = $lead->fresh()?->duplicate_of_id ?? $lead->id;
         $savedName = $data['nombre'];
         $this->resetForm();
         $this->clientName = $savedName;
@@ -129,6 +119,44 @@ class BlogQuickValuationForm extends Component
     {
         $this->reset(['website_url', 'nombre', 'email', 'whatsapp', 'colonia', 'aviso', 'isProcessing']);
         $this->submitted = true;
+    }
+
+    /** Paso 2 (opcional): colonia del catálogo y correo, sobre el lead del paso 1. */
+    public function completar(AutomationEngine $engine): void
+    {
+        $data = $this->validate([
+            'colonia' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\BenitoJuarezColonias::validValues())],
+            'email' => 'nullable|email|max:150',
+        ], [], ['colonia' => 'colonia', 'email' => 'correo']);
+        $lead = $this->leadId ? FormSubmission::find($this->leadId) : null;
+        if ($lead && ($data['colonia'] || $data['email'])) {
+            if ($data['colonia']) {
+                $lead->payload = array_merge((array) $lead->payload, ['colonia' => $data['colonia']]);
+            }
+            $nuevoCorreo = $data['email'] && ! $lead->email;
+            if ($nuevoCorreo) {
+                $lead->email = $data['email'];
+            }
+            $lead->save();
+            if ($nuevoCorreo) {
+                $engine->processFormSubmitted(['name' => $lead->full_name, 'email' => $data['email'], 'phone' => $lead->phone, 'interest_types' => ['venta']], 'vendedor', notifyAdmins: false);
+            }
+        }
+        $this->pasoDosHecho = true;
+        $this->reset(['colonia', 'email']);
+    }
+
+    public function omitir(): void
+    {
+        $this->pasoDosHecho = true;
+    }
+
+    /** «¿Prefieres escribirnos?» con el botón de WhatsApp con registro del blog. */
+    public function whatsappDirecto(): ?string
+    {
+        $post = \App\Models\Post::where('slug', \Illuminate\Support\Str::after($this->sourcePage, '/blog/'))->first();
+
+        return $post ? \App\Support\BlogWhatsapp::clicUrl($post, 'Hola, vengo del artículo "{titulo}".', 'valuacion_rapida_form', $this->isHerencia ? 'isr' : null) : null;
     }
 
     public function updated(string $propertyName): void

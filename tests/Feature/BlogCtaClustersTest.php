@@ -201,31 +201,48 @@ class BlogCtaClustersTest extends TestCase
     }
 
     /**
-     * Hallazgo 2026-09-30: leads con teléfonos obviamente falsos y sin forma de saber si eran de
-     * Benito Juárez. La colonia es obligatoria (catálogo real + "fuera de BJ" como catch-all) y el
-     * WhatsApp rechaza patrones evidentes de número falso.
+     * Hallazgo 2026-09-30: sin colonia no había forma de saber si un lead era de Benito Juárez. Desde 2026-12-31 (GA4:
+     * en celular 4 de cada 5 se iban del formulario) la colonia va en el PASO 2: el lead se guarda con el WhatsApp y
+     * la colonia se pide después, del mismo catálogo (nunca texto libre).
      */
-    public function test_cta_capture_requires_colonia_from_the_real_catalog(): void
+    public function test_cta_capture_pide_la_colonia_en_el_paso_dos_del_catalogo(): void
     {
         Mail::fake();
         $post = $this->makePost(['slug' => 'post-sin-colonia']);
 
-        Livewire::test(\App\Livewire\Blog\CtaCapture::class, ['postId' => $post->id])
+        // Paso 1 solo con WhatsApp: el lead ya se guarda, sin colonia
+        $c = Livewire::test(\App\Livewire\Blog\CtaCapture::class, ['postId' => $post->id])
             ->set('whatsapp', '5511114444')->set('aviso', true)
             ->call('submit')
-            ->assertHasErrors('colonia');
+            ->assertHasNoErrors()->assertSet('submitted', true)->assertSet('pasoDosHecho', false);
+        $lead = FormSubmission::where('phone', '5511114444')->first();
+        $this->assertNotNull($lead);
+        $this->assertArrayNotHasKey('colonia', (array) $lead->payload);
 
+        // Paso 2: colonia inventada → error; del catálogo → se guarda en ESE lead
+        $c->set('colonia', 'zona que no existe')->call('completar')->assertHasErrors('colonia');
+        $c->set('colonia', 'Del Valle Centro')->set('email', 'paso2@correo.com')->call('completar')->assertHasNoErrors()->assertSet('pasoDosHecho', true);
+        $lead->refresh();
+        $this->assertSame('Del Valle Centro', $lead->payload['colonia']);
+        $this->assertSame('paso2@correo.com', $lead->email);
+
+        // El id del lead no se puede cambiar desde el navegador (#[Locked])
+        $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+        $c->set('leadId', 999);
+    }
+
+    public function test_cta_capture_colonia_invalida_en_paso_uno_tambien_se_rechaza(): void
+    {
+        Mail::fake();
+        $post = $this->makePost(['slug' => 'post-colonia-invalida']);
         Livewire::test(\App\Livewire\Blog\CtaCapture::class, ['postId' => $post->id])
             ->set('whatsapp', '5511114445')->set('colonia', 'zona que no existe')->set('aviso', true)
             ->call('submit')
             ->assertHasErrors('colonia');
-
         Livewire::test(\App\Livewire\Blog\CtaCapture::class, ['postId' => $post->id])
-            ->set('whatsapp', '5511114446')
-            ->set('colonia', \App\Support\BenitoJuarezColonias::FUERA_DE_BJ)
-            ->set('aviso', true)
+            ->set('whatsapp', '5511114446')->set('colonia', \App\Support\BenitoJuarezColonias::FUERA_DE_BJ)->set('aviso', true)
             ->call('submit')
-            ->assertHasNoErrors('colonia');
+            ->assertHasNoErrors('colonia')->assertSet('pasoDosHecho', true);
     }
 
     public function test_cta_capture_rejects_obviously_fake_phone_numbers(): void
@@ -245,5 +262,28 @@ class BlogCtaClustersTest extends TestCase
         $this->assertTrue(Route::has('admin.blog-ctas.index'));
         $this->assertTrue(Route::has('admin.blog-ctas.update'));
         $this->assertContains('viewer', Route::getRoutes()->getByName('admin.blog-ctas.index')->gatherMiddleware());
+    }
+
+    /** Formulario rápido de media página (2026-12-31): mismo patrón de dos pasos; el nombre ya no es obligatorio. */
+    public function test_formulario_rapido_en_dos_pasos(): void
+    {
+        Mail::fake();
+        $c = Livewire::test(\App\Livewire\Forms\BlogQuickValuationForm::class, ['sourcePage' => '/blog/post-de-prueba'])
+            ->set('whatsapp', '5511117777')->set('aviso', true)
+            ->call('submit')
+            ->assertHasNoErrors()->assertSet('submitted', true)->assertSet('pasoDosHecho', false);
+        $lead = FormSubmission::where('phone', '5511117777')->first();
+        $this->assertSame('Lead del blog', $lead->full_name);
+        $c->set('colonia', 'Del Valle Centro')->call('completar')->assertHasNoErrors()->assertSet('pasoDosHecho', true);
+        $this->assertSame('Del Valle Centro', $lead->fresh()->payload['colonia']);
+    }
+
+    /** form_abandon: el último campo que tocó quien se va sin enviar (2026-12-31). */
+    public function test_el_layout_mide_el_abandono_de_formularios(): void
+    {
+        $l = file_get_contents(resource_path('views/layouts/public.blade.php'));
+        $this->assertStringContainsString("hdvTrack('form_abandon'", $l);
+        $this->assertStringContainsString('ultimo_campo', $l);
+        $this->assertStringContainsString("'pagehide'", $l);
     }
 }

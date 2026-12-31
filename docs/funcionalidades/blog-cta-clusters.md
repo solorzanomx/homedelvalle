@@ -95,6 +95,18 @@ por post (post con cluster + herencias) quedó en 4: inline (link), a media lect
 (form/calculadora), predio→desarrolladora (solo herencias), final (form). Sin cluster: 2 (a media
 lectura + el `ctaMap` automático).
 
+## Formulario en dos pasos (2026-12-31)
+GA4 (3–30 dic): en celular 108 personas empezaron un formulario y 22 lo enviaron (en computadora 54 → 16), con solo 4
+errores: se iban solas. Lo que más estorbaba era la lista de ~80 colonias obligatoria (y el nombre obligatorio en el
+formulario rápido). Ahora, en `CtaCapture` y `BlogQuickValuationForm`:
+- **Paso 1:** WhatsApp (obligatorio, con `RealisticMexicanPhone`) y nombre opcional → el lead **ya se guarda**.
+- **Paso 2** (en la pantalla de gracias, «Ahora no» lo salta): colonia con buscador (`<datalist>` del mismo catálogo,
+  validada con `BenitoJuarezColonias::validValues()`) y correo. Se guardan sobre ESE lead (`leadId` `#[Locked]`); el
+  correo nuevo activa las automatizaciones como antes. Sin colonia, el lead queda «sin dato de zona».
+- **«¿Prefieres escribirnos? 💬 Abrir WhatsApp»** dentro del formulario, por `/wa/{post}` (con registro).
+- Si colonia o correo vienen en el paso 1 se aceptan (mismo catálogo) y el paso 2 no vuelve a preguntar la colonia.
+- Nombres GA4 nuevos: `cta_blog_{cluster}_paso2`, `valuacion_rapida_blog_paso2`.
+
 ## INVARIANTES — no romper
 - El CTA final por cluster **reemplaza** al `ctaMap` automático (decisión confirmada) — no sumar un
   tercero sin revisar con Alejandro; un post con cluster ya tiene 4 módulos de conversión (ver
@@ -106,7 +118,7 @@ lectura + el `ctaMap` automático).
   funcionando, solo se vació el contenido viejo).
 - `CtaCapture` es el único formulario Livewire de captura en la página — si se agrega otro, revisar
   que no se dupliquen honeypot/spam/legal en la misma vista sin necesidad.
-- **`colonia` es obligatoria en `CtaCapture` y `SuccessionCalculator`** — solo acepta valores del
+- **(Cambió 2026-12-31) `colonia` es obligatoria solo en `SuccessionCalculator`**; en `CtaCapture` y `BlogQuickValuationForm` va en el **paso 2** (opcional, después de guardar el lead con el WhatsApp; `leadId` es `#[Locked]`). En los tres solo acepta valores del
   catálogo real (`BenitoJuarezColonias::validValues()`) o el catch-all "fuera de BJ", nunca texto
   libre (evita que alguien invente una colonia igual que antes inventaba el teléfono).
 - El botón flotante genérico solo se oculta **en móvil** y solo en posts **con cluster** — en desktop

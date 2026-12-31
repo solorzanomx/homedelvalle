@@ -11,6 +11,28 @@
                     <div>
                         <h3 class="text-lg font-extrabold text-gray-900">¡Listo! Ya lo recibimos.</h3>
                         <p class="mt-1 text-sm text-gray-500 leading-relaxed">Un asesor va a escribirte. Si quieres, adelanta la conversación por WhatsApp ahora mismo:</p>
+                        {{-- Paso 2 (2026-12-31): colonia y correo, opcionales, sobre el lead que ya se guardó --}}
+                        @if(! $pasoDosHecho)
+                        <form wire:submit.prevent="completar" data-form-name="cta_blog_{{ $cluster ?: 'general' }}_paso2" class="mt-4 rounded-xl border border-brand-100 bg-white p-4">
+                            <p class="text-sm font-bold text-gray-800">Para darte una mejor respuesta (opcional):</p>
+                            <div class="mt-3 flex flex-col sm:flex-row gap-3">
+                                <input type="text" wire:model="colonia" list="colonias-{{ $location }}-{{ $postId }}" placeholder="¿En qué colonia está el inmueble?" autocomplete="off"
+                                       class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-base sm:text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
+                                <datalist id="colonias-{{ $location }}-{{ $postId }}">
+                                    @foreach($coloniaOptions as $zona => $colonias)@foreach($colonias as $c)<option value="{{ $c }}"></option>@endforeach @endforeach
+                                    <option value="{{ \App\Support\BenitoJuarezColonias::FUERA_DE_BJ }}"></option>
+                                </datalist>
+                                <input type="email" wire:model="email" placeholder="Tu correo (opcional)" autocomplete="email"
+                                       class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-base sm:text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
+                            </div>
+                            @error('colonia')<p class="mt-2 text-xs text-red-600">Elige tu colonia de la lista (escribe y aparecen) o «{{ \App\Support\BenitoJuarezColonias::FUERA_DE_BJ }}».</p>@enderror
+                            @error('email')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
+                            <div class="mt-3 flex items-center gap-3">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl text-white text-sm font-bold" style="background: var(--color-primary, #3B82C4);">Guardar</button>
+                                <button type="button" wire:click="omitir" class="text-xs font-bold text-gray-500 underline">Ahora no</button>
+                            </div>
+                        </form>
+                        @endif
                         @if($whatsappContinueUrl)
                         <a href="{{ $whatsappContinueUrl }}" target="_blank" rel="noopener"
                            data-track-location="cta_{{ $location }}_whatsapp_continue"
@@ -35,19 +57,6 @@
                            class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
                     <input type="tel" wire:model="whatsapp" placeholder="Tu WhatsApp (10 dígitos)" autocomplete="tel-national" inputmode="tel" required
                            class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
-                    <select wire:model="colonia" required
-                            class="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none">
-                        <option value="">Tu colonia</option>
-                        @foreach($coloniaOptions as $zona => $colonias)
-                        <optgroup label="{{ $zona }}">
-                            @foreach($colonias as $c)
-                            <option value="{{ $c }}">{{ $c }}</option>
-                            @endforeach
-                        </optgroup>
-                        @endforeach
-                        <option value="{{ \App\Support\BenitoJuarezColonias::FUERA_DE_BJ }}">{{ \App\Support\BenitoJuarezColonias::FUERA_DE_BJ }}</option>
-                    </select>
-
                     <button type="submit" wire:loading.attr="disabled"
                             class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-white text-sm font-bold transition-all duration-300 hover:-translate-y-0.5 shrink-0 shadow-brand disabled:opacity-60"
                             style="background: var(--color-primary, #3B82C4);">
@@ -56,17 +65,9 @@
                     </button>
                 </form>
                 @error('whatsapp')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
-                @error('colonia')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
-
-                {{-- Correo: opcional a propósito (no se pide arriba, junto al WhatsApp, para no sumar
-                     fricción al campo obligatorio) — quien prefiera que le escribamos por correo
-                     además de WhatsApp lo abre aquí. --}}
-                <details class="mt-3">
-                    <summary class="text-xs font-bold text-brand-600 cursor-pointer">¿Prefieres tener esto también por correo, por si no ves el WhatsApp? (opcional)</summary>
-                    <input type="email" wire:model="email" placeholder="tu@correo.com" autocomplete="email"
-                           class="mt-2 w-full sm:w-64 rounded-xl border border-gray-200 px-4 py-2.5 text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none">
-                    @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                </details>
+                @if($whatsappDirectUrl)
+                <p class="mt-3 text-sm text-gray-600">¿Prefieres escribirnos? <a href="{{ $whatsappDirectUrl }}" target="_blank" rel="noopener nofollow" data-track-location="cta_{{ $location }}_form_whatsapp" class="font-bold" style="color:#128C4A;">💬 Abrir WhatsApp</a></p>
+                @endif
 
                 <p class="mt-3 text-xs text-gray-400 leading-relaxed">
                 Al enviar aceptas el <a href="{{ url('/legal/aviso-de-privacidad') }}" target="_blank" class="underline">aviso de privacidad</a>.

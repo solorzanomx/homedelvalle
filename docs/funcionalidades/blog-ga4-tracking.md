@@ -81,4 +81,8 @@ La auditoría de diciembre encontró 391 `form_start` contra 69 `generate_lead`.
 - **`form_error`** (`form_id`, `campos`, `page_path`): hook `commit` de Livewire en `layouts/public.blade.php`. Se dispara cuando el snapshot regresa con `memo.errors`, uno por envío fallido.
 - Tasa real por formulario = `generate_lead` (por `form_type`) / `form_start` (por `form_id`). La calculadora de sucesión además tiene `calculator_start` y `calculator_complete`.
 - **INVARIANTE**: un formulario público nuevo lleva `data-form-name` (si no, cae como «form»).
+- **`form_abandon`** (2026-12-31): quien empezó un formulario (`form_start`) y oculta la página sin enviarlo (`pagehide`
+  o `visibilitychange` oculto; una vez por formulario). Parámetros: `form_id`, `ultimo_campo` (`wire:model`/`name` del
+  último campo tocado), `campos_llenos`, `page_path`; `transport_type: beacon`. Cambiar de app también cuenta (puede
+  regresar y enviarlo): úsalo para saber EN QUÉ campo se van, no como tasa exacta.
 - En GA4: registrar `form_id` y `campos` como dimensiones personalizadas (evento) para poder verlas en los informes.

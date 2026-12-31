@@ -188,6 +188,40 @@
             });
         }, true);
 
+        // form_abandon (2026-12-31): quien empezó un formulario y se va sin enviarlo — con el ÚLTIMO campo que tocó
+        // y cuántos llenó. GA4 mostró que en celular 4 de cada 5 se iban sin errores: esto dice en qué campo.
+        // Se manda una vez por formulario al ocultar la página (cambiar de app cuenta: puede regresar y enviarlo).
+        function hdvCampo(f) {
+            return f.getAttribute('wire:model') || f.getAttribute('wire:model.live') || f.getAttribute('name') || f.getAttribute('type') || 'campo';
+        }
+        document.addEventListener('focusin', function (e) {
+            var f = e.target;
+            if (!f.matches || !f.matches('input, select, textarea')) return;
+            var form = f.closest('form');
+            if (form) form.dataset.hdvUltimo = hdvCampo(f);
+        }, true);
+        document.addEventListener('submit', function (e) {
+            if (e.target && e.target.dataset) e.target.dataset.hdvSent = '1';
+        }, true);
+        function hdvAbandonos() {
+            document.querySelectorAll('form[data-hdv-started]').forEach(function (form) {
+                if (form.dataset.hdvSent || form.dataset.hdvAbandon) return;
+                form.dataset.hdvAbandon = '1';
+                var llenos = Array.prototype.filter.call(form.querySelectorAll('input:not([type=hidden]):not([tabindex="-1"]), select, textarea'), function (x) {
+                    return x.type === 'checkbox' ? false : (x.value || '').trim() !== '';
+                }).length;
+                window.hdvTrack('form_abandon', {
+                    form_id: form.dataset.formName || form.getAttribute('id') || 'form',
+                    ultimo_campo: form.dataset.hdvUltimo || '',
+                    campos_llenos: llenos,
+                    page_path: window.location.pathname,
+                    transport_type: 'beacon'
+                });
+            });
+        }
+        window.addEventListener('pagehide', hdvAbandonos);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') hdvAbandonos(); });
+
         // cta_view: un CTA marcado con data-track-location entra al viewport — una vez por elemento
         // por carga. Con cta_click/whatsapp_click da el "vio el CTA pero no tocó" (Fase 2, prompt
         // de leads del blog). IntersectionObserver puede no existir en navegadores muy viejos —
