@@ -31,6 +31,14 @@ Para saber quién sigue vigente sin dañar nuestro correo:
 - Quien **rebota** queda marcado y ya no se le manda nada. Quien **contesta** queda «✓ Contestó» y te llega una **tarea** para atenderlo. Quien se da de baja no vuelve a recibir.
 - Mejor todavía con los constructores y propietarios que más valen: un saludo personal por WhatsApp.
 
+## 👀 Quién abrió la felicitación
+En la tarjeta de la felicitación, **«abrieron N»** abre la lista de quienes abrieron el correo. En los filtros, **Felicitación** te deja ver a quienes se les mandó, **abrieron**, **dieron clic** o **no lo abrieron**. Cada contacto trae su marca (👀 Abrió / 🖱 Dio clic).
+Revisa a los que abrieron y, si valen, dalos de alta con **«+ Agregar como…»**. Ojo: el iPhone abre los correos solo para precargarlos, así que «abrió» no siempre es una persona. El **clic** y la **respuesta** son las señales firmes.
+
+## Filtrar por terminación del correo y borrar a mano
+En **«Correo termina en…»** escribe, por ejemplo, `notaria134.com`: salen todos los correos de ese dominio (también los de subdominios). La tarjeta de rebotes te muestra **los dominios con más rebotes** para abrirlos de un clic.
+Marca las casillas de los que quieras borrar (o **«Seleccionar los N de esta página»**; puedes ver hasta 200 por página) y pulsa **🗑 Borrar seleccionados**. Quien ya esté en el CRM se queda, y la marca de correo inválido o de baja también.
+
 ## ✗ Correos que rebotaron
 Si a alguien le rebotó la felicitación, su correo ya no existe. La tarjeta **Correos que rebotaron** deja borrar a esos contactos (los que no están en el CRM) con la misma confirmación. Si entre ellos hay constructores o propietarios con teléfono, te avisa para que les escribas por WhatsApp antes. El correo queda marcado como inválido aunque se borre el contacto: nunca se le vuelve a escribir.
 

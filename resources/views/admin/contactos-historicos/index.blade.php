@@ -54,7 +54,9 @@
     <x-ui.tarjeta>
         <div style="font-weight:600">🎉 Feliz 2027, por tandas</div>
         <div class="ui-sub" style="margin:.25rem 0 .6rem">Solo constructores, propietarios, brokers y proveedores con correo «bien» que no estén ya en el CRM; los más recientes primero. Corto y sin vender; contestar = vigente (llega una tarea).</div>
-        <div style="font-size:.85rem;margin-bottom:.5rem">Por enviar <strong>{{ number_format($feli['por_enviar']) }}</strong> · enviados {{ number_format($feli['enviados']) }} · rebotaron {{ $feli['rebotaron'] }} · contestaron {{ $feli['contestaron'] }} · bajas {{ $feli['bajas'] }}</div>
+        <div style="font-size:.85rem;margin-bottom:.5rem">Por enviar <strong>{{ number_format($feli['por_enviar']) }}</strong> · enviados {{ number_format($feli['enviados']) }} ·
+            <a href="{{ route('admin.contactos-historicos.index', ['feli' => 'abrio']) }}" class="ui-liga" style="display:inline">abrieron {{ $feli['abrieron'] }}</a> ·
+            rebotaron {{ $feli['rebotaron'] }} · contestaron {{ $feli['contestaron'] }} · bajas {{ $feli['bajas'] }}</div>
         @php $sg = $feli['sugerencia']; @endphp
         <div style="font-size:.85rem;margin-bottom:.55rem;padding:.45rem .6rem;border-radius:8px;background:{{ ['verde' => '#ecfdf5', 'ambar' => '#fffbeb', 'rojo' => '#fef2f2'][$sg['color']] }};color:{{ ['verde' => '#065f46', 'ambar' => '#92400e', 'rojo' => '#b91c1c'][$sg['color']] }}">{{ $sg['texto'] }}</div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
@@ -74,6 +76,11 @@
         <div style="font-weight:600">✗ Correos que rebotaron</div>
         <div class="ui-sub" style="margin:.25rem 0 .6rem">{{ number_format($rebotados) }} contactos cuyo correo ya no existe y que no están en el CRM. Su correo se queda marcado como inválido aunque los borres: nunca se le vuelve a escribir.
             <a href="{{ route('admin.contactos-historicos.index', ['correo' => 'rebote']) }}" class="ui-liga" style="display:inline">Ver la lista →</a></div>
+        @if($dominiosRebote->isNotEmpty())
+            <div style="font-size:.8rem;margin-bottom:.5rem">Dominios con más rebotes:
+                @foreach($dominiosRebote as $d => $n)<a href="{{ route('admin.contactos-historicos.index', ['dominio' => $d]) }}" class="ui-liga" style="display:inline;margin-right:.4rem">{{ $d }} ({{ $n }})</a>@endforeach
+                <span class="ui-sub">— ábrelo para ver a todos los de ese dominio y elegir cuáles borrar.</span></div>
+        @endif
         @if($rebotadosConTel)
             <div style="font-size:.82rem;color:#92400e;margin-bottom:.5rem">{{ $rebotadosConTel }} {{ $rebotadosConTel == 1 ? 'es constructor o propietario con teléfono' : 'son constructores o propietarios con teléfono' }}: si quieres, escríbeles por WhatsApp antes de borrarlos.</div>
         @endif
@@ -120,28 +127,53 @@
             <option value="">Cualquier correo</option>
             @foreach($R::ESTADOS as $k => [$l])<option value="{{ $k }}" @selected(request('correo') === $k)>{{ $l }}</option>@endforeach
         </select>
+        <select name="feli" class="form-select" style="max-width:210px">
+            <option value="">Felicitación: todos</option>
+            <option value="enviado" @selected(request('feli') === 'enviado')>Se les mandó</option>
+            <option value="abrio" @selected(request('feli') === 'abrio')>👀 Abrieron el correo</option>
+            <option value="clic" @selected(request('feli') === 'clic')>🖱 Dieron clic</option>
+            <option value="no_abrio" @selected(request('feli') === 'no_abrio')>Se les mandó y no lo abrieron</option>
+        </select>
+        <input type="text" name="dominio" value="{{ request('dominio') }}" placeholder="Correo termina en… (notaria134.com)" class="form-input" style="max-width:240px">
+        <select name="por" class="form-select" style="max-width:120px">
+            @foreach([50, 100, 200] as $n)<option value="{{ $n }}" @selected((int) request('por', 50) === $n)>{{ $n }} por página</option>@endforeach
+        </select>
         <label style="font-size:.85rem;display:flex;gap:.3rem;align-items:center"><input type="checkbox" name="recientes" value="1" @checked(request()->boolean('recientes'))> Solo desde 2025</label>
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Nombre, empresa, teléfono, correo o nota" class="form-input" style="flex:1;min-width:220px">
         <button class="btn btn-outline">Filtrar</button>
     </form>
     @if($tipo)<div class="ui-sub" style="margin-top:.5rem">Qué hacer con esta lista: {{ $T::DESTINO[$tipo] }}</div>@endif
+    @if(request('feli') === 'abrio')<div class="ui-sub" style="margin-top:.5rem">👀 Abrir no siempre es una persona: el iPhone abre los correos solo para precargarlos. El clic y la respuesta son las señales firmes; quien abrió es buen candidato para revisar y, si vale, «+ Agregar como…».</div>@endif
 </x-ui.tarjeta>
 
 <x-ui.tarjeta style="margin-top:1rem;overflow-x:auto">
     @if($filas->isEmpty())
         <div class="ui-sub">Nadie con ese filtro.</div>
     @else
+    {{-- Borrar lo seleccionado (2026-12-31): las casillas apuntan a este formulario con form="hcSel" (las filas ya tienen sus propios formularios) --}}
+    <form method="POST" action="{{ route('admin.contactos-historicos.borrar-seleccion') }}" id="hcSel"
+          onsubmit="var n=this.ownerDocument.querySelectorAll('input[form=hcSel][name=&quot;ids[]&quot;]:checked').length; if(!n){alert('Elige al menos uno.');return false;} return confirm('¿Borrar ' + n + ' contactos? No se puede deshacer. Quien ya esté en el CRM se queda.');">@csrf</form>
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.5rem;font-size:.82rem">
+        <label style="display:flex;gap:.3rem;align-items:center"><input type="checkbox" id="hcTodos"> Seleccionar los {{ $filas->count() }} de esta página</label>
+        <button type="submit" form="hcSel" class="btn btn-sm" style="background:#dc2626;color:#fff">🗑 Borrar seleccionados (<span id="hcN">0</span>)</button>
+        <span class="ui-sub">Filtra primero (por ejemplo, «termina en notaria134.com»), revisa y elige.</span>
+    </div>
     <table style="width:100%;font-size:.85rem;border-collapse:collapse">
         <thead><tr style="text-align:left;color:var(--ui-tenue);font-size:.75rem">
+            <th style="width:26px"></th>
             <th style="padding:.5rem">Persona</th><th>Contacto</th><th>Etiquetas · fuente</th><th>Nota</th><th>Desde</th><th>¿En el CRM?</th><th>¿Qué hiciste?</th>
         </tr></thead>
         <tbody>
         @foreach($filas as $c)
             <tr style="border-top:1px solid var(--ui-linea);vertical-align:top">
+                <td style="padding:.55rem .2rem"><input type="checkbox" name="ids[]" value="{{ $c->id }}" form="hcSel" class="hcCasilla" aria-label="Seleccionar a {{ $c->nombre ?: $c->email }}"></td>
                 <td style="padding:.5rem;min-width:160px"><div style="font-weight:600">{{ $c->nombre ?: '—' }}</div>@if($c->empresa || $c->puesto)<div class="ui-sub">{{ trim($c->puesto . ' · ' . $c->empresa, ' ·') }}</div>@endif</td>
                 <td style="white-space:nowrap">
                     @if($c->telefono)<a href="https://wa.me/52{{ $c->telefono }}" target="_blank" rel="noopener" class="ui-liga" style="display:inline">{{ $c->telefono }}</a><br>@endif
                     <span class="ui-sub">{{ $c->email }}</span>
+                    @php $ap = $c->email ? ($aperturas[mb_strtolower($c->email)] ?? null) : null; @endphp
+                    @if($ap)<div>@if($ap['clic'])<x-ui.pildora color="verde">🖱 Dio clic</x-ui.pildora>@else<x-ui.pildora color="indigo">👀 Abrió</x-ui.pildora>@endif</div>
+                    @elseif($c->felicitado_at)<div class="ui-sub" style="font-size:.72rem">Se le mandó el {{ $c->felicitado_at->format('d/m') }}</div>@endif
                     @if($c->email_estado && $c->email_estado !== 'ok' && $c->email_estado !== 'sin_correo')
                         @php [$el, $ec] = $R::ESTADOS[$c->email_estado] ?? [$c->email_estado, null]; @endphp
                         <div><x-ui.pildora :color="$ec">{{ $el }}</x-ui.pildora></div>
@@ -191,4 +223,16 @@
 </div>
 <div class="ui-sub" style="margin-top:.5rem">{{ number_format($total) }} contactos. «+ Agregar como…» abre el alta con sus datos ya puestos; revísalos y guarda. Al volver aquí ya sale «✓ Ya está». Escríbeles uno por uno: nunca un envío masivo a esta base.</div>
 @endif
+@endsection
+
+@section('scripts')
+<script>
+(function () {
+    var todos = document.getElementById('hcTodos'), n = document.getElementById('hcN');
+    var casillas = function () { return document.querySelectorAll('.hcCasilla'); };
+    var contar = function () { n.textContent = document.querySelectorAll('.hcCasilla:checked').length; };
+    if (todos) todos.addEventListener('change', function () { casillas().forEach(function (c) { c.checked = todos.checked; }); contar(); });
+    casillas().forEach(function (c) { c.addEventListener('change', contar); });
+})();
+</script>
 @endsection

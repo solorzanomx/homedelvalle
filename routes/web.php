@@ -921,6 +921,7 @@ Route::middleware(['auth', 'viewer', 'dos_pasos'])->prefix('admin')->name('admin
         Route::get('/contactos-historicos', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'index'])->name('contactos-historicos.index');
         Route::post('/contactos-historicos/cruzar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'cruzar'])->name('contactos-historicos.cruzar');
         Route::post('/contactos-historicos/revisar-correos', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'revisarCorreos'])->name('contactos-historicos.revisar-correos');
+        Route::post('/contactos-historicos/borrar-seleccion', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'borrarSeleccion'])->name('contactos-historicos.borrar-seleccion');
         Route::post('/contactos-historicos/borrar-rebotados', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'borrarRebotados'])->name('contactos-historicos.borrar-rebotados');
         Route::post('/contactos-historicos/borrar-viejos', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'borrarViejos'])->name('contactos-historicos.borrar-viejos');
         Route::post('/contactos-historicos/felicitar', [\App\Http\Controllers\Admin\ContactoHistoricoController::class, 'felicitar'])->name('contactos-historicos.felicitar');

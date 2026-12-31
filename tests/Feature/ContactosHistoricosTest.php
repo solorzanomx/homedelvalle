@@ -224,4 +224,44 @@ class ContactosHistoricosTest extends TestCase
         $this->assertEqualsCanonicalizing(['r3', 'ok'], ContactoHistorico::pluck('huella')->all());
         $this->assertSame(1, \DB::table('contact_consents')->where('email', 'r1@ejemplo.test')->where('status', 'bounced')->count());
     }
+
+    public function test_aperturas_filtro_por_dominio_y_borrar_seleccion(): void
+    {
+        Schema::dropIfExists('messages');
+        Schema::create('messages', fn ($t) => [$t->id(), $t->string('channel')->nullable(), $t->string('subject')->nullable(), $t->json('metadata')->nullable(),
+            $t->timestamp('opened_at')->nullable(), $t->timestamp('clicked_at')->nullable(), $t->timestamps()]);
+        Schema::dropIfExists('clients');
+        Schema::create('clients', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('email')->nullable(), $t->string('phone')->nullable(), $t->string('whatsapp')->nullable()]);
+        $A = \App\Support\FelicitacionHistoricos::ASUNTO;
+        \DB::table('messages')->insert([
+            ['channel' => 'email', 'subject' => $A, 'metadata' => json_encode(['to' => 'Abrio@Ejemplo.test']), 'opened_at' => now(), 'clicked_at' => null],
+            ['channel' => 'email', 'subject' => $A, 'metadata' => json_encode(['to' => 'clic@ejemplo.test']), 'opened_at' => now(), 'clicked_at' => now()],
+            ['channel' => 'email', 'subject' => 'Otro asunto', 'metadata' => json_encode(['to' => 'otro@ejemplo.test']), 'opened_at' => now(), 'clicked_at' => null],
+        ]);
+        $ap = \App\Support\FelicitacionHistoricos::aperturas();
+        $this->assertEqualsCanonicalizing(['abrio@ejemplo.test', 'clic@ejemplo.test'], array_keys($ap));
+        $this->assertNotNull($ap['clic@ejemplo.test']['clic']);
+
+        $C = \App\Http\Controllers\Admin\ContactoHistoricoController::class;
+        $this->assertSame('notaria134.com', $C::dominio(' @Notaria134.com '));
+        $this->assertSame('notaria134.com', $C::dominio('juan@notaria134.com'));
+        $this->assertNull($C::dominio('no es dominio'));
+
+        $mk = fn ($h, $email) => ContactoHistorico::create(['huella' => $h, 'tipo' => 'proveedor', 'email' => $email]);
+        $a = $mk('n1', 'uno@notaria134.com');
+        $b = $mk('n2', 'dos@mail.notaria134.com');
+        $mk('n3', 'tres@otranotaria134.com');   // no termina en «.notaria134.com»: no entra
+        $d = $mk('n4', 'cuatro@notaria134.com');
+        \DB::table('clients')->insert(['email' => 'cuatro@notaria134.com']);   // ya en el CRM: no se borra
+
+        $dom = 'notaria134.com';
+        $ids = ContactoHistorico::where(fn ($x) => $x->where('email', 'like', '%@' . $dom)->orWhere('email', 'like', '%.' . $dom))->pluck('id')->all();
+        $this->assertEqualsCanonicalizing([$a->id, $b->id, $d->id], $ids);
+
+        $req = \Illuminate\Http\Request::create('/x', 'POST', ['ids' => $ids]);
+        app(\Illuminate\Contracts\Routing\UrlGenerator::class)->setRequest($req);
+        (new $C)->borrarSeleccion($req);
+        $this->assertEqualsCanonicalizing(['n3', 'n4'], ContactoHistorico::pluck('huella')->all());
+        $this->assertSame('borrar-seleccion', last(explode('/', route('admin.contactos-historicos.borrar-seleccion'))));
+    }
 }

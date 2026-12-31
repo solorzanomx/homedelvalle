@@ -21,12 +21,26 @@ class ContactoHistoricoController extends Controller
     public function index(Request $request)
     {
         $tipo = array_key_exists($request->query('tipo'), ContactoHistorico::TIPOS) ? $request->query('tipo') : null;
+        $aperturas = FelicitacionHistoricos::aperturas();
         $q = ContactoHistorico::query()
             ->when($tipo, fn ($w) => $w->where('tipo', $tipo))
             ->when($request->boolean('recientes'), fn ($w) => $w->where('alta_en', '>=', '2025-01-01'))
             ->when($request->query('estado') === 'pendientes', fn ($w) => $w->whereNull('revisado_at'))
             ->when($request->query('estado') === 'revisados', fn ($w) => $w->whereNotNull('revisado_at'))
             ->when(array_key_exists((string) $request->query('correo'), RevisarCorreos::ESTADOS), fn ($w) => $w->where('email_estado', $request->query('correo')))
+            ->when(in_array($request->query('feli'), ['enviado', 'abrio', 'clic', 'no_abrio'], true), function ($w) use ($request, $aperturas) {
+                $f = $request->query('feli');
+                $w->whereNotNull('felicitado_at');
+                $abrio = array_keys($aperturas);
+                $clic = array_keys(array_filter($aperturas, fn ($a) => $a['clic']));
+                match ($f) {
+                    'abrio' => $w->whereIn('email', $abrio ?: ['-']),
+                    'clic' => $w->whereIn('email', $clic ?: ['-']),
+                    'no_abrio' => $w->whereNotIn('email', $abrio ?: ['-']),
+                    default => null,
+                };
+            })
+            ->when(($dom = self::dominio($request->query('dominio'))) !== null, fn ($w) => $w->where(fn ($x) => $x->where('email', 'like', '%@' . $dom)->orWhere('email', 'like', '%.' . $dom)))
             ->when($request->query('crm') === 'si', fn ($w) => $w->where('esta_en_crm', true))
             ->when($request->query('crm') === 'no', fn ($w) => $w->where('esta_en_crm', false))
             ->when(trim((string) $request->query('q')) !== '', function ($w) use ($request) {
@@ -37,7 +51,8 @@ class ContactoHistoricoController extends Controller
                     ->when($tel, fn ($y) => $y->orWhere('telefono', $tel)));
             });
 
-        $filas = $q->orderByDesc('alta_en')->paginate(50)->withQueryString();
+        $porPagina = in_array((int) $request->query('por'), [50, 100, 200], true) ? (int) $request->query('por') : 50;
+        $filas = $q->orderByDesc('alta_en')->paginate($porPagina)->withQueryString();
         $cruce = new ContactosEnCrm;   // en vivo para la página: si alguien ya lo dio de alta, se ve al momento
         $enCrm = $filas->getCollection()->mapWithKeys(fn ($c) => [$c->id => $cruce->de($c)]);
 
@@ -55,6 +70,11 @@ class ContactoHistoricoController extends Controller
                 ->groupBy('tipo')->get()->keyBy('tipo'),
             'total' => ContactoHistorico::count(),
             'tipo' => $tipo,
+            'aperturas' => $aperturas,
+            // Dominios (que no son Gmail/Hotmail…) con más rebotes: suelen ser empresas que cerraron
+            'dominiosRebote' => ContactoHistorico::whereIn('id', FelicitacionHistoricos::rebotados()->select('id'))->pluck('email')
+                ->map(fn ($e) => substr(strrchr((string) $e, '@') ?: '', 1))->filter(fn ($d) => $d && ! in_array($d, RevisarCorreos::CONOCIDOS, true))
+                ->countBy()->sortDesc()->take(8),
         ]);
     }
 
@@ -75,6 +95,36 @@ class ContactoHistoricoController extends Controller
         $ya = (new ContactosEnCrm)->cruzarTodos();
 
         return back()->with('success', "Listo: {$ya} de estos contactos ya están en el CRM.");
+    }
+
+    /** «notaria134.com», «@notaria134.com» o «correo@notaria134.com» → «notaria134.com». */
+    public static function dominio(?string $d): ?string
+    {
+        $d = mb_strtolower(trim((string) $d));
+        $d = ltrim(str_contains($d, '@') ? substr(strrchr($d, '@'), 1) : $d, '.');
+
+        return preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $d) ? $d : null;
+    }
+
+    /** Borrar los contactos elegidos con las casillas (2026-12-31). Quien está en el CRM se queda; la marca de rebote/baja también. */
+    public function borrarSeleccion(Request $request)
+    {
+        $data = $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer']);
+        $cruce = new ContactosEnCrm;
+        $borrar = [];
+        $salvados = 0;
+        foreach (ContactoHistorico::whereIn('id', $data['ids'])->get() as $c) {
+            if ($m = $cruce->de($c)) {
+                $c->forceFill(['en_crm' => $m, 'esta_en_crm' => true])->saveQuietly();
+                $salvados++;
+            } else {
+                $borrar[] = $c->id;
+            }
+        }
+        ContactoHistorico::whereIn('id', $borrar)->delete();
+
+        return back()->with('success', 'Borré ' . count($borrar) . ' ' . (count($borrar) === 1 ? 'contacto' : 'contactos') . '.'
+            . ($salvados ? " {$salvados} se quedaron porque ya están en el CRM." : ''));
     }
 
     public function revisarCorreos()

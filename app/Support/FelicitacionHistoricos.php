@@ -124,6 +124,28 @@ class FelicitacionHistoricos
         return true;
     }
 
+    /**
+     * Quién abrió o dio clic en la felicitación (2026-12-31): cada correo enviado deja su fila en `messages`
+     * (RecordSentMessage, con `metadata.to`) y el webhook de Resend le pone `opened_at` / `clicked_at`.
+     * Ojo: el iPhone (Apple Mail) «abre» solo para precargar; el clic y la respuesta son las señales firmes.
+     * @return array<string, array{abrio: ?string, clic: ?string}> llave = correo en minúsculas
+     */
+    public static function aperturas(): array
+    {
+        $out = [];
+        \App\Models\Message::where('channel', 'email')->where('subject', self::ASUNTO)
+            ->where(fn ($q) => $q->whereNotNull('opened_at')->orWhereNotNull('clicked_at'))
+            ->get(['metadata', 'opened_at', 'clicked_at'])
+            ->each(function ($m) use (&$out) {
+                $to = mb_strtolower(trim((string) ($m->metadata['to'] ?? '')));
+                if ($to !== '') {
+                    $out[$to] = ['abrio' => $out[$to]['abrio'] ?? $m->opened_at?->toDateTimeString(), 'clic' => $out[$to]['clic'] ?? $m->clicked_at?->toDateTimeString()];
+                }
+            });
+
+        return $out;
+    }
+
     /** Correos felicitados que el webhook ya marcó (rebote / baja), en vivo: no espera a la revisión de la noche. */
     private static function marcados(string $status): int
     {
@@ -146,6 +168,7 @@ class FelicitacionHistoricos
             'contestaron' => ContactoHistorico::where('email_estado', 'contesto')->count(),
             'bajas' => self::marcados('optout'),
             'hoy' => ContactoHistorico::where('felicitado_at', '>=', today())->count(),
+            'abrieron' => count(self::aperturas()),
         ];
 
         return $r + ['sugerencia' => self::sugerencia($r)];

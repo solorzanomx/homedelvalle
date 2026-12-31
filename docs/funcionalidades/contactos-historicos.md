@@ -57,6 +57,13 @@ molestias, spam y reputación del correo). Se guardan **aparte**, como memoria y
   misma confirmación escribiendo el número. **La marca `bounced` de contact_consents nunca se borra**: si el correo vuelve
   a aparecer no se le escribe.
 
+- **Quién abrió** (`FelicitacionHistoricos::aperturas()`): de `messages` (lo crea `RecordSentMessage` con `metadata.to`; el
+  webhook de Resend pone `opened_at`/`clicked_at`) con el asunto de la campaña; filtro `feli=enviado|abrio|clic|no_abrio`,
+  marca 👀/🖱 por fila. Apple Mail abre solo: el clic y la respuesta son las señales firmes.
+- **Filtro por terminación** `dominio=` (`ContactoHistoricoController::dominio()` acepta «x@dom», «@dom» o «dom»;
+  `@dom` o `.dom`, nunca «otradom»), dominios con más rebotes en la tarjeta, **borrar seleccionados** (`borrar-seleccion`,
+  casillas con `form="hcSel"`, máx. 500, recruza con el CRM; nunca borra contact_consents). Hasta 200 por página.
+
 ## Pendientes
 - Tras el 11 % de rebote: verificar los ~400 restantes con un servicio externo (exportar solo correos / subir resultado) o pasarlos a WhatsApp.
 - Proveedores: su alta es por empresa, sin liga prellenada todavía.
